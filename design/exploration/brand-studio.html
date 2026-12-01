@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hanoki Brand Studio</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..650,0..100,0..1&family=Gelasio:wght@400..600&family=Instrument+Sans:wght@400..600&family=Source+Serif+4:opsz,wght@8..60,400..600&family=Newsreader:opsz,wght@6..72,400..600&family=Literata:opsz,wght@7..72,400..600&family=Inter:wght@400..650&display=swap" rel="stylesheet">
+<style>
+/* Layout: studio notebook — reading column for reasoning, wide trays for marks and palettes, a working board, then the sketchbook of everything tried. */
+:root{
+  --bg:#F3F1EC; --card:#FBFAF7; --fg:#1D1B18; --muted:#66625B; --line:#DBD7CF; --chip:#ECE9E3;
+  --display:"Newsreader", Georgia, serif; --body:"Inter", system-ui, -apple-system, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#171513;--card:#1F1D1A;--fg:#ECE7DF;--muted:#A39D94;--line:#34312C;--chip:#28251F;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#171513;--card:#1F1D1A;--fg:#ECE7DF;--muted:#A39D94;--line:#34312C;--chip:#28251F;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.6 var(--body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:40px 80px}
+.wrap{max-width:1120px;margin:0 auto;display:flex;flex-direction:column;gap:76px}
+.prose{max-width:66ch}
+h1,h2,h3{font-family:var(--display);font-weight:500;text-wrap:balance;margin:0;letter-spacing:-.01em}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.08}
+h2{font-size:clamp(26px,3.4vw,34px);line-height:1.15}
+h3{font-size:22px;line-height:1.2}
+p{margin:0}
+.eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.lede{font-size:18px;color:var(--muted)}
+.stack{display:flex;flex-direction:column;gap:14px}
+.muted{color:var(--muted)}
+.hex{font-family:var(--mono);font-size:11.5px}
+section>header{display:flex;flex-direction:column;gap:8px;margin-bottom:26px}
+ul.clean{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
+.tag{font-size:12px;padding:3px 9px;border-radius:99px;background:var(--chip);color:var(--muted);white-space:nowrap}
+.tags{display:flex;gap:6px;flex-wrap:wrap}
+
+/* feedback strip */
+.heard{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.heard div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;font-size:14px;display:flex;flex-direction:column;gap:4px}
+.heard b{font-weight:600}
+
+/* marks */
+.marks{display:flex;flex-direction:column;gap:44px}
+.mark{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:28px;align-items:start;border-top:1px solid var(--line);padding-top:28px}
+.mark .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.tile{aspect-ratio:1;max-width:100%;border-radius:23%;display:grid;place-items:center;box-shadow:0 1px 2px #0002,0 8px 20px -10px #0006}
+.tile svg{width:62%;height:62%}
+.small{display:flex;gap:14px;align-items:flex-end;margin-top:14px;padding:12px 14px;border-radius:10px;background:var(--card);border:1px solid var(--line);flex-wrap:wrap}
+.small .on-light{display:flex;gap:12px;align-items:flex-end;padding:6px 8px;border-radius:6px;background:#FBFAF7;box-shadow:inset 0 0 0 1px #0001}
+.small .on-dark{display:flex;gap:12px;align-items:flex-end;padding:6px 8px;border-radius:6px;background:#1C1916}
+.small span{font-size:11px;color:var(--muted)}
+.meaning{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:18px;font-size:14px}
+.meaning h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.by{font-size:12px;color:var(--muted)}
+
+/* palettes */
+.pals{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+.pal{border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;background:var(--card)}
+.pal .head{padding:18px 20px 6px;display:flex;flex-direction:column;gap:6px}
+.pal .head p{font-size:14px;color:var(--muted)}
+.scene{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.scene>div{padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.chips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.chips i{display:block;height:24px;border-radius:6px;border:1px solid #8882}
+.chips div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.chips span{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.8}
+.page{border-radius:10px;padding:12px 14px;font-size:12.5px;line-height:1.55;border:1px solid;display:flex;flex-direction:column;gap:8px}
+.page .t{font-weight:600;font-size:14px}
+.page .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:11px}
+.page .pill{padding:1px 8px;border-radius:99px;border:1px solid}
+.page .btn{margin-left:auto;padding:3px 10px;border-radius:7px;font-weight:600}
+
+/* board */
+.board{display:grid;grid-template-columns:270px minmax(0,1fr);gap:22px}
+.controls{display:flex;flex-direction:column;gap:16px}
+.controls fieldset{border:0;padding:0;margin:0}
+.controls legend{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font:inherit;font-size:13px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.seg button:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+#stage{min-width:0}
+.plate{border-radius:18px;padding:24px;display:flex;flex-direction:column;gap:20px;border:1px solid}
+.plate .top{display:flex;gap:22px;align-items:center;flex-wrap:wrap}
+.plate .tileL{width:120px;height:120px;border-radius:27px;display:grid;place-items:center;flex:none;box-shadow:0 1px 2px #0002,0 8px 22px -10px #0007}
+.lockup{display:flex;align-items:center;gap:12px}
+.lockup span{font-size:44px;line-height:1}
+.app{border-radius:12px;overflow:hidden;display:grid;grid-template-columns:160px minmax(0,1fr);font-size:12.5px;line-height:1.5;border:1px solid}
+.app aside{padding:12px 10px;display:flex;flex-direction:column;gap:3px;border-right:1px solid}
+.app aside .h{display:flex;gap:7px;align-items:center;margin-bottom:8px}
+.app aside a{padding:4px 8px;border-radius:6px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.app main{padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.app .t{font-size:16px;font-weight:600}
+.app .msg{padding:8px 10px;border-radius:9px}
+.app .bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:11px}
+.app .pill{padding:2px 8px;border-radius:99px;border:1px solid}
+.app .input{display:flex;gap:8px;align-items:center;padding:6px 6px 6px 10px;border-radius:9px;border:1px solid}
+.app .input span{flex:1;min-width:0;opacity:.65}
+.app .btn,.app .input .btn{padding:4px 10px;border-radius:7px;font-weight:600;font-size:11.5px;flex:none;opacity:1}
+
+/* sketchbook */
+.sketch{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.sk{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.sk .row{display:flex;gap:12px;align-items:flex-end;color:var(--fg)}
+.sk p{font-size:13px;color:var(--muted)}
+.sk .nm{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.sk .nm b{font-size:14px}
+.v{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.rec{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:28px;display:flex;flex-direction:column;gap:14px}
+ol.q{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px}
+details{border-top:1px solid var(--line);padding-top:18px}
+summary{cursor:pointer;font-weight:600}
+
+@media (max-width:860px){
+  .mark,.pals,.board{grid-template-columns:minmax(0,1fr)}
+  .app{grid-template-columns:minmax(0,1fr)} .app aside{display:none}
+}
+@media (max-width:520px){ .scene{grid-template-columns:minmax(0,1fr)} .mark .tiles{grid-template-columns:repeat(2,minmax(0,1fr))} }
+</style>
+
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:center}
+.icons{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-end}
+.icons figure{margin:0;display:flex;flex-direction:column;gap:6px;align-items:center;font-size:12px;color:var(--muted)}
+.icons svg{max-width:100%;height:auto}
+.wmk{font-size:56px;line-height:1.15;white-space:nowrap}
+.ii{position:relative;display:inline-block}
+.ii i{position:absolute;left:50%;width:.15em;height:.15em;border-radius:.028em;transform:translateX(-50%)}
+.wmgrid{display:grid;grid-template-columns:150px minmax(0,1fr) minmax(0,1fr);gap:12px 18px;align-items:center;background:#F6F5F1;color:#1D1C1A;border-radius:16px;padding:22px;overflow-x:auto}
+.wmgrid .lbl{font-size:13px;font-weight:600;color:#605D57}
+.wmgrid .wmk{font-size:48px}
+.cand{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:28px;align-items:start;border-top:1px solid var(--line);padding-top:28px}
+.dock{display:flex;gap:10px;align-items:flex-end;padding:10px 14px;border-radius:22px;background:linear-gradient(#ffffff55,#ffffff22);backdrop-filter:blur(6px);box-shadow:inset 0 0 0 1px #ffffff40,0 10px 30px -12px #0006;width:max-content;max-width:100%;overflow:hidden}
+.wall{border-radius:16px;padding:40px 16px 14px;display:flex;justify-content:center;overflow:hidden}
+.why2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.why2 div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:6px;font-size:14px}
+@media (max-width:860px){.hero,.cand{grid-template-columns:minmax(0,1fr)} .wmgrid{grid-template-columns:110px minmax(0,1fr) minmax(0,1fr)} .wmgrid .wmk{font-size:34px}}
+@media (max-width:520px){.wmgrid .wmk{font-size:26px} .wmgrid{grid-template-columns:80px minmax(0,1fr) minmax(0,1fr);padding:14px}}
+</style>
+<style>
+.logo-card{border-radius:16px;padding:26px 24px;border:1px solid var(--line)}
+.copyrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.copyrow button{font:inherit;font-size:13px;padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer}
+.copyrow button:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.ttable{border:1px solid var(--line);border-radius:14px;overflow-x:auto;background:var(--card)}
+.tr{display:grid;grid-template-columns:120px minmax(140px,1fr) 150px 150px;gap:12px;padding:9px 16px;border-top:1px solid var(--line);align-items:center;font-size:14px;min-width:560px}
+.tr.th{border-top:0;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.tc{display:flex;gap:8px;align-items:center}.tc i{width:22px;height:22px;border-radius:6px;border:1px solid #8883;flex:none}
+.spec{background:#F6F5F1;color:#1D1C1A;border-radius:16px;padding:24px;display:flex;flex-direction:column;gap:16px}
+.spec dl{display:grid;grid-template-columns:110px 1fr;gap:6px 12px;margin:0;font-size:14px}.spec dt{color:#605D57}.spec dd{margin:0}
+</style>
+<div class="wrap">
+
+<header class="stack">
+  <div class="eyebrow">Hanoki · brand foundation · v0.1</div>
+  <h1>A twig and a seal, in ink and sage</h1>
+  <p class="lede prose">The decisions from four rounds, in one place. Hanoki comes from <b>ha</b>nashi (話, talk), <b>nō</b>to (note) and <b>ki</b> (木, tree). The mark is a brush-drawn twig, the tree whose branches are never cut away, with a square seal beside it, the hanko that says “this is yours, and it is kept”. Ink and paper carry the interface. Sage is the only accent.</p>
+</header>
+
+<section>
+  <header><div class="eyebrow">Logo</div><h2>Mark, wordmark, lockup</h2></header>
+  <div class="hero" style="align-items:start">
+    <div class="stack" style="gap:14px">
+      <div class="logo-card" style="background:#F6F5F1;color:#1D1C1A" id="lockLight"></div>
+      <div class="logo-card" style="background:#171614;color:#ECE9E3" id="lockDark"></div>
+      <div class="copyrow"><button type="button" id="cp-mark">Copy mark SVG</button><button type="button" id="cp-lock">Copy lockup SVG</button><span id="cp-msg" class="by" aria-live="polite"></span></div>
+    </div>
+    <div class="stack">
+      <ul class="clean">
+        <li><b>Mark.</b> Three tapered strokes: a trunk from lower left curving up and right, a long branch to the left, a short branch near the top. The seal sits low on the right, where a hanko goes on a page.</li>
+        <li><b>Wordmark.</b> Lowercase <i>hanoki</i> in Fraunces. The dot on the <i>i</i> is the same square seal.</li>
+        <li><b>Seal on both.</b> In the lockup the sage square appears twice, on the mark and on the <i>i</i>. It is the only colour in the logo.</li>
+        <li><b>One colour.</b> Where colour is not available, the whole logo goes ink or paper, seals included.</li>
+        <li><b>Spacing.</b> Mark height is about 1.3× the wordmark’s x-height. The gap to the <i>h</i> is half an x-height, with one x-height of clear space all round.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <header><div class="eyebrow">App icon</div><h2>Ink tile</h2>
+  <p class="muted prose">A dark sumi tile with a paper-coloured twig and a sage seal. It reads as ink on a night desk and stands out among white and blue dock icons. Shown at macOS sizes and in the dock, on light and dark wallpaper.</p></header>
+  <div class="stack" style="gap:20px">
+    <div class="icons" id="iconSizes"></div>
+    <div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px" id="docks"></div>
+    <div class="copyrow"><button type="button" id="cp-icon">Copy icon SVG (1024)</button></div>
+  </div>
+</section>
+
+<section>
+  <header><div class="eyebrow">Colour</div><h2>Sumi grounds, sage accent</h2>
+  <p class="muted prose">Grounds, surfaces and text are neutral paper and ink, so the app never turns brown or green. Sage marks what is yours: the seal, the current branch, kept versions, success. Red is used only for danger. Every text colour meets WCAG AA (4.5:1) against its background in both themes; the light sage accent is for shapes and marks, and text in sage uses the darker success tone.</p></header>
+  <div class="tokens" id="tokens"></div>
+  <div class="copyrow" style="margin-top:14px"><button type="button" id="cp-css">Copy CSS variables</button></div>
+</section>
+
+<section>
+  <header><div class="eyebrow">Type</div><h2>Fraunces for the name, a quiet face for the app</h2></header>
+  <div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px">
+    <div class="spec">
+      <div class="specwm" id="wmSpec"></div>
+      <dl>
+        <dt>Family</dt><dd>Fraunces (variable, SIL Open Font License)</dd>
+        <dt>Weight</dt><dd>520</dd>
+        <dt>Soft</dt><dd>30</dd>
+        <dt>Optical size</dt><dd>48</dd>
+        <dt>Wonk</dt><dd>0</dd>
+        <dt>Tracking</dt><dd>−0.015em</dd>
+        <dt>i-dot</dt><dd>Square seal, 0.15em, corner radius 0.028em, in sage</dd>
+      </dl>
+    </div>
+    <div class="stack" style="gap:10px">
+      <p class="prose">Fraunces is for the wordmark and occasional display moments, like chapter titles or empty states. The interface type is not chosen yet. That belongs with the UI work, where we pick a calm, readable text face for writing and a UI face for controls.</p>
+      <p class="muted prose">Before release, the wordmark should be outlined and hand-adjusted (spacing of <i>ok</i> and <i>ki</i>, the seal’s position over the stem) rather than set live from the font.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <header><div class="eyebrow">In use</div><h2>The app, light and dark</h2></header>
+  <div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:14px" id="apps"></div>
+</section>
+
+<section class="rec">
+  <div class="eyebrow">Next</div>
+  <h2>What comes after colour and logo</h2>
+  <ol class="q prose">
+    <li><b>Finalise the assets.</b> Outline the wordmark, export the icon set for macOS, Windows and Linux, plus favicons and a pixel-tuned 16&nbsp;px mark.</li>
+    <li><b>Interface type.</b> Pick the reading and UI typefaces.</li>
+    <li><b>UI and UX.</b> Start from the core screens: the writing view, branch navigation, notes and the workflow canvas.</li>
+  </ol>
+</section>
+
+</div>
+
+<script>
+// Round 2 marks — 64×64 grid. c = ink/main, b = background (knockouts), a = accent (seal / light).
+let _id = 0;
+const COMMA = 'M12.5 0.8C13.4 0 14.6 0 15.5 0.8C22.5 7 24 16.5 20 24C17 30 10 36 2 40C6 34 8 30 7 26C3 18 5.5 7 12.5 0.8Z';
+const MARKS3 = {
+  wordLeaves: { name: 'Word Leaves', svg: (c, b, a) =>
+    `<path fill="${c}" transform="translate(7 10) scale(1.06)" d="${COMMA}"/><path fill="${a}" transform="translate(34 16) scale(.9)" d="${COMMA}"/>` },
+  sealBranch: { name: 'Seal Branch', svg: (c, b, a) =>
+    `<rect x="8" y="8" width="48" height="48" rx="13" fill="${a}"/>
+     <g fill="none" stroke="${b}" stroke-width="5.5" stroke-linecap="round"><path d="M27 49C27 40 28 32 32 24C34.5 19 38 15.5 42 13"/><path d="M28.6 35C25 31.5 21 29.5 16.5 29"/></g>` },
+  twigSeal: { name: 'Twig & Seal', svg: (c, b, a) =>
+    `<g fill="none" stroke="${c}" stroke-width="5.5" stroke-linecap="round"><path d="M22 57C22 45 24 33 30 23C33.5 17 38 12.5 45 8"/><path d="M23.4 40C18.5 35.5 13 33 7 32.5"/><path d="M30.2 23.5C34 23 38.5 24 42 26.5"/></g>
+     <rect x="43" y="43" width="13" height="13" rx="3" fill="${a}"/>` },
+  lampLeaf: { name: 'Lamp Leaf', svg: (c, b, a) => { const id = 'm' + (++_id);
+    return `<mask id="${id}"><rect width="64" height="64" fill="#fff"/><path d="M8 56C8 32 24 15 50 13C49 38 33 55 8 56Z" fill="#000"/></mask>
+     <circle cx="40" cy="25" r="17" fill="${a}" mask="url(#${id})"/>
+     <path fill="${c}" d="M8 56C8 32 24 15 50 13C49 38 33 55 8 56Z" opacity="1"/>
+     <path fill="none" stroke="${b}" stroke-width="3.5" stroke-linecap="round" d="M13 51L36 28"/>`; } },
+  leafPage: { name: 'Leaf Page', svg: (c, b) =>
+    `<path fill="${c}" d="M11 53V21Q11 11 21 11H53C53 37 38 53 11 53Z"/>
+     <path fill="${b}" d="M12.5 54.5L43.5 21.5L45 23L14 56Z"/><path fill="${b}" d="M26.6 39.4L26 26.5Q26 25 27.4 25L28.9 25.1L29.5 36.6Z"/>
+     <path fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round" d="M11 53L6 58"/>` },
+  pageFan: { name: 'Page Fan', svg: (c, b, a) => {
+    const r = (deg, fill) => `<rect x="23" y="12" width="18" height="40" rx="9" transform="rotate(${deg} 32 52)" fill="${fill}" stroke="${b}" stroke-width="3"/>`;
+    return r(-30, c) + r(30, c) + r(0, a); } },
+};
+function markSVG3(key, size, c, b, a) {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 64 64">${MARKS3[key].svg(c, b, a || c)}</svg>`;
+}
+const P=(c,d)=>`<path fill="${c}" d="${d}"/>`;
+Object.assign(MARKS3,{
+ keptTurn:{name:'S·Kept Turn',svg:(c)=>P(c,'M23 12H43Q51 12 51 20V35H30Q27 35 27 38Q27 41 30 41H51V43Q51 52 42 52H22Q13 52 13 43V29H34Q37 29 37 26Q37 23 34 23H13V21Q13 12 23 12Z')},
+ marginPair:{name:'S·Margin Pair',svg:(c,b,a)=>P(c,'M15 13H32Q40 13 40 21V25H26V49H15Z')+P(a,'M32 32H45Q50 32 50 37V49H32Z')},
+ echoCut:{name:'S·Echo Cut',svg:(c,b,a)=>P(a,'M13 19Q13 14 18 14H47L30 31H13Z')+P(c,'M51 19V45Q51 50 46 50H17L38 31Z')},
+ growthGrain:{name:'S·Growth Grain',svg:(c,b,a)=>P(c,'M13 51V43C15 26 24 14 40 12H49V20C35 19 24 29 22 43V51Z')+P(a,'M29 51V43C30 32 39 26 49 27V36C42 36 38 40 38 46V51Z')},
+ leafLedger:{name:'S·Leaf Ledger',svg:(c)=>P(c,'M46 12C49 19 51 28 49 36C47 44 40 50 33 52V40L42 31L38 27L27 38V51C18 48 13 41 13 32C13 20 26 13 46 12Z')},
+ deskPool:{name:'S·Desk Pool',svg:(c,b,a)=>P(a,'M21 13H31L50 34Q53 37 49 37H16Q13 37 14 34Z')+P(c,'M13 44H51V51H13Z')},
+ cleavedHanko:{name:'G·Cleaved Hanko',svg:(c,b,a)=>P(c,'M18 10H32L26 54H18A8 8 0 0 1 10 46V18A8 8 0 0 1 18 10Z')+P(a,'M38 10H46A8 8 0 0 1 54 18V24H36Z')+P(c,'M35 30H54V46A8 8 0 0 1 46 54H32Z')},
+ folioHinge:{name:'G·Folio Hinge',svg:(c,b,a)=>P(c,'M14 10H24V54H14A4 4 0 0 1 10 50V14A4 4 0 0 1 14 10Z')+P(c,'M30 36L50 26Q54 24 54 29V50A4 4 0 0 1 50 54H30Z')+`<rect x="30" y="10" width="12" height="12" rx="2.5" fill="${a}"/>`},
+ canopy:{name:'G·Canopy Aperture',svg:(c,b,a)=>P(c,'M12 52V34A22 22 0 0 1 34 12V23A11 11 0 0 0 23 34V52Z')+P(c,'M52 12V30A22 22 0 0 1 30 52V41A11 11 0 0 0 41 30V12Z')+`<circle cx="32" cy="32" r="4.2" fill="${a}"/>`},
+ steppedBough:{name:'G·Stepped Bough',svg:(c,b,a)=>P(c,'M14 54V28A16 16 0 0 1 30 12H36V24H30A4 4 0 0 0 26 28V54Z')+`<rect x="41" y="12" width="12" height="12" rx="3" fill="${a}"/><rect x="31" y="29" width="21" height="11" rx="3" fill="${c}"/><rect x="31" y="44" width="13" height="10" rx="3" fill="${c}"/>`},
+ monolith:{name:'G·Lamplight Monolith',svg:(c,b,a)=>P(c,'M14 10H27V26L18 54H14A4 4 0 0 1 10 50V14A4 4 0 0 1 14 10Z')+P(c,'M37 10H50A4 4 0 0 1 54 14V50A4 4 0 0 1 50 54H46L37 26V10Z')+`<rect x="27" y="42" width="10" height="10" rx="2" fill="${a}"/>`},
+ twinLeaf:{name:'G·Twin Leaf Spine',svg:(c,b,a)=>P(c,'M30 54C14 48 10 30 16 13C26 16 30 28 30 42Z')+P(c,'M35 54V40C35 30 42 25 53 25C53 40 47 49 35 54Z')+`<rect x="36" y="10" width="10" height="10" rx="2" fill="${a}"/>`},
+});
+// tapered cubic stroke -> filled path (brush-like), round caps sized to each end
+function taper(p0,p1,p2,p3,w0,w1,n=28){const B=(t,i)=>{const u=1-t;return u*u*u*p0[i]+3*u*u*t*p1[i]+3*u*t*t*p2[i]+t*t*t*p3[i]};
+ const D=(t,i)=>{const u=1-t;return 3*u*u*(p1[i]-p0[i])+6*u*t*(p2[i]-p1[i])+3*t*t*(p3[i]-p2[i])};
+ const L=[],R=[];for(let k=0;k<=n;k++){const t=k/n,x=B(t,0),y=B(t,1);let dx=D(t,0),dy=D(t,1);const m=Math.hypot(dx,dy)||1;dx/=m;dy/=m;const w=(w0+(w1-w0)*Math.pow(t,.9))/2;L.push([x-dy*w,y+dx*w]);R.push([x+dy*w,y-dx*w]);}
+ const f=p=>p[0].toFixed(2)+' '+p[1].toFixed(2);const r0=w0/2,r1=w1/2;
+ return 'M'+L.map(f).join('L')+`A${r1} ${r1} 0 0 0 ${f(R[n])}`+'L'+R.reverse().map(f).join('L')+`A${r0} ${r0} 0 0 0 ${f(L[0])}Z`;}
+const TWIG=[taper([22,57],[22,45],[24,33],[30,23],8,5.2),taper([30,23],[33.5,17],[38,12.5],[45,8.5],5.2,3),taper([23,41],[18.5,36.5],[13,33.5],[7,33],5,2.6),taper([29.6,24.5],[34,23.6],[38.5,24.6],[42,27.2],4,2.4)];
+Object.assign(MARKS3,{
+ twigSeal2:{name:'Twig & Seal v2',svg:(c,b,a)=>TWIG.map(d=>P(c,d)).join('')+`<rect x="43" y="44" width="13" height="13" rx="2.5" fill="${a}"/>`},
+ sealBranch2:{name:'Seal Branch v2',svg:(c,b,a)=>`<rect x="7" y="7" width="50" height="50" rx="12" fill="${a}"/>`+[taper([27,51],[27,41],[28.5,32],[32.5,24],7,4.6),taper([32.5,24],[35,19],[38.5,15.5],[43.5,12.5],4.6,2.6),taper([27.6,41.5],[24.5,36],[20.5,30.5],[15,29.5],4.4,2.4)].map(d=>P(b,d)).join('')},
+});
+// ---- round 3 bridges ----
+const LEAF='M32 6C44 14 50 28 46 42C43 51 37 56 32 58C27 56 21 51 18 42C14 28 20 14 32 6Z';
+Object.assign(MARKS3,{
+ leafSeal:{name:'Leaf Seal',svg:(c,b,a)=>`<rect x="7" y="7" width="50" height="50" rx="12" fill="${a}"/><path fill="${b}" transform="translate(13 13) scale(.72)" d="${COMMA}"/><path fill="${b}" transform="translate(32 17.5) scale(.62)" d="${COMMA}"/>`},
+ leafAndSeal:{name:'Leaf & Seal',svg:(c,b,a)=>`<path fill="${c}" transform="translate(10 6) scale(1.3)" d="${COMMA}"/><rect x="41" y="44" width="13" height="13" rx="2.5" fill="${a}"/>`},
+ twigLeaves:{name:'Twig & Leaves',svg:(c,b,a)=>[taper([20,58],[21,46],[25,34],[33,24],6.5,4),taper([33,24],[37,19],[41,15.5],[46,13],4,2.4)].map(d=>P(c,d)).join('')+
+   `<path fill="${c}" transform="translate(29 33) rotate(-118) scale(.55)" d="${COMMA}"/><path fill="${a}" transform="translate(40 27) rotate(-35) scale(.52)" d="${COMMA}"/>`},
+ foldedLeaf:{name:'Folded Leaf',svg:(c,b,a)=>`<g transform="rotate(35 32 32)"><path fill="${c}" d="M32 4C45 13 51 28 47 43C44 52 38 57 32 60Z"/><path fill="${a}" d="M32 4C19 13 13 28 17 43C20 52 26 57 32 60Z"/></g>`},
+});
+Object.assign(MARKS3,{
+ sLeafStamp:{name:'S·Leaf and Stamp',svg:(c,b,a)=>P(c,'M35 11C37 28 27 43 12 46C9 31 16 15 35 11Z')+`<rect x="39" y="36" width="15" height="15" rx="2" fill="${a}"/>`},
+ sTurnedLeaf:{name:'S·Turned Leaf',svg:(c,b,a)=>P(c,'M36 17L47 33C40 46 28 52 12 51C11 36 21 24 36 17Z')+P(a,'M40 15Q46 12 53 12Q53 22 49 29Z')},
+ sSavedBranch:{name:'S·Saved Branch',svg:(c)=>P(c,'M13 48C25 46 30 40 31 32C24 31 20 26 19 18C27 18 34 21 37 27C40 18 46 13 54 12C53 26 48 34 39 36C35 45 26 51 15 53Z')},
+ sOpeningBud:{name:'S·Opening Bud',svg:(c,b,a)=>P(c,'M28 50C12 43 10 24 28 12C32 25 32 39 28 50Z')+P(a,'M33 49C31 39 33 29 36 20C53 29 49 43 33 49Z')},
+ sColophon:{name:'S·Leaf Colophon',svg:(c,b,a)=>{const id='cm'+(++_id);return `<mask id="${id}"><rect width="64" height="64" fill="#fff"/><path d="M19 54C18 36 30 25 46 24C44 40 32 51 19 54Z" fill="#000"/></mask><rect x="11" y="17" width="42" height="31" rx="3" fill="${a}" mask="url(#${id})"/>`}},
+ gHankoQuote:{name:'G·Hanko Quote',svg:(c,b,a)=>`<rect x="6" y="6" width="52" height="52" rx="13" fill="${c}"/>`+P(b,'M27 15C35 19 34 32 27 39C23 43 19 45 15 46C19 39 18 29 19 23C20 18 23 16 27 15Z')+P(a,'M46 24C52 27 51 37 46 43C43 46 40 48 37 49C40 43 39 35 40 30C41 26 43 25 46 24Z')},
+ gLeafChop:{name:'G·Leaf-Chop',svg:(c,b,a)=>P(c,'M19 11H31C31 26 38 33 53 33V45A9 9 0 0 1 44 54H19A9 9 0 0 1 10 45V20A9 9 0 0 1 19 11Z')+P(a,'M39 24C39 14 46 8 56 8C56 18 50 24 39 24Z')},
+ gBranchFolio:{name:'G·Branching Folio',svg:(c,b,a)=>P(c,'M26 55C11 47 9 23 21 9C30 21 30 41 26 55Z')+P(a,'M31 49C34 35 41 26 51 24C49 38 41 47 31 49Z')},
+ gLeafSeal:{name:'G·Leaf & Seal',svg:(c,b,a)=>P(c,'M11 44C11 23 23 11 45 10C44 30 32 42 11 44Z')+`<rect x="40" y="39" width="14" height="14" rx="3" fill="${a}"/>`},
+ gCanopyH:{name:'G·Canopy h',svg:(c,b,a)=>`<rect x="13" y="10" width="13" height="44" rx="6.5" fill="${c}"/>`+P(a,'M30 35C32 22 44 21 50 29C54 36 52 47 46 54C42 46 43 37 38 35C35 34 32 34 30 35Z')},
+});
+
+Object.assign(MARKS3,{
+ leafSeal2:{name:'Leaf Seal',svg:(c,b,a)=>`<rect x="6" y="6" width="52" height="52" rx="13" fill="${a}"/><path fill="${b}" transform="translate(12 11) scale(.86)" d="${COMMA}"/><path fill="${b}" transform="translate(31.5 18) rotate(20 8.6 14.4) scale(.72)" d="${COMMA}"/>`},
+ hankoQuote:{name:'Ink Seal',svg:(c,b,a)=>`<rect x="6" y="6" width="52" height="52" rx="13" fill="${c}"/><path fill="${b}" transform="translate(12 11) scale(.86)" d="${COMMA}"/><path fill="${a}" transform="translate(31.5 18) rotate(20 8.6 14.4) scale(.72)" d="${COMMA}"/>`},
+ leafStop:{name:'Leaf & Stop',svg:(c,b,a)=>P(c,'M10 45C10 23 23 10 46 9C45 31 32 44 10 45Z')+`<rect x="41" y="40" width="14" height="14" rx="3" fill="${a}"/>`},
+});
+
+Object.assign(MARKS3,{ leafPair:{name:'Leaf pair',svg:(c,b,a)=>`<path fill="${c}" transform="translate(12 11) scale(.86)" d="${COMMA}"/><path fill="${c}" transform="translate(31.5 18) rotate(20 8.6 14.4) scale(.72)" d="${COMMA}"/>`} });
+
+// Round 4 finalists — 64×64. c = ink, b = ground, a = seal.
+const SEAL=(a,x=43,y=44,s=13,r=2.5)=>`<rect x="${x}" y="${y}" width="${s}" height="${s}" rx="${r}" fill="${a}"/>`;
+const T=(...args)=>`<path fill="CC" d="${taper(...args)}"/>`;
+const tw=(c,parts)=>parts.join('').replace(/CC/g,c);
+const M4={
+ twigA:{name:'Twig · current',svg:(c,b,a)=>tw(c,[T([22,57],[22,45],[24,33],[30,23],8,5.2),T([30,23],[33.5,17],[38,12.5],[45,8.5],5.2,3),T([23,41],[18.5,36.5],[13,33.5],[7,33],5,2.6),T([29.6,24.5],[34,23.6],[38.5,24.6],[42,27.2],4,2.4)])+SEAL(a)},
+ twigUp:{name:'Twig · upright',svg:(c,b,a)=>tw(c,[T([26,58],[25,46],[26,34],[29,24],8,5.4),T([29,24],[31,17],[34,12],[39,7],5.4,3),T([25.6,43],[21,38],[16,31],[13,22],5,2.6),T([28.6,27],[32.5,25],[37,25],[41,27],3.8,2.2)])+SEAL(a,43,45)},
+ twigReed:{name:'Twig · reed',svg:(c,b,a)=>tw(c,[T([22,58],[21,45],[21,30],[24,8],8,4),T([21.4,40],[26,35],[32,31],[40,29],5,2.6),T([21.6,25],[25,21],[29,18],[34,17],4,2.2)])+SEAL(a,42,44)},
+ twigBough:{name:'Twig · bough',svg:(c,b,a)=>tw(c,[T([7,52],[18,45],[30,36],[40,26],7.5,5),T([40,26],[45,21],[49,15],[52,8],5,2.8),T([22,43.5],[22,36],[24,29],[28,23],4.8,2.4),T([33,32],[37,32],[41,35],[44,40],3.8,2.2)])+SEAL(a,44,45)},
+ twigSmall:{name:'Twig · 16 px cut',svg:(c,b,a)=>tw(c,[T([24,58],[24,45],[26,32],[33,21],11,8),T([33,21],[36,16],[40,12],[46,8],8,6),T([25,43],[20,38],[15,35],[9,34],8,6)])+SEAL(a,42,42,16,3)},
+ leafA:{name:'Leaf · current',svg:(c,b,a)=>P(c,'M10 45C10 23 23 10 46 9C45 31 32 44 10 45Z')+SEAL(a,41,40,14,3)},
+ leafBelly:{name:'Leaf · brush',svg:(c,b,a)=>P(c,'M9 49C12 30 24 14 50 8C49 22 44 35 33 43C26 48 18 50 9 49Z')+SEAL(a,44,44,12,2.5)},
+ leafVein:{name:'Leaf · open vein',svg:(c,b,a)=>P(c,'M10 45C10 23 23 10 46 9C45 31 32 44 10 45Z')+P(b,'M12.5 44.2L31.5 25.2L33 26.7L14.5 45Z')+SEAL(a,41,40,14,3)},
+ leafToten:{name:'Leaf · tōten 、',svg:(c,b,a)=>P(c,'M11 15C19 17 31 25 40 35C45 41 44 48 38 49C32 50 27 44 23 37C19 30 15 22 11 15Z')+SEAL(a,44,44,12,2.5)},
+};
+function m4(k,s,c,b,a){return `<svg xmlns="http://www.w3.org/2000/svg" width="${s}" height="${s}" viewBox="0 0 64 64" aria-hidden="true">${M4[k].svg(c,b,a)}</svg>`}
+Object.assign(M4,{
+ twig2:{name:'Twig · refined',svg:(c,b,a)=>tw(c,[T([21,58],[21,38],[29,19],[46,8],8.6,1.9,40),T([22.2,42.5],[18.5,37.5],[13,34.2],[6.5,33.6],5.2,1.6,30),T([30.4,22.6],[34.5,22.2],[38.5,23.6],[41.5,26.6],4.2,1.5,24)])+SEAL(a,43,44,12,2.4)},
+ twig3:{name:'Twig · refined, fuller',svg:(c,b,a)=>tw(c,[T([20,58],[20.5,37],[29,18],[47,7.5],10,2.1,40),T([21.4,42],[17,36.5],[11.5,33.6],[5.5,33.4],6,1.7,30),T([30.4,22.6],[34.5,22],[39,23.4],[42.4,26.8],4.8,1.6,24)])+SEAL(a,42.5,44,13,2.6)},
+ leaf2:{name:'Leaf · refined',svg:(c,b,a)=>P(c,'M11 49C10 30 22 13 51 9C50 26 43 39 31 45C25 48 18 50 11 49Z')+SEAL(a,43.5,43.5,12,2.4)},
+});
+
+const PAL={light:{bg:'#F6F5F1',surface:'#FDFCFA',line:'#E0DDD6',ink:'#1D1C1A',muted:'#605D57',primary:'#1D1C1A',accent:'#5E7F62',success:'#4F6E53',warn:'#7A5A00',danger:'#B0352B'},
+         dark:{bg:'#171614',surface:'#211F1D',line:'#34312D',ink:'#ECE9E3',muted:'#A29D95',primary:'#ECE9E3',accent:'#A3C3A6',success:'#A3C3A6',warn:'#DCB866',danger:'#E8796C'}};
+const ROLE={bg:'App background',surface:'Editor, cards',line:'Borders, dividers',ink:'Text, logo',muted:'Secondary text',primary:'Main buttons',accent:'Seal, current branch',success:'Kept, saved',warn:'Warnings',danger:'Delete, errors'};
+const K='twig3';
+const WM=`font-family:'Fraunces',Georgia,serif;font-weight:520;font-variation-settings:'SOFT' 30,'opsz' 48,'WONK' 0;letter-spacing:-.015em`;
+const wordmark=(dot,size)=>`<span class="wmk" style="${WM};font-size:${size}px">hanok<span class="ii">ı<i style="top:.2em;background:${dot}"></i></span></span>`;
+const mark=(s,c,b,a)=>m4(K,s,c,b,a);
+const SQ='M300 100H724C870 100 924 154 924 300V724C924 870 870 924 724 924H300C154 924 100 870 100 724V300C100 154 154 100 300 100Z';
+let _n=0;
+function iconSVG(size,label=true){const id='t'+(++_n);
+ return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="${size}" height="${size}" ${label?'role="img" aria-label="Hanoki app icon"':'aria-hidden="true"'}><defs>
+ <linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A2926"/><stop offset="1" stop-color="#141312"/></linearGradient>
+ <radialGradient id="${id}r" cx=".3" cy=".12" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".07"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+ <filter id="${id}s" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="16" stdDeviation="20" flood-color="#000" flood-opacity=".28"/></filter></defs>
+ <path d="${SQ}" fill="url(#${id}g)" filter="url(#${id}s)"/><path d="${SQ}" fill="url(#${id}r)"/>
+ <path d="${SQ}" fill="none" stroke="#fff" stroke-opacity=".1" stroke-width="4"/>
+ <g transform="translate(212 212) scale(9.375)">${M4[K].svg('#ECE9E3','#1B1A18',PAL.dark.accent)}</g></svg>`}
+
+/* logo */
+const lock=(p)=>`<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">${mark(64,p.ink,p.bg,p.accent)}${wordmark(p.accent,60)}</div>
+ <div style="display:flex;gap:16px;align-items:flex-end;margin-top:14px">${[32,24,16].map(s=>mark(s,p.ink,p.bg,p.accent)).join('')}<span style="font-size:11px;color:${p.muted}">32 · 24 · 16 px</span></div>`;
+document.getElementById('lockLight').innerHTML=lock(PAL.light);
+document.getElementById('lockDark').innerHTML=lock(PAL.dark);
+
+/* icon */
+document.getElementById('iconSizes').innerHTML=[256,128,64,32,16].map(s=>`<figure>${iconSVG(s)}<figcaption>${s} px</figcaption></figure>`).join('');
+function ph(g1,g2,glyph,id){return `<svg viewBox="0 0 1024 1024" width="58" height="58" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${g1}"/><stop offset="1" stop-color="${g2}"/></linearGradient></defs><path d="${SQ}" fill="url(#${id})"/>${glyph}</svg>`}
+const PH=(n)=>[ph('#9FB4C8','#6F87A0','<circle cx="512" cy="512" r="190" fill="none" stroke="#fff" stroke-width="56"/>','pa'+n),ph('#F1EFEA','#D6D2CA','<path d="M300 380H724M300 512H724M300 644H560" stroke="#8A867E" stroke-width="56" stroke-linecap="round"/>','pb'+n),ph('#E2B6A0','#C08A70','<rect x="320" y="320" width="384" height="384" rx="70" fill="none" stroke="#fff" stroke-width="56"/>','pc'+n),ph('#C9B3D3','#9C84A8','<path d="M512 300L700 700H324Z" fill="#fff"/>','pd'+n)];
+document.getElementById('docks').innerHTML=[['linear-gradient(160deg,#DAD5CC,#B7B2A8)','Light wallpaper'],['linear-gradient(160deg,#2C2A27,#121110)','Dark wallpaper']].map(([w,l],i)=>{const ph=PH(i);return `<figure style="margin:0" class="stack"><div class="wall" style="background:${w}"><div class="dock">${ph[0]}${ph[1]}${iconSVG(58,false)}${ph[2]}${ph[3]}</div></div><figcaption class="by">${l}</figcaption></figure>`}).join('');
+
+/* tokens */
+const keys=Object.keys(ROLE);
+document.getElementById('tokens').innerHTML=`<div class="ttable" role="table" aria-label="Colour tokens">
+ <div class="tr th" role="row"><span role="columnheader">Token</span><span role="columnheader">Use</span><span role="columnheader">Light</span><span role="columnheader">Dark</span></div>
+ ${keys.map(k=>`<div class="tr" role="row"><span role="cell"><code>--${k}</code></span><span role="cell" class="muted">${ROLE[k]}</span>${['light','dark'].map(m=>`<span role="cell" class="tc"><i style="background:${PAL[m][k]}"></i><span class="hex">${PAL[m][k]}</span></span>`).join('')}</div>`).join('')}</div>`;
+const CSS=`:root {\n${keys.map(k=>`  --${k}: ${PAL.light[k]};`).join('\n')}\n}\n@media (prefers-color-scheme: dark) {\n  :root {\n${keys.map(k=>`    --${k}: ${PAL.dark[k]};`).join('\n')}\n  }\n}`;
+
+/* type spec */
+document.getElementById('wmSpec').innerHTML=wordmark(PAL.light.accent,72);
+
+/* apps */
+function app(p,mode){const on=mode==='light'?'#FFFFFF':p.bg;return `<div class="app" style="background:${p.surface};border-color:${p.line};color:${p.ink}">
+ <aside style="background:${p.bg};border-color:${p.line}"><div class="h">${mark(20,p.ink,p.bg,p.accent)}${wordmark(p.accent,20)}</div>
+  <a style="color:${p.muted}">Today</a><a style="background:${p.surface};box-shadow:inset 0 0 0 1px ${p.line}">The Lighthouse Keeper</a><a style="color:${p.muted}">Morning pages</a><a style="color:${p.muted}">Tavern scene · Mira</a><a style="color:${p.muted}">Weekly plan</a></aside>
+ <main><div class="t">The Lighthouse Keeper · ch. 3</div><div>The fog came in at noon, and Edda stopped counting the ships.</div>
+  <div class="msg" style="background:${p.bg};border:1px solid ${p.line}">Try a version where she hears a bell instead, quieter and stranger.</div>
+  <div class="bar"><span class="pill" style="border-color:${p.accent};color:${p.ink}"><span style="color:${p.accent}">■</span> Branch 2 of 3</span><span style="color:${p.success}">✓ all 3 kept</span><span style="color:${p.danger};margin-left:auto">Delete branch</span></div>
+  <div class="input" style="border-color:${p.line};background:${p.bg}"><span>Continue the scene…</span><span class="btn" style="background:${p.primary};color:${on}">Write</span></div></main></div>`}
+document.getElementById('apps').innerHTML=app(PAL.light,'light')+app(PAL.dark,'dark');
+
+/* copy */
+const MARK_SVG=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${M4[K].svg(PAL.light.ink,PAL.light.bg,PAL.light.accent)}</svg>`;
+const LOCK_SVG=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 72"><g transform="translate(0 4)">${M4[K].svg(PAL.light.ink,PAL.light.bg,PAL.light.accent)}</g><text x="76" y="56" font-family="Fraunces" font-size="60" font-weight="520" letter-spacing="-0.9" fill="${PAL.light.ink}" style="font-variation-settings:'SOFT' 30,'opsz' 48,'WONK' 0">hanokı</text><!-- live text: outline before production; i-dot seal to be placed after outlining --></svg>`;
+function copy(text,label){const msg=document.getElementById('cp-msg');
+ const done=()=>{if(msg)msg.textContent=label+' copied'};
+ try{navigator.clipboard.writeText(text).then(done,()=>fallback(text,label))}catch(e){fallback(text,label)}}
+function fallback(text,label){const ta=document.createElement('textarea');ta.value=text;ta.setAttribute('aria-label',label);ta.style.cssText='width:100%;height:120px;margin-top:8px;font:12px ui-monospace,monospace';
+ const old=document.getElementById('cp-fallback');if(old)old.remove();ta.id='cp-fallback';document.querySelector('.wrap').prepend(ta);ta.focus();ta.select();
+ const msg=document.getElementById('cp-msg');if(msg)msg.textContent='Select all and copy from the box at the top';}
+document.getElementById('cp-mark').onclick=()=>copy(MARK_SVG,'Mark SVG');
+document.getElementById('cp-lock').onclick=()=>copy(LOCK_SVG,'Lockup SVG');
+document.getElementById('cp-icon').onclick=()=>copy(iconSVG(1024),'Icon SVG');
+document.getElementById('cp-css').onclick=()=>copy(CSS,'CSS variables');
+</script>
+
+</html>

@@ -1,0 +1,62 @@
+# Hanoki design
+
+The home of Hanoki's brand and design system. Everything visual starts here: the logo, app icon, colour tokens and, as it grows, typography, components and UI patterns.
+
+This folder replaces the earlier identity described in the root `DESIGN.md` and the files in `assets/`.
+
+## The idea in one paragraph
+
+Hanoki is a calm place to write and think with language models: notes, journals, stories, role-play and simple workflows, where nothing you write is ever lost. The name comes from **ha**nashi (話, talk), **nō**to (note) and **ki** (木, tree). The mark is a brush-drawn twig, a tree whose branches are never cut away, with a square seal beside it, the hanko that says _this is yours, and it is kept_. Ink and paper carry the interface, and sage is the only accent.
+
+## Structure
+
+```
+design/
+├── README.md              ← you are here
+├── GUIDELINES.md          ← how to use the logo, icon, colour and type
+├── DECISIONS.md           ← how the identity was chosen, round by round
+├── brand/
+│   ├── logo/              ← mark, wordmark, lockup (light, dark, mono, small)
+│   ├── icon/              ← app icon SVGs, PNG sizes, .icns, .ico, favicon
+│   └── src/wordmark.json  ← outlined Fraunces glyphs used by the generator
+├── tokens/
+│   ├── colors.json        ← colour tokens with roles, light and dark
+│   └── tokens.css         ← the same tokens as CSS custom properties (--hk-*)
+├── scripts/
+│   ├── build-assets.mjs   ← single source of truth: writes every SVG and token file
+│   ├── export-icons.sh    ← PNG sizes, .icns and .ico from the icon SVGs
+│   └── outline_wordmark.py← re-outlines the wordmark from the Fraunces font
+└── exploration/
+    └── brand-studio.html  ← the final brand foundation page (open in a browser)
+```
+
+## Rebuilding the assets
+
+Never edit the generated SVGs or token files by hand. Change `scripts/build-assets.mjs` and rebuild:
+
+```bash
+node design/scripts/build-assets.mjs
+```
+
+```bash
+design/scripts/export-icons.sh
+```
+
+`export-icons.sh` needs Google Chrome, ImageMagick and macOS `iconutil`.
+
+The wordmark outlines only need regenerating if its type settings change. That step needs `fonttools` and `uharfbuzz` in Python, plus the variable font `Fraunces[SOFT,WONK,opsz,wght].ttf` from [google/fonts](https://github.com/google/fonts/tree/main/ofl/fraunces):
+
+```bash
+python design/scripts/outline_wordmark.py path/to/Fraunces.ttf design/brand/src/wordmark.json
+```
+
+## Status
+
+| Area                            | State                                              |
+| ------------------------------- | -------------------------------------------------- |
+| Name story, mark, wordmark      | Decided (v0.1)                                     |
+| App icon                        | Decided: ink tile. 16 and 32 px use a heavier twig |
+| Colour                          | Decided: Sumi grounds, Sage accent, light and dark |
+| Wordmark type                   | Fraunces, outlined. Final hand-kerning still to do |
+| Interface type                  | Not chosen yet                                     |
+| Components, layout, UI patterns | Next                                               |

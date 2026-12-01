@@ -1,0 +1,45 @@
+{
+  "$description": "Hanoki colour tokens. Sumi grounds, Sage accent. Light and dark themes.",
+  "roles": {
+    "bg": "App background",
+    "surface": "Editor, cards, popovers",
+    "line": "Borders and dividers",
+    "ink": "Body text and the logo",
+    "muted": "Secondary text",
+    "primary": "Main buttons (ink on light, paper on dark)",
+    "accent": "The seal: current branch, kept, yours. Shapes and marks, not running text",
+    "success": "Kept, saved, done. Use for sage-coloured text",
+    "warn": "Warnings",
+    "danger": "Delete and errors only"
+  },
+  "light": {
+    "bg": "#F6F5F1",
+    "surface": "#FDFCFA",
+    "line": "#E0DDD6",
+    "ink": "#1D1C1A",
+    "muted": "#605D57",
+    "primary": "#1D1C1A",
+    "accent": "#5E7F62",
+    "success": "#4F6E53",
+    "warn": "#7A5A00",
+    "danger": "#B0352B"
+  },
+  "dark": {
+    "bg": "#171614",
+    "surface": "#211F1D",
+    "line": "#34312D",
+    "ink": "#ECE9E3",
+    "muted": "#A29D95",
+    "primary": "#ECE9E3",
+    "accent": "#A3C3A6",
+    "success": "#A3C3A6",
+    "warn": "#DCB866",
+    "danger": "#E8796C"
+  },
+  "icon": {
+    "tileTop": "#2A2926",
+    "tileBottom": "#141312",
+    "twig": "#ECE9E3",
+    "seal": "#A3C3A6"
+  }
+}

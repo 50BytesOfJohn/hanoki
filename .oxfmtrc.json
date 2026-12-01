@@ -13,6 +13,9 @@
     ".roo/**",
     ".windsurf/**",
     "apps/web/src/routeTree.gen.ts",
+    "design/brand/src/wordmark.json",
+    "design/exploration/**",
+    "design/tokens/**",
     "src/renderer/routeTree.gen.ts",
     "tools/oxlint/anti-slop/**"
   ]
