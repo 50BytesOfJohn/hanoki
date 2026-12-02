@@ -12,10 +12,15 @@
   --hk-on-primary: var(--hk-bg);
   --hk-scrim: color-mix(in oklab, #000 40%, transparent);
 
-  /* Provisional until the interface typefaces are chosen (ROADMAP, phase 1). */
-  --hk-font-ui: system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* The system font, with Inter as the fallback where the system's is poor (DECISIONS.md, Interface
+     type). system-ui is left out on purpose, so Linux reaches Inter. Inter and Geist Mono still need
+     bundling; until then those fallbacks fall through to the generic family. */
+  --hk-font-ui:
+    -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", "Inter Variable",
+    sans-serif;
   --hk-font-prose: var(--hk-font-ui);
-  --hk-font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --hk-font-mono:
+    ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, "Geist Mono Variable", monospace;
   --hk-font-display: "Fraunces", Georgia, serif;
 
   --hk-radius-sm: 0.25rem;
