@@ -1,0 +1,696 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hanoki · layout concepts (dark)</title>
+<style>
+/* ── Brand tokens (design/tokens/colors.json, dark) ───────────────────── */
+:root {
+  --bg: #171614; --surface: #211F1D; --line: #34312D;
+  --ink: #ECE9E3; --muted: #A29D95; --accent: #A3C3A6; --success: #A3C3A6;
+  --warn: #DCB866; --danger: #E8796C;
+  --hover: color-mix(in oklab, var(--ink) 6%, transparent);
+  --active: color-mix(in oklab, var(--ink) 10%, transparent);
+  --raise: color-mix(in oklab, var(--ink) 4.5%, var(--surface));
+  --hair: color-mix(in oklab, var(--ink) 7%, transparent);
+  --ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body {
+  font: 13px/1.45 var(--ui); color: var(--ink); overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  /* Stand-in desktop wallpaper, so translucent windows have something to tint. */
+  background:
+    radial-gradient(60% 70% at 18% 30%, #3b4a3c 0%, transparent 70%),
+    radial-gradient(50% 60% at 85% 75%, #4a3f33 0%, transparent 70%),
+    radial-gradient(40% 50% at 70% 15%, #2c3a44 0%, transparent 70%),
+    #121110;
+}
+button { font: inherit; color: inherit; background: none; border: 0; cursor: default; }
+svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+svg.i.s14 { width: 14px; height: 14px; }
+svg.i.s12 { width: 12px; height: 12px; }
+
+/* ── Stage: concept switcher above the window ─────────────────────────── */
+#stage { position: fixed; inset: 0 0 auto 0; height: 44px; display: flex; align-items: center; gap: 4px; padding: 0 16px; z-index: 5; }
+#stage .tab { height: 28px; padding: 0 12px; border-radius: 8px; color: rgba(236,233,227,.62); font-weight: 500; }
+#stage .tab:hover { color: var(--ink); }
+#stage .tab[aria-current] { color: var(--ink); background: rgba(236,233,227,.1); }
+#stage .desc { margin-left: 12px; color: rgba(236,233,227,.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
+#stage .notes-btn { height: 28px; padding: 0 12px; border-radius: 8px; color: rgba(236,233,227,.75); }
+#stage .notes-btn:hover { background: rgba(236,233,227,.08); }
+#notes { position: fixed; top: 48px; right: 16px; width: 380px; max-height: calc(100vh - 80px); overflow: auto; z-index: 20;
+  background: #262421; border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; box-shadow: 0 20px 60px rgba(0,0,0,.5); display: none; }
+#notes.open { display: block; }
+#notes h3 { font-size: 13px; margin-bottom: 6px; }
+#notes p, #notes li { color: var(--muted); font-size: 12.5px; }
+#notes ul { padding-left: 16px; margin: 4px 0 12px; }
+#notes li { margin: 3px 0; }
+#notes .k { color: var(--ink); }
+
+/* ── Window ───────────────────────────────────────────────────────────── */
+#win { position: fixed; top: 44px; left: 16px; right: 16px; bottom: 16px; border-radius: 12px; overflow: hidden;
+  --lw: 252px; --rw: 300px; display: grid; box-shadow: 0 0 0 .5px rgba(0,0,0,.8), 0 30px 80px rgba(0,0,0,.55); }
+#win::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); z-index: 30; }
+.glass { background: rgba(24,23,21,.66); backdrop-filter: blur(60px) saturate(1.5); -webkit-backdrop-filter: blur(60px) saturate(1.5); }
+.drag { -webkit-app-region: drag; }
+
+.lights { display: flex; gap: 8px; padding-left: 14px; align-items: center; height: 38px; flex: none; }
+.lights i { width: 12px; height: 12px; border-radius: 50%; background: #ff5f57; box-shadow: inset 0 0 0 .5px rgba(0,0,0,.25); }
+.lights i:nth-child(2) { background: #febc2e; } .lights i:nth-child(3) { background: #28c840; }
+
+/* Generic controls */
+.ib { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; color: var(--muted); flex: none; transition: background .12s, color .12s; }
+.ib:hover { background: var(--hover); color: var(--ink); }
+.ib[aria-pressed="true"] { background: var(--active); color: var(--ink); }
+.ib.sm { width: 24px; height: 24px; border-radius: 7px; }
+.sep { height: 1px; background: var(--hair); margin: 6px 8px; flex: none; }
+.vsep { width: 1px; height: 16px; background: var(--hair); flex: none; }
+.muted { color: var(--muted); }
+.grow { flex: 1; min-width: 0; }
+.seal { width: 7px; height: 7px; border-radius: 2px; background: var(--accent); flex: none; display: inline-block; }
+kbd { font: 11px var(--ui); color: var(--muted); }
+
+/* Tabs (horizontal) */
+.tabs { display: flex; align-items: center; gap: 2px; min-width: 0; height: 38px; }
+.tabs .t { height: 26px; padding: 0 6px 0 10px; border-radius: 8px; display: flex; align-items: center; gap: 7px; max-width: 190px; min-width: 0; color: var(--muted); font-size: 12.5px; }
+.tabs .t span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tabs .t .x { opacity: 0; width: 18px; height: 18px; border-radius: 5px; display: grid; place-items: center; }
+.tabs .t:hover { color: var(--ink); background: var(--hover); }
+.tabs .t:hover .x, .tabs .t.on .x { opacity: .7; }
+.tabs .t .x:hover { opacity: 1; background: var(--active); }
+.tabs .t.on { color: var(--ink); background: var(--active); }
+.tabs .t .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .35; } }
+
+/* Sidebar content */
+.side { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.shead { height: 36px; display: flex; align-items: center; gap: 2px; padding: 0 6px 0 12px; flex: none; }
+.shead .ttl { font-weight: 600; font-size: 13px; flex: 1; }
+.search { margin: 2px 8px 6px; height: 28px; border-radius: 8px; background: var(--hover); display: flex; align-items: center; gap: 8px; padding: 0 8px; color: var(--muted); flex: none; }
+.search:hover { background: var(--active); }
+.search span { flex: 1; }
+.scroll { overflow: auto; min-height: 0; flex: 1; padding: 0 6px 8px; scrollbar-width: none; }
+.grp { font-size: 11.5px; color: var(--muted); padding: 10px 8px 4px; font-weight: 500; display: flex; align-items: center; }
+.grp:first-child { padding-top: 4px; }
+.row { height: 26px; border-radius: 7px; display: flex; align-items: center; gap: 7px; padding: 0 6px; color: color-mix(in oklab, var(--ink) 88%, var(--muted)); white-space: nowrap; }
+.row:hover { background: var(--hover); }
+.row.on { background: var(--active); color: var(--ink); }
+.row > svg.i { color: var(--muted); width: 15px; height: 15px; }
+.row .nm { overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; }
+.row .meta { color: var(--muted); font-size: 11.5px; }
+.row .chev { width: 12px; height: 12px; color: var(--muted); margin-right: -3px; }
+.row .live { width: 6px; height: 6px; border-radius: 50%; background: var(--ink); animation: pulse 1.6s infinite; }
+.row .add { opacity: 0; }
+.row:hover .add { opacity: 1; }
+.two { height: auto; padding: 5px 6px; align-items: flex-start; }
+.two .nm small { display: block; color: var(--muted); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; }
+.two > svg.i { margin-top: 2px; }
+.needs { color: var(--warn); font-size: 11.5px; }
+
+/* Rails */
+.rail { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 0 8px; min-height: 0; }
+.rail .ws { width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; font-size: 11px; font-weight: 600; color: var(--muted); background: var(--hover); margin: 2px 0; }
+.rail .ws:hover { color: var(--ink); background: var(--active); }
+.rail .ws.on { color: var(--bg); background: var(--ink); }
+.rail .rsep { width: 16px; height: 1px; background: var(--hair); margin: 6px 0; }
+
+/* Main: chat mock */
+.main { display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; }
+.mhead { height: 40px; display: flex; align-items: center; gap: 4px; padding: 0 8px 0 16px; flex: none; }
+.crumb { display: flex; align-items: center; gap: 6px; color: var(--muted); min-width: 0; white-space: nowrap; font-size: 12.5px; }
+.crumb b { color: var(--ink); font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
+.convo { flex: 1; overflow: auto; min-height: 0; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.col { max-width: 700px; margin: 0 auto; padding: 18px 28px 24px; }
+.msg-u { display: flex; justify-content: flex-end; margin: 18px 0 14px; }
+.msg-u div { background: var(--raise); border-radius: 14px; padding: 8px 13px; max-width: 78%; font-size: 14px; line-height: 1.55; }
+.msg-a { font-size: 14px; line-height: 1.65; }
+.msg-a p { margin: 0 0 11px; }
+.msg-a .meta { display: flex; align-items: center; gap: 2px; margin: -2px 0 0 -6px; color: var(--muted); }
+.msg-a .meta .br { display: flex; align-items: center; gap: 2px; font-size: 12px; margin-right: 6px; }
+.msg-a .meta .br .seal { margin: 0 4px 0 2px; }
+.msg-a .model { font-size: 11.5px; color: var(--muted); margin-left: 8px; }
+.composer { margin: 0 auto 14px; width: calc(100% - 40px); max-width: 680px; background: var(--raise); border-radius: 16px; padding: 10px 10px 8px 14px; flex: none;
+  box-shadow: inset 0 0 0 1px var(--hair); }
+.composer .ph { color: var(--muted); font-size: 14px; height: 40px; }
+.composer .bar { display: flex; align-items: center; gap: 2px; margin-left: -6px; }
+.composer .mdl { height: 26px; padding: 0 8px; border-radius: 7px; display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: 12.5px; }
+.composer .mdl:hover { background: var(--hover); color: var(--ink); }
+.send { width: 28px; height: 28px; border-radius: 9px; background: var(--ink); color: var(--bg); display: grid; place-items: center; }
+
+/* Inspector content */
+.ins-sec { padding: 4px 14px 14px; }
+.ins-h { display: flex; align-items: center; gap: 6px; height: 30px; font-size: 12px; font-weight: 600; color: var(--ink); }
+.ins-h .muted { font-weight: 400; }
+.field { display: flex; align-items: center; height: 28px; gap: 8px; font-size: 12.5px; }
+.field .k { color: var(--muted); width: 84px; flex: none; }
+.field .v { flex: 1; min-width: 0; height: 26px; border-radius: 7px; padding: 0 8px; display: flex; align-items: center; gap: 6px; }
+.field .v:hover { background: var(--hover); }
+.prompt { background: var(--hover); border-radius: 10px; padding: 9px 11px; font-size: 12.5px; line-height: 1.55; color: color-mix(in oklab, var(--ink) 90%, var(--muted)); min-height: 120px; outline: none; }
+.prompt:focus { box-shadow: 0 0 0 1.5px color-mix(in oklab, var(--ink) 40%, transparent); }
+.prompt.clamp { max-height: 88px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 60%, transparent); min-height: 0; }
+.hint { color: var(--muted); font-size: 11.5px; margin-top: 6px; display: flex; gap: 8px; }
+.slider { flex: 1; height: 4px; border-radius: 2px; background: var(--active); position: relative; margin: 0 8px; }
+.slider::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 70%; border-radius: 2px; background: color-mix(in oklab, var(--ink) 45%, transparent); }
+.slider::after { content: ""; position: absolute; left: 70%; top: 50%; width: 12px; height: 12px; border-radius: 50%; background: var(--ink); transform: translate(-50%, -50%); }
+.pinrow { display: flex; align-items: flex-start; gap: 9px; padding: 6px 6px; border-radius: 8px; }
+.pinrow:hover { background: var(--hover); }
+.pinrow .mk { width: 7px; height: 7px; border-radius: 2px; margin-top: 6px; box-shadow: inset 0 0 0 1.3px var(--muted); flex: none; }
+.pinrow.cur .mk { background: var(--accent); box-shadow: none; }
+.pinrow b { font-weight: 500; display: block; font-size: 12.5px; }
+.pinrow small { color: var(--muted); font-size: 11.5px; display: block; }
+.mini { border-radius: 10px; background: var(--hover); position: relative; }
+.mini .exp { position: absolute; top: 6px; right: 6px; }
+.btn { height: 28px; padding: 0 11px; border-radius: 8px; background: var(--hover); display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; }
+.btn:hover { background: var(--active); }
+.ctxbar { height: 4px; border-radius: 2px; background: var(--active); overflow: hidden; margin: 6px 0 4px; }
+.ctxbar i { display: block; height: 100%; width: 6%; background: color-mix(in oklab, var(--ink) 55%, transparent); }
+
+/* Resize handles */
+.rz { position: absolute; top: 0; bottom: 0; width: 9px; cursor: col-resize; z-index: 10; }
+.rz::after { content: ""; position: absolute; top: 50%; height: 32px; width: 3px; left: 3px; border-radius: 2px; transform: translateY(-50%); background: var(--ink); opacity: 0; transition: opacity .15s; }
+.rz:hover::after, .rz.drag::after { opacity: .25; }
+
+/* Dialog (full map) */
+#dlg { position: fixed; inset: 0; z-index: 40; display: none; place-items: center; background: rgba(0,0,0,.45); }
+#dlg.open { display: grid; }
+#dlg .box { width: min(980px, 90vw); height: min(680px, 84vh); background: var(--surface); border-radius: 16px; box-shadow: 0 0 0 1px var(--line), 0 40px 100px rgba(0,0,0,.6); display: flex; flex-direction: column; overflow: hidden; }
+#dlg .bh { height: 44px; display: flex; align-items: center; padding: 0 8px 0 16px; gap: 8px; font-weight: 600; }
+#dlg .bb { flex: 1; display: grid; place-items: center; }
+
+/* ═════ Concept 1 · Two rails ═════ */
+.c1 { grid-template-columns: 40px var(--lw) 1fr var(--rw) 40px; grid-template-rows: 38px 1fr; column-gap: 0; padding: 0 0 6px; }
+.c1.nol { --lw: 0px; } .c1.nor { --rw: 0px; }
+.c1 .tb { grid-column: 1 / -1; display: flex; align-items: center; }
+.c1 .tb .tabs { margin-left: calc(var(--lw) + 40px - 82px + 6px); }
+.c1.nol .tb .tabs { margin-left: 8px; }
+.c1 .card { background: rgba(30,28,26,.72); border-radius: 12px; box-shadow: inset 0 0 0 1px var(--hair); position: relative; }
+.c1 .mcard { background: var(--surface); border-radius: 12px; box-shadow: inset 0 0 0 1px var(--hair); margin: 0 6px; }
+.c1.nol .mcard { margin-left: 0; } .c1.nor .mcard { margin-right: 0; }
+.c1 .lcard, .c1 .rcard { overflow: hidden; }
+.c1.nol .lcard, .c1.nor .rcard { display: none; }
+
+/* ═════ Concept 2 · Desk ═════ */
+.c2 { background: var(--bg); grid-template-columns: var(--lw) 1fr var(--rw); grid-template-rows: 38px 1fr 26px; }
+.c2.nol { --lw: 0px; } .c2.nor { --rw: 0px; }
+.c2 .tb { grid-column: 1 / -1; display: flex; align-items: center; }
+.c2 .sheet { background: var(--surface); border-radius: 12px; box-shadow: 0 0 0 1px rgba(255,255,255,.045), 0 1px 3px rgba(0,0,0,.4); }
+.c2.nor .sheet { margin-right: 8px; } .c2.nol .sheet { margin-left: 8px; }
+.c2 .status { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; padding: 0 12px; font-size: 11.5px; color: var(--muted); }
+.c2 .status span { display: flex; align-items: center; gap: 6px; }
+.c2 .seg { display: flex; gap: 2px; padding: 0 8px; height: 36px; align-items: center; }
+.c2 .seg .ib { width: 30px; }
+.c2 .ws-foot { height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 8px 0 10px; flex: none; }
+.c2 .ws-foot .wsb { flex: 1; height: 30px; border-radius: 8px; display: flex; align-items: center; gap: 8px; padding: 0 6px; min-width: 0; }
+.c2 .ws-foot .wsb:hover { background: var(--hover); }
+.c2 .ws-foot .wsb i { width: 20px; height: 20px; border-radius: 6px; background: var(--ink); color: var(--bg); display: grid; place-items: center; font: 600 10.5px var(--ui); font-style: normal; }
+.c2 .itabs { display: flex; gap: 2px; padding: 0 8px; height: 36px; align-items: center; }
+.c2 .itabs button { height: 26px; padding: 0 9px; border-radius: 7px; color: var(--muted); font-size: 12.5px; }
+.c2 .itabs button:hover { color: var(--ink); background: var(--hover); }
+.c2 .itabs button[aria-pressed="true"] { color: var(--ink); background: var(--active); }
+.c2.nol .lside, .c2.nor .rside { display: none; }
+
+/* ═════ Concept 3 · Folio (vertical tabs) ═════ */
+.c3 { grid-template-columns: var(--lw) 1fr; grid-template-rows: 1fr; padding: 6px 6px 6px 0; }
+.c3.nol { --lw: 0px; padding-left: 6px; }
+.c3 .lside { padding-left: 6px; }
+.c3.nol .lside { display: none; }
+.c3 .sb-top { height: 32px; display: flex; align-items: center; gap: 2px; padding-right: 4px; margin-top: -6px; }
+.c3 .sb-top .lights { padding-left: 8px; height: 38px; }
+.c3 .omni { margin: 6px 6px 8px; height: 32px; border-radius: 10px; background: rgba(236,233,227,.07); display: flex; align-items: center; gap: 8px; padding: 0 10px; color: var(--muted); }
+.c3 .pins { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 0 6px 8px; }
+.c3 .pins button { height: 40px; border-radius: 10px; background: rgba(236,233,227,.06); display: grid; place-items: center; color: var(--muted); }
+.c3 .pins button:hover { background: rgba(236,233,227,.1); color: var(--ink); }
+.c3 .pins button.on { background: rgba(236,233,227,.13); color: var(--ink); }
+.c3 .vt .row { height: 30px; padding: 0 6px 0 8px; }
+.c3 .vt .row .x { opacity: 0; }
+.c3 .vt .row:hover .x, .c3 .vt .row.on .x { opacity: .7; }
+.c3 .vt .row.on { background: var(--surface); box-shadow: 0 1px 2px rgba(0,0,0,.35), inset 0 0 0 1px var(--hair); }
+.c3 .spaces { height: 40px; display: flex; align-items: center; gap: 2px; padding: 0 4px; flex: none; }
+.c3 .spaces .dots { flex: 1; display: flex; justify-content: center; gap: 4px; }
+.c3 .spaces .dots button { height: 24px; padding: 0 8px; border-radius: 7px; color: var(--muted); font-size: 12px; }
+.c3 .spaces .dots button:hover { background: var(--hover); color: var(--ink); }
+.c3 .spaces .dots button.on { color: var(--ink); background: var(--active); }
+.c3 .page { background: var(--surface); border-radius: 12px; box-shadow: inset 0 0 0 1px var(--hair), 0 2px 8px rgba(0,0,0,.25); display: grid; grid-template-columns: 1fr auto; overflow: hidden; min-height: 0; }
+.c3 .margin { width: var(--rw); border-left: 1px solid var(--hair); position: relative; }
+.c3.nor .margin { display: none; }
+.c3 .mhead { height: 44px; }
+
+/* ═════ Concept 4 · Native (stacked inspector) ═════ */
+.c4 { grid-template-columns: var(--lw) 1fr var(--rw); grid-template-rows: 38px 1fr; padding: 0 6px 6px 0; }
+.c4.nol { --lw: 0px; padding-left: 6px; } .c4.nor { --rw: 0px; }
+.c4 .tb { grid-column: 1 / -1; display: flex; align-items: center; }
+.c4 .tb .tabs { margin-left: calc(var(--lw) - 82px); }
+.c4.nol .tb .tabs { margin-left: 8px; }
+.c4 .page { background: var(--surface); border-radius: 12px; box-shadow: inset 0 0 0 1px var(--hair), 0 2px 10px rgba(0,0,0,.25); }
+.c4 .insp { background: rgba(30,28,26,.6); border-radius: 12px; margin-left: 6px; box-shadow: inset 0 0 0 1px var(--hair); overflow: auto; scrollbar-width: none; position: relative; }
+.c4.nor .insp { display: none; }
+.c4.nol .lside { display: none; }
+.c4 .vsw { display: flex; gap: 11px; padding: 0 12px; height: 30px; align-items: center; flex: none; }
+.c4 .vsw button { color: var(--muted); font-size: 12.5px; font-weight: 500; height: 30px; position: relative; }
+.c4 .vsw button:hover { color: var(--ink); }
+.c4 .vsw button[aria-pressed="true"] { color: var(--ink); }
+.c4 .vsw button[aria-pressed="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: 3px; height: 1.5px; border-radius: 1px; background: var(--ink); }
+.c4 .acc { border-top: 1px solid var(--hair); }
+.c4 .acc:first-child { border-top: 0; }
+.c4 .acc .ins-h { padding: 0 14px; height: 34px; }
+.c4 .acc .ins-h:hover { background: var(--hover); }
+.c4 .acc .body { padding: 0 14px 12px; }
+.c4 .foot { height: 40px; display: flex; align-items: center; gap: 2px; padding: 0 6px 0 10px; flex: none; }
+</style>
+</head>
+<body>
+
+<div id="stage"></div>
+<div id="win"></div>
+<div id="notes"></div>
+<div id="dlg"><div class="box"><div class="bh"><span class="grow">Map · Chapter 3, the flood</span><span class="muted" style="font-weight:400;font-size:12px">Drag to pan · click a reply to open its branch</span><button class="ib" data-a="dlg-close" title="Close">ICON:close</button></div><div class="bb" id="dlg-body"></div></div></div>
+
+<script>
+/* ── Icons ─────────────────────────────────────────────────────────────── */
+const P = {
+  tree: '<path d="M3.5 6.5A1.5 1.5 0 0 1 5 5h4l2 2h8a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/>',
+  activity: '<path d="M3 12h4l3-7 4 14 3-7h4"/>',
+  chat: '<path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-8l-4 3v-3H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/>',
+  note: '<path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
+  terminal: '<rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M7 9.5l3 2.5-3 2.5M12.5 15H17"/>',
+  workflow: '<rect x="3.5" y="4" width="6" height="5" rx="1.5"/><rect x="14.5" y="15" width="6" height="5" rx="1.5"/><path d="M6.5 9v4a2 2 0 0 0 2 2h6"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  sideL: '<rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M9.5 4.5v15"/>',
+  sideR: '<rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M14.5 4.5v15"/>',
+  gear: '<path d="M10.3 3.5h3.4l.5 2.4 1.6.9 2.3-.8 1.7 2.9-1.8 1.6v1.9l1.8 1.6-1.7 2.9-2.3-.8-1.6.9-.5 2.4h-3.4l-.5-2.4-1.6-.9-2.3.8-1.7-2.9L6 13V11L4.2 9.4l1.7-2.9 2.3.8 1.6-.9z"/><circle cx="12" cy="12" r="2.6"/>',
+  sliders: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  pin: '<path d="M9 3.5h6l-1 5.5 3.5 3V14h-11v-2L10 9z"/><path d="M12 14v6.5"/>',
+  map: '<circle cx="12" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="19" r="2"/><path d="M12 7v4M12 11l-5.2 6.2M12 11l5.2 6.2"/>',
+  outline: '<path d="M9 6h11M9 12h11M9 18h7"/><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01" stroke-width="2.4"/>',
+  clip: '<path d="M19.5 11.5l-7.8 7.8a4.6 4.6 0 0 1-6.5-6.5l8.3-8.3a3.1 3.1 0 0 1 4.4 4.4l-8.2 8.2a1.6 1.6 0 0 1-2.3-2.3l7.4-7.4"/>',
+  down: '<path d="M7 10l5 5 5-5"/>', right: '<path d="M10 7l5 5-5 5"/>', left: '<path d="M14 7l-5 5 5 5"/>',
+  more: '<path d="M5.5 12h.01M12 12h.01M18.5 12h.01" stroke-width="2.6"/>',
+  close: '<path d="M7 7l10 10M17 7L7 17"/>',
+  expand: '<path d="M14 4h6v6M10 20H4v-6M20 4l-6.5 6.5M4 20l6.5-6.5"/>',
+  up: '<path d="M12 19V5M6.5 10.5L12 5l5.5 5.5"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+  redo: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4h-4"/>',
+  branch: '<circle cx="7" cy="5.5" r="2"/><circle cx="7" cy="18.5" r="2"/><circle cx="17" cy="8" r="2"/><path d="M7 7.5v9M17 10c0 4-4 4-9 6.8"/>',
+  edit: '<path d="M4.5 19.5h4l10-10-4-4-10 10z"/><path d="M13 7l4 4"/>',
+  keep: '<path d="M7 4h10v16l-5-3.5L7 20z"/>',
+  leaf: '<path d="M5 19c0-8 5-14 14-14 0 9-6 14-14 14z"/><path d="M5 19l7-7"/>',
+  tabs: '<rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M3 9.5h18M9.5 4.5v5"/>',
+  book: '<path d="M5 4.5h11a2 2 0 0 1 2 2v13H7a2 2 0 0 1-2-2z"/><path d="M5 17.5a2 2 0 0 1 2-2h11"/>',
+  cloud: '<path d="M7 18h10a4 4 0 0 0 .6-8A6 6 0 0 0 6 11a3.5 3.5 0 0 0 1 7z"/>',
+  back: '<path d="M15 6l-6 6 6 6"/>', fwd: '<path d="M9 6l6 6-6 6"/>',
+  inbox: '<path d="M3.5 13.5l2.5-8h12l2.5 8v5h-17z"/><path d="M3.5 13.5h5l1 2h5l1-2h5"/>',
+  clock: '<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>',
+};
+const I = (n, c = '') => `<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+document.getElementById('dlg').innerHTML = document.getElementById('dlg').innerHTML.replace('ICON:close', I('close'));
+
+/* ── Mock data ─────────────────────────────────────────────────────────── */
+const WS = [{ k: 'N', n: 'Novel' }, { k: 'P', n: 'Personal' }, { k: 'W', n: 'Work' }];
+const TABS = [
+  { n: 'Chapter 3, the flood', i: 'chat', on: 1, live: 1 },
+  { n: 'Characters', i: 'note' },
+  { n: 'Weekly meal plan', i: 'chat' },
+  { n: 'Local models', i: 'terminal' },
+];
+const TREE = [
+  { f: 'The Lantern Keeper', open: 1, kids: [
+    { n: 'Chapter 3, the flood', i: 'chat', on: 1, live: 1 },
+    { n: 'Chapter 2, the ferry', i: 'chat' },
+    { n: 'Characters', i: 'note' },
+    { n: 'Name ideas for the ferryman', i: 'chat' },
+    { n: 'Chapter polish', i: 'workflow' },
+  ]},
+  { f: 'Journal', kids: [] },
+  { f: 'Research', kids: [] },
+  { n: 'Weekly meal plan', i: 'chat' },
+  { n: 'Reading list', i: 'note' },
+  { n: 'Local models', i: 'terminal' },
+  { n: 'Translate letter for Babcia', i: 'chat' },
+  { n: 'Morning pages', i: 'note' },
+];
+const TYPES = {
+  chats: { t: 'Chats', i: 'chat', items: [['Chapter 3, the flood', 'now'], ['Weekly meal plan', '2h'], ['Name ideas for the ferryman', 'Mon'], ['Translate letter for Babcia', 'Mon'], ['Chapter 2, the ferry', 'Nov 28'], ['Gift ideas for Ola', 'Nov 26'], ['Explain mortgage terms', 'Nov 20']] },
+  notes: { t: 'Notes', i: 'note', items: [['Characters', '1h'], ['Morning pages', 'today'], ['Reading list', 'Sun'], ['Style guide', 'Nov 30'], ['Ferry route sketch', 'Nov 22']] },
+  terminals: { t: 'Terminals', i: 'terminal', items: [['Local models', 'running'], ['Backup scripts', 'Nov 18']] },
+  workflows: { t: 'Workflows', i: 'workflow', items: [['Chapter polish', '2 of 4'], ['Daily journal prompt', 'Nov 12']] },
+};
+
+/* ── State ─────────────────────────────────────────────────────────────── */
+const S = { c: 1, lv: 'tree', lo: true, rv: 'chat', ro: true, tabsSide: false, lw: 252, rw: 300 };
+const CONCEPTS = {
+  1: { name: 'Two rails', desc: 'Translucent window. Rails and tabs sit on the glass; sidebars and the page are cards with 6 px gaps.' },
+  2: { name: 'Desk', desc: 'Opaque and quiet. One raised sheet for the page; sidebars sit flush on the desk; a status bar along the bottom.' },
+  3: { name: 'Folio', desc: 'Vertical tabs. One sidebar holds search, pinned items, open tabs and the tree; spaces at the bottom; the inspector is a margin of the page.' },
+  4: { name: 'Native', desc: 'Sidebar on the glass like a Mac app; the inspector is a stack of sections that are all visible at once, so nothing needs switching.' },
+};
+
+/* ── Shared pieces ─────────────────────────────────────────────────────── */
+const lights = () => `<div class="lights"><i></i><i></i><i></i></div>`;
+const tabsH = () => `<div class="tabs">${TABS.map(t => `<div class="t ${t.on ? 'on' : ''}">${t.live ? '<i class="dot"></i>' : I(t.i, 's14')}<span>${t.n}</span><b class="x">${I('close', 's12')}</b></div>`).join('')}<button class="ib sm" title="New tab (⌘T)">${I('plus', 's14')}</button></div>`;
+
+function treeRows() {
+  let h = '';
+  for (const n of TREE) {
+    if (n.f) {
+      h += `<div class="row">${I(n.open ? 'down' : 'right', 'chev')}${I('tree')}<span class="nm">${n.f}</span><button class="ib sm add" title="New in folder">${I('plus', 's14')}</button></div>`;
+      if (n.open) h += n.kids.map(k => `<div class="row ${k.on ? 'on' : ''}" style="padding-left:24px">${I(k.i)}<span class="nm">${k.n}</span>${k.live ? '<i class="live" title="Writing a reply"></i>' : ''}</div>`).join('');
+    } else h += `<div class="row" style="padding-left:15px">${I(n.i)}<span class="nm">${n.n}</span></div>`;
+  }
+  return h;
+}
+function activityRows() {
+  return `
+  <div class="grp">In progress</div>
+  <div class="row two on">${I('chat')}<span class="nm">Chapter 3, the flood<small>Writing a reply · Claude Sonnet 5.5</small></span><i class="live" style="margin-top:7px"></i></div>
+  <div class="row two">${I('workflow')}<span class="nm">Chapter polish<small>Step 2 of 4 · Tighten dialogue</small></span></div>
+  <div class="grp">Needs you</div>
+  <div class="row two">${I('terminal')}<span class="nm">Local models<small><span class="needs">Wants to run</span> ollama pull qwen4</small></span></div>
+  <div class="grp">Earlier today</div>
+  <div class="row two">${I('note')}<span class="nm">Characters<small>You edited · 1 h</small></span></div>
+  <div class="row two">${I('chat')}<span class="nm">Weekly meal plan<small>3 replies · 2 h</small></span></div>
+  <div class="row two">${I('note')}<span class="nm">Morning pages<small>You wrote 640 words · 8:10</small></span></div>
+  <div class="grp">Yesterday</div>
+  <div class="row two">${I('chat')}<span class="nm">Translate letter for Babcia<small>Kept a version</small></span></div>
+  <div class="row two">${I('chat')}<span class="nm">Name ideas for the ferryman<small>New branch from reply 4</small></span></div>`;
+}
+function typeRows(k) {
+  const d = TYPES[k];
+  return d.items.map((x, j) => `<div class="row ${j === 0 && k === 'chats' ? 'on' : ''}">${I(d.i)}<span class="nm">${x[0]}</span><span class="meta">${x[1]}</span></div>`).join('');
+}
+const VIEW_TITLE = { tree: 'Library', activity: 'Activity', chats: 'Chats', notes: 'Notes', terminals: 'Terminals', workflows: 'Workflows', tabs: 'Open tabs' };
+function viewBody(v) {
+  if (v === 'tree') return treeRows();
+  if (v === 'activity') return activityRows();
+  if (v === 'tabs') return TABS.map(t => `<div class="row ${t.on ? 'on' : ''}">${I(t.i)}<span class="nm">${t.n}</span>${t.live ? '<i class="live"></i>' : ''}</div>`).join('');
+  return typeRows(v);
+}
+function openTabsBlock() {
+  return `<div class="grp">Open<span class="grow"></span></div>` + TABS.map(t => `<div class="row ${t.on ? 'on' : ''}">${I(t.i)}<span class="nm">${t.n}</span>${t.live ? '<i class="live"></i>' : ''}</div>`).join('') + `<div class="sep"></div>`;
+}
+
+function chatMain(headExtra = '', headLeft = '') {
+  return `
+  <div class="mhead">${headLeft}
+    <div class="crumb grow">The Lantern Keeper ${I('right', 's12')} <b>Chapter 3, the flood</b></div>
+    ${headExtra}
+  </div>
+  <div class="convo"><div class="col">
+    <div class="msg-u"><div>Let’s rewrite the opening of chapter three. The flood should come at night, and Mira should hear it before she sees it.</div></div>
+    <div class="msg-a">
+      <p>Mira woke to a sound she had no name for. Not rain, because rain had edges, and this had none: a low, patient roar that came up through the floorboards and settled in her teeth.</p>
+      <p>She lit the lantern by feel. The match flared, the wick caught, and in the small circle of light she saw that the rug by the door was dark, and that the dark was moving.</p>
+      <p>Below the house, the river had stopped being a river.</p>
+      <div class="meta"><button class="ib sm" title="Copy">${I('copy', 's14')}</button><button class="ib sm" title="Write again">${I('redo', 's14')}</button><button class="ib sm" title="Branch from here">${I('branch', 's14')}</button><button class="ib sm" title="Keep this version">${I('keep', 's14')}</button><span class="model">Claude Sonnet 5.5</span></div>
+    </div>
+    <div class="msg-u"><div>Good. Make the ferryman quieter. He shouldn’t explain himself.</div></div>
+    <div class="msg-a">
+      <p>The ferryman was already at the landing when she reached it, the boat tied short against the current. He looked at the lantern, then at her, and held out his hand for it.</p>
+      <p>She gave it to him. He hung it from the bow without a word, and they pushed off into the dark.</p>
+      <div class="meta"><span class="br"><button class="ib sm" title="Previous version">${I('left', 's14')}</button><span class="seal" title="Your current branch"></span>2 of 3<button class="ib sm" title="Next version">${I('right', 's14')}</button></span><button class="ib sm" title="Copy">${I('copy', 's14')}</button><button class="ib sm" title="Write again">${I('redo', 's14')}</button><button class="ib sm" title="Branch from here">${I('branch', 's14')}</button><button class="ib sm" title="Keep this version">${I('keep', 's14')}</button><span class="model">Claude Sonnet 5.5</span></div>
+    </div>
+  </div></div>
+  <div class="composer">
+    <div class="ph">Write a message…</div>
+    <div class="bar"><button class="ib sm" title="Add context">${I('plus', 's14')}</button><button class="mdl">Claude Sonnet 5.5 ${I('down', 's12')}</button><span class="grow"></span><span class="muted" style="font-size:11.5px;margin-right:8px">12.4k</span><button class="send" title="Send">${I('up', 's14')}</button></div>
+  </div>`;
+}
+
+/* Branch map: same tree drawn small (sidebar) or large (dialog). */
+function mapSVG(w, h, full) {
+  const N = { a: [.5, .06], b: [.5, .2], c: [.5, .34], d: [.5, .48], e: [.25, .62], f: [.5, .62], g: [.78, .62], h: [.5, .78], i: [.5, .93], j: [.78, .78], k: [.25, .78] };
+  const E = [['a','b'],['b','c'],['c','d'],['d','e'],['d','f'],['d','g'],['f','h'],['h','i'],['g','j'],['e','k']];
+  const cur = new Set(['a','b','c','d','f','h','i']);
+  const L = full ? { a: 'Rewrite the opening…', b: 'Mira woke to a sound…', c: 'Make the ferryman quieter', d: '3 versions', e: 'He explains the flood', f: 'Ferryman stays silent', g: 'Lantern goes out', h: 'Continue to the island', i: 'They reach the shallows…', j: 'Darker ending', k: 'Cut' } : {};
+  const px = ([x, y]) => [x * w, y * h];
+  let s = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block">`;
+  for (const [a, b] of E) { const [x1, y1] = px(N[a]), [x2, y2] = px(N[b]); const on = cur.has(a) && cur.has(b);
+    s += `<path d="M${x1} ${y1} C${x1} ${(y1 + y2) / 2} ${x2} ${(y1 + y2) / 2} ${x2} ${y2}" fill="none" stroke="${on ? 'var(--accent)' : 'color-mix(in oklab, var(--muted) 55%, transparent)'}" stroke-width="${on ? 1.6 : 1.3}"/>`; }
+  for (const k in N) { const [x, y] = px(N[k]); const on = cur.has(k); const r = full ? 5 : 3.5;
+    s += k === 'i' ? `<rect x="${x - r - 1}" y="${y - r - 1}" width="${2 * r + 2}" height="${2 * r + 2}" rx="2.5" fill="var(--accent)"/>` : `<circle cx="${x}" cy="${y}" r="${r}" fill="${on ? 'var(--accent)' : 'var(--surface)'}" stroke="${on ? 'var(--accent)' : 'var(--muted)'}" stroke-width="1.3"/>`;
+    if (full) s += `<text x="${x + 12}" y="${y + 4}" font-size="12" fill="${on ? 'var(--ink)' : 'var(--muted)'}" font-family="var(--ui)">${L[k]}</text>`; }
+  return s + '</svg>';
+}
+
+/* Inspector panels */
+const PROMPT = 'You are a patient co-writer for a quiet, literary fantasy novel. Keep my voice: short sentences, concrete detail, no adverbs where a verb will do. Never explain the magic. When I ask for a rewrite, give one version and stop.';
+const INS = {
+  chat: { t: 'Chat', i: 'sliders', body: () => `
+    <div class="ins-sec">
+      <div class="field"><span class="k">Model</span><span class="v">Claude Sonnet 5.5 <span class="grow"></span>${I('down', 's12')}</span></div>
+      <div class="field"><span class="k">Temperature</span><div class="slider"></div><span class="muted" style="width:26px;text-align:right">0.8</span></div>
+      <div class="field"><span class="k">Max length</span><span class="v">Default</span></div>
+    </div>
+    <div class="ins-sec" style="padding-top:0">
+      <div class="ins-h">System prompt <span class="grow"></span><span class="muted">This chat</span></div>
+      <div class="prompt" contenteditable spellcheck="false">${PROMPT}</div>
+      <div class="hint"><span>Adds to the workspace prompt</span><span class="grow"></span><span>Saved</span></div>
+    </div>
+    <div class="ins-sec" style="padding-top:0">
+      <div class="ins-h">Context</div>
+      <div class="ctxbar"><i></i></div>
+      <div class="hint" style="margin-top:0"><span>12.4k of 200k tokens</span><span class="grow"></span><span>$0.04 so far</span></div>
+    </div>` },
+  branches: { t: 'Branches', i: 'pin', body: () => `
+    <div class="ins-sec">
+      <div class="pinrow cur"><i class="mk"></i><span class="grow"><b>Ferryman stays silent</b><small>Current · reply 6 · 2 min ago</small></span></div>
+      <div class="pinrow"><i class="mk"></i><span class="grow"><b>Lantern goes out</b><small>Reply 4 · darker take</small></span></div>
+      <div class="pinrow"><i class="mk"></i><span class="grow"><b>He explains the flood</b><small>Reply 4 · too talky</small></span></div>
+      <div class="pinrow"><i class="mk"></i><span class="grow"><b>Original opening</b><small>Reply 2 · kept</small></span></div>
+    </div>` },
+  map: { t: 'Map', i: 'map', body: () => `
+    <div class="ins-sec">
+      <div class="mini">${mapSVG(Math.max(200, S.rw - 30), 230, false)}<button class="ib sm exp" data-a="dlg" title="Open full map">${I('expand', 's14')}</button></div>
+      <div class="hint"><span><span class="seal" style="margin-right:6px"></span>Your path · 9 replies, 3 branches</span></div>
+      <div style="margin-top:10px"><button class="btn" data-a="dlg">${I('expand', 's14')} Open full map</button></div>
+    </div>` },
+  context: { t: 'Context', i: 'clip', body: () => `
+    <div class="ins-sec">
+      <div class="hint" style="margin:0 0 8px">Things this chat can read</div>
+      <div class="row">${I('note')}<span class="nm">Characters</span><span class="meta">note</span></div>
+      <div class="row">${I('note')}<span class="nm">Style guide</span><span class="meta">note</span></div>
+      <div class="row">${I('book')}<span class="nm">Chapter 2, the ferry</span><span class="meta">chat</span></div>
+      <div style="margin-top:8px"><button class="btn">${I('plus', 's14')} Add</button></div>
+    </div>` },
+  outline: { t: 'Outline', i: 'outline', body: () => `
+    <div class="ins-sec">
+      ${['Rewrite the opening of chapter three', 'Mira woke to a sound…', 'Make the ferryman quieter', 'The ferryman was already at the landing…'].map((x, j) => `<div class="row ${j === 3 ? 'on' : ''}"><span class="meta" style="width:16px">${j + 1}</span><span class="nm">${x}</span></div>`).join('')}
+    </div>` },
+};
+const INS_ORDER = ['chat', 'branches', 'map', 'context', 'outline'];
+
+/* ═════ Concept renderers ═════ */
+function c1() {
+  const views = [['tree', 'tree', 'Library'], ['activity', 'activity', 'Activity'], ['chats', 'chat', 'Chats'], ['notes', 'note', 'Notes'], ['terminals', 'terminal', 'Terminals'], ['workflows', 'workflow', 'Workflows']];
+  const rb = (v, ic, t) => `<button class="ib" data-a="lv" data-v="${v}" aria-pressed="${S.lo && S.lv === v}" title="${t}">${I(ic)}</button>`;
+  return `
+  <div class="tb drag">${lights()}${S.tabsSide ? '' : tabsH()}<span class="grow"></span></div>
+  <nav class="rail">
+    <button class="ib" data-a="lo" title="${S.lo ? 'Hide' : 'Show'} sidebar (⌘\\)">${I('sideL')}</button>
+    <div class="rsep"></div>
+    ${views.map(v => rb(...v)).join('')}
+    <div class="rsep"></div>
+    <button class="ib" data-a="tabsSide" aria-pressed="${S.tabsSide}" title="Tabs in sidebar">${I('tabs')}</button>
+    <span class="grow"></span>
+    ${WS.map((w, j) => `<button class="ws ${j === 0 ? 'on' : ''}" title="${w.n}">${w.k}</button>`).join('')}
+    <button class="ib" title="All workspaces">${I('more')}</button>
+    <div class="rsep"></div>
+    <button class="ib" title="Settings">${I('gear')}</button>
+  </nav>
+  <aside class="card lcard side">
+    <div class="shead"><span class="ttl">${VIEW_TITLE[S.lv]}</span><button class="ib sm" title="View options">${I('more', 's14')}</button><button class="ib sm" title="New (⌘N)">${I('plus', 's14')}</button></div>
+    <div class="search">${I('search', 's14')}<span>Search</span><kbd>⌘K</kbd></div>
+    <div class="scroll">${S.tabsSide ? openTabsBlock() : ''}${viewBody(S.lv)}</div>
+    <div class="rz" data-rz="l" style="right:-6px"></div>
+  </aside>
+  <main class="mcard main">${chatMain()}</main>
+  <aside class="card rcard side">
+    <div class="shead"><span class="ttl">${INS[S.rv].t}</span><button class="ib sm" title="Pop out">${I('expand', 's14')}</button></div>
+    <div class="scroll" style="padding:0">${INS[S.rv].body()}</div>
+    <div class="rz" data-rz="r" style="left:-6px"></div>
+  </aside>
+  <nav class="rail">
+    <button class="ib" data-a="ro" title="${S.ro ? 'Hide' : 'Show'} inspector (⌘⌥\\)">${I('sideR')}</button>
+    <div class="rsep"></div>
+    ${INS_ORDER.map(k => `<button class="ib" data-a="rv" data-v="${k}" aria-pressed="${S.ro && S.rv === k}" title="${INS[k].t}">${I(INS[k].i)}</button>`).join('')}
+    <span class="grow"></span>
+    <button class="ib" title="Sumi, your writing helper">${I('leaf')}</button>
+  </nav>`;
+}
+
+function c2() {
+  const seg = [['tree', 'tree', 'Library'], ['activity', 'activity', 'Activity'], ['chats', 'chat', 'Chats'], ['notes', 'note', 'Notes'], ['terminals', 'terminal', 'Terminals']];
+  return `
+  <div class="tb drag">${lights()}<button class="ib" data-a="lo" style="margin-left:10px" title="Sidebar (⌘\\)">${I('sideL')}</button>
+    <div style="margin-left:${S.lo ? `calc(var(--lw) - 120px)` : '6px'}">${tabsH()}</div><span class="grow"></span>
+    <button class="ib" data-a="ro" style="margin-right:8px" aria-pressed="${S.ro}" title="Inspector (⌘⌥\\)">${I('sideR')}</button></div>
+  <aside class="lside side">
+    <div class="seg">${seg.map(([v, ic, t]) => `<button class="ib" data-a="lv" data-v="${v}" aria-pressed="${S.lv === v}" title="${t}">${I(ic)}</button>`).join('')}<span class="grow"></span><button class="ib" title="New (⌘N)">${I('plus')}</button></div>
+    <div class="search">${I('search', 's14')}<span>Search</span><kbd>⌘K</kbd></div>
+    <div class="scroll">${S.lv !== 'tree' && S.lv !== 'activity' ? `<div class="grp">${VIEW_TITLE[S.lv]}</div>` : ''}${viewBody(S.lv)}</div>
+    <div class="ws-foot"><button class="wsb"><i>N</i><span class="grow" style="text-align:left">Novel</span>${I('down', 's12')}</button><button class="ib" title="Settings">${I('gear')}</button></div>
+    <div class="rz" data-rz="l" style="right:-4px;top:38px"></div>
+  </aside>
+  <main class="sheet main">${chatMain()}</main>
+  <aside class="rside side" style="position:relative">
+    <div class="itabs">${['chat', 'branches', 'map', 'context'].map(k => `<button data-a="rv" data-v="${k}" aria-pressed="${S.rv === k}">${INS[k].t}</button>`).join('')}</div>
+    <div class="scroll" style="padding:0">${INS[S.rv].body()}</div>
+    <div class="rz" data-rz="r" style="left:-4px"></div>
+  </aside>
+  <footer class="status">
+    <span>${I('cloud', 's12')} Synced</span>
+    <span><i class="seal"></i> Branch 2 of 3</span>
+    <span class="grow"></span>
+    <span>Claude Sonnet 5.5</span><span>12.4k / 200k</span><span>$0.04</span>
+    <span>${I('leaf', 's12')} Sumi</span>
+  </footer>`;
+}
+
+function c3() {
+  const pins = [['chat', 'Chapter 3, the flood', 1], ['note', 'Characters'], ['note', 'Morning pages'], ['workflow', 'Chapter polish']];
+  const mv = ['chat', 'branches', 'map', 'context'];
+  return `
+  <aside class="lside side drag">
+    <div class="sb-top">${lights()}<span class="grow"></span><button class="ib sm" data-a="lo" title="Hide sidebar (⌘\\)">${I('sideL', 's14')}</button><button class="ib sm" title="Back">${I('back', 's14')}</button><button class="ib sm" title="Forward">${I('fwd', 's14')}</button></div>
+    <div class="omni">${I('search', 's14')}<span class="grow">Search or jump to…</span><kbd>⌘K</kbd></div>
+    <div class="pins">${pins.map(p => `<button class="${p[2] ? 'on' : ''}" title="${p[1]}">${I(p[0])}</button>`).join('')}</div>
+    <div class="scroll">
+      <div class="vt">
+        <div class="grp">Open</div>
+        ${TABS.map(t => `<div class="row ${t.on ? 'on' : ''}">${I(t.i)}<span class="nm">${t.n}</span>${t.live ? '<i class="live"></i>' : ''}<button class="ib sm x" title="Close tab">${I('close', 's12')}</button></div>`).join('')}
+        <div class="row muted">${I('plus')}<span class="nm">New tab</span><kbd>⌘T</kbd></div>
+      </div>
+      <div class="sep" style="margin:8px 6px"></div>
+      <div class="grp">Novel<span class="grow"></span><button class="ib sm" title="View: tree, activity, by type">${I('more', 's14')}</button><button class="ib sm" title="New">${I('plus', 's14')}</button></div>
+      ${treeRows()}
+    </div>
+    <div class="spaces">
+      <button class="ib" title="Activity">${I('activity')}</button>
+      <div class="dots">${WS.map((w, j) => `<button class="${j === 0 ? 'on' : ''}">${w.n}</button>`).join('')}</div>
+      <button class="ib" title="Settings">${I('gear')}</button>
+    </div>
+    <div class="rz" data-rz="l" style="right:-6px"></div>
+  </aside>
+  <div class="page">
+    <main class="main">${chatMain(
+      mv.map(k => `<button class="ib" data-a="rv" data-v="${k}" aria-pressed="${S.ro && S.rv === k}" title="${INS[k].t}">${I(INS[k].i)}</button>`).join(''),
+      S.lo ? '' : `<button class="ib" data-a="lo" style="margin:0 6px 0 -8px" title="Show sidebar">${I('sideL')}</button>`)}</main>
+    <aside class="margin side">
+      <div class="shead" style="height:44px"><span class="ttl">${INS[S.rv].t}</span><button class="ib sm" data-a="ro" title="Close">${I('close', 's14')}</button></div>
+      <div class="scroll" style="padding:0">${INS[S.rv].body()}</div>
+      <div class="rz" data-rz="r" style="left:-5px"></div>
+    </aside>
+  </div>`;
+}
+
+function c4() {
+  const open = S.acc || (S.acc = { chat: 1, prompt: 1, branches: 1, map: 1, context: 0 });
+  const sec = (k, title, meta, body) => `<section class="acc"><div class="ins-h" data-a="acc" data-v="${k}">${I(open[k] ? 'down' : 'right', 's12')}<span class="grow">${title}</span><span class="muted">${meta}</span></div>${open[k] ? `<div class="body">${body}</div>` : ''}</section>`;
+  const lvs = [['tree', 'Library'], ['activity', 'Activity'], ['chats', 'Chats'], ['notes', 'Notes']];
+  return `
+  <div class="tb drag">${lights()}<button class="ib" data-a="lo" style="margin-left:10px" title="Sidebar (⌘\\)">${I('sideL')}</button>${tabsH()}<span class="grow"></span><button class="ib" data-a="ro" aria-pressed="${S.ro}" style="margin-right:8px" title="Inspector (⌘⌥\\)">${I('sideR')}</button></div>
+  <aside class="lside side">
+    <div class="search" style="margin:0 8px 4px">${I('search', 's14')}<span>Search</span><kbd>⌘K</kbd></div>
+    <div class="vsw">${lvs.map(([v, t]) => `<button data-a="lv" data-v="${v}" aria-pressed="${S.lv === v}">${t}</button>`).join('')}<span class="grow"></span></div>
+    <div class="scroll" style="padding-top:4px">${viewBody(S.lv)}</div>
+    <div class="foot">${WS.map((w, j) => `<button class="ib sm" title="${w.n}" style="${j === 0 ? 'background:var(--ink);color:var(--bg);font-weight:600' : 'background:var(--hover);font-weight:600'};font-size:11px">${w.k}</button>`).join('<span style="width:4px"></span>')}<button class="ib sm" title="All workspaces">${I('more', 's14')}</button><span class="grow"></span><button class="ib" title="New (⌘N)">${I('plus')}</button><button class="ib" title="Settings">${I('gear')}</button></div>
+    <div class="rz" data-rz="l" style="right:-4px"></div>
+  </aside>
+  <main class="page main">${chatMain()}</main>
+  <aside class="insp">
+    ${sec('chat', 'Model', open.chat ? '' : 'Claude Sonnet 5.5', `
+      <div class="field"><span class="k">Model</span><span class="v">Claude Sonnet 5.5 <span class="grow"></span>${I('down', 's12')}</span></div>
+      <div class="field"><span class="k">Temperature</span><div class="slider"></div><span class="muted" style="width:26px;text-align:right">0.8</span></div>
+      <div class="ctxbar"><i></i></div><div class="hint" style="margin-top:0"><span>12.4k of 200k</span><span class="grow"></span><span>$0.04</span></div>`)}
+    ${sec('prompt', 'System prompt', 'This chat', `<div class="prompt clamp" contenteditable spellcheck="false" onfocus="this.classList.remove('clamp')" onblur="this.classList.add('clamp')">${PROMPT}</div>`)}
+    ${sec('branches', 'Pinned branches', '4', INS.branches.body().replace('class="ins-sec"', 'style="margin:0 -6px"'))}
+    ${sec('map', 'Map', '9 replies', `<div class="mini">${mapSVG(Math.max(200, S.rw - 30), 180, false)}<button class="ib sm exp" data-a="dlg" title="Open full map">${I('expand', 's14')}</button></div>`)}
+    ${sec('context', 'Context', '3 items', INS.context.body().replace('class="ins-sec"', 'style="margin:0 -6px"'))}
+    <div class="rz" data-rz="r" style="left:-6px"></div>
+  </aside>`;
+}
+
+/* ── Notes per concept (rationale and references) ─────────────────────── */
+const NOTES = {
+  1: `<h3>Two rails</h3><p>Your brief, taken literally and tightened.</p><ul>
+    <li><span class="k">Rails are 40 px</span>, buttons 28 px, icons 16 px. That is the smallest that stays an easy click target.</li>
+    <li>Left rail: sidebar toggle, six views (Library tree, Activity, then one per item type), a “tabs in sidebar” switch, then workspaces (3 + more) and settings at the bottom.</li>
+    <li>Right rail: inspector toggle and five panels: Chat (model, system prompt editable in place, context use), Branches, Map (mini graph + full map dialog), Context, Outline. Sumi sits at the bottom.</li>
+    <li>Search is a field, not a rail icon: it is used constantly and ⌘K shows it is also a jump palette.</li>
+    <li>Both sidebars resize (drag their inner edge).</li></ul>
+    <h3>References</h3><ul><li>VS Code / Zed activity bar (rail switches the sidebar).</li><li>Linear, Dia, Codex app: inset cards on a quiet ground, small gaps.</li><li>macOS 26 glass: content stays solid, chrome is translucent.</li></ul>
+    <h3>Trade-off</h3><p>Two rails + two cards = four vertical bands even when you just want to write. It shines when both sidebars are open; when collapsed, rails stay as calm edges.</p>`,
+  2: `<h3>Desk</h3><p>The calmest option: no glass, one thing raised, the page.</p><ul>
+    <li>No rails. The sidebar view switcher is a row of icons at its top; workspace switcher and settings live in the sidebar foot.</li>
+    <li>The inspector uses <span class="k">text tabs</span> (Chat, Branches, Map, Context): clearer than icons when there are only four.</li>
+    <li>A 26 px <span class="k">status bar</span> carries things you glance at: sync, current branch, model, context, cost, Sumi. That removes those badges from the page.</li>
+    <li>Works the same on Windows and Linux, where translucency is weak or absent.</li></ul>
+    <h3>References</h3><ul><li>Linear (raised content sheet), Things 3, Bear, Zed’s status bar.</li></ul>
+    <h3>Trade-off</h3><p>Less character than glass. The status bar is one more strip of chrome; if it feels busy, it can fold into the composer.</p>`,
+  3: `<h3>Folio</h3><p>Tabs become the spine. Good if you keep many things open and want one place for “where am I”.</p><ul>
+    <li>No top tab bar: open items are a list in the sidebar, above the tree. The titlebar disappears into the sidebar.</li>
+    <li><span class="k">Pinned tiles</span> (4) for the things you return to daily: today’s journal, the current chapter.</li>
+    <li>Workspaces are <span class="k">spaces</span> at the bottom, named, not lettered.</li>
+    <li>The inspector is a <span class="k">margin of the page</span>, opened from icons in the page header, so it reads as part of the document, like margin notes.</li></ul>
+    <h3>References</h3><ul><li>Arc and Dia (vertical tabs, spaces, pinned tiles), Craft, iA Writer’s library.</li></ul>
+    <h3>Trade-off</h3><p>One sidebar does a lot; with a long tree, open tabs and pins compete. Horizontal tab muscle memory is lost.</p>`,
+  4: `<h3>Native</h3><p>Answers your system prompt pain most directly: <span class="k">nothing to switch</span>.</p><ul>
+    <li>The inspector is a stack of collapsible sections: Model, System prompt, Pinned branches, Map, Context. Open the ones you care about; they stay open.</li>
+    <li>The system prompt is shown clamped; click into it to expand and edit in place.</li>
+    <li>The left sidebar sits directly on the glass like Finder or Notes; only the page and inspector are cards.</li>
+    <li>Sidebar views are short text tabs (Library, Activity, Chats, Notes), workspaces at the foot.</li></ul>
+    <h3>References</h3><ul><li>macOS sidebars, Xcode / Figma inspectors (stacked sections), Claude and ChatGPT desktop (tabs in titlebar).</li></ul>
+    <h3>Trade-off</h3><p>A long stacked inspector needs scrolling at small window heights; future panels add length rather than tabs.</p>`,
+};
+
+/* ── Render + events ───────────────────────────────────────────────────── */
+const win = document.getElementById('win');
+function render() {
+  win.className = `c${S.c} ${S.c !== 2 ? 'glass' : ''} ${S.lo ? '' : 'nol'} ${S.ro ? '' : 'nor'}`;
+  win.style.setProperty('--lw', S.lo ? S.lw + 'px' : '0px');
+  win.style.setProperty('--rw', S.ro ? S.rw + 'px' : '0px');
+  win.innerHTML = [, c1, c2, c3, c4][S.c]();
+  document.getElementById('stage').innerHTML =
+    Object.entries(CONCEPTS).map(([k, v]) => `<button class="tab" data-a="c" data-v="${k}" ${+k === S.c ? 'aria-current="true"' : ''}>${k} · ${v.name}</button>`).join('') +
+    `<span class="desc">${CONCEPTS[S.c].desc}</span><button class="notes-btn" data-a="notes">Notes</button>`;
+  document.getElementById('notes').innerHTML = NOTES[S.c];
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  const a = b.dataset.a, v = b.dataset.v;
+  if (a === 'c') { S.c = +v; S.lv = S.lv === 'workflows' || S.lv === 'terminals' ? 'tree' : S.lv; }
+  else if (a === 'lv') { if (S.lv === v && S.lo && S.c === 1) S.lo = false; else { S.lv = v; S.lo = true; } }
+  else if (a === 'lo') S.lo = !S.lo;
+  else if (a === 'ro') S.ro = !S.ro;
+  else if (a === 'rv') { if (S.rv === v && S.ro) S.ro = false; else { S.rv = v; S.ro = true; } }
+  else if (a === 'tabsSide') S.tabsSide = !S.tabsSide;
+  else if (a === 'acc') S.acc[v] = !S.acc[v];
+  else if (a === 'notes') { document.getElementById('notes').classList.toggle('open'); return; }
+  else if (a === 'dlg') { document.getElementById('dlg-body').innerHTML = mapSVG(640, 520, true); document.getElementById('dlg').classList.add('open'); return; }
+  else if (a === 'dlg-close') { document.getElementById('dlg').classList.remove('open'); return; }
+  render();
+});
+document.getElementById('dlg').addEventListener('click', e => { if (e.target.id === 'dlg') e.currentTarget.classList.remove('open'); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') document.getElementById('dlg').classList.remove('open'); });
+
+/* Resizable sidebars */
+win.addEventListener('pointerdown', e => {
+  const h = e.target.closest('.rz'); if (!h) return;
+  const side = h.dataset.rz, x0 = e.clientX, w0 = side === 'l' ? S.lw : S.rw;
+  h.classList.add('drag'); h.setPointerCapture(e.pointerId);
+  const move = ev => {
+    const d = ev.clientX - x0;
+    if (side === 'l') { S.lw = Math.min(420, Math.max(200, w0 + d)); win.style.setProperty('--lw', S.lw + 'px'); }
+    else { S.rw = Math.min(520, Math.max(260, w0 - d)); win.style.setProperty('--rw', S.rw + 'px'); }
+  };
+  const up = () => { h.removeEventListener('pointermove', move); h.removeEventListener('pointerup', up); render(); };
+  h.addEventListener('pointermove', move); h.addEventListener('pointerup', up);
+});
+render();
+</script>
+</body>
+</html>

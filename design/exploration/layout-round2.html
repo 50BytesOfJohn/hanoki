@@ -1,0 +1,676 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hanoki · layout round 2 · Two rails</title>
+<style>
+:root {
+  --bg: #171614; --surface: #211F1D; --line: #34312D;
+  --ink: #ECE9E3; --muted: #A29D95; --accent: #A3C3A6; --warn: #DCB866; --danger: #E8796C;
+  --hover: color-mix(in oklab, var(--ink) 6%, transparent);
+  --active: color-mix(in oklab, var(--ink) 10%, transparent);
+  --hair: color-mix(in oklab, var(--ink) 7%, transparent);
+  --raise: color-mix(in oklab, var(--ink) 4.5%, var(--surface));
+  --pop: #282623;
+  --ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body { font: 13px/1.45 var(--ui); color: var(--ink); overflow: hidden; -webkit-font-smoothing: antialiased; transition: background .4s; background: var(--wall); }
+button, input { font: inherit; color: inherit; background: none; border: 0; outline: none; }
+button { cursor: default; }
+svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+svg.s14 { width: 14px; height: 14px; } svg.s12 { width: 12px; height: 12px; }
+
+/* Stand-in wallpapers, to test how each material holds up. */
+body[data-wall="moss"]   { --wall: radial-gradient(60% 70% at 18% 30%, #3b4a3c, transparent 70%), radial-gradient(50% 60% at 85% 75%, #4a3f33, transparent 70%), #121110; }
+body[data-wall="ocean"]  { --wall: radial-gradient(70% 80% at 20% 20%, #3f86e8, transparent 70%), radial-gradient(60% 70% at 85% 80%, #1b3f8f, transparent 70%), #0d2350; }
+body[data-wall="dusk"]   { --wall: radial-gradient(70% 80% at 25% 25%, #f08a5d, transparent 70%), radial-gradient(60% 70% at 80% 80%, #b8406b, transparent 70%), #4a1d3d; }
+body[data-wall="paper"]  { --wall: radial-gradient(70% 80% at 30% 20%, #ffffff, transparent 70%), radial-gradient(60% 70% at 80% 80%, #d9d2c3, transparent 70%), #ece7dc; }
+body[data-wall="night"]  { --wall: #050505; }
+body[data-wall="lanterns"] { --wall: url("wallpapers/lanterns.jpg") center / cover no-repeat #e9dcc4; }
+body[data-wall="crew"]     { --wall: url("wallpapers/crew.jpg") center / cover no-repeat #2a1c3a; }
+
+/* ── Controls strip ─────────────────────────────────────────────────── */
+#ctl { position: fixed; inset: 0 0 auto 0; height: 44px; display: flex; align-items: center; gap: 18px; padding: 0 16px; z-index: 5;
+  background: rgba(10,10,9,.72); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); font-size: 12px; }
+#ctl .g { display: flex; align-items: center; gap: 2px; }
+#ctl .g > span { color: rgba(236,233,227,.55); margin-right: 6px; }
+#ctl .g button { height: 26px; padding: 0 9px; border-radius: 7px; color: rgba(236,233,227,.65); }
+#ctl .g button:hover { color: var(--ink); }
+#ctl .g button[aria-pressed="true"] { color: var(--ink); background: rgba(236,233,227,.12); }
+#ctl .sw { width: 18px; height: 18px; padding: 0 !important; border-radius: 50%; margin: 0 2px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.2); }
+#ctl .sw[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--ink); background-clip: padding-box; }
+#ctl .notes-btn { margin-left: auto; height: 26px; padding: 0 10px; border-radius: 7px; color: rgba(236,233,227,.8); }
+#ctl .notes-btn:hover { background: rgba(236,233,227,.1); }
+#notes { position: fixed; top: 50px; right: 16px; width: 400px; max-height: calc(100vh - 80px); overflow: auto; z-index: 50; background: #262421; border-radius: 14px;
+  box-shadow: 0 0 0 1px var(--line), 0 20px 60px rgba(0,0,0,.5); padding: 14px 18px 6px; display: none; }
+#notes.open { display: block; }
+#notes h3 { font-size: 13px; margin: 0 0 4px; }
+#notes p, #notes li { color: var(--muted); font-size: 12.5px; }
+#notes ul { padding-left: 16px; margin: 2px 0 14px; } #notes li { margin: 3px 0; }
+#notes b { color: var(--ink); font-weight: 500; }
+
+/* ── Materials ─────────────────────────────────────────────────────────
+   --win: the window ground (top bar and rails sit on it)
+   --side: sidebar cards · --page: the page card · --edge: card hairline */
+#win { --gap: 6px; --r: 12px; }
+/* Grounds come from the shade: --g0 window, --g1 sidebars, --g2 page. */
+.m-solid { --win: var(--g0); --side: var(--g1); --page: var(--g2); --edge: transparent; --blur: none; }
+.m-tint  { --win: color-mix(in srgb, var(--g0) 86%, transparent); --side: var(--g1); --page: var(--g2); --edge: rgba(236,233,227,.055); --blur: blur(80px) saturate(1.15); }
+.m-glass { --win: color-mix(in srgb, var(--g0) 52%, transparent); --side: rgba(236,233,227,.045); --page: color-mix(in srgb, var(--g2) 90%, transparent); --edge: rgba(236,233,227,.08); --blur: blur(50px) saturate(1.6); }
+.m-flush { --win: var(--g1); --side: var(--g1); --page: var(--g2); --edge: transparent; --blur: none; --gap: 0px; --r: 0px; }
+
+/* Frosted cards: a little of the ground shows through the sidebars and page, blurred. */
+.frost.m-tint  { --side: color-mix(in srgb, var(--g1) 80%, transparent); --page: color-mix(in srgb, var(--g2) 86%, transparent); }
+.frost.m-glass { --win: color-mix(in srgb, var(--g0) 50%, transparent); --side: color-mix(in srgb, var(--g1) 66%, transparent); --page: color-mix(in srgb, var(--g2) 76%, transparent); --edge: rgba(236,233,227,.07); }
+.frost .card, .frost .page { backdrop-filter: blur(28px) saturate(1.4); -webkit-backdrop-filter: blur(28px) saturate(1.4); }
+#ctl .g button[aria-disabled="true"] { opacity: .35; pointer-events: none; }
+
+/* ── Shades: window / sidebar / page ── */
+#win { --g0: #121110; --g1: #1b1a18; --g2: #211f1d; --surface: var(--g2); --line: color-mix(in srgb, var(--g2), var(--ink) 9%); }
+#win.sh-deep     { --g0: #0c0b0a; --g1: #151412; --g2: #1c1b19; }
+#win.sh-stepped  { --g0: #0e0d0c; --g1: #1a1917; --g2: #252321; }
+#win.sh-lifted   { --g0: #1a1917; --g1: #21201d; --g2: #292724; }
+#win.sh-recessed { --g0: #201e1c; --g1: #1b1a18; --g2: #151412; }
+#win.sh-moss     { --g0: #101311; --g1: #171a18; --g2: #1e211f; }
+#win.sh-warm     { --g0: #14110e; --g1: #1c1915; --g2: #24201b; }
+#win.sh-neutral  { --g0: #121212; --g1: #1a1a1a; --g2: #222222; }
+#shades { position: fixed; top: 44px; left: 0; right: 0; height: 40px; display: flex; align-items: center; gap: 4px; padding: 0 16px; z-index: 5;
+  background: rgba(10,10,9,.6); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); font-size: 12px; }
+#shades > span { color: rgba(236,233,227,.55); margin-right: 6px; }
+#shades button { height: 28px; padding: 0 10px 0 6px; border-radius: 8px; color: rgba(236,233,227,.65); display: flex; align-items: center; gap: 7px; }
+#shades button:hover { color: var(--ink); }
+#shades button[aria-pressed="true"] { color: var(--ink); background: rgba(236,233,227,.12); }
+#shades .chips { display: flex; border-radius: 5px; overflow: hidden; box-shadow: 0 0 0 1px rgba(255,255,255,.14); }
+#shades .chips i { width: 9px; height: 16px; }
+#shades .about { margin-left: 10px; color: rgba(236,233,227,.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ── Window ─────────────────────────────────────────────────────────── */
+#win { position: fixed; top: 100px; left: 28px; right: 28px; bottom: 28px; border-radius: 12px; overflow: hidden;
+  --lw: 260px; --rw: 320px; display: grid; grid-template-columns: 40px var(--lw) 1fr var(--rw) 40px; grid-template-rows: 38px 1fr; padding-bottom: var(--gap);
+  box-shadow: 0 0 0 .5px rgba(0,0,0,.85), 0 30px 80px rgba(0,0,0,.5); }
+/* The ground is a layer behind the content, not the window itself: a backdrop-filter on the
+   window would make it the backdrop root, and frosted cards could then only blur the tint. */
+#win::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--win);
+  backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur); transition: background .25s; }
+#win::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); z-index: 30; }
+#win.nol { --lw: 0px; } #win.nor { --rw: 0px; }
+.lights { display: flex; gap: 8px; padding-left: 14px; align-items: center; height: 38px; flex: none; width: 76px; }
+.lights i { width: 12px; height: 12px; border-radius: 50%; background: #ff5f57; box-shadow: inset 0 0 0 .5px rgba(0,0,0,.25); }
+.lights i:nth-child(2) { background: #febc2e; } .lights i:nth-child(3) { background: #28c840; }
+
+.card { background: var(--side); border-radius: var(--r); box-shadow: inset 0 0 0 1px var(--edge); position: relative; min-height: 0; overflow: hidden; }
+.page { background: var(--page); border-radius: var(--r); box-shadow: inset 0 0 0 1px var(--edge); margin: 0 var(--gap); }
+.nol .page { margin-left: 0; } .nor .page { margin-right: 0; }
+.nol .lcard, .nor .rcard { display: none; }
+.m-flush .page { box-shadow: -1px 0 0 var(--line), 1px 0 0 var(--line); }
+.m-flush .tb { box-shadow: inset 0 -1px 0 var(--line); }
+.m-flush.nol .page { box-shadow: 1px 0 0 var(--line); }
+
+/* Generic */
+.ib { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; color: var(--muted); flex: none; transition: background .12s, color .12s; position: relative; }
+.ib:hover { background: var(--hover); color: var(--ink); }
+.ib[aria-pressed="true"] { background: var(--active); color: var(--ink); }
+.ib.sm { width: 24px; height: 24px; border-radius: 7px; }
+.grow { flex: 1; min-width: 0; }
+.muted { color: var(--muted); }
+.seal { width: 7px; height: 7px; border-radius: 2px; background: var(--accent); flex: none; display: inline-block; }
+kbd { font: 11px var(--ui); color: var(--muted); }
+.sep { height: 1px; background: var(--hair); margin: 6px 8px; }
+
+/* Title bar + tabs */
+.tb { grid-column: 1 / -1; display: flex; align-items: center; min-width: 0; padding-right: 8px; }
+.tabs-wrap { display: flex; align-items: center; min-width: 0; flex: 1; gap: 2px; }
+.tabs { display: flex; align-items: center; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; flex: 0 1 auto;
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); padding-right: 16px; }
+.t { height: 26px; padding: 0 4px 0 9px; border-radius: 8px; display: flex; align-items: center; gap: 7px; flex: 0 1 184px; width: 184px; min-width: 112px; color: var(--muted); font-size: 12.5px; }
+.t span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.t .x { opacity: 0; width: 18px; height: 18px; border-radius: 5px; display: grid; place-items: center; flex: none; }
+.t:hover { color: var(--ink); background: var(--hover); }
+.t:hover .x, .t.on .x { opacity: .7; }
+.t.on { color: var(--ink); background: var(--active); min-width: 168px; }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ink); animation: pulse 1.6s ease-in-out infinite; flex: none; margin: 0 4px; }
+@keyframes pulse { 50% { opacity: .3; } }
+
+/* Rails */
+.rail { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 2px 0 6px; min-height: 0; }
+.rail .rsep { width: 16px; height: 1px; background: var(--hair); margin: 5px 0; flex: none; }
+.ws { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font-size: 11px; font-weight: 600; color: var(--muted); background: var(--hover); margin: 1px 0; flex: none; position: relative; }
+.ws:hover { color: var(--ink); background: var(--active); }
+.ws.on { color: var(--bg); background: var(--ink); }
+.ws .live { position: absolute; right: -2px; top: -2px; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 2px var(--win-solid, #121110); }
+.rail .ib .badge { position: absolute; right: 4px; top: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--warn); }
+
+/* Sidebar */
+.side { display: flex; flex-direction: column; min-width: 0; }
+.shead { height: 38px; display: flex; align-items: center; gap: 2px; padding: 0 6px 0 12px; flex: none; }
+.shead .ttl { font-weight: 600; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.filter { margin: 0 8px 6px; height: 28px; border-radius: 8px; background: var(--hover); display: flex; align-items: center; gap: 7px; padding: 0 8px; color: var(--muted); flex: none; }
+.filter input { flex: 1; min-width: 0; color: var(--ink); font-size: 12.5px; }
+.filter input::placeholder { color: var(--muted); }
+.scroll { overflow: auto; min-height: 0; flex: 1; padding: 0 6px 10px; scrollbar-width: thin; scrollbar-color: rgba(236,233,227,.12) transparent; }
+.grp { font-size: 11.5px; color: var(--muted); padding: 10px 8px 4px; font-weight: 500; display: flex; align-items: center; gap: 4px; }
+.grp:first-child { padding-top: 2px; }
+.row { height: 26px; border-radius: 7px; display: flex; align-items: center; gap: 7px; padding: 0 6px; color: color-mix(in oklab, var(--ink) 88%, var(--muted)); white-space: nowrap; }
+.row:hover { background: var(--hover); }
+.row.on { background: var(--active); color: var(--ink); }
+.row > svg.i { color: var(--muted); width: 15px; height: 15px; }
+.row .nm { overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; }
+.row .meta { color: var(--muted); font-size: 11.5px; }
+.row .chev { width: 12px; height: 12px; color: var(--muted); margin-right: -3px; }
+.row .live { width: 6px; height: 6px; border-radius: 50%; background: var(--ink); animation: pulse 1.6s infinite; flex: none; }
+.row .x { opacity: 0; } .row:hover .x { opacity: .8; }
+.two { height: auto; padding: 5px 6px; align-items: flex-start; }
+.two .nm small { display: block; color: var(--muted); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; }
+.two > svg.i { margin-top: 2px; }
+.needs { color: var(--warn); }
+
+/* Page: chat mock */
+.main { display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; }
+.mhead { height: 40px; display: flex; align-items: center; gap: 4px; padding: 0 8px 0 16px; flex: none; }
+.crumb { display: flex; align-items: center; gap: 6px; color: var(--muted); min-width: 0; white-space: nowrap; font-size: 12.5px; }
+.crumb b { color: var(--ink); font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
+.convo { flex: 1; overflow: auto; min-height: 0; scrollbar-width: thin; scrollbar-color: rgba(236,233,227,.12) transparent; }
+.col { max-width: 700px; margin: 0 auto; padding: 14px 28px 24px; }
+.msg-u { display: flex; justify-content: flex-end; margin: 18px 0 14px; }
+.msg-u div { background: var(--raise); border-radius: 14px; padding: 8px 13px; max-width: 78%; font-size: 14px; line-height: 1.55; }
+.msg-a { font-size: 14px; line-height: 1.65; }
+.msg-a p { margin: 0 0 11px; }
+.msg-a .meta { display: flex; align-items: center; gap: 2px; margin: -2px 0 0 -6px; color: var(--muted); }
+.msg-a .br { display: flex; align-items: center; gap: 2px; font-size: 12px; margin-right: 6px; }
+.msg-a .br .seal { margin: 0 4px 0 2px; }
+.msg-a .model { font-size: 11.5px; color: var(--muted); margin-left: 8px; }
+.composer { margin: 0 auto 14px; width: calc(100% - 40px); max-width: 680px; background: var(--raise); border-radius: 16px; padding: 10px 10px 8px 14px; flex: none; box-shadow: inset 0 0 0 1px var(--hair); }
+.composer .ph { color: var(--muted); font-size: 14px; height: 40px; }
+.composer .bar { display: flex; align-items: center; gap: 2px; margin-left: -6px; }
+.mdl { height: 26px; padding: 0 8px; border-radius: 7px; display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: 12.5px; }
+.mdl:hover { background: var(--hover); color: var(--ink); }
+.send { width: 28px; height: 28px; border-radius: 9px; background: var(--ink); color: var(--bg); display: grid; place-items: center; }
+
+/* Inspector */
+.sec { border-top: 1px solid var(--hair); }
+.sec:first-child { border-top: 0; }
+.sec-h { display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px 0 10px; font-size: 12px; font-weight: 600; }
+.sec-h:hover { background: var(--hover); }
+.sec-h .muted { font-weight: 400; }
+.sec-b { padding: 0 14px 12px; }
+.pad { padding: 2px 14px 14px; }
+.field { display: flex; align-items: center; height: 28px; gap: 8px; font-size: 12.5px; }
+.field .k { color: var(--muted); width: 84px; flex: none; }
+.field .v { flex: 1; min-width: 0; height: 26px; border-radius: 7px; padding: 0 8px; margin-left: -8px; display: flex; align-items: center; gap: 6px; }
+.field .v:hover { background: var(--hover); }
+.prompt { background: var(--hover); border-radius: 10px; padding: 9px 11px; font-size: 12.5px; line-height: 1.55; color: color-mix(in oklab, var(--ink) 90%, var(--muted)); outline: none; }
+.prompt.clamp { max-height: 84px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
+.prompt:focus { box-shadow: 0 0 0 1.5px color-mix(in oklab, var(--ink) 40%, transparent); }
+.hint { color: var(--muted); font-size: 11.5px; margin-top: 6px; display: flex; gap: 8px; align-items: center; }
+.slider { flex: 1; height: 4px; border-radius: 2px; background: var(--active); position: relative; margin: 0 8px 0 0; }
+.slider::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 70%; border-radius: 2px; background: color-mix(in oklab, var(--ink) 45%, transparent); }
+.slider::after { content: ""; position: absolute; left: 70%; top: 50%; width: 12px; height: 12px; border-radius: 50%; background: var(--ink); transform: translate(-50%, -50%); }
+.ctxbar { height: 4px; border-radius: 2px; background: var(--active); overflow: hidden; margin: 8px 0 4px; }
+.ctxbar i { display: block; height: 100%; width: 6%; background: color-mix(in oklab, var(--ink) 55%, transparent); }
+.pinrow { display: flex; align-items: flex-start; gap: 9px; padding: 5px 6px; margin: 0 -6px; border-radius: 8px; }
+.pinrow:hover { background: var(--hover); }
+.pinrow .mk { width: 7px; height: 7px; border-radius: 2px; margin-top: 6px; box-shadow: inset 0 0 0 1.3px var(--muted); flex: none; }
+.pinrow.cur .mk { background: var(--accent); box-shadow: none; }
+.pinrow b { font-weight: 500; display: block; font-size: 12.5px; }
+.pinrow small { color: var(--muted); font-size: 11.5px; display: block; }
+.mini { border-radius: 10px; background: var(--hover); position: relative; }
+.mini .exp { position: absolute; top: 6px; right: 6px; }
+.btn { height: 28px; padding: 0 11px; border-radius: 8px; background: var(--hover); display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; }
+.btn:hover { background: var(--active); }
+.switch { width: 26px; height: 16px; border-radius: 8px; background: var(--active); position: relative; flex: none; }
+.switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--muted); transition: transform .15s; }
+.switch.on { background: color-mix(in oklab, var(--ink) 70%, transparent); }
+.switch.on::after { transform: translateX(10px); background: var(--bg); }
+.side-chat { display: flex; flex-direction: column; height: 100%; }
+.side-chat .sm-u { align-self: flex-end; background: var(--raise); border-radius: 12px; padding: 6px 10px; max-width: 85%; font-size: 12.5px; margin: 10px 0 8px; }
+.side-chat .sm-a { font-size: 12.5px; line-height: 1.55; color: color-mix(in oklab, var(--ink) 92%, var(--muted)); }
+.mini-comp { margin: 8px; border-radius: 12px; background: var(--hover); padding: 8px 8px 6px 10px; flex: none; }
+.mini-comp .ph { color: var(--muted); font-size: 12.5px; height: 22px; }
+.mini-comp .bar { display: flex; align-items: center; margin-left: -4px; }
+
+/* Resize handles */
+.rz { position: absolute; top: 0; bottom: 0; width: 9px; cursor: col-resize; z-index: 10; }
+.rz::after { content: ""; position: absolute; top: 50%; height: 32px; width: 3px; left: 3px; border-radius: 2px; transform: translateY(-50%); background: var(--ink); opacity: 0; transition: opacity .15s; }
+.rz:hover::after, .rz.drag::after { opacity: .25; }
+
+/* Popovers, palette, dialog */
+.pop { position: fixed; z-index: 60; background: var(--pop); border-radius: 12px; box-shadow: 0 0 0 1px var(--line), 0 16px 48px rgba(0,0,0,.5); padding: 5px; min-width: 220px; }
+.pop .row { height: 28px; }
+.pop .lbl { font-size: 11.5px; color: var(--muted); padding: 6px 8px 3px; }
+.pop .wsi { width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; font-size: 10.5px; font-weight: 600; background: var(--hover); color: var(--muted); flex: none; }
+.pop .wsi.on { background: var(--ink); color: var(--bg); }
+#scrim { position: fixed; inset: 0; z-index: 55; display: none; }
+#scrim.open { display: block; }
+#palette { position: fixed; z-index: 70; top: 120px; left: 50%; width: 560px; transform: translateX(-50%); background: var(--pop); border-radius: 14px; box-shadow: 0 0 0 1px var(--line), 0 30px 80px rgba(0,0,0,.55); display: none; overflow: hidden; }
+#palette.open { display: block; }
+#palette .in { height: 46px; display: flex; align-items: center; gap: 10px; padding: 0 14px; border-bottom: 1px solid var(--hair); color: var(--muted); }
+#palette .in input { flex: 1; font-size: 15px; color: var(--ink); }
+#palette .in input::placeholder { color: var(--muted); }
+#palette .res { padding: 6px; max-height: 360px; overflow: auto; }
+#dlg { position: fixed; inset: 0; z-index: 80; display: none; place-items: center; background: rgba(0,0,0,.45); }
+#dlg.open { display: grid; }
+#dlg .box { width: min(980px, 90vw); height: min(680px, 84vh); background: var(--surface); border-radius: 16px; box-shadow: 0 0 0 1px var(--line), 0 40px 100px rgba(0,0,0,.6); display: flex; flex-direction: column; overflow: hidden; }
+#dlg .bh { height: 44px; display: flex; align-items: center; padding: 0 8px 0 16px; gap: 8px; font-weight: 600; }
+#dlg .bb { flex: 1; display: grid; place-items: center; }
+</style>
+</head>
+<body data-wall="moss">
+<div id="ctl"></div>
+<div id="shades"></div>
+<div id="win"></div>
+<div id="notes"></div>
+<div id="scrim"></div>
+<div id="pop-host"></div>
+<div id="palette"></div>
+<div id="dlg"><div class="box"><div class="bh"><span class="grow">Map · Chapter 3, the flood</span><span class="muted" style="font-weight:400;font-size:12px">Click a reply to open its branch</span><button class="ib" data-a="dlg-close" id="dlg-x"></button></div><div class="bb" id="dlg-body"></div></div></div>
+
+<script>
+/* ── Icons ─────────────────────────────────────────────────────────── */
+const P = {
+  tree: '<path d="M3.5 6.5A1.5 1.5 0 0 1 5 5h4l2 2h8a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/>',
+  activity: '<path d="M3 12h4l3-7 4 14 3-7h4"/>',
+  chat: '<path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-8l-4 3v-3H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/>',
+  note: '<path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
+  terminal: '<rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M7 9.5l3 2.5-3 2.5M12.5 15H17"/>',
+  workflow: '<rect x="3.5" y="4" width="6" height="5" rx="1.5"/><rect x="14.5" y="15" width="6" height="5" rx="1.5"/><path d="M6.5 9v4a2 2 0 0 0 2 2h6"/>',
+  story: '<path d="M5 4.5h11a2 2 0 0 1 2 2v13H7a2 2 0 0 1-2-2z"/><path d="M5 17.5a2 2 0 0 1 2-2h11"/>',
+  journal: '<rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M9 3.5v17M12 8h4M12 11.5h4"/>',
+  folder: '<path d="M3.5 6.5A1.5 1.5 0 0 1 5 5h4l2 2h8a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',
+  filter: '<path d="M4 6h16M7 12h10M10 18h4"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  newi: '<path d="M13.5 4H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6.5"/><path d="M17.5 3v6M14.5 6h6"/>',
+  sideL: '<rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M9.5 4.5v15"/>',
+  sideR: '<rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M14.5 4.5v15"/>',
+  gear: '<path d="M10.3 3.5h3.4l.5 2.4 1.6.9 2.3-.8 1.7 2.9-1.8 1.6v1.9l1.8 1.6-1.7 2.9-2.3-.8-1.6.9-.5 2.4h-3.4l-.5-2.4-1.6-.9-2.3.8-1.7-2.9L6 13V11L4.2 9.4l1.7-2.9 2.3.8 1.6-.9z"/><circle cx="12" cy="12" r="2.6"/>',
+  thischat: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  map: '<circle cx="12" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="19" r="2"/><path d="M12 7v4M12 11l-5.2 6.2M12 11l5.2 6.2"/>',
+  aside: '<path d="M4.5 6.5h9a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-5l-3 2.5v-2.5h-1a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1z"/><path d="M17 9.5h2.5a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-1v2.5l-3-2.5h-4"/>',
+  scratch: '<path d="M4.5 19.5h4l10-10-4-4-10 10z"/><path d="M13 7l4 4"/>',
+  tools: '<path d="M14.5 6.5a4 4 0 0 0-5.3 5.3L4 17l3 3 5.2-5.2a4 4 0 0 0 5.3-5.3l-2.5 2.5-2.5-2.5z"/>',
+  outline: '<path d="M9 6h11M9 12h11M9 18h7"/><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01" stroke-width="2.4"/>',
+  clip: '<path d="M19.5 11.5l-7.8 7.8a4.6 4.6 0 0 1-6.5-6.5l8.3-8.3a3.1 3.1 0 0 1 4.4 4.4l-8.2 8.2a1.6 1.6 0 0 1-2.3-2.3l7.4-7.4"/>',
+  down: '<path d="M7 10l5 5 5-5"/>', right: '<path d="M10 7l5 5-5 5"/>', left: '<path d="M14 7l-5 5 5 5"/>',
+  more: '<path d="M5.5 12h.01M12 12h.01M18.5 12h.01" stroke-width="2.6"/>',
+  close: '<path d="M7 7l10 10M17 7L7 17"/>',
+  expand: '<path d="M14 4h6v6M10 20H4v-6M20 4l-6.5 6.5M4 20l6.5-6.5"/>',
+  up: '<path d="M12 19V5M6.5 10.5L12 5l5.5 5.5"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+  redo: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4h-4"/>',
+  branch: '<circle cx="7" cy="5.5" r="2"/><circle cx="7" cy="18.5" r="2"/><circle cx="17" cy="8" r="2"/><path d="M7 7.5v9M17 10c0 4-4 4-9 6.8"/>',
+  keep: '<path d="M7 4h10v16l-5-3.5L7 20z"/>',
+  leaf: '<path d="M5 19c0-8 5-14 14-14 0 9-6 14-14 14z"/><path d="M5 19l7-7"/>',
+  tabs: '<rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M3 9.5h18M9.5 4.5v5"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  list: '<path d="M7 10l5 5 5-5"/>',
+  grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>',
+  dots: '<path d="M12 5.5h.01M12 12h.01M12 18.5h.01" stroke-width="2.6"/>',
+};
+const I = (n, c = '') => `<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+document.getElementById('dlg-x').innerHTML = I('close');
+
+/* ── Data: typical and heavy ───────────────────────────────────────── */
+const TYPES_ALL = [
+  { k: 'chats', t: 'Chats', i: 'chat', one: 'Chat' },
+  { k: 'notes', t: 'Notes', i: 'note', one: 'Note' },
+  { k: 'stories', t: 'Stories', i: 'story', one: 'Story', heavy: 1 },
+  { k: 'journals', t: 'Journals', i: 'journal', one: 'Journal entry', heavy: 1 },
+  { k: 'terminals', t: 'Terminals', i: 'terminal', one: 'Terminal' },
+  { k: 'workflows', t: 'Workflows', i: 'workflow', one: 'Workflow' },
+];
+const RAIL_TYPES = 4;   // more than this go behind "More types"
+const WS_ALL = ['Novel', 'Personal', 'Work', 'Family', 'Recipes', 'Japanese study', 'Client: Ostrowski', 'Podcast', 'Archive', 'Garden'];
+const TABS_T = [['Chapter 3, the flood', 'chat', 1, 1], ['Characters', 'note'], ['Weekly meal plan', 'chat'], ['Local models', 'terminal']];
+const TABS_H = TABS_T.concat([['Chapter 2, the ferry', 'chat'], ['Morning pages', 'journal'], ['Style guide', 'note'], ['The Lantern Keeper', 'story'], ['Chapter polish', 'workflow'], ['Gift ideas for Ola', 'chat'], ['Reading list', 'note'], ['Translate letter for Babcia', 'chat'], ['Ferry route sketch', 'note'], ['Backup scripts', 'terminal']]);
+const TREE_T = [
+  { f: 'The Lantern Keeper', open: 1, kids: [['Chapter 3, the flood', 'chat', 1, 1], ['Chapter 2, the ferry', 'chat'], ['Characters', 'note'], ['Name ideas for the ferryman', 'chat'], ['Chapter polish', 'workflow']] },
+  { f: 'Journal' }, { f: 'Research' },
+  ['Weekly meal plan', 'chat'], ['Reading list', 'note'], ['Local models', 'terminal'], ['Translate letter for Babcia', 'chat'], ['Morning pages', 'note'],
+];
+const TREE_H = [
+  { f: 'The Lantern Keeper', open: 1, kids: [
+    { f: 'Drafts', open: 1, kids: [['Chapter 1, the lamp', 'chat'], ['Chapter 2, the ferry', 'chat'], ['Chapter 3, the flood', 'chat', 1, 1], ['Chapter 4, the island', 'chat'], ['Chapter 5, untitled', 'chat']] },
+    { f: 'World', kids: [] }, ['Characters', 'note'], ['Style guide', 'note'], ['The Lantern Keeper', 'story'], ['Name ideas for the ferryman', 'chat'], ['Chapter polish', 'workflow'], ['Continuity check', 'workflow']] },
+  { f: 'Journal', open: 1, kids: [['Morning pages', 'journal'], ['Dreams', 'journal'], ['Gratitude, December', 'journal']] },
+  { f: 'Research', kids: [] }, { f: 'Home', kids: [] }, { f: 'Old projects', kids: [] },
+  ['Weekly meal plan', 'chat'], ['Reading list', 'note'], ['Local models', 'terminal'], ['Backup scripts', 'terminal'], ['Translate letter for Babcia', 'chat'],
+  ['Gift ideas for Ola', 'chat'], ['Explain mortgage terms', 'chat'], ['Ferry route sketch', 'note'], ['Daily journal prompt', 'workflow'], ['Role-play: the inn at Kesh', 'story'],
+];
+const LISTS = {
+  chats: [['Chapter 3, the flood', 'now'], ['Weekly meal plan', '2h'], ['Name ideas for the ferryman', 'Mon'], ['Translate letter for Babcia', 'Mon'], ['Chapter 2, the ferry', 'Nov 28'], ['Gift ideas for Ola', 'Nov 26'], ['Explain mortgage terms', 'Nov 20'], ['Chapter 1, the lamp', 'Nov 14'], ['Plan a weekend in Kraków', 'Nov 9']],
+  notes: [['Characters', '1h'], ['Reading list', 'Sun'], ['Style guide', 'Nov 30'], ['Ferry route sketch', 'Nov 22']],
+  stories: [['The Lantern Keeper', '12 chapters'], ['Role-play: the inn at Kesh', '3 scenes']],
+  journals: [['Morning pages', 'today'], ['Dreams', 'Sat'], ['Gratitude, December', 'Dec 1']],
+  terminals: [['Local models', 'running'], ['Backup scripts', 'Nov 18']],
+  workflows: [['Chapter polish', '2 of 4'], ['Continuity check', 'Nov 29'], ['Daily journal prompt', 'Nov 12']],
+};
+
+/* ── State ─────────────────────────────────────────────────────────── */
+const S = { shade: 'stepped', frost: false, mat: 'solid', wall: 'moss', tabStart: 'lights', heavy: false, lv: 'tree', lo: true, rv: 'thischat', ro: true, tabsSide: false, lw: 260, rw: 320,
+  acc: { model: 1, prompt: 1, branches: 1, map: 1 } };
+const types = () => TYPES_ALL.filter(t => S.heavy || !t.heavy);
+const wsList = () => S.heavy ? WS_ALL : WS_ALL.slice(0, 3);
+const tabs = () => S.heavy ? TABS_H : TABS_T;
+
+/* ── Pieces ────────────────────────────────────────────────────────── */
+const lights = () => `<div class="lights"><i></i><i></i><i></i></div>`;
+const iconOf = k => (TYPES_ALL.find(t => t.k === k) || {}).i;
+function tabsBar() {
+  const list = tabs();
+  return `<div class="tabs-wrap"><div class="tabs">${list.map(([n, i, on, live]) => `<div class="t ${on ? 'on' : ''}">${live ? '<i class="dot"></i>' : I(i, 's14')}<span>${n}</span><b class="x">${I('close', 's12')}</b></div>`).join('')}</div>
+    <button class="ib sm" title="New tab (⌘T)">${I('plus', 's14')}</button>
+    ${list.length > 6 ? `<button class="ib sm" data-a="pop-tabs" title="All tabs (${list.length})">${I('down', 's14')}</button>` : ''}</div>`;
+}
+function treeRows(nodes, depth = 0) {
+  let h = '';
+  for (const n of nodes) {
+    const pad = 6 + depth * 14;
+    if (n.f) {
+      h += `<div class="row" style="padding-left:${pad}px">${I(n.open ? 'down' : 'right', 'chev')}${I('folder')}<span class="nm">${n.f}</span></div>`;
+      if (n.open && n.kids) h += treeRows(n.kids, depth + 1);
+    } else {
+      const [nm, i, on, live] = n;
+      h += `<div class="row ${on ? 'on' : ''}" style="padding-left:${pad + 9}px">${I(i === 'chat' ? 'chat' : i)}<span class="nm">${nm}</span>${live ? '<i class="live" title="Writing a reply"></i>' : ''}</div>`;
+    }
+  }
+  return h;
+}
+function activityRows() {
+  let h = `
+  <div class="grp">In progress</div>
+  <div class="row two on">${I('chat')}<span class="nm">Chapter 3, the flood<small>Writing a reply · Claude Sonnet 5.5</small></span><i class="live" style="margin-top:7px"></i></div>
+  <div class="row two">${I('workflow')}<span class="nm">Chapter polish<small>Step 2 of 4 · Tighten dialogue</small></span></div>
+  <div class="grp">Needs you</div>
+  <div class="row two">${I('terminal')}<span class="nm">Local models<small><span class="needs">Wants to run</span> ollama pull qwen4</small></span></div>
+  <div class="grp">Today</div>
+  <div class="row two">${I('note')}<span class="nm">Characters<small>You edited · 1 h</small></span></div>
+  <div class="row two">${I('chat')}<span class="nm">Weekly meal plan<small>3 replies · 2 h</small></span></div>`;
+  if (S.heavy) h += `
+  <div class="row two">${I('journal')}<span class="nm">Morning pages<small>You wrote 640 words · 8:10</small></span></div>
+  <div class="row two">${I('workflow')}<span class="nm">Continuity check<small>Finished · 4 notes changed</small></span></div>
+  <div class="grp">Yesterday</div>
+  <div class="row two">${I('chat')}<span class="nm">Translate letter for Babcia<small>Kept a version</small></span></div>
+  <div class="row two">${I('chat')}<span class="nm">Name ideas for the ferryman<small>New branch from reply 4</small></span></div>
+  <div class="row two">${I('story')}<span class="nm">Role-play: the inn at Kesh<small>Scene 3 · 22 replies</small></span></div>
+  <div class="grp">Earlier this week</div>
+  <div class="row two">${I('chat')}<span class="nm">Gift ideas for Ola<small>2 replies</small></span></div>
+  <div class="row two">${I('note')}<span class="nm">Style guide<small>You edited</small></span></div>
+  <div class="row two">${I('terminal')}<span class="nm">Backup scripts<small>Exited</small></span></div>`;
+  return h;
+}
+const VIEW_T = () => Object.assign({ tree: 'Library', activity: 'Activity' }, Object.fromEntries(TYPES_ALL.map(t => [t.k, t.t])));
+function viewBody() {
+  if (S.lv === 'tree') return treeRows(S.heavy ? TREE_H : TREE_T);
+  if (S.lv === 'activity') return activityRows();
+  const ic = iconOf(S.lv);
+  return LISTS[S.lv].map((x, j) => `<div class="row ${j === 0 && S.lv === 'chats' ? 'on' : ''}">${I(ic)}<span class="nm">${x[0]}</span><span class="meta">${x[1]}</span></div>`).join('');
+}
+function openTabsBlock() {
+  return `<div class="grp">Open tabs<span class="grow"></span><span>${tabs().length}</span></div>` +
+    tabs().map(([n, i, on, live]) => `<div class="row ${on ? 'on' : ''}">${I(i)}<span class="nm">${n}</span>${live ? '<i class="live"></i>' : ''}<button class="ib sm x" title="Close tab">${I('close', 's12')}</button></div>`).join('') +
+    `<div class="sep"></div>`;
+}
+
+function chatMain() {
+  const tool = (n, t) => `<button class="ib sm" title="${t}">${I(n, 's14')}</button>`;
+  return `
+  <div class="mhead"><div class="crumb grow">${S.heavy ? 'The Lantern Keeper ' + I('right', 's12') + ' Drafts ' : 'The Lantern Keeper '}${I('right', 's12')} <b>Chapter 3, the flood</b></div></div>
+  <div class="convo"><div class="col">
+    <div class="msg-u"><div>Let’s rewrite the opening of chapter three. The flood should come at night, and Mira should hear it before she sees it.</div></div>
+    <div class="msg-a">
+      <p>Mira woke to a sound she had no name for. Not rain, because rain had edges, and this had none: a low, patient roar that came up through the floorboards and settled in her teeth.</p>
+      <p>She lit the lantern by feel. The match flared, the wick caught, and in the small circle of light she saw that the rug by the door was dark, and that the dark was moving.</p>
+      <p>Below the house, the river had stopped being a river.</p>
+      <div class="meta">${tool('copy', 'Copy')}${tool('redo', 'Write again')}${tool('branch', 'Branch from here')}${tool('keep', 'Keep this version')}<span class="model">Claude Sonnet 5.5</span></div>
+    </div>
+    <div class="msg-u"><div>Good. Make the ferryman quieter. He shouldn’t explain himself.</div></div>
+    <div class="msg-a">
+      <p>The ferryman was already at the landing when she reached it, the boat tied short against the current. He looked at the lantern, then at her, and held out his hand for it.</p>
+      <p>She gave it to him. He hung it from the bow without a word, and they pushed off into the dark.</p>
+      <div class="meta"><span class="br">${tool('left', 'Previous version')}<span class="seal" title="Your current branch"></span>2 of 3${tool('right', 'Next version')}</span>${tool('copy', 'Copy')}${tool('redo', 'Write again')}${tool('branch', 'Branch from here')}${tool('keep', 'Keep this version')}<span class="model">Claude Sonnet 5.5</span></div>
+    </div>
+  </div></div>
+  <div class="composer"><div class="ph">Write a message…</div>
+    <div class="bar"><button class="ib sm" title="Add context">${I('plus', 's14')}</button><button class="mdl">Claude Sonnet 5.5 ${I('down', 's12')}</button><span class="grow"></span><span class="muted" style="font-size:11.5px;margin-right:8px">12.4k</span><button class="send" title="Send">${I('up', 's14')}</button></div></div>`;
+}
+
+function mapSVG(w, h, labels) {
+  const N = { a: [.5, .05], b: [.5, .18], c: [.5, .31], d: [.5, .44], e: [.22, .58], f: [.5, .58], g: [.78, .58], h: [.5, .72], i: [.5, .86], j: [.78, .72], k: [.22, .72], l: [.5, .97] };
+  const E = [['a','b'],['b','c'],['c','d'],['d','e'],['d','f'],['d','g'],['f','h'],['h','i'],['g','j'],['e','k'],['i','l']];
+  const cur = new Set(['a','b','c','d','f','h','i','l']);
+  const L = { a: 'Rewrite the opening…', b: 'Mira woke to a sound…', c: 'Make the ferryman quieter', d: '3 versions', e: 'He explains the flood', f: 'Ferryman stays silent', g: 'Lantern goes out', h: 'Continue to the island', i: 'They reach the shallows…', j: 'Darker ending', k: 'Cut', l: 'You are here' };
+  const px = ([x, y]) => [x * w, 8 + y * (h - 16)];
+  let s = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block">`;
+  for (const [a, b] of E) { const [x1, y1] = px(N[a]), [x2, y2] = px(N[b]); const on = cur.has(a) && cur.has(b);
+    s += `<path d="M${x1} ${y1} C${x1} ${(y1 + y2) / 2} ${x2} ${(y1 + y2) / 2} ${x2} ${y2}" fill="none" stroke="${on ? 'var(--accent)' : 'color-mix(in oklab, var(--muted) 55%, transparent)'}" stroke-width="${on ? 1.6 : 1.3}"/>`; }
+  for (const k in N) { const [x, y] = px(N[k]); const on = cur.has(k); const r = labels ? 4.5 : 3.5;
+    s += k === 'l' ? `<rect x="${x - r - 1}" y="${y - r - 1}" width="${2 * r + 2}" height="${2 * r + 2}" rx="2.5" fill="var(--accent)"/>` : `<circle cx="${x}" cy="${y}" r="${r}" fill="${on ? 'var(--accent)' : 'var(--surface)'}" stroke="${on ? 'var(--accent)' : 'var(--muted)'}" stroke-width="1.3"/>`;
+    if (labels && (labels === 'all' || on)) s += `<text x="${x + 10}" y="${y + 4}" font-size="${labels === 'all' ? 12 : 11}" fill="${on ? 'var(--ink)' : 'var(--muted)'}" font-family="var(--ui)">${L[k]}</text>`; }
+  return s + '</svg>';
+}
+
+/* ── Right panels ──────────────────────────────────────────────────── */
+const PROMPT = 'You are a patient co-writer for a quiet, literary fantasy novel. Keep my voice: short sentences, concrete detail, no adverbs where a verb will do. Never explain the magic. When I ask for a rewrite, give one version and stop.';
+const pins = () => `
+  <div class="pinrow cur"><i class="mk"></i><span class="grow"><b>Ferryman stays silent</b><small>Current · reply 6 · 2 min ago</small></span></div>
+  <div class="pinrow"><i class="mk"></i><span class="grow"><b>Lantern goes out</b><small>Reply 4 · darker take</small></span></div>
+  <div class="pinrow"><i class="mk"></i><span class="grow"><b>He explains the flood</b><small>Reply 4 · too talky</small></span></div>`;
+const sec = (k, title, meta, body) => `<section class="sec"><div class="sec-h" data-a="acc" data-v="${k}">${I(S.acc[k] ? 'down' : 'right', 's12')}<span class="grow">${title}</span><span class="muted">${S.acc[k] ? '' : meta}</span></div>${S.acc[k] ? `<div class="sec-b">${body}</div>` : ''}</section>`;
+const RP = {
+  thischat: { t: 'This chat', body: () =>
+    sec('model', 'Model', 'Claude Sonnet 5.5 · 0.8', `
+      <div class="field"><span class="k">Model</span><span class="v">Claude Sonnet 5.5<span class="grow"></span>${I('down', 's12')}</span></div>
+      <div class="field"><span class="k">Temperature</span><div class="slider"></div><span class="muted" style="width:24px;text-align:right">0.8</span></div>
+      <div class="ctxbar"><i></i></div><div class="hint" style="margin-top:0"><span>12.4k of 200k tokens</span><span class="grow"></span><span>$0.04</span></div>`) +
+    sec('prompt', 'System prompt', 'This chat', `<div class="prompt clamp" contenteditable spellcheck="false" onfocus="this.classList.remove('clamp')" onblur="this.classList.add('clamp')">${PROMPT}</div><div class="hint"><span>Adds to the workspace prompt</span></div>`) +
+    sec('branches', 'Pinned branches', '3', pins()) +
+    sec('map', 'Map', '12 replies', `<div class="mini">${mapSVG(Math.max(200, S.rw - 30), 170, false)}<button class="ib sm exp" data-a="rv" data-v="map" title="Open Map panel">${I('expand', 's14')}</button></div>`) },
+  map: { t: 'Map', act: `<button class="ib sm" data-a="dlg" title="Full map">${I('expand', 's14')}</button>`, body: () => `
+    <div class="pad"><div class="hint" style="margin:0 0 8px"><span class="seal"></span><span>Your path · 12 replies, 3 branches</span></div>
+    <div class="mini">${mapSVG(Math.max(220, S.rw - 30), 520, 'path')}</div>
+    <div style="margin-top:10px"><button class="btn" data-a="dlg">${I('expand', 's14')} Full map</button></div></div>` },
+  aside: { t: 'Side chat', act: `<button class="ib sm" title="New side chat">${I('plus', 's14')}</button>`, body: () => `
+    <div class="side-chat"><div class="scroll" style="padding:4px 14px">
+      <div class="hint" style="margin:0 0 4px">Ask on the side. Nothing here enters the chapter.</div>
+      <div class="sm-u">Is “stopped being a river” too much?</div>
+      <div class="sm-a">It works because it’s the only figurative line in the passage. Everything before it is concrete, so the reader trusts it. I’d keep it, and keep it last.</div>
+      <div class="sm-u">Other words for a ferry landing?</div>
+      <div class="sm-a">Jetty, staithe, hard, slip. “The hard” is old and quiet, and suits him.</div>
+    </div>
+    <div class="mini-comp"><div class="ph">Ask something…</div><div class="bar"><button class="mdl" style="font-size:12px">Haiku 5.5 ${I('down', 's12')}</button><span class="grow"></span><button class="send" style="width:24px;height:24px;border-radius:8px">${I('up', 's12')}</button></div></div></div>` },
+  scratch: { t: 'Scratch note', act: `<button class="ib sm" title="Open as a tab">${I('expand', 's14')}</button>`, body: () => `
+    <div class="pad" style="font-size:13px;line-height:1.6;color:color-mix(in oklab,var(--ink) 92%,var(--muted))" contenteditable spellcheck="false">
+      <p>Ferryman: never says his name. Hums? No. Too cute.</p><br><p>The lantern is the only light that crosses the water. Keep that rule.</p><br><p class="muted">Chapter 4: island, morning, the house is gone.</p></div>` },
+  tools: { t: 'Tools', act: `<button class="ib sm" title="Add a tool server">${I('plus', 's14')}</button>`, body: () => {
+    const rows = [['Notes and files', 'Read and search this workspace', 1], ['Web search', 'Ask before each search', 1], ['Calendar', 'Read only', 0], ['Notion', 'Not signed in', 0], ['Local shell', 'Ask before running', 1]];
+    if (S.heavy) rows.push(['Readwise', 'Highlights', 1], ['GitHub', 'Read only', 0], ['Weather', '', 0], ['Spotify', 'Not signed in', 0]);
+    return `<div class="pad"><div class="hint" style="margin:0 0 6px">What this chat may use</div>${rows.map(([n, d, on]) => `<div class="row two" style="margin:0 -6px">${I('tools')}<span class="nm">${n}<small>${d || '&nbsp;'}</small></span><i class="switch ${on ? 'on' : ''}" style="margin-top:4px"></i></div>`).join('')}</div>`; } },
+  outline: { t: 'Outline', body: () => `<div class="pad">${['Rewrite the opening of chapter three', 'Mira woke to a sound…', 'Make the ferryman quieter', 'The ferryman was already at the landing…'].map((x, j) => `<div class="row ${j === 3 ? 'on' : ''}" style="margin:0 -6px"><span class="meta" style="width:14px">${j + 1}</span><span class="nm">${x}</span></div>`).join('')}</div>` },
+  context: { t: 'Context', act: `<button class="ib sm" title="Add">${I('plus', 's14')}</button>`, body: () => `
+    <div class="pad"><div class="hint" style="margin:0 0 6px">Things this chat can read</div>
+      <div class="row" style="margin:0 -6px">${I('note')}<span class="nm">Characters</span><span class="meta">note</span></div>
+      <div class="row" style="margin:0 -6px">${I('note')}<span class="nm">Style guide</span><span class="meta">note</span></div>
+      <div class="row" style="margin:0 -6px">${I('chat')}<span class="nm">Chapter 2, the ferry</span><span class="meta">chat</span></div></div>` },
+};
+const RP_RAIL = [['thischat', 'thischat'], ['map', 'map'], ['aside', 'aside'], ['scratch', 'scratch'], ['tools', 'tools'], ['context', 'clip'], ['outline', 'outline']];
+
+/* ── Window ────────────────────────────────────────────────────────── */
+function render() {
+  const win = document.getElementById('win');
+  win.className = `sh-${S.shade} m-${S.mat} ${S.frost && (S.mat === 'tint' || S.mat === 'glass') ? 'frost' : ''} ${S.lo ? '' : 'nol'} ${S.ro ? '' : 'nor'}`;
+  win.style.setProperty('--lw', S.lo ? S.lw + 'px' : '0px');
+  win.style.setProperty('--rw', S.ro ? S.rw + 'px' : '0px');
+  document.body.dataset.wall = S.wall;
+  const ty = types(), railTy = ty.slice(0, RAIL_TYPES), moreTy = ty.slice(RAIL_TYPES);
+  const ws = wsList();
+  const tabsInSide = S.tabsSide && S.lo;   // closed sidebar: tabs come back to the top bar
+  const tabIndent = S.tabStart === 'page' && S.lo ? `margin-left:calc(40px + var(--lw) + var(--gap) - 76px)` : '';
+  const rb = (v, ic, t) => `<button class="ib" data-a="lv" data-v="${v}" aria-pressed="${S.lo && S.lv === v}" title="${t}">${I(ic)}</button>`;
+  win.innerHTML = `
+  <div class="tb">${lights()}<div style="display:flex;flex:1;min-width:0;${tabIndent}">${tabsInSide ? '' : tabsBar()}</div></div>
+  <nav class="rail">
+    <button class="ib" data-a="lo" title="${S.lo ? 'Hide' : 'Show'} sidebar (⌘\\)">${I('sideL')}</button>
+    <button class="ib" data-a="pop-new" title="New (⌘N)">${I('newi')}</button>
+    <button class="ib" data-a="palette" title="Search and jump (⌘K)">${I('search')}</button>
+    <div class="rsep"></div>
+    ${rb('tree', 'tree', 'Library')}${rb('activity', 'activity', 'Activity')}
+    <div class="rsep"></div>
+    ${railTy.map(t => rb(t.k, t.i, t.t)).join('')}
+    ${moreTy.length ? `<button class="ib" data-a="pop-types" aria-pressed="${S.lo && moreTy.some(t => t.k === S.lv)}" title="More types">${moreTy.some(t => t.k === S.lv) ? I(iconOf(S.lv)) : I('dots')}</button>` : ''}
+    <div class="rsep"></div>
+    <button class="ib" data-a="tabsSide" aria-pressed="${S.tabsSide}" title="${S.tabsSide ? 'Tabs in the top bar' : 'Tabs in the sidebar'}">${I('tabs')}</button>
+    <span class="grow"></span>
+    ${ws.slice(0, 3).map((w, j) => `<button class="ws ${j === 0 ? 'on' : ''}" title="${w}">${w[0]}${S.heavy && j === 2 ? '<i class="live"></i>' : ''}</button>`).join('')}
+    ${ws.length > 3 ? `<button class="ib" data-a="pop-ws" title="All workspaces (${ws.length})" style="height:24px">${I('more')}</button>` : `<button class="ib" data-a="pop-ws" title="New workspace" style="height:24px">${I('plus', 's14')}</button>`}
+    <div class="rsep"></div>
+    <button class="ib" title="Settings (⌘,)">${I('gear')}</button>
+  </nav>
+  <aside class="card lcard side">
+    <div class="shead"><span class="ttl">${VIEW_T()[S.lv]}</span><button class="ib sm" title="Sort and view">${I('filter', 's14')}</button><button class="ib sm" data-a="pop-new" title="New ${S.lv === 'tree' || S.lv === 'activity' ? 'item' : (TYPES_ALL.find(t => t.k === S.lv) || {}).one}">${I('plus', 's14')}</button></div>
+    <label class="filter">${I('filter', 's14')}<input placeholder="Filter ${VIEW_T()[S.lv].toLowerCase()}"><kbd>⌘F</kbd></label>
+    <div class="scroll">${tabsInSide ? openTabsBlock() : ''}${viewBody()}</div>
+    <div class="rz" data-rz="l" style="right:-6px"></div>
+  </aside>
+  <main class="page main">${chatMain()}</main>
+  <aside class="card rcard side">
+    <div class="shead"><span class="ttl">${RP[S.rv].t}</span>${RP[S.rv].act || ''}</div>
+    <div class="scroll" style="padding:0">${RP[S.rv].body()}</div>
+    <div class="rz" data-rz="r" style="left:-6px"></div>
+  </aside>
+  <nav class="rail">
+    <button class="ib" data-a="ro" title="${S.ro ? 'Hide' : 'Show'} right sidebar (⌥⌘\\)">${I('sideR')}</button>
+    <div class="rsep"></div>
+    ${RP_RAIL.map(([k, ic]) => `<button class="ib" data-a="rv" data-v="${k}" aria-pressed="${S.ro && S.rv === k}" title="${RP[k].t}">${I(ic)}</button>`).join('')}
+    <span class="grow"></span>
+    <button class="ib" title="Sumi, your writing helper">${I('leaf')}</button>
+  </nav>`;
+  renderCtl();
+}
+
+/* ── Controls + notes ──────────────────────────────────────────────── */
+function renderCtl() {
+  const g = (label, key, opts, off) => `<div class="g"><span>${label}</span>${opts.map(([v, t]) => `<button data-a="set" data-k="${key}" data-v="${v}" aria-pressed="${String(S[key]) === String(v)}" ${off ? 'aria-disabled="true" title="Needs Tinted or Glass"' : ''}>${t}</button>`).join('')}</div>`;
+  const walls = { moss: '#3b4a3c', ocean: '#3f86e8', dusk: '#f08a5d', paper: '#ece7dc', night: '#050505', lanterns: 'url("wallpapers/lanterns.jpg") center/cover', crew: 'url("wallpapers/crew.jpg") center/cover' };
+  document.getElementById('ctl').innerHTML =
+    g('Material', 'mat', [['solid', 'Solid'], ['tint', 'Tinted'], ['glass', 'Glass'], ['flush', 'Flush']]) +
+    g('Cards', 'frost', [[false, 'Solid'], [true, 'Frosted']], S.mat === 'solid' || S.mat === 'flush') +
+    `<div class="g"><span>Wallpaper</span>${Object.entries(walls).map(([k, c]) => `<button class="sw" title="${k}" data-a="set" data-k="wall" data-v="${k}" aria-pressed="${S.wall === k}" style="background:${c}"></button>`).join('')}</div>` +
+    g('Tabs start', 'tabStart', [['lights', 'After lights'], ['page', 'At the page']]) +
+    g('Data', 'heavy', [[false, 'Typical'], [true, 'Heavy']]) +
+    `<button class="notes-btn" data-a="notes">Notes</button>`;
+  document.getElementById('shades').innerHTML = `<span>Shades</span>` + Object.entries(SHADES).map(([k, v]) =>
+    `<button data-a="set" data-k="shade" data-v="${k}" aria-pressed="${S.shade === k}"><span class="chips">${v.c.map(c => `<i style="background:${c}"></i>`).join('')}</span>${v.n}</button>`).join('') +
+    `<span class="about">${SHADES[S.shade].d}</span>`;
+}
+const SHADES = {
+  sumi:     { n: 'Sumi', c: ['#121110', '#1b1a18', '#211f1d'], d: 'Current brand grounds. Neutral, slightly warm, small steps.' },
+  stepped:  { n: 'Stepped', c: ['#0e0d0c', '#1a1917', '#252321'], d: 'Same hue, bigger steps: darker window, lighter page. Layers read at a glance.' },
+  deep:     { n: 'Deep', c: ['#0c0b0a', '#151412', '#1c1b19'], d: 'Everything one step darker. Night-desk, highest text contrast.' },
+  lifted:   { n: 'Lifted', c: ['#1a1917', '#21201d', '#292724'], d: 'Softer charcoal. Lower contrast, easier in a lit room, less “black”.' },
+  recessed: { n: 'Recessed', c: ['#201e1c', '#1b1a18', '#151412'], d: 'Inverted: chrome lighter, page darkest. The page sinks in like a well of ink.' },
+  moss:     { n: 'Moss', c: ['#101311', '#171a18', '#1e211f'], d: 'A trace of sage in the grounds. Ties to the seal; still reads as grey.' },
+  warm:     { n: 'Hinoki', c: ['#14110e', '#1c1915', '#24201b'], d: 'A touch of wood warmth. Cosier; watch that it doesn’t turn brown.' },
+  neutral:  { n: 'Neutral', c: ['#121212', '#1a1a1a', '#222222'], d: 'Zero chroma, for reference. Shows how much warmth Sumi already has.' },
+};
+document.getElementById('notes').innerHTML = `
+<h3>Shades</h3><ul><li>Each shade sets three grounds: window (rails, top bar), sidebars, page. Text, muted text and sage stay the same, so you compare only the grounds.</li>
+<li>Muted text (#A29D95) stays above 4.5:1 on every page ground here, including Lifted.</li></ul>
+<h3>Materials</h3><ul>
+<li><b>Solid.</b> No transparency. The window is the darkest layer, sidebars one step up, the page the lightest. No borders: the shade steps are enough.</li>
+<li><b>Tinted.</b> The window lets about 14% of the wallpaper through, heavily blurred. Cards are solid. Wallpaper changes only shift the hue of the rails and top bar slightly, so the contrast between window and cards stays almost the same. Cards get a 1 px hairline at 5.5% ink, which keeps edges clear on any wallpaper. <b>My pick.</b></li>
+<li><b>Glass.</b> Everything is translucent, and cards are defined as a light <i>layer on top of</i> the glass rather than a fixed colour. The relationship between window and card stays constant; the overall tone moves with the wallpaper. Try Paper and Dusk to see where it breaks.</li>
+<li><b>Flush.</b> Solid, no gaps or rounded inner corners, hairline dividers. The classic layout, for comparison and as the Windows/Linux fallback.</li></ul>
+<h3>Frosted cards</h3><ul><li>With Tinted or Glass, <b>Frosted</b> lets a little of the ground through the sidebars and page, blurred again. Tinted stays subtle (80–86% opaque); Glass goes further, closer to the Zeron screenshot.</li>
+<li>The page stays the most opaque layer, because it holds the text you read for hours.</li></ul>
+<h3>Tabs</h3><ul><li><b>After lights</b> starts tabs right after the traffic lights. It gains the sidebar's width for tabs. Tabs shrink to 112 px, then scroll with a fade, and an “All tabs” list appears.</li>
+<li>Closing the sidebar while tabs are in it moves them back to the top bar, so they never disappear.</li></ul>
+<h3>Creating things</h3><ul><li><b>New</b> (⌘N) and <b>Search</b> (⌘K) sit at the top of the left rail, so they work with the sidebar closed. The sidebar's own + creates the type you're looking at.</li>
+<li>The sidebar field is a <b>filter</b> for the list shown. Search across everything is ⌘K.</li></ul>
+<h3>Growth</h3><ul><li>The rail shows Library, Activity and up to 4 item types. More types go behind one button, which takes the icon of the chosen type when you pick one.</li>
+<li>Workspaces: 3 on the rail, the current one first, then <b>“More” below them</b>. Lists read top to bottom and end with “more”. The button also sits next to settings, where your hand already goes for app-level things.</li>
+<li>Right rail: This chat (stacked essentials), Map, Side chat, Scratch note, Tools, Context, Outline. New tools add a button, not a section.</li></ul>`;
+
+/* ── Popovers ──────────────────────────────────────────────────────── */
+function openPop(btn, html, side = 'right') {
+  const r = btn.getBoundingClientRect();
+  const host = document.getElementById('pop-host');
+  host.innerHTML = `<div class="pop">${html}</div>`;
+  const p = host.firstChild;
+  const ph = p.offsetHeight, pw = p.offsetWidth;
+  if (side === 'right') { p.style.left = (r.right + 8) + 'px'; p.style.top = Math.max(8, Math.min(r.top - 6, innerHeight - ph - 8)) + 'px'; }
+  else { p.style.left = Math.min(r.left, innerWidth - pw - 8) + 'px'; p.style.top = (r.bottom + 6) + 'px'; }
+  document.getElementById('scrim').classList.add('open');
+}
+function closePop() { document.getElementById('pop-host').innerHTML = ''; document.getElementById('scrim').classList.remove('open'); }
+const POPS = {
+  'pop-new': () => `<div class="lbl">New</div>${types().map(t => `<div class="row">${I(t.i)}<span class="nm">${t.one}</span>${t.k === 'chats' ? '<kbd>⌘N</kbd>' : ''}</div>`).join('')}<div class="sep"></div><div class="row">${I('folder')}<span class="nm">Folder</span></div>`,
+  'pop-types': () => `<div class="lbl">More types</div>${types().slice(RAIL_TYPES).map(t => `<div class="row ${S.lv === t.k ? 'on' : ''}" data-a="lv" data-v="${t.k}">${I(t.i)}<span class="nm">${t.t}</span></div>`).join('')}<div class="sep"></div><div class="row muted"><span class="nm" style="padding-left:2px">Choose what's on the rail…</span></div>`,
+  'pop-ws': () => {
+    const ws = wsList();
+    return `<label class="filter" style="margin:3px 3px 6px">${I('search', 's14')}<input placeholder="Find a workspace"></label>
+    ${ws.map((w, j) => `<div class="row" style="height:30px"><i class="wsi ${j === 0 ? 'on' : ''}">${w[0]}</i><span class="nm">${w}</span>${j < 3 ? `<span class="meta">On rail</span>` : ''}${j === 0 ? I('check', 's14') : ''}</div>`).join('')}
+    <div class="sep"></div><div class="row">${I('plus')}<span class="nm">New workspace</span></div><div class="row">${I('gear')}<span class="nm">Manage workspaces</span></div>`; },
+  'pop-tabs': () => `<div class="lbl">${tabs().length} open tabs</div>${tabs().map(([n, i, on]) => `<div class="row ${on ? 'on' : ''}">${I(i)}<span class="nm">${n}</span></div>`).join('')}`,
+};
+
+/* ── Events ────────────────────────────────────────────────────────── */
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]');
+  if (e.target.id === 'scrim') { closePop(); return; }
+  if (!b) return;
+  const a = b.dataset.a, v = b.dataset.v;
+  if (POPS[a]) { openPop(b, POPS[a](), a === 'pop-tabs' ? 'below' : 'right'); return; }
+  closePop();
+  if (a === 'set') { const k = b.dataset.k; S[k] = v === 'true' ? true : v === 'false' ? false : v; if (k === 'heavy' && !S.heavy && TYPES_ALL.find(t => t.k === S.lv && t.heavy)) S.lv = 'tree'; }
+  else if (a === 'lv') { if (S.lv === v && S.lo) S.lo = false; else { S.lv = v; S.lo = true; } }
+  else if (a === 'lo') S.lo = !S.lo;
+  else if (a === 'ro') S.ro = !S.ro;
+  else if (a === 'rv') { if (S.rv === v && S.ro && !b.classList.contains('exp')) S.ro = false; else { S.rv = v; S.ro = true; } }
+  else if (a === 'tabsSide') S.tabsSide = !S.tabsSide;
+  else if (a === 'acc') S.acc[v] = !S.acc[v];
+  else if (a === 'notes') { document.getElementById('notes').classList.toggle('open'); return; }
+  else if (a === 'palette') { openPalette(); return; }
+  else if (a === 'dlg') { document.getElementById('dlg-body').innerHTML = mapSVG(640, 540, 'all'); document.getElementById('dlg').classList.add('open'); return; }
+  else if (a === 'dlg-close') { document.getElementById('dlg').classList.remove('open'); return; }
+  render();
+});
+function openPalette() {
+  const pal = document.getElementById('palette');
+  pal.innerHTML = `<div class="in">${I('search')}<input placeholder="Search everything, or type a command"><kbd>esc</kbd></div>
+    <div class="res"><div class="grp" style="padding-top:4px">Recent</div>
+    ${[['Chapter 3, the flood', 'chat', 'Novel · The Lantern Keeper'], ['Characters', 'note', 'Novel · The Lantern Keeper'], ['Weekly meal plan', 'chat', 'Personal'], ['Morning pages', 'note', 'Personal · Journal']].map(([n, i, w], j) => `<div class="row ${j === 0 ? 'on' : ''}" style="height:32px">${I(i)}<span class="nm">${n}</span><span class="meta">${w}</span></div>`).join('')}
+    <div class="grp">Actions</div>
+    <div class="row" style="height:32px">${I('newi')}<span class="nm">New chat</span><kbd>⌘N</kbd></div>
+    <div class="row" style="height:32px">${I('thischat')}<span class="nm">Edit system prompt</span></div>
+    <div class="row" style="height:32px">${I('grid')}<span class="nm">Switch workspace…</span><kbd>⌃1–9</kbd></div></div>`;
+  pal.classList.add('open'); document.getElementById('scrim').classList.add('open');
+  pal.querySelector('input').focus();
+}
+document.getElementById('scrim').addEventListener('click', () => { document.getElementById('palette').classList.remove('open'); });
+document.getElementById('dlg').addEventListener('click', e => { if (e.target.id === 'dlg') e.currentTarget.classList.remove('open'); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closePop(); document.getElementById('palette').classList.remove('open'); document.getElementById('dlg').classList.remove('open'); }
+  if (e.metaKey && e.key === 'k') { e.preventDefault(); openPalette(); }
+});
+
+/* Resizable sidebars */
+document.getElementById('win').addEventListener('pointerdown', e => {
+  const h = e.target.closest('.rz'); if (!h) return;
+  const win = document.getElementById('win');
+  const side = h.dataset.rz, x0 = e.clientX, w0 = side === 'l' ? S.lw : S.rw;
+  h.classList.add('drag'); h.setPointerCapture(e.pointerId);
+  const move = ev => {
+    const d = ev.clientX - x0;
+    if (side === 'l') { S.lw = Math.min(440, Math.max(200, w0 + d)); win.style.setProperty('--lw', S.lw + 'px'); }
+    else { S.rw = Math.min(560, Math.max(260, w0 - d)); win.style.setProperty('--rw', S.rw + 'px'); }
+  };
+  const up = () => { h.removeEventListener('pointermove', move); h.removeEventListener('pointerup', up); render(); };
+  h.addEventListener('pointermove', move); h.addEventListener('pointerup', up);
+});
+render();
+</script>
+</body>
+</html>
