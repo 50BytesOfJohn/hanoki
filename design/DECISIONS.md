@@ -64,9 +64,46 @@ Four concepts were compared (`exploration/layout-concepts.html`): Two rails, Des
 
 Moss (a trace of sage) and Hinoki (a touch of wood) were close, but tinted grounds break the rule that the app never turns green or brown, and sage in the grounds weakens the seal. They are candidates for optional themes later. An in-app wallpaper behind the page is a later idea; the layout leaves room for it.
 
+## Chat window · round 1
+
+Four ways to set a conversation were drawn on the Two rails layout (`exploration/chat-round1.html`) and tested with everyday chats, tool calls and a workflow, very short and very long messages, deep folder paths and many versions. Manuscript (replies as prose, your messages beside a thin rule) and Outline (your messages as headings) were dropped: a rule reads as a quote and a heading reads as a heading, so people could not tell their own messages from the replies. Script (a name line on every turn) was clearer but monotonous, and your own messages were hard to spot. Bubbles won because they are friendly, like messaging, and show at a glance which message is yours.
+
+|                  | Decision                                                                                                                                                                                                                            |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Shape            | Your messages in a soft block on the right (no border); replies full width as plain text. No avatars, no cards around messages                                                                                                      |
+| Top bar          | Path, title (rename in place) and the chat menu. No branch picker; branches live on the map and in the right sidebar                                                                                                                |
+| Deep paths       | Keep the first and last folder; the middle becomes “…”, which shows the full path on hover and lists the folders on click                                                                                                           |
+| Reply bar        | One bar, always in the same place. Left: Copy, Write again, Edit, More, the same on every reply, shown on hover and always on the last reply. Right: versions (‹ 2 of 3 ›), the model only when it differs from the chat’s, the pin |
+| Pinned           | The word is “Pinned”, not “Kept”: it is familiar and does not suggest that anything else gets lost. One pin for replies and branches. A sage pin icon in a fixed slot at the right end of the bar, visible once pinned              |
+| Your message bar | Edit, Copy, More at the right edge on hover; versions of your wording to their left                                                                                                                                                 |
+| Continue         | Once, at the end of the chat, never on a reply, so every reply keeps the same bar. It may move into the composer later                                                                                                              |
+| More             | Write again with a note, Branch from here, Copy as Markdown, Open as a note, Details (model, tokens, cost, time), Move to trash                                                                                                     |
+| Time             | Day breaks (“Today, 09:12”) instead of a time on every message; the exact time is in Details                                                                                                                                        |
+| Attachments      | One muted line above your message: “With Characters, Style guide and 3 more”. No chips                                                                                                                                              |
+| Long messages    | Your own messages fold after about five lines, with “Show all · 184 words”. Replies never fold                                                                                                                                      |
+| Errors           | Said plainly under the partial reply, with Try again and Keep the partial reply                                                                                                                                                     |
+| Removed          | The info button, Delete in the bar (now Move to trash in More), the green marker inside the version switcher                                                                                                                        |
+
+Tool steps, questions that need you and workflow runs are placeholders in this round: quiet lines on one alignment grid, with a soft block only where you must act. They get their own round, as does the composer.
+
+## Interface type
+
+Seven faces were compared on the same chat excerpt at matched x-height (`exploration/type-round1.html`): the system font, Inter, Geist, Atkinson Hyperlegible Next, Source Sans 3, IBM Plex Sans and Literata. Research found no typeface that is fastest for everyone, and no consistent difference between serif and sans on screens; size, x-height and spacing matter more.
+
+|                     | Decision                                                                                                                                                |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Interface and prose | The system font (SF Pro on macOS, Segoe UI Variable on Windows), with **Inter** bundled as the fallback for Linux. One family for everything            |
+| Stack               | `-apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", "Inter Variable", sans-serif`. `system-ui` is left out so Linux reaches Inter |
+| Secondary text      | Same family. The reply bar, tool steps and menus differ by size (12–12.5 px), muted colour and tabular figures, never by a second font                  |
+| Monospace           | Code and raw tool input and output only: the system mono, with Geist Mono as the fallback                                                               |
+| Display             | Fraunces stays for the wordmark and rare display moments, never in the chat                                                                             |
+
+A reading-font choice in Appearance (System, Atkinson Hyperlegible, Literata) is a candidate for later, as an accessibility setting rather than a theme.
+
 ## Open
 
 - Hand-kerning of the outlined wordmark (_ok_, _ki_, seal position).
-- Interface and reading typefaces.
+- Bundle Inter (`@fontsource-variable/inter`) and Geist Mono with `@hanoki/ui`, so the fallbacks exist on Linux.
+- Design rounds for tool steps and workflow runs, and for the composer.
 - Light mode grounds: the light `panel` sits halfway between `bg` and `surface` for now; tune the light steps when light mode gets its own round.
 - Spacing and radius scale; components and UI patterns.

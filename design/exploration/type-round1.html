@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hanoki · reading type, round 1</title>
+<link rel="stylesheet" href="type-faces.css">
+<style>
+:root {
+  --g0: #0E0D0C; --g1: #1A1917; --g2: #252321; --line: #34312D;
+  --ink: #ECE9E3; --muted: #A29D95; --accent: #A3C3A6; --danger: #E8796C;
+  --hover: color-mix(in oklab, var(--ink) 6%, transparent);
+  --active: color-mix(in oklab, var(--ink) 10%, transparent);
+  --hair: color-mix(in oklab, var(--ink) 7%, transparent);
+  --raise: color-mix(in oklab, var(--ink) 5%, var(--g2));
+  --soft: color-mix(in oklab, var(--ink) 84%, var(--muted));
+  --sys: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--g2); color: var(--ink); font: 13px/1.5 var(--sys); -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: default; }
+
+#top { position: sticky; top: 0; z-index: 5; background: var(--g0); height: 48px; display: flex; align-items: center; gap: 22px; padding: 0 20px; font-size: 12px; }
+#top b { font-size: 13px; font-weight: 600; }
+#top .g { display: flex; align-items: center; gap: 2px; }
+#top .g > span { color: var(--muted); margin-right: 8px; }
+#top .g button { height: 28px; padding: 0 10px; border-radius: 7px; color: var(--muted); }
+#top .g button:hover { color: var(--ink); }
+#top .g button[aria-pressed="true"] { color: var(--ink); background: var(--active); }
+#top a { margin-left: auto; color: var(--muted); text-decoration: none; height: 28px; display: flex; align-items: center; padding: 0 10px; border-radius: 7px; }
+#top a:hover { color: var(--ink); background: var(--hover); }
+
+.wrap { max-width: 1240px; margin: 0 auto; padding: 0 32px 80px; }
+.intro { max-width: 760px; padding: 36px 0 18px; }
+.intro h1 { font-size: 22px; font-weight: 600; letter-spacing: -.01em; margin-bottom: 8px; }
+.intro p { color: var(--muted); font-size: 13.5px; margin: 0 0 8px; }
+.intro p b { color: var(--ink); font-weight: 500; }
+
+/* One row per typeface: facts on the left, the chat as it would read on the right. */
+.face { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 48px; padding: 34px 0 38px; border-top: 1px solid var(--hair); }
+.facts h2 { font: 600 15px var(--sys); margin-bottom: 2px; display: flex; align-items: center; gap: 8px; }
+.facts h2 .rec { width: 7px; height: 7px; border-radius: 2px; background: var(--accent); }
+.facts .kind { color: var(--muted); font-size: 12.5px; margin-bottom: 12px; }
+.facts p { color: var(--soft); font-size: 12.5px; margin: 0 0 8px; }
+.facts dl { display: grid; grid-template-columns: 92px 1fr; gap: 3px 10px; font-size: 12px; margin-top: 12px; }
+.facts dt { color: var(--muted); }
+.facts dd { font-variant-numeric: tabular-nums; }
+
+.spec { max-width: 680px; }
+.u { display: flex; justify-content: flex-end; margin-bottom: 18px; }
+.u div { background: var(--raise); border-radius: 16px; padding: 9px 14px; max-width: 80%; font-size: var(--fs); line-height: 1.55; }
+.a { font-size: var(--fs-r); line-height: 1.68; }
+.a p { margin: 0 0 12px; }
+.a ul { padding-left: 20px; margin: 0 0 12px; }
+.a li { margin: 3px 0; }
+.a b { font-weight: 600; }
+.step { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: calc(var(--fs) * .835); line-height: 20px; margin: 0 0 8px; }
+.step svg, .bar svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.step .lb { color: var(--soft); }
+.bar { display: flex; align-items: center; gap: 16px; color: var(--muted); font-size: calc(var(--fs) * .8); margin: -2px 0 22px; font-variant-numeric: tabular-nums; }
+.bar .grow { flex: 1; }
+.bar span { display: inline-flex; align-items: center; gap: 6px; }
+.glyphs { display: grid; grid-template-columns: 1fr; gap: 6px; padding-top: 14px; border-top: 1px solid var(--hair); }
+.glyphs .big { font-size: calc(var(--fs) * 1.6); letter-spacing: .01em; color: var(--soft); }
+.glyphs .line { font-size: var(--fs); color: var(--soft); }
+.glyphs .mono { font: 12.5px/1.5 "Geist Mono Variable", ui-monospace, "SF Mono", Menlo, monospace; color: var(--muted); }
+
+.end { max-width: 760px; padding: 34px 0 0; border-top: 1px solid var(--hair); }
+.end h2 { font-size: 15px; font-weight: 600; margin: 18px 0 6px; }
+.end h2:first-child { margin-top: 0; }
+.end p, .end li { color: var(--soft); font-size: 13px; }
+.end ul { padding-left: 18px; margin: 4px 0 10px; } .end li { margin: 4px 0; }
+.end b { color: var(--ink); font-weight: 500; }
+.end a { color: var(--ink); }
+.end .src li { font-size: 12px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div id="top"></div>
+<div class="wrap">
+  <div class="intro">
+    <h1>Reading type for the chat</h1>
+    <p>Every typeface below sets the same exchange from the chat window: your message, a reply with a list, a tool step and the bar under the reply. The facts and the letters that are easy to confuse come after.</p>
+    <p><b>Same x-height</b> scales each face so its lowercase letters match the system font at 15 px, the reply size. Typefaces with a small x-height look smaller at the same pixel size, so this is the fair comparison. <b>Same size</b> sets them all at 15 px, as most apps would.</p>
+  </div>
+  <div id="faces"></div>
+  <div class="end" id="end"></div>
+</div>
+<script>
+const FACES = [
+  { k: 'sys', n: 'System font', kind: 'SF Pro on macOS · Segoe UI on Windows', css: 'var(--sys)', rec: true,
+    p: ['What the chat uses now. Made by Apple for screens, with optical sizes: the Text cut at small sizes is wider and looser than Display.', 'It can’t be bundled, so Windows and Linux get their own system font. Segoe UI Variable is a close match; Linux varies.'],
+    lic: 'Platform font, not shippable', size: '0 KB' },
+  { k: 'inter', n: 'Inter', kind: 'Neo-grotesque · built for screens', css: "\'Inter Variable\'",
+    p: ['The closest open font to SF Pro. Tall x-height, an optical size axis, tabular figures and good diacritics.', 'The default of a decade of apps and AI products, so it reads as neutral at best and generic at worst.'],
+    lic: 'SIL OFL', size: '430 KB' },
+  { k: 'geist', n: 'Geist', kind: 'Geometric grotesque · Vercel', css: "\'Geist Variable\'",
+    p: ['The font of the current app. Crisp and modern, with a developer-tool flavour.', 'Rounder, narrower letters and tighter spacing; long replies feel denser than in SF Pro or Inter.'],
+    lic: 'SIL OFL', size: '95 KB' },
+  { k: 'atk', n: 'Atkinson Hyperlegible Next', kind: 'Grotesque · Braille Institute, 2025', css: "\'Atkinson Hyperlegible Next Variable\'",
+    p: ['Made for low-vision readers: every letter is built to be told apart (I l 1, O 0, rn m). Seven weights since 2025, and 150+ languages.', 'The distinct shapes are noticeable in long text. Strong as an accessibility choice; a strong flavour as the default.'],
+    lic: 'SIL OFL', size: '110 KB' },
+  { k: 'source', n: 'Source Sans 3', kind: 'Humanist · Adobe, made for interfaces', css: "\'Source Sans 3 Variable\'",
+    p: ['Softer, more handwritten rhythm than the grotesques. Calm and friendly in long text.', 'Smaller x-height, so it needs about 16 px to read like the others at 15 px.'],
+    lic: 'SIL OFL', size: '175 KB' },
+  { k: 'plex', n: 'IBM Plex Sans', kind: 'Grotesque with character · IBM', css: "\'IBM Plex Sans Variable\'",
+    p: ['Engineered details, angled ends and a distinct look. Very clear figures.', 'The character reads corporate and technical; it pulls attention to itself.'],
+    lic: 'SIL OFL', size: '160 KB' },
+  { k: 'literata', n: 'Literata', kind: 'Serif · made for e-reading (Google Play Books)', css: "\'Literata Variable\'",
+    p: ['Here for comparison: a serif drawn for long reading on screens, with an optical size axis.', 'For replies only. In a chat it reads bookish, and the evidence doesn’t favour serif over sans for reading on screens.'],
+    lic: 'SIL OFL', size: '405 KB' },
+];
+const S = { mode: 'x' };
+const CHECK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const L = '<svg viewBox="0 0 24 24"><path d="M14 7l-5 5 5 5"/></svg>', R = '<svg viewBox="0 0 24 24"><path d="M10 7l5 5-5 5"/></svg>';
+function xRatio(css) {
+  const c = document.createElement('canvas').getContext('2d');
+  c.font = `100px ${css.replace('var(--sys)', '-apple-system, BlinkMacSystemFont, system-ui, sans-serif')}`;
+  return c.measureText('x').actualBoundingBoxAscent / 100;
+}
+function render() {
+  const base = xRatio('var(--sys)') * 15;
+  document.getElementById('top').innerHTML = `<b>Reading type</b><div class="g"><span>Compare at</span>
+    <button data-m="x" aria-pressed="${S.mode === 'x'}">Same x-height</button><button data-m="px" aria-pressed="${S.mode === 'px'}">Same size</button></div>
+    <a href="chat-round1.html">Open the chat window →</a>`;
+  document.getElementById('faces').innerHTML = FACES.map(f => {
+    const xr = xRatio(f.css), fs = S.mode === 'x' ? base / xr : 15;
+    const r1 = Math.round(fs * 10) / 10, u = Math.round(fs * 14.5 / 15 * 10) / 10;
+    return `<section class="face">
+      <div class="facts"><h2>${f.n}${f.rec ? '<i class="rec" title="Recommended"></i>' : ''}</h2><div class="kind">${f.kind}</div>${f.p.map(x => `<p>${x}</p>`).join('')}
+        <dl><dt>x-height</dt><dd>${Math.round(xr * 100)}% of the size</dd><dt>Reply size</dt><dd>${r1} px</dd><dt>Licence</dt><dd>${f.lic}</dd><dt title="Upright and italic, Latin and Latin Extended, as woff2">Adds</dt><dd>${f.size}</dd></dl></div>
+      <div class="spec" style="font-family:${f.css};--fs:${u}px;--fs-r:${r1}px">
+        <div class="u"><div>Find flights to Lisbon for 14–18 March, two people, from Kraków. Check my calendar first.</div></div>
+        <div class="step">${CHECK}<span class="lb">Checked your calendar</span><span>13–19 March · nothing booked</span></div>
+        <div class="a"><p>Your calendar is clear that week, so all five days work. Only LOT flies direct, and it fits your dates exactly: out on Sunday at 10:25, back on Thursday at 16:40, <b>€612 for two</b>.</p>
+          <ul><li>Ryanair from Katowice is half the price, but leaves at 06:10.</li><li>Lufthansa via Munich adds 2 h 40 min each way.</li></ul>
+          <p>Want me to put the LOT option in your Trips note? I’ll add it under “Planned”, with the times and the price.</p></div>
+        <div class="bar"><span>Copy · Write again · Edit · More</span><span class="grow"></span><span>${L}2 of 3${R}</span><span>Haiku 5.5</span></div>
+        <div class="glyphs">
+          <div class="big">Il1| O0o rn m cl d ‘’ “” 3,820 · 14:09</div>
+          <div class="line">Zażółć gęślą jaźń. Ça été déjà fini — für Bärbel, 1–2 % ½ → €84,000</div>
+          <div class="mono">=COUNTA(SPLIT(TRIM(A2), " "))   calendar.list_events(from: "2027-03-13") → 0 events</div>
+        </div>
+      </div></section>`;
+  }).join('');
+}
+document.getElementById('end').innerHTML = `
+<h2>What the research says</h2><ul>
+<li><b>No typeface is fastest for everyone.</b> In a 2022 study of 16 fonts, each reader’s fastest font was up to 35% faster than their slowest, with no loss of comprehension. Which font was fastest differed from person to person, and people’s favourite was often not their fastest.</li>
+<li><b>Serif or sans doesn’t decide it on screens.</b> Reviews of decades of studies find that most comparisons show no difference in speed or comprehension. The specific face, its size and its spacing matter more than serifs.</li>
+<li><b>x-height and spacing matter most at body sizes.</b> That’s why this page compares at the same x-height: at the same pixel size, a face with small lowercase letters simply looks smaller.</li>
+<li><b>Distinct letters help when it counts:</b> names, codes, numbers and passwords (I l 1, O 0). Atkinson Hyperlegible is the extreme of this.</li></ul>
+<h2>Recommendation</h2>
+<p><b>Keep the system font for the chat, and bundle Inter as the fallback.</b> It already reads well, it’s what you liked, and a desktop app that uses the system’s own text feels at home: rendering and hinting are tuned per platform, and it adds nothing to download. Windows gets Segoe UI Variable, which is close in feel. Inter covers Linux and anywhere the system font is poor, and is the nearest open match to SF Pro, so the app looks the same everywhere it matters.</p>
+<ul>
+<li><b>One family for everything:</b> messages, the bar under a reply, tool steps, menus. A second sans next to the first looks like a mistake rather than a choice. The bar and tool steps are told apart by size (12–12.5 px), colour (muted) and tabular figures, not by another font.</li>
+<li><b>A monospace font only for code and raw tool input and output.</b> The system’s mono (SF Mono, Cascadia on Windows), with Geist Mono bundled as the fallback.</li>
+<li><b>Fraunces stays for the wordmark and rare display moments,</b> never in the chat.</li>
+<li><b>Worth considering later:</b> a reading font choice in Appearance (System, Atkinson Hyperlegible, Literata). The research above is the reason: readers differ, and low-vision readers benefit from Atkinson. It’s an accessibility setting, not a theme.</li></ul>
+<p>In tokens: <code>--hk-font-ui</code> and <code>--hk-font-prose</code> become <code>-apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", "Inter Variable", sans-serif</code>. <code>system-ui</code> is left out on purpose, so Linux reaches Inter instead of whatever the system picks.</p>
+<h2>Sources</h2><ul class="src">
+<li><a href="https://research.adobe.com/publication/towards-individuated-reading-experiences-different-fonts-increase-reading-speed-for-different-individuals">Wallace, Bylinskii et al., Towards individuated reading experiences (ACM TOCHI, 2022)</a></li>
+<li><a href="https://link.springer.com/10.1007/978-3-030-90984-0">Richardson, The Legibility of Serif and Sans Serif Typefaces (Springer, 2022)</a> · <a href="https://peerj.com/articles/cs-1139">PeerJ: serif vs sans serif on e-commerce sites</a></li>
+<li><a href="https://ophthalmologymanagement.com/news/2025/applied-design-and-braille-institute-partner-to-launch-typeface-for-making-reading-easier/">Braille Institute and Applied Design: Atkinson Hyperlegible Next</a> · <a href="https://fontsource.org/fonts/atkinson-hyperlegible-next/about">Fontsource</a></li>
+<li><a href="https://blog.adobe.com/en/publish/2019/04/05/three-exemplary-typefaces-for-user-interfaces">Adobe: three exemplary typefaces for user interfaces</a></li></ul>`;
+document.addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) { S.mode = b.dataset.m; render(); } });
+document.fonts.ready.then(render);
+render();
+</script>
+</body>
+</html>

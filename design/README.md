@@ -28,9 +28,16 @@ design/
 │   ├── build-assets.mjs   ← single source of truth: writes every SVG and token file
 │   ├── export-icons.sh    ← PNG sizes, .icns and .ico from the icon SVGs
 │   └── outline_wordmark.py← re-outlines the wordmark from the Fraunces font
-└── exploration/
-    └── brand-studio.html  ← the final brand foundation page (open in a browser)
+└── exploration/          ← working pages, open in a browser
+    ├── brand-studio.html  ← the final brand foundation page
+    ├── layout-*.html      ← layout rounds (Two rails)
+    ├── chat-round1.html   ← the chat window (bubbles)
+    └── type-round1.html   ← reading type comparison (needs fonts/, see below)
 ```
+
+## Exploration fonts
+
+`type-round1.html` and the Type switch in `chat-round1.html` load the candidate faces from `exploration/fonts/`, which is not committed. To fill it, copy the Latin and Latin Extended `woff2` files from the `@fontsource-variable` packages named in `exploration/type-faces.css`. Without them every face falls back to the system font. Serve the folder over HTTP (for example `python3 -m http.server --directory design/exploration`) so the files load.
 
 ## Rebuilding the assets
 
@@ -54,12 +61,14 @@ python design/scripts/outline_wordmark.py path/to/Fraunces.ttf design/brand/src/
 
 ## Status
 
-| Area                            | State                                              |
-| ------------------------------- | -------------------------------------------------- |
-| Name story, mark, wordmark      | Decided (v0.1)                                     |
-| App icon                        | Decided: ink tile. 16 and 32 px use a heavier twig |
-| Colour                          | Decided: Sumi grounds, Sage accent, light and dark |
-| Wordmark type                   | Fraunces, outlined. Final hand-kerning still to do |
-| Interface type                  | Not chosen yet (roadmap phase 1)                   |
-| Design system foundation        | Done: `packages/ui`, see SYSTEM.md and ROADMAP.md  |
-| Components, layout, UI patterns | Next (roadmap phase 1)                             |
+| Area                       | State                                              |
+| -------------------------- | -------------------------------------------------- |
+| Name story, mark, wordmark | Decided (v0.1)                                     |
+| App icon                   | Decided: ink tile. 16 and 32 px use a heavier twig |
+| Colour                     | Decided: Sumi grounds, Sage accent, light and dark |
+| Wordmark type              | Fraunces, outlined. Final hand-kerning still to do |
+| Interface type             | Decided: system font, Inter as fallback            |
+| Design system foundation   | Done: `packages/ui`, see SYSTEM.md and ROADMAP.md  |
+| Layout                     | Decided: Two rails, Stepped dark grounds           |
+| Chat window                | Decided: bubbles (tool steps, composer still open) |
+| Components, UI patterns    | Next (roadmap phase 1)                             |

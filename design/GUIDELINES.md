@@ -60,7 +60,8 @@ In code, use the `hk-*` Tailwind utilities or `var(--hk-*)` from `@hanoki/ui` (s
 ## Type
 
 - **Wordmark and occasional display:** Fraunces (SIL Open Font License) at weight 520, SOFT 30, optical size 48, WONK 0, tracking −0.015em. Use the outlined SVGs for the logo; never retype it.
-- **Interface and reading text:** not chosen yet. This will be decided with the UI work.
+- **Interface and reading text:** the system font: SF Pro on macOS, Segoe UI Variable on Windows, with Inter bundled as the fallback. One family for messages, menus and small text; small text differs by size, colour and tabular figures, not by another font. Token: `--hk-font-ui` (and `--hk-font-prose`, the same stack).
+- **Code and raw tool output:** the system monospace, with Geist Mono as the fallback (`--hk-font-mono`).
 
 ## Voice, briefly
 

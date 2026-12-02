@@ -29,7 +29,7 @@ Set up the system without changing what users see.
 
 ## Phase 1 · Gallery and core components
 
-- Choose the interface typefaces: UI and reading (prose). Record the choice in `DECISIONS.md` and set `--hk-font-ui` and `--hk-font-prose`.
+- ~~Choose the interface typefaces~~ Done: the system font with Inter as fallback, recorded in `DECISIONS.md`, set in `--hk-font-ui` and `--hk-font-prose`. Still to do: bundle Inter and Geist Mono with `@hanoki/ui`.
 - Add a dev-only gallery route (`/_dev/ui`, excluded from production builds) showing each component in light and dark, comfortable and compact, and with reduced motion.
 - Add Vitest browser mode (Chromium) with axe, and Playwright screenshots of the gallery.
 - Build the components the pilot needs first: Button, Field (label, description, error), Input, Textarea, Switch, Select, Segmented Control, Dialog, Menu, Tooltip, Separator, Scroll Area. Add more only when a surface needs them.
