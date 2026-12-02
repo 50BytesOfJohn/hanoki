@@ -100,10 +100,37 @@ Seven faces were compared on the same chat excerpt at matched x-height (`explora
 
 A reading-font choice in Appearance (System, Atkinson Hyperlegible, Literata) is a candidate for later, as an accessibility setting rather than a theme.
 
+## Composer · round 2
+
+Research first (`exploration/composer-round1.html`, Research tab): model and thinking effort shown before sending is now standard; “Low” reads as lower quality; paste and drop are expected and need previews; queues sit directly above the composer; button bloat is the most common complaint, and Hanoki's bar had eight controls. Four shapes were drawn in round 1; Sheet, the common one, won because Hanoki is for writing and the prompt should look like a place to write, not a one-line message field. Round 2 then tried six places for provider and context and for settings and workspaces, which led to flat sidebars.
+
+|                   | Decision                                                                                                                                                                                                                              |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Shape             | **Sheet**: one soft block, the material of your messages, with a writing area above its own bar. The original size: it does not grow taller when empty                                                                                |
+| Bar, left         | + (add files or photos, add a note, Tools, Run a workflow, Improve my wording), then the model and its thinking level as one word: “Sonnet 5.5 High”. Model in ink, level muted, no divider                                           |
+| Thinking          | One word per level. No descriptions. A model that can't think shows only its name                                                                                                                                                     |
+| Bar, right        | A small chevron for the occasional ways to send (Continue the last reply ⌥↵, Send without a reply ⌥⇧↵), then Send. While a reply is written: Stop, and Queue once you type                                                            |
+| Continue          | Moves from the end of the chat into the chevron menu beside Send. It is occasional, so it never gets a button of its own                                                                                                              |
+| Stop              | Moves from under the reply into the composer, in place of Send. The reply keeps “Writing…”                                                                                                                                            |
+| Attachments       | Photos as small pictures, everything else as names with an icon. No chips, no boxes. Remove on hover. Paste or drop anywhere on the page                                                                                              |
+| Queue             | Inside the block, at the top: waiting messages as lines, “Next” and “Then”, with Send now, Edit and Remove on hover. Edit opens it in the box and your draft comes back after. Pauses after Stop or an error, says why, offers Resume |
+| Provider, context | Out of the composer, into a status bar: provider and “42% of context” with a small meter, at the right. Amber from 90%. Each opens a popover                                                                                          |
+| Status bar        | 36 px, only under the page, its ends on the page's edges. No islands: a band of text, not buttons                                                                                                                                     |
+| Sidebars          | **Flat**: no ground of their own. In dark mode the window takes `panel` (`#1A1917`), so the page (`surface`) is one step above its frame, not two. Sidebars run the full height beside the status bar                                 |
+| Rails             | Full height. Each group of buttons is an **island**, one soft ground (4.5% ink, 10 px radius); the gap between islands replaces the divider. Islands stay when a sidebar is closed, so the rail never changes                         |
+| Left rail, bottom | Workspaces and More, then settings in its own island in the corner, as in layout round 2                                                                                                                                              |
+| Right rail        | Sidebar toggle, then This chat, Map, Side chat, Tools. Sumi leaves the rail and becomes “Improve my wording” under +                                                                                                                  |
+| Leaves the bar    | Tools and Workflow buttons (into +), the always-on context meter (into the status bar), Sumi's button (into +)                                                                                                                        |
+
+Tried and dropped: a bare one-line prompt; a big Continue button in the composer; provider and context in the prompt, in a line under it (split, or at its right as a ring) and at the page's edge; settings alone in the rail's corner beside a sidebar with a ground, in five positions; settings and workspaces in the status bar; the current workspace as a big tile in the corner; a status bar across the whole window or from sidebar edge to sidebar edge; islands only beside an open sidebar, which made the rail's buttons shift with every toggle.
+
+This amends the layout round: sidebars lose their ground, and the window frame (top bar, rails, sidebars, status bar) uses `panel` in dark mode. The thinking menu, the model picker, reordering the queue, / commands and asking before turning a long paste into a file are not designed yet.
+
 ## Open
 
 - Hand-kerning of the outlined wordmark (_ok_, _ki_, seal position).
 - Bundle Inter (`@fontsource-variable/inter`) and Geist Mono with `@hanoki/ui`, so the fallbacks exist on Linux.
-- Design rounds for tool steps and workflow runs, and for the composer.
+- Design rounds for tool steps and workflow runs, the model picker and the thinking menu.
+- Flat sidebars in light mode, and what `bg` is for now that the dark window uses `panel`.
 - Light mode grounds: the light `panel` sits halfway between `bg` and `surface` for now; tune the light steps when light mode gets its own round.
 - Spacing and radius scale; components and UI patterns.

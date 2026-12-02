@@ -32,6 +32,7 @@ design/
     ├── brand-studio.html  ← the final brand foundation page
     ├── layout-*.html      ← layout rounds (Two rails)
     ├── chat-round1.html   ← the chat window (bubbles)
+    ├── composer-round1.html ← the composer (Sheet) and flat sidebars
     └── type-round1.html   ← reading type comparison (needs fonts/, see below)
 ```
 
@@ -69,6 +70,7 @@ python design/scripts/outline_wordmark.py path/to/Fraunces.ttf design/brand/src/
 | Wordmark type              | Fraunces, outlined. Final hand-kerning still to do |
 | Interface type             | Decided: system font, Inter as fallback            |
 | Design system foundation   | Done: `packages/ui`, see SYSTEM.md and ROADMAP.md  |
-| Layout                     | Decided: Two rails, Stepped dark grounds           |
-| Chat window                | Decided: bubbles (tool steps, composer still open) |
+| Layout                     | Decided: Two rails, flat sidebars, rail islands    |
+| Chat window                | Decided: bubbles (tool steps still open)           |
+| Composer                   | Decided: Sheet, queue inside, status bar           |
 | Components, UI patterns    | Next (roadmap phase 1)                             |

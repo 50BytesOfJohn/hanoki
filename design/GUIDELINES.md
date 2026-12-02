@@ -41,8 +41,8 @@ Grounds, surfaces and text are neutral paper and ink, so the app never turns bro
 
 | Token     | Light     | Dark      | Use                                                          |
 | --------- | --------- | --------- | ------------------------------------------------------------ |
-| `bg`      | `#F6F5F1` | `#0E0D0C` | Window: top bar and rails                                    |
-| `panel`   | `#F9F8F5` | `#1A1917` | Sidebars and inspectors                                      |
+| `bg`      | `#F6F5F1` | `#0E0D0C` | Window frame in light mode, until light mode gets its round  |
+| `panel`   | `#F9F8F5` | `#1A1917` | Dark window frame: top bar, rails, sidebars, status bar      |
 | `surface` | `#FDFCFA` | `#252321` | The page: editor, chat, cards, popovers                      |
 | `line`    | `#E0DDD6` | `#34312D` | Borders and dividers                                         |
 | `ink`     | `#1D1C1A` | `#ECE9E3` | Body text and the logo                                       |
@@ -53,7 +53,7 @@ Grounds, surfaces and text are neutral paper and ink, so the app never turns bro
 | `warn`    | `#7A5A00` | `#DCB866` | Warnings                                                     |
 | `danger`  | `#B0352B` | `#E8796C` | Delete and errors only                                       |
 
-The three grounds step up from the window to the sidebars to the page, so the page, where you read and write, is always the lightest layer (the “Stepped” grounds, see [DECISIONS.md](DECISIONS.md#layout--dark-mode-round-2)). Every text colour (`ink`, `muted`, `success`, `warn`, `danger`) meets WCAG AA, 4.5:1 against all three grounds, in both themes. Light `accent` reaches 4.1:1, so it is for shapes, icons and markers, and sage text uses `success`.
+The page, where you read and write, is always the lightest layer. Sidebars have no ground of their own: they sit on the window frame (`panel`), one step below the page (see [DECISIONS.md](DECISIONS.md#composer--round-2), which amends the “Stepped” grounds of the layout round). Every text colour (`ink`, `muted`, `success`, `warn`, `danger`) meets WCAG AA, 4.5:1 against all three grounds, in both themes. Light `accent` reaches 4.1:1, so it is for shapes, icons and markers, and sage text uses `success`.
 
 In code, use the `hk-*` Tailwind utilities or `var(--hk-*)` from `@hanoki/ui` (see [SYSTEM.md](SYSTEM.md#tokens)); `tokens/colors.json` holds the same values for other tools. Never hard-code a hex value in the app.
 

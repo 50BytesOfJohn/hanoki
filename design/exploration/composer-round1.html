@@ -1,0 +1,656 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hanoki · composer, round 2 · Sheet, flat</title>
+<style>
+/* Stepped dark grounds (layout round 2) and the bubbles from chat round 1. */
+:root {
+  --g0: #0E0D0C; --g1: #1A1917; --g2: #252321; --line: #34312D;
+  --ink: #ECE9E3; --muted: #A29D95; --accent: #A3C3A6; --success: #A3C3A6; --warn: #DCB866; --danger: #E8796C;
+  --hover: color-mix(in oklab, var(--ink) 6%, transparent);
+  --active: color-mix(in oklab, var(--ink) 10%, transparent);
+  --hair: color-mix(in oklab, var(--ink) 7%, transparent);
+  --raise: color-mix(in oklab, var(--ink) 5%, var(--g2));
+  --raise2: color-mix(in oklab, var(--ink) 7.5%, var(--g2));
+  --soft: color-mix(in oklab, var(--ink) 84%, var(--muted));
+  --pop: #2C2A27;
+  --ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body { font: 13px/1.45 var(--ui); color: var(--ink); background: #050505; overflow: hidden; -webkit-font-smoothing: antialiased; }
+button, input, textarea { font: inherit; color: inherit; background: none; border: 0; outline: none; }
+button { cursor: default; }
+:focus-visible { outline: 1.5px solid color-mix(in oklab, var(--ink) 55%, transparent); outline-offset: 1px; border-radius: 6px; }
+svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+svg.s14 { width: 14px; height: 14px; } svg.s12 { width: 12px; height: 12px; }
+.grow { flex: 1; min-width: 0; }
+.muted { color: var(--muted); }
+kbd { font: 11.5px var(--ui); color: inherit; opacity: .6; }
+
+/* ── Exploration strip (not part of the design) ───────────────────── */
+#ctl { position: fixed; inset: 0 0 auto 0; height: 48px; display: flex; align-items: center; gap: 14px; white-space: nowrap; overflow: hidden; padding: 0 20px; z-index: 5; font-size: 12px; background: #0a0a09; }
+#ctl .g { display: flex; align-items: center; gap: 2px; }
+#ctl .g > span { color: rgba(236,233,227,.5); margin-right: 8px; }
+#ctl .g button { white-space: nowrap; height: 28px; padding: 0 10px; border-radius: 7px; color: rgba(236,233,227,.6); }
+#ctl .g button:hover { color: var(--ink); }
+#ctl .g button[aria-pressed="true"] { color: var(--ink); background: rgba(236,233,227,.11); }
+#ctl .g button small { opacity: .55; margin-right: 5px; }
+#ctl .hint { color: rgba(236,233,227,.4); }
+#ctl .r { margin-left: auto; display: flex; gap: 4px; }
+#ctl .r button { height: 28px; padding: 0 10px; border-radius: 7px; color: rgba(236,233,227,.75); }
+#ctl .r button:hover, #ctl .r button[aria-pressed="true"] { background: rgba(236,233,227,.1); color: var(--ink); }
+#notes { position: fixed; top: 54px; right: 16px; width: 460px; max-height: calc(100vh - 76px); overflow: auto; z-index: 50; background: #262421; border-radius: 14px;
+  box-shadow: 0 0 0 1px var(--line), 0 20px 60px rgba(0,0,0,.55); padding: 16px 20px 8px; display: none; scrollbar-width: thin; }
+#notes.open { display: block; }
+#notes h2 { font-size: 15px; font-weight: 600; margin: 0 0 2px; }
+#notes h3 { font-size: 12.5px; font-weight: 600; margin: 14px 0 4px; }
+#notes p, #notes li { color: var(--muted); font-size: 12.5px; line-height: 1.55; }
+#notes p { margin: 4px 0; }
+#notes ul { padding-left: 16px; margin: 2px 0 8px; } #notes li { margin: 3px 0; }
+#notes b { color: var(--ink); font-weight: 500; }
+#notes a { color: var(--ink); }
+#notes .tabsw { display: flex; gap: 2px; margin: 0 0 10px; }
+#notes .tabsw button { height: 26px; padding: 0 10px; border-radius: 7px; color: var(--muted); font-size: 12px; }
+#notes .tabsw button[aria-pressed="true"] { background: var(--active); color: var(--ink); }
+
+/* ── Window (Two rails, flat sidebars, status bar) ────────────────── */
+#win { position: fixed; top: 60px; left: 24px; right: 24px; bottom: 24px; border-radius: 12px; overflow: hidden; background: var(--g1);
+  --lw: 248px; --rw: 0px;
+  display: grid; grid-template-columns: 40px var(--lw) 1fr var(--rw) 40px; grid-template-rows: 38px 1fr 36px;
+  box-shadow: 0 0 0 .5px rgba(0,0,0,.85), inset 0 0 0 1px rgba(255,255,255,.06), 0 30px 80px rgba(0,0,0,.5); }
+#win.narrow { --rw: 340px; }
+#win.lclosed { --lw: 0px; }
+/* Every column is placed explicitly, so a hidden sidebar can't pull the rail out of place. Rails run the full height. */
+.tb { grid-row: 1; } .rail.l { grid-column: 1; grid-row: 2 / span 2; } .lcard { grid-column: 2; }
+.page { grid-column: 3; grid-row: 2; } .rcard { grid-column: 4; } .rail.r { grid-column: 5; grid-row: 2 / span 2; }
+/* As in layout round 2: sidebars sit against their rails, the page keeps 6 px from each open sidebar, and meets the rail when that sidebar is closed. */
+#win:not(.narrow) .rcard, #win.lclosed .lcard { visibility: hidden; }
+#win:not(.narrow) .page { margin-right: 0; }
+#win.lclosed .page { margin-left: 0; }
+/* The sidebars have no ground of their own: they sit on the window, which takes the panel shade, so the page is one step up. */
+.card { background: transparent; }
+/* The status bar sits only under the page, its ends on the page's edges; the sidebars run down to the bottom beside it. */
+.sbar { grid-column: 3; grid-row: 3; display: flex; align-items: center; gap: 4px; min-width: 0; margin: 0 6px; }
+#win:not(.narrow) .sbar { margin-right: 0; }
+#win.lclosed .sbar { margin-left: 0; }
+.card { grid-row: 2 / span 2; padding-bottom: 6px; }
+.sbar .tbtn { height: 26px; padding: 0 8px; border-radius: 7px; font-size: 12px; gap: 8px; }
+.wsi { width: 16px; height: 16px; border-radius: 5px; display: grid; place-items: center; font-size: 9.5px; font-weight: 600; color: var(--ink); background: var(--active); flex: none; }
+.grp { display: flex; flex-direction: column; align-items: center; gap: 2px; flex: none; }
+/* Islands: each group of rail buttons gets one soft ground, which separates the rail from the flat sidebar beside it.
+   The gap between islands replaces the divider. They stay when a sidebar closes, so the rail never changes. */
+.rail .rsep { display: none; }
+.rail.l, .rail.r { gap: 6px; padding-top: 0; }
+.rail .grp { background: color-mix(in oklab, var(--ink) 4.5%, transparent); border-radius: 10px; padding: 2px; }
+.ring svg { width: 14px; height: 14px; fill: none; stroke-width: 2; }
+.ring .tr { stroke: var(--active); }
+.ring .fl { stroke: currentColor; stroke-linecap: round; }
+.ring.warn { color: var(--warn); }
+.meter { width: 32px; height: 4px; border-radius: 2px; background: var(--active); overflow: hidden; flex: none; }
+.meter i { display: block; height: 100%; background: var(--muted); border-radius: 2px; }
+.warn .meter i { background: var(--warn); }
+.lights { display: flex; gap: 8px; padding-left: 14px; align-items: center; height: 38px; width: 76px; flex: none; }
+.lights i { width: 12px; height: 12px; border-radius: 50%; background: #ff5f57; }
+.lights i:nth-child(2) { background: #febc2e; } .lights i:nth-child(3) { background: #28c840; }
+.tb { grid-column: 1 / -1; display: flex; align-items: center; min-width: 0; padding-right: 8px; }
+.tabs { display: flex; gap: 2px; min-width: 0; }
+.t { height: 26px; padding: 0 9px; border-radius: 8px; display: flex; align-items: center; gap: 7px; width: 180px; color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; }
+.t.on { color: var(--ink); background: var(--active); }
+.rail { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 2px 0 6px; }
+.rail .rsep { width: 16px; height: 1px; background: var(--hair); margin: 5px 0; flex: none; }
+.ws { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font-size: 11px; font-weight: 600; color: var(--muted); background: var(--hover); margin: 1px 0; flex: none; }
+.ws.on { color: var(--ink); background: var(--active); }
+.ib { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; color: var(--muted); flex: none; transition: background .12s, color .12s; }
+.ib:hover { background: var(--hover); color: var(--ink); }
+.ib[aria-pressed="true"] { background: var(--active); color: var(--ink); }
+.ib.sm { width: 28px; height: 28px; }
+.ib.xs { width: 24px; height: 24px; border-radius: 6px; }
+.card { background: var(--g1); border-radius: 12px; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+.shead { height: 38px; display: flex; align-items: center; padding: 0 6px 0 12px; font-weight: 600; flex: none; }
+.row { height: 26px; border-radius: 7px; display: flex; align-items: center; gap: 7px; padding: 0 6px; color: var(--soft); white-space: nowrap; margin: 0 6px; }
+.row.on { background: var(--active); color: var(--ink); }
+.row > svg.i { color: var(--muted); width: 15px; height: 15px; }
+.row .nm { overflow: hidden; text-overflow: ellipsis; flex: 1; }
+.kvp { display: grid; grid-template-columns: 96px 1fr; gap: 6px 10px; padding: 4px 14px 12px; font-size: 12.5px; }
+.kvp span:nth-child(odd) { color: var(--muted); }
+.page { background: var(--g2); border-radius: 12px; margin: 0 6px; min-width: 0; min-height: 0; display: flex; flex-direction: column; position: relative; overflow: hidden; }
+
+/* ── Conversation (chat round 1, bubbles) ─────────────────────────── */
+.cbar { height: 42px; display: flex; align-items: center; gap: 4px; padding: 0 8px 0 12px; flex: none; color: var(--muted); font-size: 12.5px; }
+.cbar b { color: var(--ink); font-weight: 500; font-size: 13px; padding: 0 5px; }
+.convo { flex: 1; overflow: auto; min-height: 0; scrollbar-width: thin; scrollbar-color: rgba(236,233,227,.12) transparent; }
+.col { max-width: 720px; margin: 0 auto; padding: 10px 32px 28px; }
+.day { text-align: center; color: var(--muted); font-size: 12px; margin: 18px 0 14px; }
+.u { display: flex; flex-direction: column; align-items: flex-end; margin: 22px 0 18px; }
+.u .bub { background: var(--raise); border-radius: 16px; padding: 9px 14px; max-width: 80%; font-size: 14.5px; line-height: 1.55; white-space: pre-wrap; }
+.u .under { display: flex; align-items: center; gap: 2px; margin: 4px -6px 0 0; min-height: 26px; }
+.ctxref { color: var(--muted); font-size: 12px; display: flex; align-items: center; gap: 6px; margin: 0 0 6px; }
+.ctxref u { text-decoration: none; color: var(--soft); }
+.a .body { font-size: 15px; line-height: 1.68; }
+.a .body p { margin: 0 0 12px; }
+.a .foot { display: flex; align-items: center; gap: 2px; margin: -4px -6px 8px -6px; min-height: 28px; }
+.acts { display: inline-flex; align-items: center; opacity: 0; transition: opacity .12s; }
+.turn:hover .acts, .turn:focus-within .acts, .turn.last .acts { opacity: 1; }
+.acts .ib { width: 26px; height: 26px; }
+.stopln { display: inline-flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12.5px; padding-left: 6px; }
+.caret { display: inline-block; width: .5em; height: 1em; background: var(--ink); vertical-align: -0.12em; margin-left: 2px; animation: blink 1s steps(2) infinite; opacity: .7; }
+@keyframes blink { 50% { opacity: 0; } }
+.next { display: flex; justify-content: center; margin: 18px 0 0; }
+
+/* Shared controls */
+.tbtn { height: 28px; padding: 0 8px; border-radius: 8px; display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12.5px; white-space: nowrap; transition: background .12s, color .12s; }
+.tbtn:hover { background: var(--hover); color: var(--ink); }
+.bp { height: 28px; padding: 0 12px; border-radius: 8px; background: var(--ink); color: var(--g2); font-weight: 500; font-size: 12.5px; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.bp kbd { opacity: .55; }
+.bp[aria-disabled="true"] { background: var(--active); color: var(--muted); }
+.bs { height: 28px; padding: 0 10px; border-radius: 8px; background: var(--hover); font-size: 12.5px; display: inline-flex; align-items: center; gap: 6px; }
+.bs:hover { background: var(--active); }
+.go { width: 30px; height: 30px; border-radius: 9px; background: var(--ink); color: var(--g2); display: grid; place-items: center; flex: none; transition: opacity .12s; }
+.go svg { stroke-width: 2; }
+.go[aria-disabled="true"] { background: var(--active); color: var(--muted); }
+.mt { height: 28px; padding: 0 6px; border-radius: 8px; color: var(--soft); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background .12s, color .12s; }
+.mt.th { color: var(--muted); }
+.mt:hover { background: var(--hover); color: var(--ink); }
+/* More ways to send: a small chevron beside Send, never bigger than Send */
+
+.pop .row[aria-disabled="true"] { color: var(--muted); opacity: .55; }
+.pop .row[aria-disabled="true"]:hover { background: none; }
+.ctx { font-variant-numeric: tabular-nums; }
+.ctx.warn { color: var(--warn); }
+textarea#ta { display: block; width: 100%; resize: none; color: var(--ink); font: 14.5px/1.55 var(--ui); padding: 0; max-height: 38vh; overflow-y: auto; scrollbar-width: thin; }
+textarea#ta::placeholder { color: var(--muted); opacity: .8; }
+.an { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.an > svg { color: var(--muted); }
+.an .x { width: 16px; height: 16px; border-radius: 4px; display: inline-grid; place-items: center; color: var(--muted); opacity: 0; margin-left: -2px; }
+.an:hover .x, .an:focus-within .x { opacity: 1; }
+.an .x:hover { background: var(--hover); color: var(--ink); }
+.an .nm { color: var(--soft); }
+.th-img { position: relative; width: 48px; height: 48px; border-radius: 8px; overflow: hidden; flex: none; }
+.th-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.th-img .x { position: absolute; inset: 0; display: grid; place-items: center; color: var(--ink); background: rgba(14,13,12,.55); opacity: 0; transition: opacity .12s; }
+.th-img:hover .x, .th-img .x:focus-visible { opacity: 1; }
+
+/* Drop anywhere on the page */
+.dropov { position: absolute; inset: 0; z-index: 4; display: none; place-items: center; background: color-mix(in oklab, var(--g2) 88%, transparent); text-align: center; }
+.dropov.on { display: grid; }
+.dropov b { display: block; font-weight: 500; font-size: 14px; margin: 10px 0 2px; }
+.dropov small { color: var(--muted); font-size: 12.5px; }
+.dropov svg { width: 22px; height: 22px; color: var(--muted); }
+
+/* ═════ 1 · Sheet ═══════════════════════════════════════════════════
+   One soft block, the same material as your messages. Fixed places:
+   what waits, what you add, what you write, one bar. */
+.cmp-host { flex: none; padding: 0 24px 16px; }
+.sheet .wrap { max-width: 688px; margin: 0 auto; }
+.sheet .blk { background: var(--raise); border-radius: 16px; transition: background .15s; }
+.sheet .blk:focus-within { background: var(--raise2); }
+.sheet .q { padding: 6px 10px 4px; }
+.sheet .qh { display: flex; align-items: center; height: 28px; padding: 0 0 0 6px; color: var(--muted); font-size: 12.5px; }
+.sheet .qh span { flex: 1; }
+.qr { display: flex; align-items: center; gap: 10px; height: 28px; padding: 0 2px 0 6px; border-radius: 8px; font-size: 13px; }
+.qr:hover, .qr:focus-within { background: var(--hover); }
+.qr .ql { width: 34px; flex: none; color: var(--muted); font-size: 12px; }
+.qr .qt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--soft); display: flex; align-items: center; gap: 6px; }
+.qr .qt svg { color: var(--muted); }
+.qr .acts .ib { width: 24px; height: 24px; }
+.qr:hover .acts, .qr:focus-within .acts { opacity: 1; }
+.qr.ed { background: var(--hover); }
+.qr.ed .qt { color: var(--ink); }
+.qr .edw { color: var(--muted); font-size: 12px; padding-right: 8px; }
+.sheet .qsep { height: 1px; background: var(--hair); margin: 2px 16px 0; }
+.edh { display: flex; align-items: center; height: 34px; padding: 6px 10px 0 16px; color: var(--muted); font-size: 12.5px; }
+.sheet .att { padding: 14px 16px 0; display: flex; flex-direction: column; gap: 8px; }
+.sheet .thumbs { display: flex; gap: 6px; flex-wrap: wrap; }
+.sheet .names { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 12.5px; }
+.sheet textarea#ta { padding: 12px 16px 2px; }
+.sheet .bar { display: flex; align-items: center; gap: 2px; padding: 4px 10px 8px; min-height: 44px; }
+.sheet .bar .r { display: flex; align-items: center; gap: 2px; }
+.sheet .bar .r .go { margin-left: 2px; }
+
+
+/* Popovers */
+#scrim { position: fixed; inset: 0; z-index: 55; display: none; }
+#scrim.open { display: block; }
+.pop { position: fixed; z-index: 60; background: var(--pop); border-radius: 12px; box-shadow: 0 0 0 1px var(--line), 0 16px 48px rgba(0,0,0,.5); padding: 5px; min-width: 230px; max-width: 300px; font-size: 13px; }
+.pop .row { height: 28px; margin: 0; }
+.pop .row:hover { background: var(--hover); }
+.pop .row kbd { font: 11.5px var(--ui); color: var(--muted); opacity: 1; }
+.pop .row .ck { color: var(--ink); }
+.pop .lbl { font-size: 11.5px; color: var(--muted); padding: 6px 8px 3px; }
+.pop .sep { height: 1px; background: var(--hair); margin: 5px 4px; }
+.pop .two { height: auto; padding: 5px 8px; align-items: flex-start; }
+.pop .two small { display: block; color: var(--muted); font-size: 11.5px; }
+.pop .two .ck { margin-top: 2px; }
+.pop p { color: var(--muted); font-size: 12.5px; line-height: 1.5; padding: 6px 8px; }
+.pop p b { color: var(--ink); font-weight: 500; }
+</style>
+</head>
+<body>
+<div id="ctl"></div>
+<div id="win"></div>
+<div id="notes"></div>
+<div id="scrim"></div>
+<div id="pop-host"></div>
+<input type="file" id="fi" multiple hidden>
+
+<script>
+/* ── Icons ─────────────────────────────────────────────────────────── */
+const P = {
+  tree: '<path d="M3.5 6.5A1.5 1.5 0 0 1 5 5h4l2 2h8a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/>',
+  activity: '<path d="M3 12h4l3-7 4 14 3-7h4"/>',
+  chat: '<path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-8l-4 3v-3H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/>',
+  note: '<path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
+  file: '<path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5"/>',
+  image: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5"/>',
+  workflow: '<rect x="3.5" y="4" width="6" height="5" rx="1.5"/><rect x="14.5" y="15" width="6" height="5" rx="1.5"/><path d="M6.5 9v4a2 2 0 0 0 2 2h6"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',
+  newi: '<path d="M13.5 4H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6.5"/><path d="M17.5 3v6M14.5 6h6"/>',
+  sideL: '<rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M9.5 4.5v15"/>',
+  sideR: '<rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M14.5 4.5v15"/>',
+  gear: '<path d="M10.3 3.5h3.4l.5 2.4 1.6.9 2.3-.8 1.7 2.9-1.8 1.6v1.9l1.8 1.6-1.7 2.9-2.3-.8-1.6.9-.5 2.4h-3.4l-.5-2.4-1.6-.9-2.3.8-1.7-2.9L6 13V11L4.2 9.4l1.7-2.9 2.3.8 1.6-.9z"/><circle cx="12" cy="12" r="2.6"/>',
+  thischat: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  map: '<circle cx="12" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="19" r="2"/><path d="M12 7v4M12 11l-5.2 6.2M12 11l5.2 6.2"/>',
+  aside: '<path d="M4.5 6.5h9a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-5l-3 2.5v-2.5h-1a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1z"/><path d="M17 9.5h2.5a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-1v2.5l-3-2.5h-4"/>',
+  tools: '<path d="M14.5 6.5a4 4 0 0 0-5.3 5.3L4 17l3 3 5.2-5.2a4 4 0 0 0 5.3-5.3l-2.5 2.5-2.5-2.5z"/>',
+  leaf: '<path d="M5 19c0-8 5-14 14-14 0 9-6 14-14 14z"/><path d="M5 19l7-7"/>',
+  down: '<path d="M7 10l5 5 5-5"/>', right: '<path d="M10 7l5 5-5 5"/>',
+  more: '<path d="M5.5 12h.01M12 12h.01M18.5 12h.01" stroke-width="2.6"/>',
+  close: '<path d="M7 7l10 10M17 7L7 17"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+  redo: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4h-4"/>',
+  edit: '<path d="M4.5 19.5h4l10-10-4-4-10 10z"/><path d="M13 7l4 4"/>',
+  stop: '<rect x="7" y="7" width="10" height="10" rx="2"/>',
+  cont: '<path d="M5 12h12M13 7l5 5-5 5"/>',
+  clip: '<path d="M19.5 11.5l-7.8 7.8a4.6 4.6 0 0 1-6.5-6.5l8.3-8.3a3.1 3.1 0 0 1 4.4 4.4l-8.2 8.2a1.6 1.6 0 0 1-2.3-2.3l7.4-7.4"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+  sendnow: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+  at: '<circle cx="12" cy="12" r="3.5"/><path d="M15.5 12v1.5a2.5 2.5 0 0 0 5 0V12a8.5 8.5 0 1 0-3.3 6.7"/>',
+  globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 2.5 14.4 0 17M12 3.5c-2.5 2.6-2.5 14.4 0 17"/>',
+};
+const I = (n, c = '') => `<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const $ = s => document.querySelector(s);
+let UID = 0; const uid = () => 'x' + (++UID);
+
+/* ── Content ───────────────────────────────────────────────────────── */
+const MODELS = [
+  { id: 'sonnet', name: 'Sonnet 5.5', provider: 'Anthropic', how: 'your API key', think: true, max: '200k' },
+  { id: 'opus', name: 'Opus 5.5', provider: 'Anthropic', how: 'your API key', think: true, max: '200k' },
+  { id: 'gpt', name: 'GPT-5.2', provider: 'OpenRouter', how: 'your OpenRouter key', think: true, max: '400k' },
+  { id: 'qwen', name: 'Qwen 4 14B', provider: 'Ollama', how: 'on this Mac', think: false, max: '32k' },
+];
+// Thinking: one word, the level itself. Each model offers only its own levels.
+const THINK = [['off', 'Off'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['max', 'Max']];
+const PAUSE = { stopped: 'Paused because you stopped the reply', error: 'Paused because the reply failed' };
+const ISLAND = ['The water carried them further than she thought water could. Some time before dawn the current slackened, and the ferryman shipped one oar and let the boat turn on its own.',
+  'Mira watched the lantern. It swung, steadied, swung. When the grey came up out of the east she saw the island, low and dark, and on it the place where her house should have been.',
+  'The ferryman did not look at it. He looked at her, and waited, the way the river had waited all those years under the floor.'];
+const REPLIES = [
+  ['She did not run. The landing was slick with silt and she took it slowly, one hand on the rail that was no longer attached to anything, and the ferryman watched her go without offering his arm.', 'The path was where it had always been. Everything else had moved a little to the left, as if the island had shrugged in its sleep.'],
+  ['He was gone when she turned around. No sound of oars, no wake. Only the coin still warm in her palm, and the lantern, shuttered, set down on the landing as if he meant her to keep it.'],
+  ['The house was not gone. That was the worst of it. It was there, every wall of it, standing in four feet of brown water with the curtains still drawn.'],
+];
+const MORE = 'Somewhere behind her a heron lifted off the water, slow as a held breath, and she understood that the island had been waiting for her too.';
+const pic = k => 'data:image/svg+xml,' + encodeURIComponent(k === 'map'
+  ? `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'><rect width='80' height='80' fill='#3b3833'/><path d='M-5 52C18 40 30 64 50 48S76 30 90 36' stroke='#6f8278' stroke-width='8' fill='none'/><path d='M8 14h22M8 22h14' stroke='#77716a' stroke-width='2'/><circle cx='58' cy='24' r='5' fill='#b4ada2'/></svg>`
+  : `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'><rect width='80' height='80' fill='#4a463f'/><rect y='56' width='80' height='24' fill='#33312c'/><path d='M14 56h52l-8 9H22z' fill='#22201d'/><path d='M40 56V22M40 25l15 24H40' stroke='#c9c2b5' stroke-width='2' fill='none'/><circle cx='63' cy='17' r='7' fill='#d9c79a' opacity='.6'/></svg>`);
+const BASE = () => [
+  { k: 'day', t: 'Today, 09:12' },
+  { k: 'u', text: 'Good. Make the ferryman quieter. He shouldn’t explain himself, and he shouldn’t be kind about it either.' },
+  { k: 'a', paras: ['The ferryman was already at the landing when she reached it, the boat tied short against the current. He looked at the lantern, then at her, and held out his hand for it.', 'She gave it to him. He hung it from the bow without a word, and they pushed off into the dark.'] },
+  { k: 'u', ctx: ['Characters', 'Style guide'], text: 'Now take them to the island. Let it think first.' },
+  { k: 'a', paras: ISLAND.slice() },
+];
+const ATT = () => [
+  { id: uid(), name: 'Characters', kind: 'note' },
+  { id: uid(), name: 'Style guide', kind: 'note' },
+  { id: uid(), name: 'river-map.jpg', img: true, src: pic('map') },
+  { id: uid(), name: 'ferry-sketch.png', img: true, src: pic('ferry') },
+  { id: uid(), name: 'chapter-2.docx', kind: 'file' },
+];
+
+/* ── State ─────────────────────────────────────────────────────────── */
+const S = { lopen: true, st: 'idle', narrow: false, notes: false, nt: 'design',
+  turns: [], draft: '', att: [], queue: [], busy: false, paused: null, editing: null, stash: null,
+  model: 'sonnet', think: 'high', ctx: .42, drop: false, qHidden: false, ri: 0 };
+const M = () => MODELS.find(m => m.id === S.model);
+const thinkWord = () => THINK.find(t => t[0] === S.think)[1];
+const lastA = () => { for (let j = S.turns.length - 1; j >= 0; j--) if (S.turns[j].k === 'a') return S.turns[j]; };
+const typed = () => !!(S.draft.trim() || S.att.length);
+const canContinue = () => { const a = lastA(); return a && !S.busy && !a.live && S.turns[S.turns.length - 1] === a; };
+
+/* ── Streaming and the queue (behaviour shared by every variant) ──── */
+let timer = null;
+const words = t => t.paras.join(' ¶ ').split(' ');
+function stopTimer() { clearInterval(timer); timer = null; }
+function startStream(t, step = 3, ms = 80) {
+  stopTimer(); S.busy = true; t.live = true; t.stopped = false; update();
+  timer = setInterval(() => {
+    const w = words(t).length; t.n = Math.min(w, (t.n || 0) + step);
+    const el = document.getElementById('live'); if (el) el.innerHTML = bodyOf(t);
+    stickBottom();
+    if (t.n >= w) { stopTimer(); t.live = false; t.n = Infinity; S.busy = false; update(); setTimeout(drain, 700); }
+  }, ms);
+}
+function send(text, att) {
+  S.turns.push({ k: 'u', text: esc(text), ctx: att.length ? att.map(a => a.name) : null });
+  const a = { k: 'a', paras: REPLIES[S.ri++ % REPLIES.length].slice(), n: 0 };
+  S.turns.push(a); S.paused = null; S.ctx = Math.min(.99, S.ctx + .02); renderConvo(true); startStream(a);
+}
+function drain() {
+  if (S.busy || S.paused || !S.queue.length) return;
+  const h = S.queue[0]; if (h.id === S.editing) return;
+  S.queue.shift(); send(h.text, h.att || []);
+}
+function stop(pause = true) {
+  const a = lastA(); if (!a || !a.live) return;
+  stopTimer(); a.live = false; a.stopped = true; S.busy = false;
+  if (pause && S.queue.length) S.paused = 'stopped';
+  update();
+}
+function submit() {
+  const text = S.draft.trim();
+  if (S.editing) { saveEdit(text, S.att); return; }
+  if (!text && !S.att.length) return;
+  const att = S.att; S.draft = ''; S.att = [];
+  if (S.busy) { S.queue.push({ id: uid(), text, att, ctx: att.length ? att.map(a => a.name) : null }); update(); }
+  else send(text, att);
+}
+function startEdit(id) {
+  const q = S.queue.find(x => x.id === id); if (!q) return;
+  S.editing = id;
+  S.stash = { draft: S.draft, att: S.att }; S.draft = q.text; S.att = q.att || [];
+  update(); focusTa();
+}
+function saveEdit(text, att) {
+  const q = S.queue.find(x => x.id === S.editing);
+  if (q) { if (!text && !(att && att.length)) S.queue = S.queue.filter(x => x !== q); else { q.text = text; q.att = att; q.ctx = att && att.length ? att.map(a => a.name) : null; } }
+  endEdit();
+}
+function endEdit() {
+  if (S.stash) { S.draft = S.stash.draft; S.att = S.stash.att; S.stash = null; }
+  S.editing = null; update(); focusTa(); setTimeout(drain, 300);
+}
+function silent() { const text = S.draft.trim(); if (!text && !S.att.length) return; S.turns.push({ k: 'u', text: esc(text), ctx: S.att.length ? S.att.map(a => a.name) : null }); S.draft = ''; S.att = []; update(true); focusTa(); }
+function cont() { const a = lastA(); const n = words(a).length; a.paras.push(MORE); a.n = n; update(true); startStream(a); }
+
+/* ── Presets (exploration only) ───────────────────────────────────── */
+function preset(st) {
+  stopTimer();
+  Object.assign(S, { st, turns: BASE(), draft: '', att: [], queue: [], busy: false, paused: null, editing: null, stash: null, ctx: .42, drop: false, qHidden: false });
+  const a = lastA();
+  const Q = () => [
+    { id: uid(), text: 'When they land, don’t let her run to the house. Make her walk.' },
+    { id: uid(), text: 'Then a short scene where the ferryman leaves without being paid, and nobody says goodbye.', att: [{ id: uid(), name: 'Characters', kind: 'note' }], ctx: ['Characters'] }];
+  if (st === 'attach') { S.draft = 'Here is the river as I picture it, and the ferry from chapter two. Write the landing on the island: she should notice the missing house only after she notices everything else. Keep the ferryman silent, keep it under 400 words, and use the rhythm from the style guide.'; S.att = ATT(); }
+  if (st === 'queue') { S.queue = Q(); a.n = 0; render(false); startStream(a, 1, 140); renderCtl(); return; }
+  if (st === 'paused') { S.queue = Q(); a.n = Math.floor(words(a).length * .45); a.stopped = true; S.paused = 'stopped'; }
+  if (st === 'full') { S.ctx = .91; S.draft = 'One more pass on the last paragraph. Slower, and end on the lantern.'; }
+  if (st === 'drop') { S.drop = true; S.draft = 'Use this map for the island.'; }
+  render(false);
+}
+
+/* ── Shared pieces ─────────────────────────────────────────────────── */
+const ib = (icon, label, a = '', v = '', cls = 'xs') => `<button class="ib ${cls}" title="${label}" aria-label="${label}" ${a ? `data-a="${a}"` : ''} ${v ? `data-v="${v}"` : ''}>${I(icon, 's14')}</button>`;
+function bodyOf(t) {
+  const w = words(t), n = Math.min(t.n ?? Infinity, w.length);
+  const txt = w.slice(0, n).join(' ').split(' ¶ ').map(s => s.replace(/ ?¶$/, ''));
+  return txt.map((p, j) => `<p>${p}${t.live && j === txt.length - 1 ? '<i class="caret"></i>' : ''}</p>`).join('');
+}
+function ctxref(t) {
+  if (!t.ctx) return '';
+  const shown = t.ctx.length <= 3 ? t.ctx : t.ctx.slice(0, 2), rest = t.ctx.length - shown.length;
+  return `<div class="ctxref">${I('clip', 's12')}<span>With <u>${shown.join('</u>, <u>')}</u>${rest ? ` and ${rest} more` : ''}</span></div>`;
+}
+const attIcon = a => a.kind === 'note' ? 'note' : a.img ? 'image' : 'file';
+const xBtn = a => `<button class="x" data-a="unatt" data-v="${a.id}" title="Remove" aria-label="Remove ${esc(a.name)}">${I('close', 's12')}</button>`;
+function modelThink() {
+  const m = M();
+  return `<button class="mt" data-a="pop-model" title="Model">${m.name}</button>${m.think ? `<button class="mt th" data-a="pop-think" title="Thinking">${thinkWord()}</button>` : ''}`;
+}
+// Continue is occasional, so it lives in a small menu beside Send rather than on a button of its own.
+const moreSend = () => `<button class="ib sm" data-a="pop-send" title="More ways to send" aria-label="More ways to send">${I('down', 's14')}</button>`;
+const ph = () => S.editing ? 'Leave it empty to remove it from the queue' : S.busy ? 'Write the next message. It waits for this reply' : 'Write a message';
+const taEl = () => `<textarea id="ta" rows="1" placeholder="${ph()}" aria-label="Message"></textarea>`;
+const edHead = () => S.editing ? `<div class="edh">Editing a waiting message<span class="grow"></span><button class="tbtn" data-a="qcancel">Cancel <kbd>Esc</kbd></button></div>` : '';
+function qRow(q, label) {
+  const ed = S.editing === q.id;
+  return `<div class="qr ${ed ? 'ed' : ''}"><span class="ql">${label}</span><span class="qt">${q.att && q.att.length ? I('clip', 's12') : ''}<span style="overflow:hidden;text-overflow:ellipsis">${esc(q.text)}</span></span>${ed ? '<span class="edw">Editing</span>'
+    : `<span class="acts">${ib('sendnow', S.busy ? 'Send now (stops the current reply)' : 'Send now', 'sendnow', q.id)}${ib('edit', 'Edit', 'qedit', q.id)}${ib('close', 'Remove', 'qdel', q.id)}</span>`}</div>`;
+}
+
+/* ── 1 · Sheet ─────────────────────────────────────────────────────── */
+function cSheet() {
+  const q = S.queue.length ? `<div class="q">${S.paused ? `<div class="qh"><span>${PAUSE[S.paused]}</span><button class="tbtn" data-a="resume">Resume</button></div>` : ''}${S.queue.map((x, i) => qRow(x, i ? 'Then' : 'Next')).join('')}</div><div class="qsep"></div>` : '';
+  const imgs = S.att.filter(a => a.img), rest = S.att.filter(a => !a.img);
+  const att = S.att.length ? `<div class="att">${imgs.length ? `<div class="thumbs">${imgs.map(a => `<span class="th-img" title="${esc(a.name)}"><img src="${a.src}" alt="${esc(a.name)}">${xBtn(a)}</span>`).join('')}</div>` : ''}${rest.length ? `<div class="names">${rest.map(a => `<span class="an">${I(attIcon(a), 's12')}<span class="nm">${esc(a.name)}</span>${xBtn(a)}</span>`).join('')}</div>` : ''}</div>` : '';
+  let r;
+  if (S.editing) r = `<button class="bp" data-a="submit">Save</button>`;
+  else if (S.busy) r = `${typed() ? `<button class="bp" data-a="submit" title="Sends when this reply finishes · ↵">Queue</button>` : ''}<button class="bs" data-a="stop" title="Stop · Esc">${I('stop', 's12')}Stop</button>`;
+  else if (typed()) r = `${moreSend()}<button class="go" data-a="submit" title="Send · ↵" aria-label="Send">${I('up', 's14')}</button>`;
+  else r = `${moreSend()}<button class="go" aria-disabled="true" aria-label="Send" title="Write something first">${I('up', 's14')}</button>`;
+  return `<div class="wrap"><div class="blk">${q}${edHead()}${att}${taEl()}
+    <div class="bar">${ib('plus', 'Add files, notes and tools', 'pop-plus', '', 'sm plus')}${modelThink()}<span class="grow"></span><span class="r">${r}</span></div></div></div>`;
+}
+
+// The status bar: which provider answers, and how full the chat is. Always there, out of the way.
+const provEl = () => `<button class="tbtn" data-a="pop-provider" title="Provider">${M().provider}</button>`;
+// Context as one ring, no text: the exact figure is in the tooltip and the popover.
+const meterEl = () => { const pct = Math.round(S.ctx * 100), c = 2 * Math.PI * 5.5;
+  // The status bar has room, so it keeps the bar and the figure.
+  return `<button class="tbtn ctx ${S.ctx >= .9 ? 'warn' : ''}" data-a="pop-ctx" title="How much of the chat ${M().name} can read at once"><span class="meter"><i style="width:${pct}%"></i></span>${pct}% of context</button>`;
+  return `<button class="ib xs ring ${S.ctx >= .9 ? 'warn' : ''}" data-a="pop-ctx" title="${pct}% of context used" aria-label="${pct}% of context used"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5" class="tr"/><circle cx="8" cy="8" r="5.5" class="fl" stroke-dasharray="${(c * S.ctx).toFixed(2)} ${c.toFixed(2)}" transform="rotate(-90 8 8)"/></svg></button>`; };
+// Settings sits at the left end of the bar, under the left rail; provider and context at the right end of the page.
+const WS = ['Writing', 'Personal', 'Clients'];
+function sbar() { return `<span class="grow"></span>${provEl()}${meterEl()}`; }
+function renderSbar() { const el = $('.sbar'); if (el) el.innerHTML = sbar(); }
+
+/* ── Rendering ─────────────────────────────────────────────────────── */
+function foot(t, last) {
+  if (t.live) return `<span class="stopln">Writing…</span>`;
+  return `<span class="acts">${ib('copy', 'Copy')}${ib('redo', 'Write again')}${ib('edit', 'Edit')}${ib('more', 'More')}</span>${t.stopped ? '<span class="muted" style="font-size:12px;margin-left:6px">Stopped</span>' : ''}`;
+}
+function stickBottom(force) { const cv = $('.convo'); if (!cv) return; if (force || cv.scrollHeight - cv.scrollTop - cv.clientHeight < 90) cv.scrollTop = cv.scrollHeight; }
+function renderConvo(force) {
+  const cv = $('.convo'), near = cv.scrollHeight - cv.scrollTop - cv.clientHeight < 90;
+  const la = lastA(); let h = '';
+  for (const t of S.turns) {
+    if (t.k === 'day') { h += `<div class="day">${t.t}</div>`; continue; }
+    if (t.k === 'u') h += `<div class="turn u">${ctxref(t)}<div class="bub">${t.text}</div><div class="under"><span class="acts">${ib('edit', 'Edit')}${ib('copy', 'Copy')}${ib('more', 'More')}</span></div></div>`;
+    else h += `<div class="turn a ${t === la ? 'last' : ''}"><div class="body" ${t.live ? 'id="live"' : ''}>${bodyOf(t)}</div><div class="foot">${foot(t, t === la)}</div></div>`;
+  }
+  $('.col').innerHTML = h;
+  if (force || near) cv.scrollTop = cv.scrollHeight;
+}
+function focusTa() { requestAnimationFrame(() => { const t = $('#ta'); if (t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); } }); }
+function grow(t) { t.style.height = 'auto'; const max = innerHeight * .38; t.style.height = Math.min(t.scrollHeight, max) + 'px'; t.style.overflowY = t.scrollHeight > max ? 'auto' : 'hidden'; }
+function renderCmp() {
+  const old = $('#ta'), had = old && document.activeElement === old, sel = old ? [old.selectionStart, old.selectionEnd] : null;
+  const host = $('#cmp'); host.className = 'cmp-host sheet'; host.innerHTML = cSheet();
+  const t = $('#ta'); t.value = S.draft; grow(t);
+  if (had) { t.focus(); t.setSelectionRange(...sel); }
+}
+function update(force) { renderConvo(force); renderCmp(); renderSbar(); }
+function render(keep = true) {
+  const win = $('#win');
+  win.className = (S.narrow ? 'narrow ' : '') + (S.lopen ? '' : 'lclosed');
+  const grp = h => `<div class="grp">${h}</div>`, sep = '<div class="rsep"></div>', grow = '<span class="grow"></span>';
+  const tiles = WS.map((w, j) => `<button class="ws ${j ? '' : 'on'}" title="${w} · ⌃${j + 1}">${w[0]}</button>`).join('') + `<button class="ib" data-a="pop-ws" title="All workspaces" style="height:24px">${I('more', 's14')}</button>`;
+  const bottomL = grp(tiles) + sep + grp(`<button class="ib" title="Settings">${I('gear')}</button>`);
+  const railL = grp(`<button class="ib" aria-pressed="${S.lopen}" data-a="lside" title="Left sidebar">${I('sideL')}</button><button class="ib" title="New">${I('newi')}</button><button class="ib" title="Search">${I('search')}</button>`)
+    + sep + grp(`<button class="ib" aria-pressed="true" title="Library">${I('tree')}</button><button class="ib" title="Activity">${I('activity')}</button>`) + grow + bottomL;
+  const railR = grp(`<button class="ib" aria-pressed="${S.narrow}" data-a="narrow" title="Right sidebar">${I('sideR')}</button>`)
+    + sep + grp(`<button class="ib" title="This chat">${I('thischat')}</button><button class="ib" title="Map">${I('map')}</button><button class="ib" title="Side chat">${I('aside')}</button><button class="ib" title="Tools">${I('tools')}</button>`)
+;
+  const tree = [['tree', 'The Lantern Keeper', 0, 1], ['chat', 'Chapter 3, the flood', 1, 0, 1], ['chat', 'Chapter 2, the ferry', 1], ['note', 'Characters', 1], ['note', 'Style guide', 1], ['workflow', 'Chapter polish', 1], ['tree', 'Journal'], ['tree', 'Research'], ['chat', 'Weekly meal plan'], ['note', 'Reading list']];
+  win.innerHTML = `
+  <div class="tb"><div class="lights"><i></i><i></i><i></i></div><div class="tabs"><div class="t on">${I('chat', 's14')}<span>Chapter 3, the flood</span></div><div class="t">${I('note', 's14')}<span>Characters</span></div><div class="t">${I('chat', 's14')}<span>Weekly meal plan</span></div></div></div>
+  <nav class="rail l">${railL}</nav>
+  <aside class="card lcard"><div class="shead">Library</div>${tree.map(([i, n, d, open, on]) => `<div class="row ${on ? 'on' : ''}" style="padding-left:${6 + (d ? 18 : 0)}px">${i === 'tree' ? I(open ? 'down' : 'right', 's12') : ''}${I(i)}<span class="nm">${n}</span></div>`).join('')}</aside>
+  <main class="page"><div class="cbar"><span>Novel</span><span style="opacity:.5">/</span><span>The Lantern Keeper</span><span style="opacity:.5">/</span><b>Chapter 3, the flood</b></div>
+    <div class="convo"><div class="col"></div></div><div id="cmp"></div>
+    <div class="dropov ${S.drop ? 'on' : ''}"><div>${I('clip')}<b>Drop to add to your message</b><small>Photos, PDFs, documents and notes</small></div></div></main>
+  <aside class="card rcard"><div class="shead">This chat</div><div class="kvp"><span>Model</span><span>${M().name}</span><span>Provider</span><span>${M().provider}</span><span>Thinking</span><span>${M().think ? thinkWord() : '—'}</span><span>System prompt</span><span>Novel voice</span><span>Pinned</span><span>2 branches</span></div></aside>
+  <nav class="rail r">${railR}</nav>
+  <footer class="sbar">${sbar()}</footer>`;
+  renderConvo(true); renderCmp(); renderCtl();
+}
+
+/* ── Exploration strip + notes ─────────────────────────────────────── */
+function renderCtl() {
+  const g = (label, key, opts) => `<div class="g"><span>${label}</span>${opts.map(([v, t, pre]) => `<button data-a="set" data-k="${key}" data-v="${v}" aria-pressed="${S[key] === v}">${pre ? `<small>${pre}</small>` : ''}${t}</button>`).join('')}</div>`;
+  const t = (label, a, on, x, y) => `<div class="g"><span>${label}</span><button data-a="${a}" data-v="0" aria-pressed="${!on}">${x}</button><button data-a="${a}" data-v="1" aria-pressed="${on}">${y}</button></div>`;
+  $('#ctl').innerHTML = t('Left', 'lside', !S.lopen, 'Open', 'Closed') +
+    g('State', 'st', [['idle', 'Empty'], ['attach', 'Attachments'], ['queue', 'Queue'], ['paused', 'Paused'], ['full', 'Nearly full'], ['drop', 'Dropping']]) +
+    `<div class="g"><span>Right</span><button data-a="width" data-v="1" aria-pressed="${S.narrow}">Open</button><button data-a="width" data-v="0" aria-pressed="${!S.narrow}">Closed</button></div>` +
+    `<div class="r"><button data-a="notes" aria-pressed="${S.notes}">Notes</button></div>`;
+  renderNotes();
+}
+const SHEET = `<p>One soft block, the same material as your messages, so what you are about to send looks like what you sent. It keeps a writing area above its own bar, so even empty it reads as a place to write, not a one-line message field. Everything the next message needs has a fixed place: what waits, what you add, what you write, and one bar.</p>
+<h3>The bar</h3><ul><li><b>Left:</b> + (files and photos, notes, tools, workflows, Improve my wording), then the model and its thinking level as one word: “Sonnet 5.5  High”. The model in ink, the level muted; no divider. A model that can’t think shows only its name.</li>
+<li><b>Right:</b> a small chevron for the occasional ways to send (Continue the last reply ⌥↵, Send without a reply ⌥⇧↵), then Send. While a reply is being written: Stop, and Queue once you type.</li></ul>
+<h3>Attachments</h3><ul><li>Photos as small pictures, everything else as names with a small icon. No chips, no boxes. Remove on hover. Paste or drop anywhere on the page.</li></ul>
+<h3>Queue: inside, at the top</h3><ul><li>Waiting messages sit above your words as lines: “Next” and “Then”. Send now, Edit and Remove on hover.</li><li>Edit opens it in the box; the draft you had waits and comes back.</li><li>After Stop or an error the queue pauses, says why, and offers Resume.</li></ul>
+<h3>Changes to chat round 1</h3><ul><li>Stop moves from under the reply into the composer. The reply keeps “Writing…”.</li><li>Continue moves from the end of the chat into the menu beside Send.</li></ul>`;
+const DESIGN = `<h2>Sheet · flat sidebars, rail islands, status bar</h2>${SHEET}
+<h3>Window</h3><ul><li>The sidebars have no ground: they sit on the window, which takes the sidebar’s shade (panel, #1A1917). The page is the one raised surface, one step above its frame.</li>
+<li>Both rails run the full height. Settings sits at the bottom of the left rail, 12 px from both window edges, under the workspaces and More, as in layout round 2. Without a sidebar ground there is no corner for it to sit awkwardly against.</li></ul>
+<h3>Rail islands</h3><ul><li>Each group of rail buttons gets one soft ground (4.5% ink): navigation, places, workspaces, settings on the left; the sidebar toggle and the tools on the right. The gap between islands replaces the divider.</li>
+<li>They separate the rail from a flat sidebar’s list and group its buttons. They stay when a sidebar is closed: the rail never changes, only the sidebar moves. Tried and dropped: islands only beside an open sidebar, which made the rail change and its buttons shift with every toggle.</li></ul>
+<h3>Status bar</h3><ul><li>Only provider and context, at the right. No islands: a band of text, not buttons.</li>
+<li>It sits only under the page, its ends on the page’s edges, so provider and context always end under the chat they describe. The sidebars run down to the bottom beside it, and the rails and sidebars read as one full-height frame with the page set inside it.</li>
+<li>Tried and dropped: the bar from sidebar edge to sidebar edge, which put the facts under This chat when the right sidebar was open.</li></ul>
+<h3>Trade-off</h3><ul><li>Layout round 2 chose Stepped grounds so the layers read at a glance; this gives up the sidebar’s step. Lists need their hover and selected states to carry more.</li></ul>`;
+const RESEARCH = `<h2>What people need from the composer</h2><p>From Hanoki’s current composer, the chat products of 2026, pattern libraries and public feedback.</p>
+<h3>Model and thinking</h3><ul>
+<li><b>Show both before sending.</b> Model and thinking effort now sit in the composer almost everywhere: ChatGPT moved effort into its model picker in April 2026; Claude shows the model and effort side by side. Worth it because cost, speed and quality really differ.</li>
+<li><b>Say what it does, not a grade.</b> A teardown of Claude’s composer found that “Low” reads like lower quality. Words like “Thinks briefly” and “Thinks hard” describe behaviour, not worth.</li>
+<li><b>Only the levels a model has.</b> Models differ; some local ones can’t think at all. Then the label disappears instead of showing “Off”.</li></ul>
+<h3>Attachments</h3><ul>
+<li><b>Paste and drop are expected</b>, not extras. The most common complaint in chat products is having to save a screenshot as a file first.</li>
+<li><b>Show what goes in.</b> “Attachments without preview” is a named anti-pattern; photos need a picture, files a name.</li>
+<li><b>Don’t turn pasted text into a file</b> behind people’s backs. ChatGPT does this for long pastes and its forum asks for a way to turn it off.</li>
+<li><b>Many chips are hard to scan.</b> Claude’s teardown flags multiple attachments as a weak spot. Hanoki already uses a plain “With …” line on sent messages.</li></ul>
+<h3>Queue</h3><ul>
+<li><b>Now common:</b> Claude Code, Cursor, Codex, Replit, Open WebUI and others. Almost all put waiting messages <b>directly above the composer</b>, with Edit, Remove, Send now, and often reorder.</li>
+<li><b>Steer</b> (slip a message into a running agent) matters for long agent runs. Hanoki’s replies take seconds, so queue and Send now are enough.</li>
+<li><b>Stale messages</b> are the known pitfall. Hanoki already pauses after Stop or an error and asks to Resume; keep that.</li></ul>
+<h3>Crowding</h3><ul>
+<li>“A calm bar is not a barren bar”: Send, attaching and one way into tools must stay obvious.</li>
+<li>Named anti-patterns: a wall of mode chips, hidden model switches, two parallel entry points (starter pills next to +), a disabled Send that doesn’t say why.</li>
+<li>Discord users on its input: “50% buttons, 50% input field”.</li>
+<li>Hanoki today has eight things in the bar: Tools, Workflow, Model with effort, the context meter, Sumi, Queue, Send, Stop. That is where the crowding comes from.</li></ul>
+<h3>AI slop to avoid</h3><ul><li>Cards inside cards; pills and chips for everything; badges and counters; a border on every element; one big radius everywhere; glow, gradients and focus halos; an icon in a rounded square for every item.</li><li>Here: one soft surface at most, text instead of chips, no counters, one hairline where something has to be set apart.</li></ul>
+<h3>Sources</h3><ul style="font-size:12px">
+<li><a href="https://help.openai.com/en/articles/6825453-chatgpt-release-notes">ChatGPT release notes</a> · <a href="https://aiuxplayground.com/teardowns/claude/composer">Claude composer teardown</a> · <a href="https://aiuxplayground.com/guides/how-to-design-ai-chat-composer">How to design an AI chat composer</a></li>
+<li><a href="https://github.com/willdady/platypus/issues/2240">platypus: thinking next to the model picker</a> · <a href="https://github.com/ewq100/brn-rust/issues/249">brn-rust: unified model picker</a></li>
+<li><a href="https://beyondchat.design/patterns/follow-up-queue/">Beyond Chat: follow-up queue</a> · <a href="https://omnigent.ai/blog/queue-and-steer-messages-while-agents-work">Omnigent: queue and steer</a> · <a href="https://docs.openwebui.com/features/chat-conversations/chat-features/message-queue/">Open WebUI: message queue</a></li>
+<li><a href="https://community.openai.com/t/chatgpt-converts-pasted-text-to-file-attachment/1369430">OpenAI forum: pasted text becomes a file</a> · <a href="https://feedback.clickup.com/feature-requests/p/feedback-on-chat-experience-inability-to-paste-or-drag-drop-images">ClickUp: paste and drop images</a></li>
+<li><a href="https://support.discord.com/hc/sv/community/posts/25800484789143-Button-bloat-has-gotten-too-much">Discord: button bloat</a> · <a href="https://feedback.typingmind.com/p/redundant-buttons-ui-recommendations">TypingMind: redundant buttons</a></li>
+<li><a href="https://www.mintlify.com/pbakaus/impeccable/concepts/anti-patterns">Impeccable: anti-patterns</a> · <a href="https://world.hey.com/kostac/spot-the-slop-a-ui-designer-s-guide-to-fixing-ai-defaults-4c448c9c">Spot the slop</a> · <a href="https://github.com/Laith0003/ux-skill/wiki/Anti-AI-slop-ban-list">Anti AI slop ban list</a></li></ul>`;
+const CONTENTS = `<h2>What goes in the composer</h2><p>Sheet, chosen: the common shape, tall enough for writing.</p>
+<h3>Always there</h3><ul><li>Your words, above the bar.</li><li>Send, which becomes Stop or Queue while a reply is being written.</li><li>+ to add things.</li><li>The model, and its thinking level when the model has one.</li></ul>
+<h3>Only when it matters</h3><ul><li>Attachments, once there are any.</li><li>Waiting messages, once there are any, and why they are paused.</li><li>“Editing a waiting message”, with Cancel.</li></ul>
+<h3>Beside Send, in a small menu</h3><ul><li>Continue the last reply (⌥↵). It is occasional, so it never gets a button of its own.</li><li>Send without a reply (⌥⇧↵): your message goes into the chat without asking for an answer, for notes to self and role-play. A proposal.</li></ul>
+<h3>Behind +</h3><ul><li>Add files or photos · Add a note (also by typing @) · Tools › · Run a workflow › · Improve my wording, with Sumi.</li></ul>
+<h3>Leaves the bar</h3><ul><li><b>Tools and Workflow buttons</b> go into +. They are used per chat, not per message.</li><li><b>The context meter</b> moves to the status bar, with the provider.</li><li><b>Sumi’s button</b> goes into + as “Improve my wording”.</li></ul>
+<h3>Not drawn yet</h3><ul><li>The thinking menu and the model picker: placeholders here, their own round.</li><li>Reordering waiting messages by dragging.</li><li>Typing / for commands, beside @ for notes.</li><li>Asking before turning a very long paste into an attachment.</li></ul>`;
+function renderNotes() {
+  const n = $('#notes'); n.classList.toggle('open', S.notes);
+  n.innerHTML = `<div class="tabsw"><button data-a="nt" data-v="design" aria-pressed="${S.nt === 'design'}">Design</button><button data-a="nt" data-v="research" aria-pressed="${S.nt === 'research'}">Research</button><button data-a="nt" data-v="contents" aria-pressed="${S.nt === 'contents'}">Contents</button></div>` + ({ design: DESIGN, research: RESEARCH, contents: CONTENTS })[S.nt];
+}
+
+/* ── Popovers ──────────────────────────────────────────────────────── */
+function openPop(btn, html) {
+  const r = btn.getBoundingClientRect(), host = $('#pop-host');
+  host.innerHTML = `<div class="pop">${html}</div>`;
+  const p = host.firstChild, pw = p.offsetWidth, ph = p.offsetHeight;
+  const right = r.left + r.width / 2 > innerWidth / 2;
+  p.style.left = Math.max(8, Math.min(right ? r.right - pw + 4 : r.left - 4, innerWidth - pw - 8)) + 'px';
+  p.style.top = (r.top - ph - 6 > 8 ? r.top - ph - 6 : r.bottom + 6) + 'px';
+  $('#scrim').classList.add('open');
+}
+function closePop() { $('#pop-host').innerHTML = ''; $('#scrim').classList.remove('open'); }
+const row = (i, t, k = '', a = '', v = '', off = false) => `<button class="row" style="width:100%" ${off ? 'aria-disabled="true"' : ''} ${a ? `data-a="${a}"` : ''} ${v ? `data-v="${v}"` : ''}>${I(i)}<span class="nm" style="text-align:left">${t}</span>${k ? `<kbd>${k}</kbd>` : ''}</button>`;
+const POPS = {
+  'pop-plus': () => `${row('image', 'Add files or photos', '⌘U', 'addfile')}${row('at', 'Add a note', '@', 'addnote')}<div class="sep"></div>${row('tools', 'Tools', '›')}${row('workflow', 'Run a workflow', '›')}<div class="sep"></div>${row('leaf', 'Improve my wording')}`,
+  'pop-think': () => `<div class="lbl">Placeholder · Thinking</div>${THINK.map(([id, n]) => `<button class="row" style="width:100%;text-align:left" data-a="think" data-v="${id}"><span class="nm">${n}</span>${S.think === id ? I('check', 's14 ck') : ''}</button>`).join('')}`,
+  'pop-model': () => `<div class="lbl">Placeholder · the model picker has its own round</div>${MODELS.map(m => `<button class="row two" style="width:100%;text-align:left" data-a="model" data-v="${m.id}"><span class="nm">${m.name}<small>${m.provider}${m.think ? '' : ' · doesn’t think'}</small></span>${S.model === m.id ? I('check', 's14 ck') : ''}</button>`).join('')}`,
+  'pop-send': () => `${row('cont', 'Continue the last reply', '⌥↵', canContinue() ? 'continue' : '', '', !canContinue())}${row('chat', 'Send without a reply', '⌥⇧↵', typed() ? 'silent' : '', '', !typed())}`,
+  'pop-ws': () => `<div class="lbl">Workspaces</div>${WS.map((w, j) => `<button class="row" style="width:100%"><i class="wsi">${w[0]}</i><span class="nm" style="text-align:left">${w}</span>${j ? `<kbd>⌃${j + 1}</kbd>` : I('check', 's14 ck')}</button>`).join('')}<div class="sep"></div>${row('plus', 'New workspace')}${row('gear', 'Manage workspaces')}`,
+  'pop-provider': () => `<p><b>${M().name}</b> answers through <b>${M().provider}</b>, ${M().how}.</p><div class="sep"></div>${row('gear', 'Providers and keys')}`,
+  'pop-ctx': () => `<p>This chat is <b>${Math.round(S.ctx * 100)}% full</b>: about ${Math.round(S.ctx * parseInt(M().max))}k of the ${M().max} words-and-pieces ${M().name} can read at once.</p><p>When it is full, the oldest messages are left out of what the model reads. Nothing is deleted.</p><div class="sep"></div>${row('map', 'Branch with a summary')}`,
+};
+
+/* ── Events ────────────────────────────────────────────────────────── */
+function addFiles(files) {
+  for (const f of files) {
+    const a = { id: uid(), name: f.name || 'Pasted image.png', kind: /\.(md|txt)$/i.test(f.name) ? 'note' : 'file' };
+    if (f.type && f.type.startsWith('image/')) { a.img = true; const r = new FileReader(); r.onload = () => { a.src = r.result; renderCmp(); }; r.readAsDataURL(f); a.src = ''; }
+    S.att.push(a);
+  }
+  renderCmp(); focusTa();
+}
+document.addEventListener('click', e => {
+  if (e.target.id === 'scrim') { closePop(); return; }
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  const a = b.dataset.a, v = b.dataset.v;
+  if (POPS[a]) { openPop(b, POPS[a]()); return; }
+  closePop();
+  if (b.getAttribute('aria-disabled') === 'true') return;
+  if (a === 'set') { if (b.dataset.k === 'st') { preset(v); return; } S[b.dataset.k] = v; if (S.editing) endEdit(); render(); return; }
+  if (a === 'lside') { S.lopen = b.closest('#ctl') ? v === '0' : !S.lopen; render(); return; }
+  if (a === 'width' || a === 'narrow') { S.narrow = a === 'narrow' ? !S.narrow : v === '1'; render(); return; }
+  if (a === 'notes') { S.notes = !S.notes; renderCtl(); return; }
+  if (a === 'nt') { S.nt = v; renderNotes(); return; }
+  if (a === 'submit') { submit(); focusTa(); return; }
+  if (a === 'stop') { stop(); return; }
+  if (a === 'continue') { cont(); return; }
+  if (a === 'silent') { silent(); return; }
+  if (a === 'resume') { S.paused = null; update(); drain(); return; }
+  if (a === 'qdel') { S.queue = S.queue.filter(x => x.id !== v); if (!S.queue.length) S.paused = null; update(); return; }
+  if (a === 'qedit') { startEdit(v); return; }
+  if (a === 'qcancel') { endEdit(); return; }
+  if (a === 'qhide') { S.qHidden = !S.qHidden; renderCmp(); return; }
+  if (a === 'sendnow') { const q = S.queue.find(x => x.id === v); S.queue = S.queue.filter(x => x !== q); stop(false); S.paused = null; send(q.text, q.att || []); return; }
+  if (a === 'unatt') { S.att = S.att.filter(x => x.id !== v); renderCmp(); return; }
+  if (a === 'addfile') { $('#fi').click(); return; }
+  if (a === 'addnote') { S.att.push({ id: uid(), name: ['Places', 'Timeline', 'Mira'][S.att.length % 3], kind: 'note' }); renderCmp(); focusTa(); return; }
+  if (a === 'think') { S.think = v; render(); return; }
+  if (a === 'model') { S.model = v; render(); return; }
+});
+document.addEventListener('input', e => {
+  if (e.target.id !== 'ta') return;
+  const was = typed(); S.draft = e.target.value; grow(e.target);
+  if (was !== typed()) renderCmp();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && $('#pop-host').innerHTML) { closePop(); return; }
+  if (e.target.id === 'ta') {
+    if (e.key === 'Enter' && e.altKey) { e.preventDefault(); if (e.shiftKey) silent(); else if (canContinue()) cont(); return; }
+    const sendKey = e.key === 'Enter' && !e.shiftKey && !e.isComposing;
+    if (sendKey) { e.preventDefault(); submit(); focusTa(); return; }
+    if (e.key === 'Escape') { if (S.editing) endEdit(); else if (S.busy) stop(); }
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'u') { e.preventDefault(); $('#fi').click(); }
+  }
+});
+document.addEventListener('paste', e => {
+  if (e.target.id !== 'ta') return;
+  const files = [...(e.clipboardData?.files || [])];
+  if (files.length) { e.preventDefault(); addFiles(files); }
+});
+$('#fi').addEventListener('change', e => { addFiles([...e.target.files]); e.target.value = ''; });
+const setDrop = on => { S.drop = on; const o = $('.dropov'); if (o) o.classList.toggle('on', on); };
+addEventListener('dragover', e => { e.preventDefault(); if (!S.drop) setDrop(true); });
+addEventListener('dragleave', e => { if (!e.relatedTarget) setDrop(false); });
+addEventListener('drop', e => { e.preventDefault(); setDrop(false); addFiles([...e.dataTransfer.files]); });
+document.addEventListener('mousedown', e => { if (S.drop && S.st === 'drop' && e.target.closest('.dropov')) setDrop(false); });
+preset('idle');
+</script>
+</body>
+</html>
