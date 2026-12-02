@@ -38,13 +38,13 @@ Import components by entry: `import { Button } from "@hanoki/ui/components/butto
 
 Three tiers. Each tier only references the one before it.
 
-| Tier         | File                                                | Contents                                                                                                                                                    |
-| ------------ | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1. Brand     | `packages/ui/src/styles/brand.gen.css` (generated)  | `--hk-bg`, `--hk-surface`, `--hk-line`, `--hk-ink`, `--hk-muted`, `--hk-primary`, `--hk-accent`, `--hk-success`, `--hk-warn`, `--hk-danger`, light and dark |
-| 2. Semantic  | `packages/ui/src/styles/semantic.css`               | Derived states (`--hk-hover`, `--hk-active`, `--hk-accent-soft`, `--hk-ring`, `--hk-on-primary`, `--hk-scrim`), type, radius, motion, density               |
-| 3. Component | Inside a component, only when it needs its own knob | e.g. `--hk-dialog-width`, always defined from tier 2                                                                                                        |
+| Tier         | File                                                | Contents                                                                                                                                                                  |
+| ------------ | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Brand     | `packages/ui/src/styles/brand.gen.css` (generated)  | `--hk-bg`, `--hk-panel`, `--hk-surface`, `--hk-line`, `--hk-ink`, `--hk-muted`, `--hk-primary`, `--hk-accent`, `--hk-success`, `--hk-warn`, `--hk-danger`, light and dark |
+| 2. Semantic  | `packages/ui/src/styles/semantic.css`               | Derived states (`--hk-hover`, `--hk-active`, `--hk-accent-soft`, `--hk-ring`, `--hk-on-primary`, `--hk-scrim`), type, radius, motion, density                             |
+| 3. Component | Inside a component, only when it needs its own knob | e.g. `--hk-dialog-width`, always defined from tier 2                                                                                                                      |
 
-Tailwind utilities for tiers 1 and 2 are defined in `theme.css` under the `hk-` namespace: `bg-hk-bg`, `bg-hk-surface`, `text-hk-ink`, `text-hk-muted`, `border-hk-line`, `ring-hk-ring`, `font-hk-ui`, `rounded-hk-md`, `ease-hk`. They're declared with `@theme inline`, so every utility reads the variable where it's used and follows scoped themes. Legacy utilities (`bg-background`, `text-primary`…) are untouched.
+Tailwind utilities for tiers 1 and 2 are defined in `theme.css` under the `hk-` namespace: `bg-hk-bg`, `bg-hk-panel`, `bg-hk-surface`, `text-hk-ink`, `text-hk-muted`, `border-hk-line`, `ring-hk-ring`, `font-hk-ui`, `rounded-hk-md`, `ease-hk`. They're declared with `@theme inline`, so every utility reads the variable where it's used and follows scoped themes. Legacy utilities (`bg-background`, `text-primary`…) are untouched.
 
 Rules:
 

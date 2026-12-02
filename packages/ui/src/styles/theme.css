@@ -3,6 +3,7 @@
    ([data-hk-theme]) reach them. Plain @theme would resolve the value once at :root. */
 @theme inline {
   --color-hk-bg: var(--hk-bg);
+  --color-hk-panel: var(--hk-panel);
   --color-hk-surface: var(--hk-surface);
   --color-hk-line: var(--hk-line);
   --color-hk-ink: var(--hk-ink);

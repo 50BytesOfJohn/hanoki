@@ -1,8 +1,9 @@
 {
   "$description": "Hanoki colour tokens. Sumi grounds, Sage accent. Light and dark themes.",
   "roles": {
-    "bg": "App background",
-    "surface": "Editor, cards, popovers",
+    "bg": "Window: top bar and rails",
+    "panel": "Sidebars and inspectors",
+    "surface": "The page: editor, chat, cards, popovers",
     "line": "Borders and dividers",
     "ink": "Body text and the logo",
     "muted": "Secondary text",
@@ -14,6 +15,7 @@
   },
   "light": {
     "bg": "#F6F5F1",
+    "panel": "#F9F8F5",
     "surface": "#FDFCFA",
     "line": "#E0DDD6",
     "ink": "#1D1C1A",
@@ -25,8 +27,9 @@
     "danger": "#B0352B"
   },
   "dark": {
-    "bg": "#171614",
-    "surface": "#211F1D",
+    "bg": "#0E0D0C",
+    "panel": "#1A1917",
+    "surface": "#252321",
     "line": "#34312D",
     "ink": "#ECE9E3",
     "muted": "#A29D95",

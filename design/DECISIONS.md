@@ -59,7 +59,7 @@ Four concepts were compared (`exploration/layout-concepts.html`): Two rails, Des
 | Tabs              | In the top bar, starting right after the traffic lights. Shrink, then scroll; an “All tabs” list when many are open. Closing the sidebar brings tabs from the sidebar back to the top bar          |
 | Sizing            | Top bar 38 px, rails 40 px with 28 px buttons and 16 px icons, rows and tabs 26 px, 13 px text, 6 px gaps, 12 px card radius                                                                       |
 | Material          | Solid by default. Translucency, if added, is one opt-in setting (tinted window with lightly frosted cards), never a set of materials                                                               |
-| Grounds (dark)    | **Stepped**: window `#0E0D0C`, sidebars `#1A1917`, page `#252321`. Same hue as Sumi, bigger steps so the layers read at a glance                                                                   |
+| Grounds (dark)    | **Stepped**: window `#0E0D0C` (`bg`), sidebars `#1A1917` (`panel`), page `#252321` (`surface`). Same hue as Sumi, bigger steps so the layers read at a glance                                      |
 | Borders and shade | Sidebars one step darker than the page. No card borders on solid grounds; a 1 px hairline only on translucent ones                                                                                 |
 
 Moss (a trace of sage) and Hinoki (a touch of wood) were close, but tinted grounds break the rule that the app never turns green or brown, and sage in the grounds weakens the seal. They are candidates for optional themes later. An in-app wallpaper behind the page is a later idea; the layout leaves room for it.
@@ -68,6 +68,5 @@ Moss (a trace of sage) and Hinoki (a touch of wood) were close, but tinted groun
 
 - Hand-kerning of the outlined wordmark (_ok_, _ki_, seal position).
 - Interface and reading typefaces.
-- Brand tokens for the Stepped grounds: a third ground for sidebars, and updated dark `bg` and `surface` in the generator.
-- Light mode grounds to match Stepped.
+- Light mode grounds: the light `panel` sits halfway between `bg` and `surface` for now; tune the light steps when light mode gets its own round.
 - Spacing and radius scale; components and UI patterns.

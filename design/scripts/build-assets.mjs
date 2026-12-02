@@ -15,11 +15,13 @@ const out = (rel, text) => {
 };
 
 // ---------------------------------------------------------------------------
-// Colour: Sumi grounds, Sage accent. Text tokens meet WCAG AA (4.5:1) on bg.
+// Colour: Sumi grounds, Sage accent. Three grounds step up from the window (bg) to the
+// sidebars (panel) to the page (surface). Text tokens meet WCAG AA (4.5:1) on all three.
 // ---------------------------------------------------------------------------
 export const COLORS = {
   light: {
     bg: "#F6F5F1",
+    panel: "#F9F8F5",
     surface: "#FDFCFA",
     line: "#E0DDD6",
     ink: "#1D1C1A",
@@ -31,8 +33,9 @@ export const COLORS = {
     danger: "#B0352B",
   },
   dark: {
-    bg: "#171614",
-    surface: "#211F1D",
+    bg: "#0E0D0C",
+    panel: "#1A1917",
+    surface: "#252321",
     line: "#34312D",
     ink: "#ECE9E3",
     muted: "#A29D95",
@@ -44,8 +47,9 @@ export const COLORS = {
   },
 };
 const ROLES = {
-  bg: "App background",
-  surface: "Editor, cards, popovers",
+  bg: "Window: top bar and rails",
+  panel: "Sidebars and inspectors",
+  surface: "The page: editor, chat, cards, popovers",
   line: "Borders and dividers",
   ink: "Body text and the logo",
   muted: "Secondary text",

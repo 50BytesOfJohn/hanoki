@@ -3,6 +3,7 @@
 [data-hk-theme="light"],
 [data-hk-theme="system"] {
   --hk-bg: #F6F5F1;
+  --hk-panel: #F9F8F5;
   --hk-surface: #FDFCFA;
   --hk-line: #E0DDD6;
   --hk-ink: #1D1C1A;
@@ -17,8 +18,9 @@
 @media (prefers-color-scheme: dark) {
   :where(:root),
   [data-hk-theme="system"] {
-    --hk-bg: #171614;
-    --hk-surface: #211F1D;
+    --hk-bg: #0E0D0C;
+    --hk-panel: #1A1917;
+    --hk-surface: #252321;
     --hk-line: #34312D;
     --hk-ink: #ECE9E3;
     --hk-muted: #A29D95;
@@ -31,8 +33,9 @@
 }
 
 [data-hk-theme="dark"] {
-  --hk-bg: #171614;
-  --hk-surface: #211F1D;
+  --hk-bg: #0E0D0C;
+  --hk-panel: #1A1917;
+  --hk-surface: #252321;
   --hk-line: #34312D;
   --hk-ink: #ECE9E3;
   --hk-muted: #A29D95;
