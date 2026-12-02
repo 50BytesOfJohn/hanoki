@@ -1,3 +1,5 @@
+> **Legacy.** This describes the current "Sumi & Hinoki" interface, which is being replaced. New UI work follows [design/SYSTEM.md](design/SYSTEM.md) and uses `@hanoki/ui`. Keep this file only for maintaining the legacy screens until they're migrated (see [design/ROADMAP.md](design/ROADMAP.md)).
+
 # Hanoki Design System — "Sumi & Hinoki"
 
 Dark-only, compact, calm. Density like Zed, restraint like Linear. The chat

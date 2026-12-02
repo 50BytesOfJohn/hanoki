@@ -16,6 +16,7 @@
     "design/brand/src/wordmark.json",
     "design/exploration/**",
     "design/tokens/**",
+    "packages/ui/src/styles/brand.gen.css",
     "src/renderer/routeTree.gen.ts",
     "tools/oxlint/anti-slop/**"
   ]

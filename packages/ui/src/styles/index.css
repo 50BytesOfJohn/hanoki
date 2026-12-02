@@ -1,0 +1,8 @@
+/* @hanoki/ui styles. Import once, right after `@import "tailwindcss"`, in a global
+   stylesheet whose first line is `@layer ui-sdk;`. Do not import @ui-sdk/core/web.css. */
+@import "./brand.gen.css" layer(theme);
+@import "./semantic.css";
+@import "./theme.css";
+
+@source "../components";
+@source "../primitives";

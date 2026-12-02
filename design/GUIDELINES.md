@@ -54,7 +54,7 @@ Grounds, surfaces and text are neutral paper and ink, so the app never turns bro
 
 Every text colour (`ink`, `muted`, `success`, `warn`, `danger`) meets WCAG AA, 4.5:1 against `bg`, in both themes. Light `accent` reaches 4.1:1, so it is for shapes, icons and markers, and sage text uses `success`.
 
-Use the tokens from `tokens/tokens.css` (`var(--hk-accent)`) or `tokens/colors.json`. Never hard-code a hex value in the app.
+In code, use the `hk-*` Tailwind utilities or `var(--hk-*)` from `@hanoki/ui` (see [SYSTEM.md](SYSTEM.md#tokens)); `tokens/colors.json` holds the same values for other tools. Never hard-code a hex value in the app.
 
 ## Type
 

@@ -1,7 +1,12 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "unicorn", "oxc"],
-  "jsPlugins": [{ "name": "anti-slop", "specifier": "./tools/oxlint/anti-slop/index.ts" }],
+  "jsPlugins": [
+    {
+      "name": "anti-slop",
+      "specifier": "./tools/oxlint/anti-slop/index.ts"
+    }
+  ],
   "categories": {
     "correctness": "error"
   },
@@ -40,5 +45,43 @@
     "apps/web/src/routeTree.gen.ts",
     "src/renderer/routeTree.gen.ts",
     "tools/oxlint/anti-slop/**"
+  ],
+  "overrides": [
+    {
+      "files": ["src/**", "apps/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^@ui-sdk/",
+                "message": "Use @hanoki/ui. UI SDK is imported only inside packages/ui (see design/SYSTEM.md)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/ui/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(@base-ui/|@radix-ui/|radix-ui$|cmdk$|lucide-react$)",
+                "message": "@hanoki/ui is built on UI SDK. Legacy UI libraries stay in src/renderer/components/ui."
+              },
+              {
+                "regex": "^(@/|@shared/)|/src/renderer/|/apps/",
+                "message": "@hanoki/ui must not import app code. Pass data and callbacks in through props."
+              }
+            ]
+          }
+        ]
+      }
+    }
   ]
 }

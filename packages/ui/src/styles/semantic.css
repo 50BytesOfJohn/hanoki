@@ -1,0 +1,52 @@
+/* Tier 2: semantic tokens derived from the brand tokens.
+   Custom properties resolve where they are declared, so these are declared on every
+   theme scope as well as the root. A light scope inside a dark app then derives its
+   hover, ring and soft colours from its own light tokens, not the root's dark ones. */
+:where(:root),
+[data-hk-theme],
+[data-hk-scope] {
+  --hk-hover: color-mix(in oklab, var(--hk-ink) 6%, transparent);
+  --hk-active: color-mix(in oklab, var(--hk-ink) 10%, transparent);
+  --hk-accent-soft: color-mix(in oklab, var(--hk-accent) 16%, transparent);
+  --hk-ring: color-mix(in oklab, var(--hk-ink) 55%, transparent);
+  --hk-on-primary: var(--hk-bg);
+  --hk-scrim: color-mix(in oklab, #000 40%, transparent);
+
+  /* Provisional until the interface typefaces are chosen (ROADMAP, phase 1). */
+  --hk-font-ui: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --hk-font-prose: var(--hk-font-ui);
+  --hk-font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --hk-font-display: "Fraunces", Georgia, serif;
+
+  --hk-radius-sm: 0.25rem;
+  --hk-radius-md: 0.5rem;
+  --hk-radius-lg: 0.75rem;
+
+  --hk-motion-fast: 120ms;
+  --hk-motion-base: 180ms;
+  --hk-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --hk-control-h: 2.25rem;
+  --hk-row-h: 2rem;
+}
+
+[data-hk-density="compact"] {
+  --hk-control-h: 1.875rem;
+  --hk-row-h: 1.75rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(:root),
+  [data-hk-scope] {
+    --hk-motion-fast: 0ms;
+    --hk-motion-base: 0ms;
+  }
+}
+
+@layer base {
+  [data-hk-scope] {
+    background-color: var(--hk-bg);
+    color: var(--hk-ink);
+    font-family: var(--hk-font-ui);
+  }
+}

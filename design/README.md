@@ -1,6 +1,6 @@
 # Hanoki design
 
-The home of Hanoki's brand and design system. Everything visual starts here: the logo, app icon, colour tokens and, as it grows, typography, components and UI patterns.
+The home of Hanoki's brand and design system docs. Everything visual starts here: the logo, app icon, colour tokens, and the architecture and roadmap of the new interface. The design system code lives in [`packages/ui`](../packages/ui/README.md) (`@hanoki/ui`).
 
 This folder replaces the earlier identity described in the root `DESIGN.md` and the files in `assets/`.
 
@@ -15,13 +15,15 @@ design/
 ├── README.md              ← you are here
 ├── GUIDELINES.md          ← how to use the logo, icon, colour and type
 ├── DECISIONS.md           ← how the identity was chosen, round by round
+├── SYSTEM.md              ← design system architecture: tokens, theming, UI SDK, migration
+├── ROADMAP.md             ← phases and exit gates of the redesign
 ├── brand/
 │   ├── logo/              ← mark, wordmark, lockup (light, dark, mono, small)
 │   ├── icon/              ← app icon SVGs, PNG sizes, .icns, .ico, favicon
 │   └── src/wordmark.json  ← outlined Fraunces glyphs used by the generator
 ├── tokens/
-│   ├── colors.json        ← colour tokens with roles, light and dark
-│   └── tokens.css         ← the same tokens as CSS custom properties (--hk-*)
+│   └── colors.json        ← colour tokens with roles, light and dark (the CSS is generated
+│                            into packages/ui/src/styles/brand.gen.css)
 ├── scripts/
 │   ├── build-assets.mjs   ← single source of truth: writes every SVG and token file
 │   ├── export-icons.sh    ← PNG sizes, .icns and .ico from the icon SVGs
@@ -58,5 +60,6 @@ python design/scripts/outline_wordmark.py path/to/Fraunces.ttf design/brand/src/
 | App icon                        | Decided: ink tile. 16 and 32 px use a heavier twig |
 | Colour                          | Decided: Sumi grounds, Sage accent, light and dark |
 | Wordmark type                   | Fraunces, outlined. Final hand-kerning still to do |
-| Interface type                  | Not chosen yet                                     |
-| Components, layout, UI patterns | Next                                               |
+| Interface type                  | Not chosen yet (roadmap phase 1)                   |
+| Design system foundation        | Done: `packages/ui`, see SYSTEM.md and ROADMAP.md  |
+| Components, layout, UI patterns | Next (roadmap phase 1)                             |

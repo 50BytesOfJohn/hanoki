@@ -25,6 +25,8 @@
     "forge.config.ts",
     "src/**/*.ts",
     "src/**/*.tsx",
+    "packages/*/src/**/*.ts",
+    "packages/*/src/**/*.tsx",
     "vite.*.config.mts",
     "vite.config.mts",
     "forge.env.d.ts"

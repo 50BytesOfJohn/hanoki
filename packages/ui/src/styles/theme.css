@@ -1,0 +1,32 @@
+/* Tailwind utilities for the hk-* tokens: bg-hk-bg, text-hk-ink, border-hk-line, font-hk-ui…
+   `inline` makes each utility read the --hk-* variable where it is used, so scoped themes
+   ([data-hk-theme]) reach them. Plain @theme would resolve the value once at :root. */
+@theme inline {
+  --color-hk-bg: var(--hk-bg);
+  --color-hk-surface: var(--hk-surface);
+  --color-hk-line: var(--hk-line);
+  --color-hk-ink: var(--hk-ink);
+  --color-hk-muted: var(--hk-muted);
+  --color-hk-primary: var(--hk-primary);
+  --color-hk-on-primary: var(--hk-on-primary);
+  --color-hk-accent: var(--hk-accent);
+  --color-hk-accent-soft: var(--hk-accent-soft);
+  --color-hk-success: var(--hk-success);
+  --color-hk-warn: var(--hk-warn);
+  --color-hk-danger: var(--hk-danger);
+  --color-hk-hover: var(--hk-hover);
+  --color-hk-active: var(--hk-active);
+  --color-hk-ring: var(--hk-ring);
+  --color-hk-scrim: var(--hk-scrim);
+
+  --font-hk-ui: var(--hk-font-ui);
+  --font-hk-prose: var(--hk-font-prose);
+  --font-hk-mono: var(--hk-font-mono);
+  --font-hk-display: var(--hk-font-display);
+
+  --radius-hk-sm: var(--hk-radius-sm);
+  --radius-hk-md: var(--hk-radius-md);
+  --radius-hk-lg: var(--hk-radius-lg);
+
+  --ease-hk: var(--hk-ease);
+}

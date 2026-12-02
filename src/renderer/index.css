@@ -1,4 +1,9 @@
+/* UI SDK's runtime CSS goes in this layer; declaring it first lets every other style win. */
+@layer ui-sdk;
+
 @import "tailwindcss";
+/* New design system (@hanoki/ui). Additive: hk-* tokens and utilities only. See design/SYSTEM.md. */
+@import "@hanoki/ui/styles.css";
 @import "@fontsource-variable/geist";
 @import "@fontsource-variable/geist-mono";
 @import "@fontsource-variable/outfit";

@@ -1,0 +1,143 @@
+# Hanoki design system · architecture
+
+How the new interface is built and how it replaces the old one, a piece at a time. Read this before writing UI code. Brand rules (logo, colour roles, voice) are in [GUIDELINES.md](GUIDELINES.md); the order of work is in [ROADMAP.md](ROADMAP.md).
+
+## Principles
+
+1. **The writing is the colour.** The interface is ink and paper. One accent, sage, marks what is yours: the current branch, kept versions, the seal. Red is for danger only.
+2. **Calm by default, power on demand.** Comfortable spacing for writing; compact density only where people scan or edit many things (inspectors, workflow panels).
+3. **Behaviour comes from UI SDK, never from hand-rolled ARIA.** Keyboard, focus, selection, popups and screen reader support come from tested behaviours.
+4. **Every control has a name.** People with screen readers and Hanoki's own future assistant find controls the same way.
+5. **Built to be replaced in pieces.** The old interface keeps working until each surface is moved, and nothing in the new system depends on the old one.
+
+## Where things live
+
+| Path                          | What                                                                         | Rule                                                                           |
+| ----------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `design/`                     | Brand source and docs: assets, generator, guidelines, this file              | Generated files are rebuilt by `design/scripts/build-assets.mjs`, never edited |
+| `packages/ui/`                | `@hanoki/ui`, the design system code: tokens, styles, components, primitives | Imports UI SDK and generic helpers only, never app code or legacy UI libraries |
+| `src/renderer/features/*`     | Product UI (chat, notes, workflows, settings)                                | Compose `@hanoki/ui`; product logic and state stay here                        |
+| `src/renderer/components/ui/` | **Legacy** shadcn / Base UI components                                       | Frozen: bug fixes only, no new components or features                          |
+| `src/renderer/index.css`      | **Legacy** "Sumi & Hinoki" theme, plus the `@hanoki/ui` import               | Don't add new tokens here                                                      |
+| `.agents/skills/`             | Agent skills (symlinked into `.claude/skills/`)                              | See [Skills](#skills)                                                          |
+
+### Where to create something new
+
+| You need…                                                                        | Put it in                                                                                               |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| A brand colour change                                                            | `design/scripts/build-assets.mjs` (`COLORS`), then rebuild                                              |
+| A derived token (state colour, radius, motion, density, type)                    | `packages/ui/src/styles/semantic.css`, plus a Tailwind alias in `theme.css` if utilities need it        |
+| A generic control (button, field, menu, dialog, tabs…)                           | `packages/ui/src/components/<name>.tsx`, wrapping the matching UI SDK component                         |
+| An interaction UI SDK doesn't ship                                               | `packages/ui/src/primitives/<name>.ts` with `definePrimitive`, rendered by a component in `components/` |
+| A Hanoki-specific composition used by one feature (e.g. the branch rail in chat) | `src/renderer/features/<feature>/`, built from `@hanoki/ui`                                             |
+| The same composition used by a second feature                                    | Promote it into `packages/ui/src/patterns/` (create the folder then)                                    |
+
+Import components by entry: `import { Button } from "@hanoki/ui/components/button"`. There is no barrel file, so each screen only loads what it uses.
+
+## Tokens
+
+Three tiers. Each tier only references the one before it.
+
+| Tier         | File                                                | Contents                                                                                                                                                    |
+| ------------ | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Brand     | `packages/ui/src/styles/brand.gen.css` (generated)  | `--hk-bg`, `--hk-surface`, `--hk-line`, `--hk-ink`, `--hk-muted`, `--hk-primary`, `--hk-accent`, `--hk-success`, `--hk-warn`, `--hk-danger`, light and dark |
+| 2. Semantic  | `packages/ui/src/styles/semantic.css`               | Derived states (`--hk-hover`, `--hk-active`, `--hk-accent-soft`, `--hk-ring`, `--hk-on-primary`, `--hk-scrim`), type, radius, motion, density               |
+| 3. Component | Inside a component, only when it needs its own knob | e.g. `--hk-dialog-width`, always defined from tier 2                                                                                                        |
+
+Tailwind utilities for tiers 1 and 2 are defined in `theme.css` under the `hk-` namespace: `bg-hk-bg`, `bg-hk-surface`, `text-hk-ink`, `text-hk-muted`, `border-hk-line`, `ring-hk-ring`, `font-hk-ui`, `rounded-hk-md`, `ease-hk`. They're declared with `@theme inline`, so every utility reads the variable where it's used and follows scoped themes. Legacy utilities (`bg-background`, `text-primary`…) are untouched.
+
+Rules:
+
+- Components use `hk-*` utilities or `var(--hk-*)`. No hex, rgb or oklch values, and no arbitrary colour brackets like `bg-[#fff]`, outside the token files.
+- `accent` is for shapes and markers, never running text (it's 4.1:1 on light paper). Sage-coloured text uses `success`.
+- Text needs 4.5:1 against its background. Control edges, focus rings and state fills need 3:1. Check in a real browser; jsdom can't see colour.
+- Semantic tokens are declared on every scope, not just `:root`, because a custom property resolves where it's declared. That's what lets a light island inside a dark window derive its own hover and ring colours.
+
+## Theming and density
+
+The contract is three attributes. Any element can carry them, and they nest.
+
+| Attribute         | Values                             | Effect                                                                           |
+| ----------------- | ---------------------------------- | -------------------------------------------------------------------------------- |
+| `data-hk-scope`   | present                            | Applies the Hanoki canvas: background, ink, UI font. Marks a surface as migrated |
+| `data-hk-theme`   | `light` · `dark` · `system`        | Sets the tier 1 and tier 2 tokens and the native `color-scheme` for that subtree |
+| `data-hk-density` | `compact` (default is comfortable) | Control height 30 px instead of 36 px; row height 28 px instead of 32 px         |
+
+- Never use `data-theme` or the `.dark` class for the new system. The legacy CSS styles every `[data-theme]` element and forces `color-scheme: dark` on it.
+- `:root` carries the `--hk-*` variables (following the OS) but no `color-scheme`, so the legacy app's native scrollbars and controls are unaffected until the shell migrates.
+- When the app shell migrates, the user's choice (light, dark or system) is stored in settings and mirrored to Electron's `nativeTheme.themeSource`, so window chrome and web content agree.
+
+## Cascade layers
+
+`src/renderer/index.css` begins with `@layer ui-sdk;`, before `@import "tailwindcss"`. The compiled order is `ui-sdk → theme → base → components → utilities`. UI SDK's own runtime CSS (keeping closed popups hidden, removing native popover chrome) therefore loses to everything we write. Brand tokens sit in `theme`. The `[data-hk-scope]` canvas sits in `base`. Component styles use utilities.
+
+Never import `@ui-sdk/core/web.css`. Our components are the look.
+
+## UI SDK
+
+- **Version.** `@ui-sdk/react` and `@ui-sdk/core` are pinned to the exact same version in `packages/ui/package.json` (currently `0.1.0-beta.20`). The library is in beta and ships almost daily. Upgrade both together in a dedicated change: read the changelog, update the pin, run the full test suite and look at the gallery.
+- **Release age.** The pnpm minimum-release-age policy stays on. Pin a version old enough to pass it; don't add exclusions.
+- **Boundary.** `@ui-sdk/*` is imported only inside `packages/ui`. oxlint enforces this (`no-restricted-imports` in `.oxlintrc.json`), along with the reverse rule: `packages/ui` may not import Base UI, Radix, cmdk, lucide or any app code.
+- **Docs.** Read the installed docs, which match the pinned version. Start with `node_modules/@ui-sdk/react/docs/llms.txt`, then only the pages you need, such as `docs/components/select.md`. For custom primitives, search `docs/core.md` by heading and read `docs/rendering.md`. The `ui-sdk` skill walks through this.
+- **Shipped first.** If UI SDK ships it, wrap it; don't rebuild it. Components worth knowing for Hanoki: Trigger Menu (`@` and `/` at the caret), Token Input (text with file, person and tag chips), Tree (notes, chapters), Command, Resizable, Timeline, Toast, Drawer.
+- **Custom primitives** (`definePrimitive` + `createParts`) only for interactions UI SDK doesn't ship and Hanoki needs, such as a branch rail or margin notes. They go in `primitives/`.
+
+### Wrapping a component
+
+- Mirror UI SDK's part names and nesting (`Dialog`, `DialogTrigger`, `DialogContent`, `DialogTitle`), so its docs stay useful.
+- Style through `data-slot` and state attributes (`data-open`, `data-pressed`, `data-disabled`, `data-starting-style`, `data-ending-style`) and the CSS variables a part exposes (`--anchor-width`, `--transform-origin`). Never style generated ids.
+- Keep UI SDK's props intact: `className` and `style` can be functions of state, `render` changes the element, `ref` passes through. Merge our classes with `cn`, without losing function forms.
+- Variants: a `data-variant` / `data-size` attribute plus styles for simple cases. Use `cva` only for real variant × size matrices.
+- Accessible names: label parts (`FieldLabel`, `DialogTitle`) or `aria-label`. A wrapper never drops them.
+- Icons: Hugeicons (`@hugeicons/react`), the set the app already uses. Decorative icons get `aria-hidden`.
+- Motion: `--hk-motion-*` and `ease-hk`. Exit animations go on `data-ending-style`. Respect `prefers-reduced-motion`.
+
+## Overlays
+
+UI SDK popups (dialog, popover, menu, select, tooltip) use the browser's top layer and render in place, with no portals. They inherit the theme and density of the scope they're written in, and they always stack above anything positioned with `z-index`, including legacy Base UI portals.
+
+- One overlay system per surface. Don't open a new-system popup over a legacy modal, or the reverse.
+- App-wide overlays (toasts, command palette, global dialogs) move together, as one migration step.
+- Keep popups outside clickable cards and links: their events bubble through the surrounding DOM.
+
+## Content Security Policy
+
+The renderer sets no CSP today, so UI SDK adds its small runtime stylesheet freely. If a CSP is introduced, follow UI SDK's guidance (`docs/styling-and-animation.md`, "Content Security Policy"): add `<meta property="csp-nonce">`, or let it fall back to constructed stylesheets. Then verify a packaged build.
+
+## Coexistence and migration
+
+1. New UI imports only from `@hanoki/ui`. Legacy `components/ui` is frozen.
+2. Migrate whole surfaces, not single controls. A migrated surface is wrapped in `data-hk-scope` and contains no legacy components.
+3. Each migration ships behind a flag that defaults to off, with the old and new paths reading the same feature state. Flip the default only after the surface passes its checks (ROADMAP).
+4. Product state (drafts, branches, scroll position, IME composition) stays in feature code, so swapping the view can't lose it.
+5. Legacy code is deleted only when an import search finds no remaining consumers. That includes `components/ui`, the legacy block of `index.css`, `@base-ui/react`, `cmdk`, `lucide-react`, `tailwind.config.js`, `components.json` and the root `DESIGN.md`.
+
+## Definition of done for a component
+
+- Wraps a UI SDK component or primitive; no hand-written `role=` for anything UI SDK ships.
+- Uses `hk-*` tokens only. Checked in light, dark, comfortable and compact.
+- Visible focus ring (`--hk-ring`), disabled and loading states where relevant, reduced motion respected.
+- Accessible name required or forwarded; keyboard behaviour matches the UI SDK docs page.
+- Tests: behaviour in Vitest. From phase 1, also browser tests with axe and a gallery entry with screenshots.
+- A short usage note at the top of the file, or in the component's gallery entry.
+
+## Testing
+
+- **Now:** Vitest + Testing Library (jsdom) for behaviour. `packages/ui/src/lib/foundation.test.tsx` proves the package, UI SDK and the token utilities work together.
+- **Phase 1:** a dev-only gallery route (`/_dev/ui`, excluded from production builds) that shows every component in both themes and densities; Vitest browser mode with axe for focus, keyboard and contrast; Playwright screenshots of the gallery. jsdom can't test the top layer, anchor positioning or transitions, so popups are tested in a real browser.
+
+## Skills
+
+| Skill                                   | Use it for                                                                                     |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `ui-sdk` (upstream, vercel-labs/ui)     | Anything that touches UI SDK: choosing components, building primitives, agent-readiness, tests |
+| `hanoki-ui-component`                   | Creating or changing a component in `@hanoki/ui`                                               |
+| `hanoki-ui-review`                      | Reviewing UI changes before they merge                                                         |
+| `shadcn`                                | Legacy maintenance only: bug fixes in `src/renderer/components/ui`                             |
+| `frontend-design`, `improve-animations` | Visual and motion craft, always within these tokens and rules                                  |
+
+A `hanoki-ui-migration` skill will be written during the first pilot migration (phase 2), once that workflow has actually been exercised.
+
+## Agents inside Hanoki
+
+UI SDK's agent bridge (`createAgent` from `@ui-sdk/react/agent`) lets an assistant read the components on screen and act on them, with permission checks. Hanoki will use it for the personal assistant later. The groundwork is the naming rule above. The bridge itself waits until there's a permission model for what the assistant may read and change (ROADMAP, phase 5).
