@@ -1,0 +1,1026 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hanoki · library tree, round 1</title>
+<style>
+/* Dark grounds and flat sidebars, as decided in the composer round. */
+:root {
+  --g0: #0E0D0C; --g1: #1A1917; --g2: #252321; --line: #34312D;
+  --ink: #ECE9E3; --muted: #A29D95; --accent: #A3C3A6; --success: #A3C3A6; --warn: #DCB866; --danger: #E8796C;
+  --hover: color-mix(in oklab, var(--ink) 6%, transparent);
+  --active: color-mix(in oklab, var(--ink) 10%, transparent);
+  --strong: color-mix(in oklab, var(--ink) 15%, transparent);
+  --hair: color-mix(in oklab, var(--ink) 7%, transparent);
+  --soft: color-mix(in oklab, var(--ink) 84%, var(--muted));
+  --pop: #2C2A27;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  --ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body { font: 13px/1.45 var(--ui); color: var(--ink); background: #050505; overflow: hidden; -webkit-font-smoothing: antialiased; }
+button, input { font: inherit; color: inherit; background: none; border: 0; outline: none; }
+button { cursor: default; }
+:focus-visible { outline: 1.5px solid color-mix(in oklab, var(--ink) 55%, transparent); outline-offset: 1px; border-radius: 6px; }
+svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+svg.s14 { width: 14px; height: 14px; } svg.s12 { width: 12px; height: 12px; } svg.s10 { width: 10px; height: 10px; stroke-width: 2; }
+.grow { flex: 1; min-width: 0; }
+kbd { font: 11.5px var(--ui); color: var(--muted); margin-left: auto; padding-left: 16px; }
+
+/* ── Exploration strip (not part of the design) ───────────────────── */
+#ctl { position: fixed; inset: 0 0 auto 0; height: 48px; display: flex; align-items: center; gap: 18px; white-space: nowrap; overflow: hidden; padding: 0 20px; z-index: 5; font-size: 12px; background: #0a0a09; }
+#ctl .g { display: flex; align-items: center; gap: 2px; }
+#ctl .g > span { color: rgba(236,233,227,.5); margin-right: 8px; }
+#ctl .g button { height: 28px; padding: 0 10px; border-radius: 7px; color: rgba(236,233,227,.6); }
+#ctl .g button:hover { color: var(--ink); }
+#ctl .g button[aria-pressed="true"] { color: var(--ink); background: rgba(236,233,227,.11); }
+#ctl .g button small { opacity: .55; margin-right: 5px; }
+#ctl .hint { color: rgba(236,233,227,.38); overflow: hidden; text-overflow: ellipsis; }
+#ctl .r { margin-left: auto; display: flex; gap: 4px; }
+#ctl .r button { height: 28px; padding: 0 10px; border-radius: 7px; color: rgba(236,233,227,.75); }
+#ctl .r button:hover, #ctl .r button[aria-pressed="true"] { background: rgba(236,233,227,.1); color: var(--ink); }
+#notes { position: fixed; top: 54px; right: 16px; width: 480px; max-height: calc(100vh - 76px); overflow: auto; z-index: 50; background: #262421; border-radius: 14px;
+  box-shadow: 0 0 0 1px var(--line), 0 20px 60px rgba(0,0,0,.55); padding: 16px 20px 10px; display: none; scrollbar-width: thin; }
+#notes.open { display: block; }
+#notes h2 { font-size: 15px; font-weight: 600; margin: 0 0 4px; }
+#notes h3 { font-size: 12.5px; font-weight: 600; margin: 14px 0 4px; }
+#notes p, #notes li, #notes td { color: var(--muted); font-size: 12.5px; line-height: 1.55; }
+#notes p { margin: 4px 0; }
+#notes ul { padding-left: 16px; margin: 2px 0 8px; } #notes li { margin: 3px 0; }
+#notes b { color: var(--ink); font-weight: 500; }
+#notes a { color: var(--ink); }
+#notes table { border-collapse: collapse; width: 100%; margin: 4px 0 8px; }
+#notes td { padding: 2px 8px 2px 0; vertical-align: top; font-variant-numeric: tabular-nums; }
+#notes td:first-child { color: var(--ink); white-space: nowrap; }
+#notes .tabsw { display: flex; gap: 2px; margin: 0 0 12px; }
+#notes .tabsw button { height: 26px; padding: 0 10px; border-radius: 7px; color: var(--muted); font-size: 12px; }
+#notes .tabsw button[aria-pressed="true"] { background: var(--active); color: var(--ink); }
+
+/* ── Window: Two rails, flat sidebars, status bar ─────────────────── */
+#win { position: fixed; top: 60px; left: 24px; right: 24px; bottom: 24px; border-radius: 12px; overflow: hidden; background: var(--g1);
+  --lw: 248px;
+  display: grid; grid-template-columns: 40px var(--lw) 1fr 40px; grid-template-rows: 38px 1fr 36px;
+  box-shadow: 0 0 0 .5px rgba(0,0,0,.85), inset 0 0 0 1px rgba(255,255,255,.06), 0 30px 80px rgba(0,0,0,.5); }
+.tb { grid-row: 1; grid-column: 1 / -1; display: flex; align-items: center; min-width: 0; padding-right: 8px; }
+.rail.l { grid-column: 1; grid-row: 2 / span 2; } .lcard { grid-column: 2; grid-row: 2 / span 2; }
+.page { grid-column: 3; grid-row: 2; } .rail.r { grid-column: 4; grid-row: 2 / span 2; }
+.sbar { grid-column: 3; grid-row: 3; display: flex; align-items: center; gap: 14px; margin: 0 0 0 6px; padding: 0 10px; font-size: 12px; color: var(--muted); }
+.lights { display: flex; gap: 8px; padding-left: 14px; align-items: center; height: 38px; width: 76px; flex: none; }
+.lights i { width: 12px; height: 12px; border-radius: 50%; background: #ff5f57; }
+.lights i:nth-child(2) { background: #febc2e; } .lights i:nth-child(3) { background: #28c840; }
+.tabs { display: flex; gap: 2px; min-width: 0; padding-left: 12px; }
+.t { height: 26px; padding: 0 9px; border-radius: 8px; display: flex; align-items: center; gap: 7px; width: 180px; min-width: 0; color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; }
+.t span { overflow: hidden; text-overflow: ellipsis; }
+.t:hover { color: var(--ink); }
+.t.on { color: var(--ink); background: var(--active); }
+.rail { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0 0 6px; }
+.grp { display: flex; flex-direction: column; align-items: center; gap: 2px; flex: none; background: color-mix(in oklab, var(--ink) 4.5%, transparent); border-radius: 10px; padding: 2px; }
+.ws { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font-size: 11px; font-weight: 600; color: var(--muted); margin: 1px 0; }
+.ws.on { color: var(--ink); background: var(--active); }
+.ib { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; color: var(--muted); flex: none; transition: background .12s, color .12s; }
+.ib:hover { background: var(--hover); color: var(--ink); }
+.ib[aria-pressed="true"] { background: var(--active); color: var(--ink); }
+.ib.xs { width: 24px; height: 24px; border-radius: 6px; }
+.page { background: var(--g2); border-radius: 12px; margin: 0 0 0 6px; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.cbar { height: 42px; display: flex; align-items: center; gap: 4px; padding: 0 12px; flex: none; color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; }
+.cbar b { color: var(--ink); font-weight: 500; font-size: 13px; padding: 0 3px; }
+.cbar i { font-style: normal; opacity: .5; }
+.pbody { flex: 1; display: grid; place-items: center; color: var(--muted); font-size: 13px; text-align: center; padding: 40px; }
+.pbody p { max-width: 360px; line-height: 1.6; }
+
+/* ── Sidebar ───────────────────────────────────────────────────────── */
+.lcard { position: relative; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.shead { height: 38px; display: flex; align-items: center; gap: 2px; padding: 0 8px 0 14px; flex: none; }
+.shead h1 { font-size: 13px; font-weight: 600; flex: 1; }
+.filter { height: 28px; margin: 0 6px 6px; border-radius: 7px; background: var(--hover); display: flex; align-items: center; gap: 7px; padding: 0 4px 0 8px; color: var(--muted); flex: none; }
+.filter input { flex: 1; min-width: 0; height: 100%; color: var(--ink); font-size: 12.5px; }
+.filter input::placeholder { color: var(--muted); }
+.filter .ib.xs { width: 20px; height: 20px; }
+.tree { flex: 1; min-height: 0; overflow: auto; position: relative; padding: 0 0 12px; scrollbar-width: thin; scrollbar-color: rgba(236,233,227,.12) transparent; outline: none; }
+.tree.intoroot { background: color-mix(in oklab, var(--ink) 3%, transparent); }
+.lfoot { height: 36px; flex: none; display: flex; align-items: center; gap: 10px; padding: 0 14px; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; }
+.lfoot span { overflow: hidden; text-overflow: ellipsis; }
+.lfoot button { color: var(--ink); padding: 0 2px; }
+.lfoot button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.rz { position: absolute; top: 0; bottom: 0; right: -3px; width: 6px; cursor: col-resize; z-index: 2; }
+
+/* Rows. Each concept sets --rh; paddings are computed per depth in script. */
+.row { position: relative; height: var(--rh); display: flex; align-items: center; margin: 0 6px; padding-right: 3px; border-radius: 7px;
+  color: var(--soft); white-space: nowrap; user-select: none; -webkit-user-select: none; }
+.row:hover { background: var(--hover); }
+.row:focus-visible { outline: none; }
+.tree.kb .row:focus { outline: 1.5px solid color-mix(in oklab, var(--ink) 50%, transparent); outline-offset: -1.5px; border-radius: 7px; }
+.row .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.row .nm b { color: var(--ink); font-weight: 600; }
+.disc { width: 16px; height: 16px; display: grid; place-items: center; flex: none; color: var(--muted); border-radius: 4px; }
+.disc svg { width: 12px; height: 12px; stroke-width: 1.8; transition: transform .14s var(--ease); }
+.row[aria-expanded="true"] > .disc svg, .row[aria-expanded="true"] > .col svg.chev { transform: rotate(90deg); }
+.ico { width: 16px; height: 16px; display: grid; place-items: center; flex: none; color: var(--muted); }
+.ico svg { width: 15px; height: 15px; }
+.tr { display: flex; align-items: center; flex: none; margin-left: 8px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.tr .meta { padding-right: 5px; }
+.mo { width: 22px; height: 22px; border-radius: 6px; display: none; place-items: center; color: var(--muted); }
+.mo:hover { background: var(--active); color: var(--ink); }
+.row:hover .mo, .tree.kb .row:focus .mo, .row.menu .mo { display: grid; }
+.row:hover .meta, .tree.kb .row:focus .meta, .row.menu .meta { display: none; }
+.row.emp { color: var(--muted); font-size: 12.5px; }
+.row.emp:hover { background: none; }
+.row.dragging { opacity: .4; }
+.row.into { background: var(--strong) !important; color: var(--ink); }
+.row.in { animation: rin .18s var(--ease) both; }
+@keyframes rin { from { opacity: 0; transform: translateY(-3px); } }
+.row.landed { animation: land 1.1s ease-out; }
+@keyframes land { from { background: var(--strong); } }
+.row input.rn { flex: 1; min-width: 0; height: calc(var(--rh) - 6px); margin-left: -4px; padding: 0 4px; border-radius: 5px; background: var(--active); color: var(--ink); }
+.sh { height: 26px; display: flex; align-items: center; margin: 0 6px; padding-right: 8px; font-size: 12px; color: var(--muted); user-select: none; }
+.sh span { flex: 1; }
+.sh button { color: var(--muted); font-size: 12px; opacity: 0; padding: 0 2px; }
+.sh:hover button, .sh button:focus-visible { opacity: 1; }
+.sh button:hover { color: var(--ink); }
+.gap { height: 10px; }
+.empty { padding: 10px 14px; }
+.empty h2 { font-size: 13px; font-weight: 500; margin-bottom: 3px; }
+.empty p { color: var(--muted); font-size: 12.5px; line-height: 1.5; margin-bottom: 10px; }
+.empty .mi { padding-left: 0; margin-left: -6px; padding: 0 6px; }
+#dline { position: absolute; height: 2px; border-radius: 1px; background: color-mix(in oklab, var(--ink) 80%, transparent); pointer-events: none; z-index: 3; display: none; }
+#ghost { position: fixed; z-index: 70; pointer-events: none; display: none; height: 26px; padding: 0 10px; border-radius: 7px; background: var(--pop); color: var(--ink); font-size: 12.5px;
+  align-items: center; gap: 7px; box-shadow: 0 0 0 1px rgba(0,0,0,.35), 0 10px 26px rgba(0,0,0,.45); white-space: nowrap; }
+#ghost svg { color: var(--muted); }
+body.dragging, body.dragging * { cursor: default !important; }
+body.nodrop, body.nodrop * { cursor: not-allowed !important; }
+body.resizing, body.resizing * { cursor: col-resize !important; user-select: none; }
+
+/* The seal: what is open. A 6 px sage square in the left gutter, as in the model picker. */
+.seal { position: absolute; left: 4px; top: 50%; width: 6px; height: 6px; margin-top: -3px; background: var(--accent); border-radius: 1px; }
+
+/* 1 · Ledger: guides at each parent's chevron, shown while the pointer or keyboard is in the tree. */
+.gd { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--hair); opacity: 0; transition: opacity .18s; pointer-events: none; }
+.tree:hover .gd, .tree:focus-within .gd { opacity: 1; }
+.gd.hot { background: color-mix(in oklab, var(--ink) 24%, transparent); }
+[data-c="ledger"] .row.open, [data-c="ledger"] .row.sel,
+[data-c="contents"] .row.open, [data-c="contents"] .row.sel,
+[data-c="shelf"] .row.open, [data-c="shelf"] .row.sel { background: var(--active); color: var(--ink); }
+
+/* 2 · Twig: one column (chevron or type), the path to what is open drawn as a twig, the seal on it. */
+.col { width: 16px; height: 16px; display: grid; place-items: center; flex: none; color: var(--muted); margin-right: 8px; }
+.col svg { width: 15px; height: 15px; }
+.col svg.chev { width: 12px; height: 12px; stroke-width: 1.8; transition: transform .14s var(--ease); }
+[data-c="twig"] .row.fold { color: var(--ink); }
+[data-c="twig"] .row.open { color: var(--ink); }
+[data-c="twig"] .row.sel { background: var(--active); color: var(--ink); }
+[data-c="twig"] .tree.kb .row:focus { outline: none; background: var(--active); }
+.tw { position: absolute; pointer-events: none; border: 0 solid color-mix(in oklab, var(--ink) 30%, transparent); }
+.tw.v { border-left-width: 1px; width: 0; }
+.tw.e { border-left-width: 1px; border-bottom-width: 1px; border-bottom-left-radius: 5px; top: 0; height: 50%; }
+
+/* 3 · Contents: chevron hangs in the margin, a quiet date column, more air. */
+.hang { position: absolute; width: 12px; height: 16px; display: grid; place-items: center; color: var(--muted); top: 50%; margin-top: -8px; }
+.hang svg { width: 10px; height: 10px; stroke-width: 2; transition: transform .14s var(--ease); }
+.row[aria-expanded="true"] > .hang svg { transform: rotate(90deg); }
+[data-c="contents"] .ico { margin-right: 9px; }
+[data-c="contents"] .row.fold .nm { color: var(--ink); }
+
+/* 4 · Shelf: two levels at a time, deeper folders open in place with a path above. */
+.crumbs { height: 28px; display: flex; align-items: center; gap: 0; margin: 0 6px 4px; font-size: 12.5px; color: var(--muted); white-space: nowrap; min-width: 0; flex: none; }
+.crumb { height: 24px; padding: 0 5px; border-radius: 6px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
+.crumb:hover { color: var(--ink); background: var(--hover); }
+.crumb.cur { color: var(--ink); font-weight: 500; flex-shrink: 2; }
+.crumb.into { background: var(--strong); color: var(--ink); }
+.crumbs .sep { opacity: .5; flex: none; display: grid; place-items: center; }
+[data-c="shelf"] .ico, [data-c="ledger"] .ico { margin-right: 7px; }
+.tree.slide-in { animation: slin .2s var(--ease); } .tree.slide-out { animation: slout .2s var(--ease); }
+@keyframes slin { from { opacity: 0; transform: translateX(14px); } }
+@keyframes slout { from { opacity: 0; transform: translateX(-14px); } }
+
+/* Menus */
+#pop-host .pop { position: fixed; z-index: 60; min-width: 216px; background: var(--pop); border-radius: 10px; padding: 4px;
+  box-shadow: 0 0 0 1px rgba(0,0,0,.4), inset 0 0 0 1px rgba(255,255,255,.04), 0 14px 36px rgba(0,0,0,.5); }
+.mi { position: relative; height: 26px; width: 100%; display: flex; align-items: center; padding: 0 8px 0 18px; border-radius: 6px; color: var(--soft); text-align: left; white-space: nowrap; }
+.mi:hover, .mi:focus-visible { background: var(--active); color: var(--ink); outline: none; }
+.mi[aria-disabled="true"] { opacity: .4; }
+.mi.danger { color: var(--danger); }
+.mi .seal { left: 6px; }
+.msep { height: 1px; background: var(--hair); margin: 4px 8px; }
+.mlbl { padding: 5px 8px 3px 18px; font-size: 12px; color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div id="ctl"></div>
+<div id="win"></div>
+<div id="notes"></div>
+<div id="pop-host"></div>
+<div id="ghost"></div>
+<script>
+/* ── Icons ─────────────────────────────────────────────────────────── */
+const P = {
+  folder: '<path d="M3.5 6.5A1.5 1.5 0 0 1 5 5h4l2 2h8a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/>',
+  activity: '<path d="M3 12h4l3-7 4 14 3-7h4"/>',
+  chat: '<path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-8l-4 3v-3H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/>',
+  note: '<path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
+  workflow: '<rect x="3.5" y="4" width="6" height="5" rx="1.5"/><rect x="14.5" y="15" width="6" height="5" rx="1.5"/><path d="M6.5 9v4a2 2 0 0 0 2 2h6"/>',
+  terminal: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M7.5 9.5l3 2.5-3 2.5M12.5 15h4"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',
+  newi: '<path d="M13.5 4H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6.5"/><path d="M17.5 3v6M14.5 6h6"/>',
+  sideL: '<rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M9.5 4.5v15"/>',
+  sideR: '<rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M14.5 4.5v15"/>',
+  gear: '<path d="M10.3 3.5h3.4l.5 2.4 1.6.9 2.3-.8 1.7 2.9-1.8 1.6v1.9l1.8 1.6-1.7 2.9-2.3-.8-1.6.9-.5 2.4h-3.4l-.5-2.4-1.6-.9-2.3.8-1.7-2.9L6 13V11L4.2 9.4l1.7-2.9 2.3.8 1.6-.9z"/><circle cx="12" cy="12" r="2.6"/>',
+  thischat: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  map: '<circle cx="12" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="19" r="2"/><path d="M12 7v4M12 11l-5.2 6.2M12 11l5.2 6.2"/>',
+  aside: '<path d="M4.5 6.5h9a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-5l-3 2.5v-2.5h-1a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1z"/><path d="M17 9.5h2.5a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-1v2.5l-3-2.5h-4"/>',
+  tools: '<path d="M14.5 6.5a4 4 0 0 0-5.3 5.3L4 17l3 3 5.2-5.2a4 4 0 0 0 5.3-5.3l-2.5 2.5-2.5-2.5z"/>',
+  right: '<path d="M9.5 6l6 6-6 6"/>', left: '<path d="M14.5 6l-6 6 6 6"/>',
+  more: '<path d="M5.5 12h.01M12 12h.01M18.5 12h.01" stroke-width="2.6"/>',
+  close: '<path d="M7 7l10 10M17 7L7 17"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  sort: '<path d="M4 7h16M7 12h10M10 17h4"/>',
+};
+const I = (n, c = '') => `<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const $ = s => document.querySelector(s);
+const TYPE = { chat: 'Chat', note: 'Note', workflow: 'Workflow', terminal: 'Terminal', folder: 'Folder' };
+
+/* ── Concepts. Each is a whole; nothing inside one is adjustable. ──── */
+const C = {
+  ledger:   { n: 1, name: 'Ledger',   rh: 26, P: 6,  ind: 16 },
+  twig:     { n: 2, name: 'Twig',     rh: 26, P: 14, ind: 16 },
+  contents: { n: 3, name: 'Contents', rh: 30, P: 18, ind: 18, w: 284 },
+  shelf:    { n: 4, name: 'Shelf',    rh: 26, P: 6,  ind: 16 },
+};
+const cfg = () => C[S.c];
+// Where a row's first column starts, and where its label's column (icon or chevron) starts, at a depth.
+const padAt = d => cfg().P + d * cfg().ind;
+const labelColAt = d => padAt(d) + (S.c === 'ledger' || S.c === 'shelf' ? 16 : 0);
+
+/* ── Data ──────────────────────────────────────────────────────────── */
+let N = new Map(), SEQ = 0, CNT = {};
+function add(parent, kind, name, age = 0, x = {}) {
+  const id = 'n' + (++SEQ), k = parent || 'root';
+  CNT[k] = (CNT[k] || 0) + 1;
+  N.set(id, { id, kind, name, parent, order: CNT[k], age, ...x });
+  return id;
+}
+const H = 60, D = 60 * 24;
+function everyday() {
+  const novel = add(null, 'folder', 'Novel');
+  const lk = add(novel, 'folder', 'The Lantern Keeper');
+  add(lk, 'chat', 'Chapter 1, the lantern', 9 * D);
+  add(lk, 'chat', 'Chapter 2, the ferry', 2 * D);
+  const c3 = add(lk, 'chat', 'Chapter 3, the flood', 12, { pin: 1 });
+  add(lk, 'note', 'Characters', 5 * H);
+  add(lk, 'note', 'Style guide', 3 * D, { pin: 2 });
+  add(lk, 'note', 'Places', 6 * D);
+  add(lk, 'folder', 'Drafts');
+  const ss = add(novel, 'folder', 'Short stories');
+  add(ss, 'chat', 'The salt orchard', 20 * D); add(ss, 'note', 'Night bus', 31 * D);
+  const jr = add(null, 'folder', 'Journal');
+  const dec = add(jr, 'folder', 'December');
+  add(dec, 'note', '3 December', 40); add(dec, 'note', '2 December', 26 * H); add(dec, 'note', '1 December', 50 * H);
+  const nov = add(jr, 'folder', 'November');
+  [30, 28, 25, 21, 17, 12, 8, 4].forEach((d, j) => add(nov, 'note', `${d} November`, (3 + j * 3) * D));
+  const rp = add(null, 'folder', 'Role-play');
+  add(rp, 'chat', 'The inn at Harrow', 30 * H); add(rp, 'note', 'Captain Oduya', 4 * D); add(rp, 'note', 'House rules', 12 * D);
+  const wf = add(null, 'folder', 'Workflows');
+  add(wf, 'workflow', 'Chapter polish', 5 * D); add(wf, 'workflow', 'Weekly review', 8 * D);
+  add(null, 'chat', 'Trip to Kyoto', 3, { writing: true });
+  add(null, 'chat', 'Weekly meal plan', 20 * H);
+  add(null, 'note', 'Reading list', 2 * D);
+  add(null, 'terminal', 'Backup scripts', 15 * D);
+  return { open: c3, exp: [novel, lk] };
+}
+function heavy() {
+  let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const pick = a => a[Math.floor(rnd() * a.length)];
+  const base = everyday();
+  // A very deep branch, with long names.
+  let p = add(null, 'folder', 'Research');
+  const chain = ['Rivers and floods', 'Delta ecology', 'Sediment and silt', 'Field notes 2026', 'Site B, the old harbour', 'Interviews'];
+  for (const n of chain) p = add(p, 'folder', n);
+  const deep = add(p, 'chat', 'Interview with the harbour master about the spring flood of 1987, cleaned up', 2 * H);
+  add(p, 'note', 'Transcript, raw', 3 * D); add(p, 'note', 'Questions I still want to ask the ferry captains', 3 * D);
+  // A big client area.
+  const cl = add(null, 'folder', 'Clients');
+  const clients = ['Northwind Water Authority', 'Atelier Mori', 'The Harbour Museum', 'Saltmarsh Press', 'Greenway Cycling Club', 'Dr. Okafor, private practice'];
+  const tasks = ['Annual report, executive summary', 'Newsletter draft', 'Grant application, second pass', 'Website copy for the new exhibition rooms', 'Press release', 'Meeting notes', 'Interview transcript cleanup', 'Translation into Polish', 'Brand voice guide', 'Volunteer handbook', 'Board letter', 'FAQ for members'];
+  for (const c of clients) {
+    const f = add(cl, 'folder', c);
+    const n = 8 + Math.floor(rnd() * 14);
+    for (let j = 0; j < n; j++) add(f, rnd() < .7 ? 'chat' : 'note', pick(tasks) + (rnd() < .4 ? `, v${2 + Math.floor(rnd() * 4)}` : ''), Math.floor(rnd() * 90 * D));
+    if (rnd() < .6) { const sub = add(f, 'folder', 'Archive'); for (let j = 0; j < 5; j++) add(sub, 'chat', pick(tasks), 120 * D + j * D); }
+  }
+  // Many loose chats with the same start, for type-ahead.
+  for (let w = 1; w <= 24; w++) add(null, 'chat', `Weekly plan, week ${w}`, (24 - w) * 7 * D + 3 * H);
+  const big = add(null, 'folder', 'A folder with a very long name that will never fit in the sidebar however wide');
+  for (let j = 0; j < 40; j++) add(big, pick(['chat', 'note', 'chat', 'workflow']), pick(tasks), Math.floor(rnd() * 200 * D));
+  return { open: deep, exp: base.exp };
+}
+const DATA = { everyday, heavy, empty: () => ({ open: null, exp: [] }) };
+
+/* ── State ─────────────────────────────────────────────────────────── */
+const S = { c: 'twig', data: 'everyday', notes: false, nt: 'design', w: 248, sort: 'manual',
+  exp: new Set(), open: null, tabs: [], tab: 0, sel: new Set(), anchor: null, focus: null, filter: '',
+  root: null, renaming: null, pinOpen: true, undo: null, press: null, drag: null, menu: null, justOpened: null, landed: null, kb: false };
+let ROWS = [], KIDS = new Map();
+
+function load(name) {
+  N = new Map(); SEQ = 0; CNT = {};
+  const r = DATA[name]();
+  S.exp = new Set(r.exp); S.open = r.open; S.tabs = r.open ? [r.open] : []; S.tab = 0;
+  if (name === 'everyday') { const k = [...N.values()].find(n => n.name === 'Characters'); S.tabs.push(k.id); const m = [...N.values()].find(n => n.name === 'Weekly meal plan'); S.tabs.push(m.id); }
+  if (name === 'heavy') { const k = [...N.values()].find(n => n.name === 'Chapter 3, the flood'); S.tabs.push(k.id); }
+  S.sel = new Set(); S.focus = null; S.filter = ''; S.root = null; S.undo = null; S.renaming = null;
+  if (S.open) reveal(S.open);
+}
+
+/* ── Tree model ────────────────────────────────────────────────────── */
+const anc = id => { const a = []; let n = N.get(id); while (n && n.parent) { a.unshift(n.parent); n = N.get(n.parent); } return a; };
+const isUnder = (id, top) => { let n = N.get(id); while (n) { if (n.id === top) return true; n = N.get(n.parent); } return false; };
+function index() {
+  KIDS = new Map();
+  for (const n of N.values()) { const k = n.parent || 'root'; if (!KIDS.has(k)) KIDS.set(k, []); KIDS.get(k).push(n); }
+  const cmp = S.sort === 'name' ? (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })
+    : S.sort === 'edited' ? (a, b) => a.age - b.age : (a, b) => a.order - b.order;
+  for (const a of KIDS.values()) a.sort((a, b) => S.sort !== 'manual' && (a.kind === 'folder') !== (b.kind === 'folder') ? (a.kind === 'folder' ? -1 : 1) : cmp(a, b));
+}
+const kids = id => KIDS.get(id || 'root') || [];
+const pins = () => [...N.values()].filter(n => n.pin).sort((a, b) => a.pin - b.pin);
+
+function flat() {
+  index();
+  const rows = [], q = S.filter.trim().toLowerCase();
+  const push = r => rows.push(r);
+  if (q) {
+    if (S.c === 'shelf') { // Shelf searches the whole library and lists matches flat, with where they are.
+      for (const n of N.values()) if (n.name.toLowerCase().includes(q)) push({ key: 't:' + n.id, id: n.id, depth: 0, sec: 'tree', where: true });
+      rows.sort((a, b) => N.get(a.id).age - N.get(b.id).age);
+      return rows;
+    }
+    const keep = new Map();
+    const k = n => { if (keep.has(n.id)) return keep.get(n.id); const v = n.name.toLowerCase().includes(q) || kids(n.id).some(k); keep.set(n.id, v); return v; };
+    const walk = (pid, d) => { for (const n of kids(pid)) if (k(n)) { push({ key: 't:' + n.id, id: n.id, depth: d, sec: 'tree', forced: n.kind === 'folder' }); if (n.kind === 'folder') walk(n.id, d + 1); } };
+    walk(null, 0);
+    return rows;
+  }
+  const pinned = pins();
+  if (pinned.length && !(S.c === 'shelf' && S.root)) {
+    push({ key: 'h:pin', head: 'Pinned' });
+    if (S.pinOpen) pinned.forEach(n => push({ key: 'p:' + n.id, id: n.id, depth: 0, sec: 'pin' }));
+    push({ key: 'gap', gap: true });
+  }
+  if (S.c === 'shelf') {
+    for (const n of kids(S.root)) {
+      push({ key: 't:' + n.id, id: n.id, depth: 0, sec: 'tree' });
+      if (n.kind === 'folder' && S.exp.has(n.id)) {
+        const ks = kids(n.id);
+        if (!ks.length) push({ key: 'e:' + n.id, empty: true, pid: n.id, depth: 1 });
+        ks.forEach(c => push({ key: 't:' + c.id, id: c.id, depth: 1, sec: 'tree', drill: c.kind === 'folder' }));
+      }
+    }
+    return rows;
+  }
+  const walk = (pid, d) => {
+    for (const n of kids(pid)) {
+      push({ key: 't:' + n.id, id: n.id, depth: d, sec: 'tree' });
+      if (n.kind === 'folder' && S.exp.has(n.id)) {
+        if (!kids(n.id).length) push({ key: 'e:' + n.id, empty: true, pid: n.id, depth: d + 1 });
+        else walk(n.id, d + 1);
+      }
+    }
+  };
+  walk(null, 0);
+  return rows;
+}
+const focusable = () => ROWS.filter(r => r.id && !r.empty);
+const rowOf = key => ROWS.find(r => r.key === key);
+const expanded = r => r.forced || (S.exp.has(r.id) && !r.drill);
+
+/* ── Rendering ─────────────────────────────────────────────────────── */
+function ago(m) {
+  if (m < 1) return 'now'; if (m < 60) return m + 'm'; if (m < D) return Math.floor(m / H) + 'h';
+  const d = new Date(Date.now() - m * 60000);
+  if (m < 7 * D) return d.toLocaleDateString('en-GB', { weekday: 'short' });
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+}
+function mark(name) {
+  const q = S.filter.trim(); if (!q) return esc(name);
+  const i = name.toLowerCase().indexOf(q.toLowerCase()); if (i < 0) return esc(name);
+  return esc(name.slice(0, i)) + '<b>' + esc(name.slice(i, i + q.length)) + '</b>' + esc(name.slice(i + q.length));
+}
+// Twig: the path from the top of the tree to what is open, drawn row by row.
+function twigLines() {
+  const out = new Map(); if (S.c !== 'twig' || !S.open || !N.has(S.open)) return out;
+  const chain = [...anc(S.open), S.open], idx = [];
+  for (const id of chain) { const j = ROWS.findIndex(r => r.sec === 'tree' && r.id === id); if (j < 0) break; idx.push(j); }
+  const T = idx.length - 1; if (T < 0) return out;
+  const add = (j, h) => out.set(j, (out.get(j) || '') + h);
+  const cx = k => padAt(k) + 8;
+  for (let k = 0; k < T; k++) {
+    add(idx[k], `<i class="tw v" style="left:${cx(k) - .5}px;top:calc(50% + 7px);bottom:0"></i>`);
+    for (let j = idx[k] + 1; j < idx[k + 1]; j++) add(j, `<i class="tw v" style="left:${cx(k) - .5}px;top:0;bottom:0"></i>`);
+    add(idx[k + 1], `<i class="tw e" style="left:${cx(k) - .5}px;width:${padAt(k + 1) - 3 - cx(k)}px"></i>`);
+  }
+  out.target = ROWS[idx[T]].key;
+  return out;
+}
+function rowHTML(r, j, tw) {
+  if (r.head) {
+    const n = pins().length;
+    return `<div class="sh" style="padding-left:${padAt(0)}px"><span>${r.head}</span><button data-a="pintoggle">${S.pinOpen ? 'Hide' : `Show ${n}`}</button></div>`;
+  }
+  if (r.gap) return '<div class="gap"></div>';
+  if (r.empty) return `<div class="row emp" data-ek="${r.key}" data-pid="${r.pid}" style="padding-left:${labelColAt(r.depth)}px">${tw || ''}Empty</div>`;
+  const n = N.get(r.id), fold = n.kind === 'folder', exp = fold && expanded(r), c = S.c;
+  const open = S.open === n.id, sel = S.sel.has(n.id) && S.sel.size > (c === 'twig' ? 0 : 0);
+  const cls = ['row', fold ? 'fold' : '', open && c !== 'twig' ? 'open' : '', open && c === 'twig' ? 'open' : '', sel ? 'sel' : '',
+    S.justOpened && r.sec === 'tree' && S.justOpened !== n.id && isUnder(n.id, S.justOpened) ? 'in' : '', S.landed && S.landed.has(n.id) ? 'landed' : '', S.menu && S.menu.key === r.key ? 'menu' : ''].filter(Boolean).join(' ');
+  const ariaExp = fold && !r.drill ? ` aria-expanded="${exp}"` : '';
+  let pre = '', lead = '';
+  // Ledger: one guide per ancestor, at that ancestor's chevron.
+  if (c === 'ledger' && r.sec === 'tree' && r.depth) {
+    const a = anc(n.id);
+    for (let l = 0; l < r.depth; l++) pre += `<i class="gd" data-p="${a[a.length - r.depth + l]}" style="left:${padAt(l) + 7.5}px"></i>`;
+  }
+  if (tw) pre += tw;
+  if (c === 'twig' && ((r.sec === 'tree' && tw && tw.target) || (open && r.sec === 'pin'))) pre += '<i class="seal"></i>';
+  const name = S.renaming === n.id && r.sec !== 'pin' ? `<input class="rn" value="${esc(n.name)}" aria-label="Name" spellcheck="false">` : `<span class="nm">${mark(n.name)}</span>`;
+  const chev = I('right', 'chev');
+  if (c === 'twig') lead = `<span class="col"${fold ? ' data-disc' : ''}>${fold ? chev : I(n.kind)}</span>`;
+  else if (c === 'contents') lead = (fold ? `<span class="hang" data-disc style="left:${padAt(r.depth) - 15}px">${I('right')}</span>` : '') + `<span class="ico">${I(n.kind)}</span>`;
+  else lead = `<span class="disc"${fold && !r.drill ? ' data-disc' : ''}>${fold && !r.drill ? I('right') : ''}</span><span class="ico">${I(n.kind)}</span>`;
+  let meta = '';
+  if (n.writing) meta = 'Writing';
+  else if (r.where) meta = esc(anc(n.id).slice(-1).map(a => N.get(a).name).join('') || 'Library');
+  else if (c === 'contents' && !fold) meta = ago(n.age);
+  else if (r.drill) meta = I('right', 's12');
+  const trail = `<span class="tr">${meta ? `<span class="meta">${meta}</span>` : ''}<button class="mo" data-a="rowmenu" tabindex="-1" aria-label="More for ${esc(n.name)}">${I('more', 's14')}</button></span>`;
+  const title = n.name.length > 26 ? ` title="${esc(n.name)}"` : '';
+  return `<div class="${cls}" role="treeitem" data-k="${r.key}" aria-level="${r.depth + 1}"${ariaExp} aria-selected="${sel || (open && c !== 'twig')}" tabindex="${S.focus === r.key ? 0 : -1}"${title} style="padding-left:${padAt(r.depth)}px">${pre}${lead}${name}${r.sec === 'pin' ? '' : ''}${trail}</div>`;
+}
+function crumbs() {
+  if (S.c !== 'shelf' || S.filter) return '';
+  if (!S.root) return '';
+  const path = [null, ...anc(S.root), S.root];
+  let segs = path.map((id, j) => ({ id, name: id ? N.get(id).name : 'Library', cur: j === path.length - 1 }));
+  if (segs.length > 3) segs = [segs[0], { more: true, ids: segs.slice(1, -2) }, ...segs.slice(-2)];
+  const sep = `<span class="sep">${I('right', 's10')}</span>`;
+  return `<div class="crumbs"><button class="ib xs" data-a="up" aria-label="Back to ${esc(segs[segs.length - 2].name || 'Library')}" title="Back  ⌘[">${I('left', 's14')}</button>` +
+    segs.map(s => s.more ? `<button class="crumb" data-a="crumbmore" title="${esc(s.ids.map(x => x.name).join(' › '))}">…</button>`
+      : `<button class="crumb ${s.cur ? 'cur' : ''}" data-a="goto" data-id="${s.id || ''}">${esc(s.name)}</button>`).join(sep) + '</div>';
+}
+function renderTree(opts = {}) {
+  const tree = $('.tree'); if (!tree) return;
+  const hadFocus = tree.contains(document.activeElement) && document.activeElement !== tree;
+  ROWS = flat();
+  if (S.focus && !rowOf(S.focus)) S.focus = null;
+  if (!S.focus) { const o = ROWS.find(r => r.sec === 'tree' && r.id === S.open) || focusable()[0]; S.focus = o ? o.key : null; }
+  const tw = twigLines();
+  const lines = (j, r) => { const h = tw.get(j); if (!h && tw.target !== r.key) return ''; const s = new String(h || ''); if (tw.target === r.key) s.target = true; return s; };
+  let html = '';
+  tree.closest('.lcard').querySelector('.cr-host').innerHTML = crumbs();
+  if (!N.size) html += `<div class="empty"><h2>Nothing here yet</h2><p>Chats, notes and folders you make in Writing appear here, and you can arrange them by dragging.</p>
+    <button class="mi" data-a="new" data-v="chat">New chat<kbd>⌘N</kbd></button><button class="mi" data-a="new" data-v="note">New note</button><button class="mi" data-a="new" data-v="folder">New folder<kbd>⇧⌘N</kbd></button></div>`;
+  else if (!ROWS.length) html += `<div class="empty"><p>${S.filter ? `Nothing called “${esc(S.filter)}”.` : 'This folder is empty. Drag things here, or use + above.'}</p></div>`;
+  html += '<div role="tree" aria-label="Library" aria-multiselectable="true">' + ROWS.map((r, j) => rowHTML(r, j, lines(j, r))).join('') + '</div><div id="dline"></div>';
+  const top = tree.scrollTop;
+  tree.classList.toggle('kb', !!S.kb);
+  tree.innerHTML = html;
+  tree.scrollTop = top;
+  S.justOpened = null; S.landed = null;
+  if (S.renaming) { const i = tree.querySelector('input.rn'); if (i) { i.focus(); i.select(); } }
+  else if (hadFocus || opts.focus) { const el = tree.querySelector(`[data-k="${S.focus}"]`); if (el) { el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'nearest' }); } }
+  if (opts.reveal) { const el = tree.querySelector(`[data-k="t:${opts.reveal}"]`); if (el) el.scrollIntoView({ block: 'nearest' }); }
+  renderFoot();
+}
+function centreOpen() { const el = S.open && $(`.tree [data-k="t:${S.open}"]`); if (el) el.scrollIntoView({ block: 'center' }); }
+function renderFoot() {
+  const f = $('.lfoot'); if (!f) return;
+  f.innerHTML = S.undo ? `<span>${S.undo.msg}</span><button data-a="undo">Undo</button>` : '';
+}
+function path(id) { return anc(id).map(a => N.get(a).name); }
+function renderPage() {
+  const tabs = S.tabs.filter(id => N.has(id));
+  $('.tabs').innerHTML = tabs.map(id => `<div class="t ${id === S.open ? 'on' : ''}" data-a="tab" data-v="${id}">${I(N.get(id).kind, 's14')}<span>${esc(N.get(id).name)}</span></div>`).join('');
+  const n = S.open && N.get(S.open);
+  $('.page').innerHTML = n ? `<div class="cbar">${path(n.id).map(p => `<span>${esc(p)}</span><i>/</i>`).join('')}<b>${esc(n.name)}</b></div>
+    <div class="pbody"><p>${TYPE[n.kind]} · ${esc(n.name)}<br>The page is a stand-in. This round is about the library on the left.</p></div>`
+    : `<div class="pbody"><p>Nothing open.</p></div>`;
+}
+function render() {
+  const win = $('#win');
+  win.style.setProperty('--lw', S.w + 'px');
+  const grp = h => `<div class="grp">${h}</div>`;
+  const railL = grp(`<button class="ib" aria-pressed="true" title="Left sidebar">${I('sideL')}</button><button class="ib" title="New  ⌘N">${I('newi')}</button><button class="ib" title="Search  ⌘K">${I('search')}</button>`)
+    + grp(`<button class="ib" aria-pressed="true" title="Library">${I('folder')}</button><button class="ib" title="Activity">${I('activity')}</button>`)
+    + '<span class="grow"></span>' + grp(['W', 'P', 'C'].map((w, j) => `<button class="ws ${j ? '' : 'on'}" title="${['Writing', 'Personal', 'Clients'][j]}">${w}</button>`).join('')) + grp(`<button class="ib" title="Settings">${I('gear')}</button>`);
+  const railR = grp(`<button class="ib" title="Right sidebar">${I('sideR')}</button>`) + grp(`<button class="ib" title="This chat">${I('thischat')}</button><button class="ib" title="Map">${I('map')}</button><button class="ib" title="Side chat">${I('aside')}</button><button class="ib" title="Tools">${I('tools')}</button>`);
+  win.innerHTML = `
+  <div class="tb"><div class="lights"><i></i><i></i><i></i></div><div class="tabs"></div></div>
+  <nav class="rail l">${railL}</nav>
+  <aside class="lcard" data-c="${S.c}" style="--rh:${cfg().rh}px" aria-label="Library sidebar">
+    <div class="shead"><h1>Library</h1>
+      <button class="ib xs" data-a="viewmenu" aria-label="View options" title="View options">${I('sort', 's14')}</button>
+      <button class="ib xs" data-a="newmenu" aria-label="New" title="New">${I('plus', 's14')}</button></div>
+    <label class="filter">${I('search', 's14')}<input id="flt" placeholder="Filter" value="${esc(S.filter)}" spellcheck="false" aria-label="Filter the library">${S.filter ? `<button class="ib xs" data-a="clearf" aria-label="Clear">${I('close', 's12')}</button>` : ''}</label>
+    <div class="cr-host"></div>
+    <div class="tree" tabindex="-1"></div>
+    <div class="lfoot"></div>
+    <div class="rz" data-a="rz" title="Drag to resize · double-click to reset"></div>
+  </aside>
+  <main class="page"></main>
+  <nav class="rail r">${railR}</nav>
+  <footer class="sbar"><span class="grow"></span><span>Anthropic</span><span>42% of context</span></footer>`;
+  renderTree(); renderPage(); renderCtl();
+}
+
+/* ── Actions ───────────────────────────────────────────────────────── */
+function snap(msg) { S.undo = { msg, nodes: JSON.stringify([...N.values()]), exp: [...S.exp], open: S.open, tabs: [...S.tabs], root: S.root }; clearTimeout(snap.t); snap.t = setTimeout(() => { S.undo = null; renderFoot(); }, 8000); }
+function undo() {
+  const u = S.undo; if (!u) return;
+  N = new Map(JSON.parse(u.nodes).map(n => [n.id, n])); S.exp = new Set(u.exp); S.open = u.open; S.tabs = u.tabs; S.root = u.root; S.undo = null;
+  renderTree({ focus: true }); renderPage();
+}
+function reveal(id) {
+  const a = anc(id);
+  if (S.c === 'shelf') {
+    const d = a.length;
+    S.root = d >= 2 ? a[d - 2] : null;
+    if (d >= 1) S.exp.add(a[d - 1]);
+  } else a.forEach(x => S.exp.add(x));
+}
+function open(id, newTab) {
+  const n = N.get(id); if (!n || n.kind === 'folder') return;
+  if (!S.tabs.includes(id)) {
+    if (newTab || !S.tabs.length) S.tabs.push(id);
+    else { const j = S.tabs.indexOf(S.open); S.tabs[j >= 0 ? j : 0] = id; }
+  }
+  S.open = id;
+  renderPage();
+}
+function toggle(id, deep) {
+  const on = !S.exp.has(id);
+  const set = x => { on ? S.exp.add(x) : S.exp.delete(x); };
+  set(id);
+  if (deep) { const walk = p => kids(p).forEach(k => { if (k.kind === 'folder') { set(k.id); walk(k.id); } }); index(); walk(id); }
+  if (on) S.justOpened = id;
+}
+function drill(id) { S.root = id; S.exp.add(id); S.filter = ''; S.justOpened = null; const f = kids(id).find(k => k.kind === 'folder'); const first = kids(id)[0]; S.focus = first ? 't:' + first.id : null; slide('in'); }
+function up() { if (!S.root) return; const from = S.root; S.root = N.get(from).parent; S.focus = 't:' + from; slide('out'); }
+function slide(dir) { renderTree({ focus: true }); const t = $('.tree'); t.classList.remove('slide-in', 'slide-out'); void t.offsetWidth; t.classList.add('slide-' + dir); }
+function targetFolder() {
+  const r = S.focus && rowOf(S.focus); if (!r) return S.c === 'shelf' ? S.root : null;
+  const n = N.get(r.id); if (r.sec === 'pin') return n.parent;
+  return n.kind === 'folder' ? n.id : n.parent;
+}
+function create(kind) {
+  const pid = targetFolder();
+  const sibs = kids(pid).slice().sort((a, b) => a.order - b.order);
+  const at = kind === 'folder' ? 0 : sibs.filter(s => s.kind === 'folder').length;
+  sibs.forEach((s, j) => s.order = j >= at ? j + 2 : j + 1);
+  const name = { chat: 'New chat', note: 'Untitled note', folder: 'New folder', workflow: 'New workflow', terminal: 'Terminal' }[kind];
+  const id = add(pid, kind, name, 0); N.get(id).order = at + 1;
+  if (pid) S.exp.add(pid);
+  reveal(id);
+  S.focus = 't:' + id; S.sel = new Set(S.c === 'twig' ? [] : [id]);
+  // A new chat opens and is named after its first exchange, as Hanoki names chats today. Everything else is named now.
+  if (kind === 'chat') { open(id, true); renderTree({ focus: true }); }
+  else { if (kind !== 'folder') open(id, true); S.renaming = id; renderTree(); }
+}
+function commitRename(v, cancel) {
+  const n = N.get(S.renaming); S.renaming = null;
+  if (n && !cancel && v.trim()) n.name = v.trim();
+  renderTree({ focus: true }); renderPage();
+}
+function selectedIds(r) { const id = r.id; return S.sel.has(id) && S.sel.size > 1 ? visibleOrder([...S.sel]) : [id]; }
+function visibleOrder(ids) { const o = ROWS.filter(r => r.id && ids.includes(r.id)).map(r => r.id); return [...new Set(o.concat(ids))]; }
+function topmost(ids) { return ids.filter(id => !anc(id).some(a => ids.includes(a))); }
+function trash(ids) {
+  ids = topmost(ids); if (!ids.length) return;
+  const f = focusable(), i = f.findIndex(r => r.key === S.focus), next = f.slice(i + 1).find(r => !ids.some(x => isUnder(r.id, x))) || f.slice(0, i).reverse().find(r => !ids.some(x => isUnder(r.id, x)));
+  snap(ids.length === 1 ? `Moved “${esc(N.get(ids[0]).name)}” to trash` : `Moved ${ids.length} items to trash`);
+  for (const n of [...N.values()]) if (ids.some(x => isUnder(n.id, x))) N.delete(n.id);
+  S.tabs = S.tabs.filter(t => N.has(t)); if (!N.has(S.open)) S.open = S.tabs[0] || null;
+  S.sel = new Set(); S.focus = next ? next.key : null;
+  renderTree({ focus: true }); renderPage();
+}
+function duplicate(id) {
+  const src = N.get(id); snap(`Duplicated “${esc(src.name)}”`);
+  const copy = (n, parent, name) => { const nid = add(parent, n.kind, name || n.name, 0); index(); kids(n.id).forEach(k => copy(k, nid)); return nid; };
+  index(); const sibs = kids(src.parent).slice().sort((a, b) => a.order - b.order);
+  const nid = copy(src, src.parent, src.name + ' copy');
+  const j = sibs.indexOf(src); sibs.splice(j + 1, 0, N.get(nid)); sibs.forEach((s, k) => s.order = k + 1);
+  S.focus = 't:' + nid; S.landed = new Set([nid]); renderTree({ focus: true });
+}
+function pin(id, on) {
+  const n = N.get(id);
+  if (on) { n.pin = Math.max(0, ...pins().map(p => p.pin)) + 1; } else delete n.pin;
+  pins().forEach((p, j) => p.pin = j + 1);
+  renderTree();
+}
+function moveTo(ids, pid, ref) { // ref: {before} | {after} | {} (end)
+  if (ref && (ids.includes(ref.before) || ids.includes(ref.after))) {
+    const all = kids(pid).slice().sort((a, b) => a.order - b.order).map(n => n.id);
+    if (ref.before) { let j = all.indexOf(ref.before); while (j < all.length && ids.includes(all[j])) j++; ref = j < all.length ? { before: all[j] } : {}; }
+    else { let j = all.indexOf(ref.after); while (j >= 0 && ids.includes(all[j])) j--; ref = j >= 0 ? { after: all[j] } : { before: all.find(x => !ids.includes(x)) }; }
+  }
+  const olds = new Set(ids.map(id => N.get(id).parent || 'root'));
+  ids.forEach(id => N.get(id).parent = '__moving');
+  index();
+  olds.forEach(p => (KIDS.get(p) || []).slice().sort((a, b) => a.order - b.order).forEach((n, j) => n.order = j + 1));
+  const sibs = kids(pid).slice().sort((a, b) => a.order - b.order);
+  let j = ref && ref.before ? sibs.findIndex(n => n.id === ref.before) : ref && ref.after ? sibs.findIndex(n => n.id === ref.after) + 1 : sibs.length;
+  if (j < 0) j = sibs.length;
+  sibs.splice(j, 0, ...ids.map(id => N.get(id)));
+  sibs.forEach((n, k) => { n.parent = pid; n.order = k + 1; });
+}
+
+/* ── Menus ─────────────────────────────────────────────────────────── */
+const mi = (t, a, v = '', k = '', o = {}) => `<button class="mi ${o.danger ? 'danger' : ''}" data-a="${a}" data-v="${v}"${o.off ? ' aria-disabled="true"' : ''}>${o.seal ? '<i class="seal"></i>' : ''}${t}${k ? `<kbd>${k}</kbd>` : ''}</button>`;
+const sepr = '<div class="msep"></div>';
+function rowMenu(r) {
+  const ids = selectedIds(r);
+  if (ids.length > 1) return `<div class="mlbl">${ids.length} selected</div>${mi('Open in new tabs', 'm-opentabs')}${sepr}${mi('Move to trash', 'm-trash', '', '⌘⌫', { danger: true })}`;
+  const n = N.get(r.id);
+  if (n.kind === 'folder') return mi('New chat here', 'm-new', 'chat') + mi('New note here', 'm-new', 'note') + mi('New folder here', 'm-new', 'folder') + sepr
+    + (S.c === 'shelf' ? mi('Open folder', 'm-drill', '', '→') : mi(S.exp.has(n.id) ? 'Collapse everything inside' : 'Expand everything inside', 'm-deep', '', '⌥ click'))
+    + mi('Rename', 'm-rename', '', 'F2') + mi('Duplicate', 'm-dup') + sepr + mi('Move to trash', 'm-trash', '', '⌘⌫', { danger: true });
+  return mi('Open', 'm-open', '', '↵') + mi('Open in new tab', 'm-opentab', '', '⌘↵') + mi('Open to the side', 'm-openside') + sepr
+    + mi(n.pin ? 'Unpin' : 'Pin', 'm-pin') + mi('Rename', 'm-rename', '', 'F2') + mi('Duplicate', 'm-dup')
+    + (r.sec === 'pin' || S.filter ? mi('Show in library', 'm-reveal') : '') + sepr + mi('Move to trash', 'm-trash', '', '⌘⌫', { danger: true });
+}
+function newMenu() { return `<div class="mlbl">New${(() => { const f = targetFolder(); return f ? ` in ${esc(N.get(f).name)}` : ''; })()}</div>` + mi('Chat', 'new', 'chat', '⌘N') + mi('Note', 'new', 'note') + mi('Workflow', 'new', 'workflow') + mi('Terminal', 'new', 'terminal') + sepr + mi('Folder', 'new', 'folder', '⇧⌘N'); }
+function viewMenu() {
+  return `<div class="mlbl">Sort</div>` + mi('By hand', 'sort', 'manual', '', { seal: S.sort === 'manual' }) + mi('Last edited', 'sort', 'edited', '', { seal: S.sort === 'edited' }) + mi('Name', 'sort', 'name', '', { seal: S.sort === 'name' })
+    + sepr + mi('Collapse all folders', 'collapseall', '', '⌥⌘←') + mi(S.pinOpen ? 'Hide pinned' : 'Show pinned', 'pintoggle');
+}
+function openMenu(html, x, y, key) {
+  const host = $('#pop-host'); host.innerHTML = `<div class="pop" role="menu">${html}</div>`;
+  const p = host.firstChild, w = p.offsetWidth, h = p.offsetHeight;
+  p.style.left = Math.max(8, Math.min(x, innerWidth - w - 8)) + 'px';
+  p.style.top = (y + h > innerHeight - 8 ? Math.max(8, y - h) : y) + 'px';
+  S.menu = { key }; if (key) document.querySelector(`[data-k="${key}"]`)?.classList.add('menu');
+  p.querySelector('.mi:not([aria-disabled])')?.focus();
+}
+function closeMenu() { if (!S.menu) return; $('#pop-host').innerHTML = ''; document.querySelector('.row.menu')?.classList.remove('menu'); const k = S.menu.key; S.menu = null; if (k) document.querySelector(`[data-k="${k}"]`)?.focus({ preventScroll: true }); }
+
+/* ── Pointer: click, drag and drop ─────────────────────────────────── */
+function clickRow(p) {
+  const r = rowOf(p.k); if (!r) return; const n = N.get(r.id), fold = n.kind === 'folder';
+  S.focus = r.key; S.kb = false;
+  if (p.disc && fold && !r.drill && !r.forced) { toggle(n.id, p.alt); renderTree({ focus: true }); return; }
+  if (p.meta) { S.sel.has(n.id) ? S.sel.delete(n.id) : S.sel.add(n.id); S.anchor = n.id; renderTree({ focus: true }); return; }
+  if (p.shift) {
+    const f = focusable().filter(x => x.sec === r.sec), a = f.findIndex(x => x.id === (S.anchor || S.open)), b = f.findIndex(x => x.id === n.id);
+    if (a >= 0) { S.sel = new Set(f.slice(Math.min(a, b), Math.max(a, b) + 1).map(x => x.id)); renderTree({ focus: true }); return; }
+  }
+  S.anchor = n.id;
+  S.sel = new Set(S.c === 'twig' || fold ? [] : [n.id]);
+  if (r.drill) { drill(n.id); return; }
+  if (r.where && fold) { S.filter = ''; S.root = n.id; S.exp.add(n.id); render(); return; }
+  if (fold) { if (!r.forced) toggle(n.id, p.alt); if (S.c !== 'twig') S.sel = new Set([n.id]); renderTree({ focus: true }); return; }
+  open(n.id); renderTree({ focus: true });
+}
+const ghost = $('#ghost');
+function startDrag(e) {
+  const r = rowOf(S.press.k); if (!r || S.renaming) { S.press = null; return; }
+  const ids = topmost(selectedIds(r)); if (r.sec === 'pin' && ids.length > 1) ids.splice(1);
+  S.drag = { ids, sec: r.sec, t: null };
+  document.body.classList.add('dragging');
+  ids.forEach(id => document.querySelectorAll(`[data-k$=":${id}"]`).forEach(el => el.classList.add('dragging')));
+  const n = N.get(ids[0]);
+  ghost.innerHTML = ids.length > 1 ? `${I('note', 's14')}${ids.length} items` : `${I(n.kind, 's14')}${esc(n.name.length > 40 ? n.name.slice(0, 38) + '…' : n.name)}`;
+  ghost.style.display = 'flex';
+  closeMenu();
+}
+function dragTarget(e) {
+  const d = S.drag, tree = $('.tree'), el = document.elementFromPoint(e.clientX, e.clientY);
+  const bad = id => d.ids.some(x => isUnder(id, x));
+  const crumb = el && el.closest('.crumb[data-id]');
+  if (crumb && d.sec === 'tree') { const id = crumb.dataset.id || null; if (id && bad(id)) return null; return { into: id, el: crumb }; }
+  if (!el || !tree.contains(el)) return null;
+  const rowEl = el.closest('.row[data-k], .row[data-ek]');
+  const tr = tree.getBoundingClientRect();
+  if (!rowEl) { // blank space under the list: the end of the level in view
+    if (d.sec !== 'tree' || el.closest('.sh')) return null;
+    const last = [...tree.querySelectorAll('.row[data-k^="t:"]')].pop();
+    if (!last || e.clientY < last.getBoundingClientRect().bottom) return null;
+    return S.sort === 'manual' ? { pid: S.c === 'shelf' ? S.root : null, ref: {}, line: { y: last.offsetTop + last.offsetHeight, d: 0 } } : { into: S.c === 'shelf' ? S.root : null, root: true };
+  }
+  if (rowEl.dataset.ek) { const pid = rowEl.dataset.pid; if (bad(pid)) return null; return { into: pid, el: tree.querySelector(`[data-k="t:${pid}"]`) || rowEl }; }
+  const r = rowOf(rowEl.dataset.k), n = N.get(r.id), fold = n.kind === 'folder';
+  const rect = rowEl.getBoundingClientRect(), rel = (e.clientY - rect.top) / rect.height;
+  const lineAt = (below, depth) => ({ y: rowEl.offsetTop + (below ? rowEl.offsetHeight : 0), d: depth });
+  if (r.sec === 'pin') { // reorder pins, or pin something by dropping it here
+    if (d.ids.some(id => N.get(id).kind === 'folder')) return null;
+    return { pin: true, ref: rel < .5 ? { before: n.id } : { after: n.id }, line: lineAt(rel >= .5, 0) };
+  }
+  if (d.sec === 'pin') return null;
+  if (r.where) return fold && !bad(n.id) ? { into: n.id, el: rowEl } : null;
+  const manual = S.sort === 'manual';
+  if (fold && !bad(n.id) && (!manual || (rel > .25 && rel < .75))) return { into: n.id, el: rowEl, spring: r.drill ? 'drill' : !expanded(r) ? 'expand' : null };
+  if (!manual) { const p = n.parent; if (p && bad(p)) return null; const pr = p && tree.querySelector(`[data-k="t:${p}"]`); return { into: p, el: pr, root: !pr }; }
+  if (rel < .5) { if (bad(n.parent)) return null; return { pid: n.parent, ref: { before: n.id }, line: lineAt(false, r.depth) }; }
+  const i = ROWS.indexOf(r), next = ROWS[i + 1];
+  if (fold && expanded(r) && next && next.depth > r.depth) {
+    if (next.empty) return bad(n.id) ? null : { into: n.id, el: rowEl };
+    if (bad(n.id)) return null;
+    return { pid: n.id, ref: { before: next.id }, line: lineAt(true, r.depth + 1) };
+  }
+  // Below the last row of a group: how far left the pointer is picks the level.
+  const lo = next && next.sec === 'tree' ? next.depth : 0, hi = r.depth;
+  const x = e.clientX - rowEl.getBoundingClientRect().left;
+  let dd = Math.round((x - padAt(0) - 8) / cfg().ind); dd = Math.max(Math.min(lo, hi), Math.min(hi, dd));
+  let a = n; for (let k = r.depth; k > dd; k--) a = N.get(a.parent);
+  if (bad(a.parent)) return null;
+  return { pid: a.parent, ref: { after: a.id }, line: lineAt(true, dd) };
+}
+function moveDrag(e) {
+  const d = S.drag;
+  ghost.style.left = e.clientX + 14 + 'px'; ghost.style.top = e.clientY + 10 + 'px';
+  const tree = $('.tree'), tr = tree.getBoundingClientRect();
+  d.scroll = e.clientY < tr.top + 28 && e.clientY > tr.top - 40 ? -1 : e.clientY > tr.bottom - 28 && e.clientY < tr.bottom + 40 ? 1 : 0;
+  if (d.scroll && !d.raf) { const tick = () => { if (!S.drag || !S.drag.scroll) { d.raf = 0; return; } tree.scrollTop += S.drag.scroll * 7; d.raf = requestAnimationFrame(tick); }; d.raf = requestAnimationFrame(tick); }
+  const t = dragTarget(e); d.t = t;
+  document.querySelectorAll('.into').forEach(x => x.classList.remove('into')); tree.classList.toggle('intoroot', !!(t && t.root));
+  const line = $('#dline');
+  if (t && t.line) {
+    const left = 6 + labelColAt(t.line.d);
+    Object.assign(line.style, { display: 'block', top: t.line.y - 1 + 'px', left: left + 'px', width: tree.clientWidth - left - 8 + 'px' });
+  } else line.style.display = 'none';
+  if (t && t.el) t.el.classList.add('into');
+  document.body.classList.toggle('nodrop', !t && tree.contains(document.elementFromPoint(e.clientX, e.clientY)));
+  // Spring-loaded folders: hover a closed folder to open it.
+  const key = t && t.into !== undefined ? 'i' + t.into + (t.spring || '') : '';
+  if (key !== d.springKey) {
+    clearTimeout(d.springT); d.springKey = key;
+    if (t && t.spring) d.springT = setTimeout(() => { if (!S.drag) return; if (t.spring === 'drill') drill(t.into); else { S.exp.add(t.into); S.justOpened = t.into; renderTree(); } reapplyDrag(); }, t.spring === 'drill' ? 800 : 600);
+    else if (t && t.el && t.el.classList.contains('crumb') && t.into !== S.root) d.springT = setTimeout(() => { if (!S.drag) return; S.root = t.into; slide('out'); reapplyDrag(); }, 800);
+  }
+}
+function reapplyDrag() { S.drag.ids.forEach(id => document.querySelectorAll(`[data-k$=":${id}"]`).forEach(el => el.classList.add('dragging'))); S.drag.springKey = ''; }
+function endDrag(cancel) {
+  const d = S.drag; S.drag = null; clearTimeout(d.springT);
+  ghost.style.display = 'none'; document.body.classList.remove('dragging', 'nodrop'); $('.tree').classList.remove('intoroot');
+  document.querySelectorAll('.into, .dragging').forEach(x => x.classList.remove('into', 'dragging')); $('#dline').style.display = 'none';
+  const t = d.t; if (cancel || !t) return;
+  const label = d.ids.length > 1 ? `${d.ids.length} items` : `“${esc(N.get(d.ids[0]).name)}”`;
+  if (t.pin) {
+    const list = pins().map(p => p.id).filter(id => !d.ids.includes(id));
+    let j = t.ref.before ? list.indexOf(t.ref.before) : list.indexOf(t.ref.after) + 1; if (j < 0) j = list.length;
+    if (d.sec === 'tree') snap(`Pinned ${label}`);
+    list.splice(j, 0, ...d.ids); list.forEach((id, k) => N.get(id).pin = k + 1);
+  } else if (t.into !== undefined) {
+    const where = t.into ? `“${esc(N.get(t.into).name)}”` : 'the library';
+    if (d.ids.every(id => (N.get(id).parent || null) === (t.into || null))) { renderTree(); return; }
+    snap(`Moved ${label} to ${where}`); moveTo(d.ids, t.into || null, {}); if (t.into && S.c !== 'shelf') S.exp.add(t.into);
+  } else {
+    const same = d.ids.every(id => (N.get(id).parent || null) === (t.pid || null));
+    snap(same ? `Moved ${label}` : `Moved ${label} to ${t.pid ? `“${esc(N.get(t.pid).name)}”` : 'the library'}`); moveTo(d.ids, t.pid || null, t.ref);
+  }
+  S.landed = new Set(d.ids); S.focus = (d.sec === 'pin' || t.pin ? 'p:' : 't:') + d.ids[0];
+  if (S.c === 'shelf' && t.into && t.into !== S.root) {} // stays where you are; the folder now holds it
+  renderTree({ focus: true });
+}
+
+/* ── Exploration strip and notes ───────────────────────────────────── */
+function renderCtl() {
+  const g = (label, key, opts) => `<div class="g"><span>${label}</span>${opts.map(([v, t, pre]) => `<button data-a="set" data-k="${key}" data-v="${v}" aria-pressed="${S[key] === v}">${pre ? `<small>${pre}</small>` : ''}${t}</button>`).join('')}</div>`;
+  $('#ctl').innerHTML = g('Concept', 'c', Object.entries(C).map(([k, v]) => [k, v.name, v.n]))
+    + g('Library', 'data', [['everyday', 'Everyday'], ['heavy', 'Heavy'], ['empty', 'Empty']])
+    + `<span class="hint">Drag rows · right-click · ↑↓←→ ↵ F2 ⌘⌫ * · type to jump · ⌘Z</span>`
+    + `<div class="r"><button data-a="notes" aria-pressed="${S.notes}">Notes</button></div>`;
+  renderNotes();
+}
+const DESIGN = {
+  ledger: `<h2>1 · Ledger</h2><p>The desktop tree everyone already knows (Finder, Explorer, VS Code), with the noise taken out. Nothing new to learn: the job is to make the familiar thing quiet and exact.</p>
+  <h3>The whole</h3><ul>
+  <li><b>Two columns before the name:</b> a chevron on folders (the column is kept empty on everything else, so names at one level always line up), then the type icon.</li>
+  <li><b>Indent is one column.</b> Each level moves right by exactly the chevron’s width, so a child’s chevron sits under its parent’s icon and the eye reads the hang without help.</li>
+  <li><b>Guides appear when you are in the tree</b>, at each parent’s chevron, and the guide for the group you are pointing at gets darker. Idle, the sidebar is just names.</li>
+  <li><b>What is open has the soft ground.</b> Selection uses the same ground, as in Finder; the open item is simply the one you clicked.</li>
+  <li>The menu button replaces nothing, because there is nothing at the right: it only appears on hover.</li></ul>
+  <h3>Measures</h3><table><tr><td>Row</td><td>26 px, 13 px text, 7 px radius, 6 px from the sidebar’s edges</td></tr><tr><td>Columns</td><td>chevron 16 (12 px glyph) · icon 16 (15 px glyph) · 7 px · name</td></tr><tr><td>Indent</td><td>16 px a level</td></tr><tr><td>Guides</td><td>1 px, 7% ink; 24% for the group under the pointer</td></tr></table>
+  <h3>Gives up</h3><ul><li>Two icons on every folder row (chevron and folder) is the busiest of the four.</li><li>Nothing about it is Hanoki’s own.</li></ul>`,
+  twig: `<h2>2 · Twig · my pick</h2><p>The library as a tree in Hanoki’s own terms: one quiet column, and the only line drawn is the branch that leads to what you are working on, ending in the seal.</p>
+  <h3>The whole</h3><ul>
+  <li><b>One column before the name.</b> Folders show their chevron, everything else its type. A folder needs no folder icon: the chevron already says “opens”, and the name is in full ink while items are a step softer. That removes a column of icons and 16 px from every level.</li>
+  <li><b>The twig.</b> No guides at all, except the path from the top of the library to the open item: a 1 px line that steps down through each folder and curves into the item. Deep in Research you still see at a glance where you are. If a folder on the way is closed, the twig ends at that folder.</li>
+  <li><b>The seal marks what is open</b>, in the left gutter, as it marks the model in use in the picker. Sage stays for what is yours and in use, and nothing else.</li>
+  <li><b>No ground when idle.</b> Clicking opens; it does not leave a grey bar behind. The soft ground is only for the pointer, the keyboard, and when you pick several rows on purpose (⌘ or ⇧ click). Same rule as the picker: ground is attention, seal is state.</li></ul>
+  <h3>Measures</h3><table><tr><td>Row</td><td>26 px, 13 px text, 7 px radius</td></tr><tr><td>Gutter</td><td>14 px, the seal (6 px) at 4 px</td></tr><tr><td>Column</td><td>16 px (chevron 12 px, type 15 px) · 8 px · name</td></tr><tr><td>Indent</td><td>16 px a level: a child’s column starts where its parent’s ends</td></tr><tr><td>Twig</td><td>1 px, 30% ink, 5 px curve, ends 3 px before the item</td></tr></table>
+  <h3>Gives up</h3><ul><li>No guides for the rest of a deep tree; you rely on the indent. Heavy shows whether 16 px is enough.</li><li>A folder and a chat look different only by chevron and ink. Try it with Heavy and see if you ever misread one.</li></ul>`,
+  contents: `<h2>3 · Contents</h2><p>A book’s table of contents: more air, the chevrons out in the margin, and one quiet column of time on the right. For a library you return to by “what was I doing yesterday”.</p>
+  <h3>The whole</h3><ul>
+  <li><b>Chevrons hang in the margin</b>, left of the icons, like a disclosure triangle in a macOS outline. Every icon, folder or not, stands in one straight column per level.</li>
+  <li><b>When, on the right</b>: minutes and hours today, the weekday this week, then the date. Tabular figures, muted, no labels. Folders have none, so the column also tells folders from items.</li>
+  <li><b>More room instead of lines</b>: 30 px rows and 20 px a level make depth readable without any guides (18 px is two px more than the others).</li>
+  <li>What is open has the soft ground. Hovering a row swaps its date for the menu button in the same place.</li></ul>
+  <h3>Measures</h3><table><tr><td>Row</td><td>30 px, 13 px text</td></tr><tr><td>Columns</td><td>chevron 12 px in the margin · icon 16 · 9 px · name · date 12 px</td></tr><tr><td>Indent</td><td>18 px a level</td></tr><tr><td>Sidebar</td><td>284 px by default, 36 px wider than the others, for the dates</td></tr></table>
+  <h3>Gives up</h3><ul><li>About 15% fewer rows on screen than 26 px rows.</li><li>The date column takes 30–40 px from every name; long names truncate sooner.</li></ul>`,
+  shelf: `<h2>4 · Shelf</h2><p>Apple’s advice for sidebars taken literally: never more than two levels at a time. A deeper folder opens in place, the way a folder opens on the desktop, with the path above it.</p>
+  <h3>The whole</h3><ul>
+  <li><b>Two levels.</b> Folders at the top open inline; folders inside them show a › and take you in. Rows never indent more than once, so names always have the full width.</li>
+  <li><b>The path</b> appears only once you are inside something: back, then Library › … › parent › here. The middle folds to “…” as in the chat’s path. ⌘[ or ← goes back.</li>
+  <li><b>Opening anything reveals it</b>: the sidebar moves to the folder above it.</li>
+  <li><b>Filtering searches everything</b> and lists matches flat, each with the folder it lives in, newest first.</li>
+  <li><b>Dragging travels</b>: hold over a › folder to go in, over a step of the path to go back out, then drop.</li></ul>
+  <h3>Measures</h3><table><tr><td>Row</td><td>26 px, as Ledger</td></tr><tr><td>Path</td><td>28 px, 12.5 px text</td></tr><tr><td>Indent</td><td>16 px, once</td></tr></table>
+  <h3>Gives up</h3><ul><li>No overview of the whole library at once. You see one shelf at a time.</li><li>Moving between distant folders takes more steps.</li></ul>`,
+};
+const RESEARCH = `<h2>What a good library tree needs</h2><p>From design systems (Primer, Fluent 2, WAI-ARIA), Apple’s sidebar guidance, write-ups on tree anti-patterns, Linear’s 2026 refresh, the apps people compare Hanoki with, and Hanoki’s own tree today.</p>
+<h3>Agreed almost everywhere</h3><ul>
+<li><b>Chevrons only on things that open</b>, never swapped for another icon, and every name at one level lines up whether or not it has one (Fluent reserves the chevron’s width on leaves).</li>
+<li><b>Chevron toggles; the rest of the row opens.</b> A row that can’t open (a folder) toggles from anywhere.</li>
+<li><b>Indent must be big enough that level 3 and 4 don’t look the same</b>, and deep trees need some way to trace a child to its parent: guides, banding, or a re-rooted view.</li>
+<li><b>Focus and selection must look different</b>, especially with several selected.</li>
+<li><b>Remember what was open</b>, per workspace, across restarts; opening something deep reveals and scrolls to it.</li>
+<li><b>Drag needs two kinds of feedback</b>: a line for “between”, a highlighted folder for “into”, and illegal drops (a folder into itself) refused visibly. Then undo.</li>
+<li><b>Icons: all rows or none.</b> One row with an extra control makes it look like another level.</li>
+<li><b>Labels on one line</b> with the full name on hover; put the distinguishing words first.</li></ul>
+<h3>Where they disagree</h3><ul>
+<li><b>Depth.</b> Apple: a sidebar should have no more than two levels; deeper content belongs in a second list. Primer tolerates up to about ten. Hanoki’s library is user-made and nests freely (notes, chapters, clients), so Ledger, Twig and Contents follow Primer; Shelf tries Apple’s way.</li>
+<li><b>Guides.</b> VS Code shows them on hover, Obsidian always, Finder and Notion never. Always-on guides are the main source of noise in dense trees.</li>
+<li><b>Chevron place.</b> Notion hides it inside the icon until hover; the research calls hidden affordances an anti-pattern. All four concepts keep it visible.</li></ul>
+<h3>Keyboard (WAI-ARIA tree pattern)</h3><ul><li>↑↓ move without opening; → opens, then goes to the first child; ← closes, then goes to the parent; Home and End; type-ahead (recommended once there are more than 7 roots); * opens every sibling; Enter does the default action.</li></ul>
+<h3>Calm, not slop</h3><ul>
+<li>Linear’s 2026 refresh dimmed the sidebar “a few notches”, shrank and removed icons and coloured icon grounds: navigation should recede once you have arrived.</li>
+<li>The tells to avoid here: an icon in a rounded tile on every row, counts and badges on folders, a border around the sidebar and every group, pills for state, coloured folders, a heavy left bar for selection, always-on guide lines, one radius for everything.</li>
+<li>So: no counts, no badges, no borders, no tiles. State is a word (“Writing”), the seal, or a ground; one of each at most.</li></ul>
+<h3>Hanoki today</h3><ul><li>One tree per workspace: folders, chats, notes, workflows and terminals. Sort order and folder placement are settings; expansion is remembered; rename, clone, trash and opening into panes live in a context menu. All of that is kept.</li></ul>
+<h3>Sources</h3><ul style="font-size:12px">
+<li><a href="https://primer.style/product/components/tree-view/guidelines">Primer: tree view</a> · <a href="https://fluent2.microsoft.design/components/web/react/core/tree/usage">Fluent 2: tree</a> · <a href="https://www.w3.org/WAI/ARIA/apg/patterns/treeview/">WAI-ARIA: tree view pattern</a></li>
+<li><a href="https://developer.apple.com/design/human-interface-guidelines/sidebars">Apple HIG: sidebars</a> · <a href="https://marioaguzman.github.io/design/sidebarguidelines">Mario Guzmán: Mac sidebar guidelines</a></li>
+<li><a href="https://www.saasui.design/blog/saas-tree-view-file-explorer-ux-patterns">SaaSUI: tree view and file explorer patterns</a> · <a href="https://linear.app/now/behind-the-latest-design-refresh">Linear: behind the latest design refresh</a></li>
+<li><a href="https://www.mintlify.com/pbakaus/impeccable/concepts/anti-patterns">Impeccable: anti-patterns</a> · <a href="https://world.hey.com/kostac/spot-the-slop-a-ui-designer-s-guide-to-fixing-ai-defaults-4c448c9c">Spot the slop</a> · <a href="https://github.com/Laith0003/ux-skill/wiki/Anti-AI-slop-ban-list">Anti AI slop ban list</a></li></ul>`;
+const BEHAVIOUR = `<h2>Behaviour, the same in all four</h2><p>So the concepts can be compared on looks and structure alone.</p>
+<h3>Pointer</h3><ul>
+<li>Click an item: it opens in the current tab. Click a folder anywhere: it opens or closes. The chevron only toggles. ⌥-click a chevron: everything inside too.</li>
+<li>⌘-click adds to the selection, ⇧-click selects a range. Right-click, or the … on hover, for the menu.</li>
+<li>Drag: a line for “between”, a ground for “into”. On the last row of a group, how far left you hold the pointer picks the level. Hold over a closed folder for 0.6 s and it opens. A folder can’t go into itself: the cursor says no. Esc cancels. Dropping on Pinned pins.</li>
+<li>When sorted by last edited or by name, rows can only be dragged into folders; the order is not yours to set then.</li>
+<li>Drag the sidebar’s edge to resize (double-click resets).</li></ul>
+<h3>Keyboard</h3><table>
+<tr><td>↑ ↓</td><td>Move; ⇧ extends the selection</td></tr><tr><td>→ ←</td><td>Open folder, then first child · close, then parent</td></tr>
+<tr><td>Home End</td><td>First and last row</td></tr><tr><td>↵ · ⌘↵</td><td>Open · open in a new tab</td></tr><tr><td>F2</td><td>Rename in place (↵ keeps, Esc cancels)</td></tr>
+<tr><td>⌘⌫</td><td>Move to trash, with Undo</td></tr><tr><td>*</td><td>Open every folder beside this one</td></tr><tr><td>a–z</td><td>Jump to the next name that starts with what you type</td></tr>
+<tr><td>⌘N · ⇧⌘N</td><td>New chat · new folder, in the folder you are in</td></tr><tr><td>⌘Z</td><td>Undo the last move, rename or trash</td></tr><tr><td>⇧F10</td><td>Menu for the row</td></tr></table>
+<h3>States</h3><ul>
+<li><b>Writing</b>: a chat writing a reply in the background says so in a muted word at the right. No dots, no spinner. (Trip to Kyoto, until it finishes.)</li>
+<li><b>Empty folder</b>: one muted “Empty” line under it when open.</li>
+<li><b>Long names</b>: one line, ellipsis, the full name on hover.</li>
+<li><b>New</b>: a new note or folder appears in place with its name selected. A new chat opens and gets its name from the first exchange, as Hanoki does today.</li>
+<li><b>Undo</b>: every move, rename and trash shows one line at the foot of the sidebar, beside the status bar, for 8 seconds.</li>
+<li><b>Pinned</b>: above the tree, under a plain label; Hide on hover, as in macOS.</li></ul>
+<h3>Not drawn in this round</h3><ul><li>Light mode. Branches inside a chat (they live on the map). Open to the side. Trash itself. Several workspaces at once.</li></ul>`;
+function renderNotes() {
+  const n = $('#notes'); n.classList.toggle('open', S.notes);
+  const t = (v, l) => `<button data-a="nt" data-v="${v}" aria-pressed="${S.nt === v}">${l}</button>`;
+  n.innerHTML = `<div class="tabsw">${t('design', cfg().name)}${t('behaviour', 'Behaviour')}${t('research', 'Research')}</div>` + ({ design: DESIGN[S.c], behaviour: BEHAVIOUR, research: RESEARCH })[S.nt];
+}
+
+/* ── Events ────────────────────────────────────────────────────────── */
+document.addEventListener('pointerdown', e => {
+  if (S.menu && !e.target.closest('.pop')) closeMenu();
+  if (S.kb) { S.kb = false; $('.tree')?.classList.remove('kb'); }
+  if (e.button !== 0) return;
+  if (e.target.closest('.rz')) { S.resize = { x: e.clientX, w: S.w }; document.body.classList.add('resizing'); e.preventDefault(); return; }
+  const row = e.target.closest('.tree .row[data-k]');
+  if (!row || e.target.closest('.mo') || e.target.closest('input')) return;
+  S.press = { k: row.dataset.k, x: e.clientX, y: e.clientY, disc: !!e.target.closest('[data-disc]'), meta: e.metaKey || e.ctrlKey, shift: e.shiftKey, alt: e.altKey };
+  e.preventDefault(); row.focus({ preventScroll: true });
+});
+addEventListener('pointermove', e => {
+  if (S.resize) { S.w = Math.max(200, Math.min(420, S.resize.w + e.clientX - S.resize.x)); $('#win').style.setProperty('--lw', S.w + 'px'); return; }
+  if (S.press && !S.drag && Math.hypot(e.clientX - S.press.x, e.clientY - S.press.y) > 4) startDrag(e);
+  if (S.drag) moveDrag(e);
+});
+addEventListener('pointerup', () => {
+  if (S.resize) { S.resize = null; document.body.classList.remove('resizing'); return; }
+  if (S.drag) endDrag(); else if (S.press) clickRow(S.press);
+  S.press = null;
+});
+document.addEventListener('dblclick', e => { if (e.target.closest('.rz')) { S.w = 248; $('#win').style.setProperty('--lw', '248px'); } });
+document.addEventListener('mouseover', e => {
+  if (S.c !== 'ledger') return;
+  const row = e.target.closest('.tree .row[data-k]'); document.querySelectorAll('.gd.hot').forEach(g => g.classList.remove('hot'));
+  if (!row) return; const r = rowOf(row.dataset.k); if (!r || !r.id || r.sec !== 'tree') return;
+  const p = N.get(r.id).parent; if (p) document.querySelectorAll(`.gd[data-p="${p}"]`).forEach(g => g.classList.add('hot'));
+});
+document.addEventListener('contextmenu', e => {
+  const row = e.target.closest('.tree .row[data-k]');
+  if (!row) { if (e.target.closest('.tree')) { e.preventDefault(); S.focus = null; openMenu(newMenu(), e.clientX, e.clientY); } return; }
+  e.preventDefault(); const r = rowOf(row.dataset.k);
+  if (!S.sel.has(r.id)) { S.sel = new Set(S.c === 'twig' ? [] : [r.id]); S.focus = r.key; renderTree(); }
+  openMenu(rowMenu(r), e.clientX, e.clientY, r.key);
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  const a = b.dataset.a, v = b.dataset.v;
+  if (b.getAttribute('aria-disabled') === 'true') return;
+  const mkey = S.menu && S.menu.key, mr = mkey && rowOf(mkey);
+  if (b.closest('.pop')) closeMenu();
+  if (a === 'set') {
+    const k = b.dataset.k; S[k] = v; closeMenu(); if (k === 'c') S.w = cfg().w || 248;
+    if (k === 'data') load(v); else { S.sel = new Set(); S.focus = null; S.filter = ''; if (S.open) reveal(S.open); }
+    render(); centreOpen(); return;
+  }
+  if (a === 'notes') { S.notes = !S.notes; renderCtl(); return; }
+  if (a === 'nt') { S.nt = v; renderNotes(); return; }
+  if (a === 'rowmenu') { const row = b.closest('.row'); const r = rowOf(row.dataset.k); const rc = b.getBoundingClientRect(); S.focus = r.key; openMenu(rowMenu(r), rc.left, rc.bottom + 4, r.key); return; }
+  if (a === 'newmenu' || a === 'viewmenu') { const rc = b.getBoundingClientRect(); openMenu(a === 'newmenu' ? newMenu() : viewMenu(), rc.left, rc.bottom + 4); return; }
+  if (a === 'new') { create(v); return; }
+  if (a === 'sort') { S.sort = v; renderTree(); return; }
+  if (a === 'collapseall') { S.exp = new Set(); if (S.c === 'shelf') S.root = null; renderTree(); return; }
+  if (a === 'pintoggle') { S.pinOpen = !S.pinOpen; renderTree(); return; }
+  if (a === 'undo') { undo(); return; }
+  if (a === 'clearf') { S.filter = ''; render(); $('#flt').focus(); return; }
+  if (a === 'tab') { open(v); S.focus = null; reveal(v); renderTree({ reveal: v }); return; }
+  if (a === 'up') { up(); return; }
+  if (a === 'goto') { const id = v || null; if (id === S.root) return; S.root = id; S.focus = null; slide('out'); return; }
+  if (a === 'crumbmore') { const rc = b.getBoundingClientRect(); const ids = anc(S.root).slice(0, -1); openMenu(ids.map(id => mi(esc(N.get(id).name), 'goto', id)).join(''), rc.left, rc.bottom + 4); return; }
+  if (!mr) return;
+  const n = N.get(mr.id);
+  if (a === 'm-open') { open(n.id); renderTree(); }
+  if (a === 'm-opentab' || a === 'm-openside') { open(n.id, true); renderTree(); }
+  if (a === 'm-opentabs') { selectedIds(mr).forEach(id => open(id, true)); renderTree(); }
+  if (a === 'm-pin') pin(n.id, !n.pin);
+  if (a === 'm-rename') { S.focus = 't:' + n.id; if (S.filter) S.filter = ''; reveal(n.id); S.renaming = n.id; S.renameFrom = n.name; render(); }
+  if (a === 'm-dup') duplicate(n.id);
+  if (a === 'm-trash') trash(selectedIds(mr));
+  if (a === 'm-new') { S.focus = mr.key; S.kb = true; create(v); S.kb = false; }
+  if (a === 'm-deep') { toggle(n.id, true); renderTree(); }
+  if (a === 'm-drill') drill(n.id);
+  if (a === 'm-reveal') { S.filter = ''; reveal(n.id); S.focus = 't:' + n.id; render(); renderTree({ focus: true }); }
+});
+document.addEventListener('input', e => { if (e.target.id === 'flt') { S.filter = e.target.value; S.focus = null; renderTree(); const l = $('.filter'); if (!!S.filter !== !!l.querySelector('.ib')) { const pos = e.target.selectionStart; render(); const f = $('#flt'); f.focus(); f.setSelectionRange(pos, pos); } } });
+let TA = { s: '', t: 0 };
+document.addEventListener('keydown', e => {
+  const mod = e.metaKey || e.ctrlKey;
+  if (S.drag && e.key === 'Escape') { endDrag(true); return; }
+  // Menus: arrows move, Esc closes.
+  if (S.menu) {
+    const items = [...document.querySelectorAll('.pop .mi:not([aria-disabled])')], i = items.indexOf(document.activeElement);
+    if (e.key === 'Escape') { e.preventDefault(); closeMenu(); return; }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus(); return; }
+    if (e.key === 'Enter' && i >= 0) { e.preventDefault(); items[i].click(); return; }
+    return;
+  }
+  if (e.target.classList.contains('rn')) { if (e.key === 'Enter') { e.preventDefault(); snap(`Renamed to “${esc(e.target.value.trim())}”`); commitRename(e.target.value); } if (e.key === 'Escape') { e.preventDefault(); commitRename('', true); } return; }
+  if (e.target.id === 'flt') {
+    if (e.key === 'Escape') { S.filter = ''; render(); $('.tree').focus(); return; }
+    if (e.key === 'ArrowDown' || e.key === 'Enter') { e.preventDefault(); const f = focusable()[0]; if (f) { S.focus = f.key; S.kb = true; renderTree({ focus: true }); if (e.key === 'Enter') { const n = N.get(f.id); if (n.kind !== 'folder') open(n.id); } } }
+    return;
+  }
+  if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
+  if (mod && e.key.toLowerCase() === 'n') { e.preventDefault(); create(e.shiftKey ? 'folder' : 'chat'); return; }
+  if (mod && e.key === 'f') { e.preventDefault(); $('#flt').focus(); return; }
+  const inTree = e.target.closest && e.target.closest('.tree');
+  if (!inTree) { if (!mod && /^[1-4]$/.test(e.key) && !e.target.closest('input')) { S.c = Object.keys(C)[+e.key - 1]; S.w = cfg().w || 248; S.sel = new Set(); S.focus = null; if (S.open) reveal(S.open); render(); centreOpen(); } return; }
+  if (!S.kb && !['Shift', 'Meta', 'Control', 'Alt'].includes(e.key)) { S.kb = true; $('.tree').classList.add('kb'); }
+  const f = focusable(); let i = f.findIndex(r => r.key === S.focus); const r = f[i];
+  const go = (j, extend) => { j = Math.max(0, Math.min(f.length - 1, j)); const t = f[j]; S.focus = t.key; S.kb = true;
+    if (extend) { const a = f.findIndex(x => x.id === (S.anchor || (r && r.id))); S.sel = new Set(f.slice(Math.min(a, j), Math.max(a, j) + 1).map(x => x.id)); if (!S.anchor) S.anchor = r && r.id; }
+    renderTree({ focus: true }); };
+  const n = r && N.get(r.id), fold = n && n.kind === 'folder';
+  if (e.key === 'ArrowDown') { e.preventDefault(); go(i + 1, e.shiftKey); return; }
+  if (e.key === 'ArrowUp') { e.preventDefault(); go(i - 1, e.shiftKey); return; }
+  if (e.key === 'Home') { e.preventDefault(); go(0); return; }
+  if (e.key === 'End') { e.preventDefault(); go(f.length - 1); return; }
+  if (!r) return;
+  if (mod && e.key === 'ArrowLeft' && e.altKey) { e.preventDefault(); S.exp = new Set(); renderTree({ focus: true }); return; }
+  if (e.key === 'ArrowRight') { e.preventDefault();
+    if (r.drill) { drill(n.id); return; }
+    if (fold && !expanded(r)) { toggle(n.id); renderTree({ focus: true }); return; }
+    if (fold && f[i + 1] && f[i + 1].depth > r.depth) go(i + 1); return; }
+  if (e.key === 'ArrowLeft' || (mod && e.key === '[')) { e.preventDefault();
+    if (fold && expanded(r) && !r.forced && e.key === 'ArrowLeft') { toggle(n.id); renderTree({ focus: true }); return; }
+    if (r.depth > 0 && r.sec === 'tree') { const p = f.findIndex(x => x.sec === 'tree' && x.id === n.parent); if (p >= 0) { go(p); return; } }
+    if (S.c === 'shelf' && S.root) up(); return; }
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault();
+    if (r.drill) { drill(n.id); return; }
+    if (fold) { if (!r.forced) toggle(n.id); renderTree({ focus: true }); return; }
+    open(n.id, mod); if (S.c !== 'twig') S.sel = new Set([n.id]); renderTree({ focus: true }); return; }
+  if (e.key === 'F2') { e.preventDefault(); S.renaming = n.id; renderTree(); return; }
+  if ((e.key === 'Backspace' && mod) || e.key === 'Delete') { e.preventDefault(); trash(S.sel.size > 1 && S.sel.has(n.id) ? [...S.sel] : [n.id]); return; }
+  if (e.key === '*') { e.preventDefault(); kids(n.parent).forEach(s => s.kind === 'folder' && S.exp.add(s.id)); renderTree({ focus: true }); return; }
+  if (mod && e.key.toLowerCase() === 'a') { e.preventDefault(); S.sel = new Set(f.filter(x => x.sec === 'tree').map(x => x.id)); renderTree({ focus: true }); return; }
+  if (e.key === 'Escape') { S.sel = new Set(); renderTree({ focus: true }); return; }
+  if ((e.shiftKey && e.key === 'F10') || e.key === 'ContextMenu') { e.preventDefault(); const el = document.querySelector(`[data-k="${r.key}"]`).getBoundingClientRect(); openMenu(rowMenu(r), el.left + 24, el.bottom, r.key); return; }
+  if (e.key.length === 1 && !mod && !e.altKey && /\S/.test(e.key)) { // type-ahead
+    const now = Date.now(); TA.s = now - TA.t > 600 ? e.key.toLowerCase() : TA.s + e.key.toLowerCase(); TA.t = now;
+    const order = f.slice(i + (TA.s.length > 1 ? 0 : 1)).concat(f.slice(0, i + (TA.s.length > 1 ? 0 : 1)));
+    const hit = order.find(x => N.get(x.id).name.toLowerCase().startsWith(TA.s));
+    if (hit) go(f.indexOf(hit));
+  }
+});
+document.addEventListener('focusout', e => { if (e.target.classList && e.target.classList.contains('rn') && S.renaming) { const v = e.target.value; setTimeout(() => { if (S.renaming) commitRename(v); }); } });
+// The background reply in “Trip to Kyoto” finishes after a while.
+setTimeout(() => { for (const n of N.values()) if (n.writing) { n.writing = false; n.age = 0; } renderTree(); }, 45000);
+
+load('everyday');
+render(); centreOpen();
+</script>
+</body>
+</html>

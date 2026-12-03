@@ -33,6 +33,7 @@ design/
     ├── layout-*.html      ← layout rounds (Two rails)
     ├── chat-round1.html   ← the chat window (bubbles)
     ├── composer-round1.html ← the composer (Sheet) and flat sidebars
+    ├── tree-round1.html   ← the library tree: four concepts, with research notes
     └── type-round1.html   ← reading type comparison (needs fonts/, see below)
 ```
 
@@ -73,4 +74,5 @@ python design/scripts/outline_wordmark.py path/to/Fraunces.ttf design/brand/src/
 | Layout                     | Decided: Two rails, flat sidebars, rail islands    |
 | Chat window                | Decided: bubbles (tool steps still open)           |
 | Composer                   | Decided: Sheet, queue inside, status bar           |
+| Library tree               | Decided: Twig (one column, the twig, the seal)     |
 | Components, UI patterns    | Next (roadmap phase 1)                             |

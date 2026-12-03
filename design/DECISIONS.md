@@ -146,6 +146,29 @@ Three picker concepts were drawn in round 1 (`exploration/model-picker-round1.ht
 
 A check was rejected for the active item because it reads as one of several selections; the seal says “yours” in Hanoki's own terms. Frames tried: hairlines (round 1), the search alone as an island, islands throughout (search, both section groups and the footer buttons). In Frame and page the search was also tried across both columns, as its own island over the page, and bare on the frame. Tried and dropped: Casual (descriptions with paced dots), Ticks (a scrubbable ruler), Crown (a drum, poor on desktop), Twig (the mark growing branches, too much long term), Standard and Worm (close runners-up), and the dither, halftone, shader and pixel styles.
 
+## Library tree · round 1
+
+Research first (`exploration/tree-round1.html`, Research tab): Primer, Fluent 2, the WAI-ARIA tree pattern, Apple's sidebar guidance, write-ups on tree anti-patterns and Linear's 2026 refresh. They agree on chevrons only on what opens, names at one level always aligned, focus distinct from selection, remembered expansion, and “between” and “into” drop feedback with undo. They disagree on depth (Apple: two levels; Primer: about ten). Always-on guide lines are the main source of noise in dense trees. Four whole concepts were drawn and stress-tested with an everyday, a heavy (about 300 items, seven levels, long names) and an empty library: Ledger (the familiar desktop tree, quieted), **Twig**, Contents (30 px rows, hanging chevrons, a date column) and Shelf (two levels at a time, deeper folders opened in place). Twig won: it is the calmest at rest and the only one that is Hanoki's own.
+
+|           | Decision                                                                                                                                                                                                              |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Concept   | **Twig**                                                                                                                                                                                                              |
+| Columns   | One column before the name: folders show their chevron (no folder icon), everything else its type icon. Folder names in full ink, items a step softer                                                                 |
+| The twig  | No guide lines, except the path from the top of the library to what is open: a 1 px line (30% ink) that steps down through each folder and curves (5 px) into the item. A closed folder on the way ends it            |
+| Open item | **The seal** in the left gutter, as in the model picker; also on its Pinned row. No ground                                                                                                                            |
+| Grounds   | Only for the pointer, the keyboard, and rows picked on purpose (⌘ or ⇧ click). Clicking opens without leaving a grey bar. Ground is attention, the seal is state                                                      |
+| Measures  | Rows 26 px, 13 px text, 7 px radius, 6 px from the sidebar's edges. Gutter 14 px (seal 6 px at 4 px). Column 16 px (chevron 12 px, type 15 px), then 8 px. Indent 16 px a level                                       |
+| Pinned    | Above the tree under a plain “Pinned” label, Hide or Show on hover; dropping an item there pins it                                                                                                                    |
+| Pointer   | Click opens an item; a folder toggles from anywhere; ⌥-click toggles everything inside. ⌘ and ⇧ click select. Right-click or … on hover for the menu                                                                  |
+| Drag      | A line for “between”, a ground for “into”. On the last row of a group, how far left the pointer is picks the level. Closed folders open after 0.6 s. Illegal drops refused. Sorted by name or date: into folders only |
+| Keyboard  | The WAI-ARIA tree pattern, plus type-ahead, F2 rename in place, ⌘⌫ move to trash, * open siblings, ⌘N and ⇧⌘N into the current folder                                                                                 |
+| States    | “Writing” as a muted word for a chat replying in the background; “Empty” under an open empty folder; one line with ellipsis, full name on hover                                                                       |
+| New       | Notes and folders appear in place with their name selected; a new chat opens and is named after its first exchange                                                                                                    |
+| Undo      | Every move, rename and trash shows one line at the sidebar's foot, beside the status bar, for 8 seconds; ⌘Z                                                                                                           |
+| Menus     | Text only, no icons; the seal marks the sort in use; one hairline between groups; red only for Move to trash                                                                                                          |
+
+No counts, badges, borders, icon tiles or pills in the tree. Tried and dropped: Ledger (two icons on every folder row, nothing of Hanoki's own), Contents (fewer rows on screen, a wider sidebar for the dates) and Shelf (no overview of the whole library). Still open for the tree: light mode, and whether 16 px of indent is enough without guides in very deep libraries.
+
 ## Open
 
 - Hand-kerning of the outlined wordmark (_ok_, _ki_, seal position).
