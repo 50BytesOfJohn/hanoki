@@ -1,0 +1,850 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hanoki · activity, round 1</title>
+<style>
+/* Dark grounds and flat sidebars, as decided in the composer round. Same window as the tree round. */
+:root {
+  --g0: #0E0D0C; --g1: #1A1917; --g2: #252321; --line: #34312D;
+  --ink: #ECE9E3; --muted: #A29D95; --accent: #A3C3A6; --success: #A3C3A6; --warn: #DCB866; --danger: #E8796C;
+  --hover: color-mix(in oklab, var(--ink) 6%, transparent);
+  --active: color-mix(in oklab, var(--ink) 10%, transparent);
+  --strong: color-mix(in oklab, var(--ink) 15%, transparent);
+  --hair: color-mix(in oklab, var(--ink) 7%, transparent);
+  --soft: color-mix(in oklab, var(--ink) 84%, var(--muted));
+  --block: color-mix(in oklab, var(--ink) 4.5%, transparent);
+  --pop: #2C2A27;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  --ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body { font: 13px/1.45 var(--ui); color: var(--ink); background: #050505; overflow: hidden; -webkit-font-smoothing: antialiased; }
+button, input { font: inherit; color: inherit; background: none; border: 0; outline: none; }
+button { cursor: default; }
+:focus-visible { outline: 1.5px solid color-mix(in oklab, var(--ink) 55%, transparent); outline-offset: 1px; border-radius: 6px; }
+svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+svg.s14 { width: 14px; height: 14px; } svg.s12 { width: 12px; height: 12px; }
+.grow { flex: 1; min-width: 0; }
+code { font: 12px var(--mono); }
+kbd { font: 11.5px var(--ui); color: var(--muted); margin-left: auto; padding-left: 16px; }
+
+/* ── Exploration strip (not part of the design) ───────────────────── */
+#ctl { position: fixed; inset: 0 0 auto 0; height: 48px; display: flex; align-items: center; gap: 18px; white-space: nowrap; overflow: hidden; padding: 0 20px; z-index: 5; font-size: 12px; background: #0a0a09; }
+#ctl .g { display: flex; align-items: center; gap: 2px; }
+#ctl .g > span { color: rgba(236,233,227,.5); margin-right: 8px; }
+#ctl .g button { height: 28px; padding: 0 10px; border-radius: 7px; color: rgba(236,233,227,.6); }
+#ctl .g button:hover { color: var(--ink); }
+#ctl .g button[aria-pressed="true"] { color: var(--ink); background: rgba(236,233,227,.11); }
+#ctl .g button small { opacity: .55; margin-right: 5px; }
+#ctl .hint { color: rgba(236,233,227,.38); overflow: hidden; text-overflow: ellipsis; }
+#ctl .r { margin-left: auto; display: flex; gap: 4px; }
+#ctl .r button { height: 28px; padding: 0 10px; border-radius: 7px; color: rgba(236,233,227,.75); }
+#ctl .r button:hover, #ctl .r button[aria-pressed="true"] { background: rgba(236,233,227,.1); color: var(--ink); }
+#notes { position: fixed; top: 54px; right: 16px; width: 480px; max-height: calc(100vh - 76px); overflow: auto; z-index: 50; background: #262421; border-radius: 14px;
+  box-shadow: 0 0 0 1px var(--line), 0 20px 60px rgba(0,0,0,.55); padding: 16px 20px 10px; display: none; scrollbar-width: thin; }
+#notes.open { display: block; }
+#notes h2 { font-size: 15px; font-weight: 600; margin: 0 0 4px; }
+#notes h3 { font-size: 12.5px; font-weight: 600; margin: 14px 0 4px; }
+#notes p, #notes li, #notes td { color: var(--muted); font-size: 12.5px; line-height: 1.55; }
+#notes p { margin: 4px 0; }
+#notes ul { padding-left: 16px; margin: 2px 0 8px; } #notes li { margin: 3px 0; }
+#notes b { color: var(--ink); font-weight: 500; }
+#notes a { color: var(--ink); }
+#notes table { border-collapse: collapse; width: 100%; margin: 4px 0 8px; }
+#notes td { padding: 2px 8px 2px 0; vertical-align: top; font-variant-numeric: tabular-nums; }
+#notes td:first-child { color: var(--ink); white-space: nowrap; }
+#notes .tabsw { display: flex; gap: 2px; margin: 0 0 12px; }
+#notes .tabsw button { height: 26px; padding: 0 10px; border-radius: 7px; color: var(--muted); font-size: 12px; }
+#notes .tabsw button[aria-pressed="true"] { background: var(--active); color: var(--ink); }
+
+/* ── Window: Two rails, flat sidebars, status bar ─────────────────── */
+#win { position: fixed; top: 60px; left: 24px; right: 24px; bottom: 24px; border-radius: 12px; overflow: hidden; background: var(--g1);
+  --lw: 248px;
+  display: grid; grid-template-columns: 40px var(--lw) 1fr 40px; grid-template-rows: 38px 1fr 36px;
+  box-shadow: 0 0 0 .5px rgba(0,0,0,.85), inset 0 0 0 1px rgba(255,255,255,.06), 0 30px 80px rgba(0,0,0,.5); }
+.tb { grid-row: 1; grid-column: 1 / -1; display: flex; align-items: center; min-width: 0; padding-right: 8px; }
+.rail.l { grid-column: 1; grid-row: 2 / span 2; } .lcard { grid-column: 2; grid-row: 2 / span 2; }
+.page { grid-column: 3; grid-row: 2; } .rail.r { grid-column: 4; grid-row: 2 / span 2; }
+.sbar { grid-column: 3; grid-row: 3; display: flex; align-items: center; gap: 14px; margin: 0 0 0 6px; padding: 0 10px; font-size: 12px; color: var(--muted); }
+.lights { display: flex; gap: 8px; padding-left: 14px; align-items: center; height: 38px; width: 76px; flex: none; }
+.lights i { width: 12px; height: 12px; border-radius: 50%; background: #ff5f57; }
+.lights i:nth-child(2) { background: #febc2e; } .lights i:nth-child(3) { background: #28c840; }
+.tabs { display: flex; gap: 2px; min-width: 0; padding-left: 12px; }
+.t { height: 26px; padding: 0 9px; border-radius: 8px; display: flex; align-items: center; gap: 7px; width: 180px; min-width: 0; color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; }
+.t span { overflow: hidden; text-overflow: ellipsis; }
+.t:hover { color: var(--ink); }
+.t.on { color: var(--ink); background: var(--active); }
+.rail { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0 0 6px; }
+.grp { display: flex; flex-direction: column; align-items: center; gap: 2px; flex: none; background: var(--block); border-radius: 10px; padding: 2px; }
+.ws { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font-size: 11px; font-weight: 600; color: var(--muted); margin: 1px 0; }
+.ws.on { color: var(--ink); background: var(--active); }
+.ib { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; color: var(--muted); flex: none; transition: background .12s, color .12s; }
+.ib:hover { background: var(--hover); color: var(--ink); }
+.ib[aria-pressed="true"] { background: var(--active); color: var(--ink); }
+.ib.xs { width: 24px; height: 24px; border-radius: 6px; }
+.page { background: var(--g2); border-radius: 12px; margin: 0 0 0 6px; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.cbar { height: 42px; display: flex; align-items: center; gap: 4px; padding: 0 12px; flex: none; color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; }
+.cbar b { color: var(--ink); font-weight: 500; font-size: 13px; padding: 0 3px; }
+.cbar i { font-style: normal; opacity: .5; }
+.pbody { flex: 1; overflow: auto; padding: 28px 40px 40px; }
+.pbody .stand { color: var(--muted); font-size: 12.5px; margin-bottom: 26px; }
+.pbody h2 { font-size: 20px; font-weight: 600; margin-bottom: 4px; }
+.pbody .hist { max-width: 520px; }
+.pbody .hl { display: flex; gap: 14px; height: 26px; align-items: center; color: var(--soft); }
+.pbody .hl span:first-child { width: 92px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; flex: none; }
+.pbody .hd { color: var(--muted); font-size: 12px; margin: 18px 0 4px; }
+.pbody .need { max-width: 520px; background: var(--block); border-radius: 12px; padding: 14px 16px; margin: 6px 0 22px; }
+.pbody .need p { margin-bottom: 10px; }
+.pbody .empty-p { flex: 1; display: grid; place-items: center; color: var(--muted); height: 100%; }
+
+/* ── Sidebar ───────────────────────────────────────────────────────── */
+.lcard { position: relative; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.shead { height: 38px; display: flex; align-items: center; gap: 2px; padding: 0 8px 0 14px; flex: none; }
+.shead h1 { font-size: 13px; font-weight: 600; flex: 1; }
+.filter { height: 28px; margin: 0 6px 6px; border-radius: 7px; background: var(--hover); display: flex; align-items: center; gap: 7px; padding: 0 4px 0 8px; color: var(--muted); flex: none; }
+.filter input { flex: 1; min-width: 0; height: 100%; color: var(--ink); font-size: 12.5px; }
+.filter input::placeholder { color: var(--muted); }
+.filter .ib.xs { width: 20px; height: 20px; }
+.list { flex: 1; min-height: 0; overflow: auto; position: relative; padding: 0 0 12px; scrollbar-width: thin; scrollbar-color: rgba(236,233,227,.12) transparent; outline: none; }
+.lfoot { height: 36px; flex: none; display: flex; align-items: center; gap: 10px; padding: 0 14px; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; }
+.lfoot span { overflow: hidden; text-overflow: ellipsis; }
+.lfoot button { color: var(--ink); padding: 0 2px; }
+.lfoot button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.rz { position: absolute; top: 0; bottom: 0; right: -3px; width: 6px; cursor: col-resize; z-index: 2; }
+
+/* Shared row anatomy: 14 px gutter, a 16 px type column, 8 px, the name, then what sits at the right. */
+.row { position: relative; min-height: 26px; display: flex; align-items: center; margin: 0 6px; padding: 0 4px 0 14px; border-radius: 7px;
+  color: var(--soft); white-space: nowrap; user-select: none; -webkit-user-select: none; }
+.row:hover { background: var(--hover); }
+.row:focus-visible { outline: none; }
+/* The keyboard gets a ring, so it never looks like what is open. */
+.list.kb .row:focus, .list.kb .ask:focus, .list.kb .lg:focus { outline: 1.5px solid color-mix(in oklab, var(--ink) 45%, transparent); outline-offset: -1.5px; }
+.col { width: 16px; height: 16px; display: grid; place-items: center; flex: none; color: var(--muted); margin-right: 8px; }
+.col svg { width: 15px; height: 15px; }
+.nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tr { flex: none; margin-left: 8px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.mo { width: 22px; height: 22px; border-radius: 6px; display: none; place-items: center; color: var(--muted); flex: none; margin-left: 4px; }
+.mo:hover { background: var(--active); color: var(--ink); }
+.row:hover .mo, .list.kb .row:focus .mo, .row.menu .mo { display: grid; }
+.row:hover .tr.tt, .list.kb .row:focus .tr.tt, .row.menu .tr.tt { display: none; }
+.row.open, .row.fresh { color: var(--ink); }
+.sh { height: 28px; display: flex; align-items: flex-end; padding: 0 8px 5px 20px; font-size: 12px; color: var(--muted); user-select: none; }
+.sh span { flex: 1; }
+.sh button { color: var(--muted); font-size: 12px; opacity: 0; padding: 0 2px; }
+.sh:hover button, .sh button:focus-visible { opacity: 1; }
+.sh button:hover { color: var(--ink); }
+.gap { height: 8px; }
+.empty { padding: 6px 20px; }
+.empty h2 { font-size: 13px; font-weight: 500; margin-bottom: 3px; }
+.empty p { color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+.quiet { padding: 4px 20px 6px; color: var(--muted); font-size: 12.5px; }
+.danger { color: var(--danger) !important; }
+.inkt { color: var(--ink) !important; }
+.end { padding: 14px 20px 4px; color: var(--muted); font-size: 12px; opacity: .7; }
+.row.leaving { animation: leave .22s var(--ease) both; }
+@keyframes leave { to { opacity: 0; transform: translateY(-3px); } }
+.row.arrive, .ask.arrive, .leaf.arrive { animation: arrive .3s var(--ease) both; }
+@keyframes arrive { from { opacity: 0; transform: translateY(-3px); } }
+
+/* What is open: one soft ground over the whole item, however many lines it has. Hover is lighter. */
+.row.open, .lg.open { background: var(--active); }
+.row.open:hover, .lg.open:hover { background: color-mix(in oklab, var(--ink) 12%, transparent); }
+.ask.open, .ask.open:hover { background: var(--active); }
+/* The seal stays in menus only, for the choice in use, as in the model picker. */
+.seal { position: absolute; left: 4px; top: 13px; width: 6px; height: 6px; margin-top: -3px; background: var(--accent); border-radius: 1px; }
+
+/* 1 · Day book: two lines per item and day, the day’s events in words under the name. */
+[data-c="daybook"] .row { padding-top: 5px; padding-bottom: 6px; align-items: flex-start; }
+[data-c="daybook"] .row .col { margin-top: 1px; }
+[data-c="daybook"] .row .nm small { display: block; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+[data-c="daybook"] .row.fresh .nm > span { font-weight: 600; }
+[data-c="daybook"] .row .tr, [data-c="daybook"] .row .mo { margin-top: 0; }
+
+/* 2 · Desk: the one soft block is where you must act. */
+.ask { position: relative; margin: 0 6px 4px; padding: 6px 4px 6px 14px; border-radius: 10px; background: var(--block); user-select: none; }
+.ask:hover { background: color-mix(in oklab, var(--ink) 6.5%, transparent); }
+.ask .hdr { display: flex; align-items: center; height: 20px; color: var(--ink); white-space: nowrap; }
+.ask .q { padding: 2px 6px 0 24px; font-size: 12.5px; color: var(--soft); line-height: 1.45; }
+.ask .acts { display: flex; gap: 2px; padding: 5px 0 0 18px; }
+.act { height: 24px; padding: 0 6px; border-radius: 6px; font-size: 12.5px; color: var(--muted); }
+.act:hover { background: var(--active); color: var(--ink); }
+.act.p { color: var(--ink); font-weight: 500; }
+[data-c="desk"] .row.two { padding-top: 4px; padding-bottom: 5px; align-items: flex-start; }
+[data-c="desk"] .row.two .col { margin-top: 1px; }
+[data-c="desk"] .row.two .nm small { display: block; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+
+/* 3 · Logbook: one line per event, a column of time instead of icons. */
+.lg { position: relative; height: 26px; display: flex; align-items: center; margin: 0 6px; padding-right: 4px; border-radius: 7px; white-space: nowrap; user-select: none; color: var(--muted); }
+.lg:hover { background: var(--hover); }
+.lg .tm { width: 52px; flex: none; text-align: right; padding-right: 12px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.lg .tx { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.lg .tx b { font-weight: 400; color: var(--soft); }
+.lg.fresh .tx { color: var(--soft); } .lg.fresh .tx b { color: var(--ink); font-weight: 600; }
+.lg.now .tx { color: var(--soft); } .lg.now .tx b { color: var(--ink); }
+.lg.need .tx { color: var(--ink); } .lg.need .tx b { color: var(--ink); font-weight: 600; }
+.lg:hover .mo, .list.kb .lg:focus .mo, .lg.menu .mo { display: grid; }
+.day { height: 30px; display: flex; align-items: flex-end; padding: 0 0 6px 58px; font-size: 12px; color: var(--muted); user-select: none; }
+.day b { color: var(--soft); font-weight: 500; margin-right: 6px; }
+
+/* 4 · Stems: one row per item; what is new hangs from it on a twig. */
+.leaf { position: relative; height: 22px; display: flex; align-items: center; margin: 0 6px; padding: 0 8px 0 38px; border-radius: 7px; font-size: 12.5px; color: var(--muted); white-space: nowrap; user-select: none; }
+.leaf > span { overflow: hidden; text-overflow: ellipsis; }
+.leaf.more:hover { color: var(--ink); }
+.leaf .tw { position: absolute; left: 21.5px; width: 10px; border: 0 solid color-mix(in oklab, var(--ink) 30%, transparent); border-left-width: 1px; border-bottom-width: 1px; border-bottom-left-radius: 5px; pointer-events: none; }
+.leaf .tw { top: -16px; height: 27px; }
+.leaf.first .tw { top: -4px; height: 15px; }
+[data-c="stems"] .row.fresh { color: var(--ink); }
+/* An item and its leaves are one stem; when open, one ground covers it all. */
+.stem { margin: 0 6px; border-radius: 8px; }
+.stem > .row, .stem > .leaf { margin: 0; }
+.stem.open { background: var(--active); }
+.stem.open > .row.open { background: none; }
+.stem.open > .row:hover { background: var(--hover); }
+.stw { color: var(--muted); }
+
+/* Menus */
+#pop-host .pop { position: fixed; z-index: 60; min-width: 216px; background: var(--pop); border-radius: 10px; padding: 4px;
+  box-shadow: 0 0 0 1px rgba(0,0,0,.4), inset 0 0 0 1px rgba(255,255,255,.04), 0 14px 36px rgba(0,0,0,.5); }
+.mi { position: relative; height: 26px; width: 100%; display: flex; align-items: center; padding: 0 8px 0 18px; border-radius: 6px; color: var(--soft); text-align: left; white-space: nowrap; }
+.mi:hover, .mi:focus-visible { background: var(--active); color: var(--ink); outline: none; }
+.mi .seal { left: 6px; top: 13px; }
+.msep { height: 1px; background: var(--hair); margin: 4px 8px; }
+.mlbl { padding: 5px 8px 3px 18px; font-size: 12px; color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div id="ctl"></div>
+<div id="win"></div>
+<div id="notes"></div>
+<div id="pop-host"></div>
+<script>
+/* ── Icons ─────────────────────────────────────────────────────────── */
+const P = {
+  folder: '<path d="M3.5 6.5A1.5 1.5 0 0 1 5 5h4l2 2h8a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/>',
+  activity: '<path d="M3 12h4l3-7 4 14 3-7h4"/>',
+  chat: '<path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-8l-4 3v-3H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/>',
+  note: '<path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
+  workflow: '<rect x="3.5" y="4" width="6" height="5" rx="1.5"/><rect x="14.5" y="15" width="6" height="5" rx="1.5"/><path d="M6.5 9v4a2 2 0 0 0 2 2h6"/>',
+  terminal: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M7.5 9.5l3 2.5-3 2.5M12.5 15h4"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',
+  newi: '<path d="M13.5 4H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6.5"/><path d="M17.5 3v6M14.5 6h6"/>',
+  sideL: '<rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M9.5 4.5v15"/>',
+  sideR: '<rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M14.5 4.5v15"/>',
+  gear: '<path d="M10.3 3.5h3.4l.5 2.4 1.6.9 2.3-.8 1.7 2.9-1.8 1.6v1.9l1.8 1.6-1.7 2.9-2.3-.8-1.6.9-.5 2.4h-3.4l-.5-2.4-1.6-.9-2.3.8-1.7-2.9L6 13V11L4.2 9.4l1.7-2.9 2.3.8 1.6-.9z"/><circle cx="12" cy="12" r="2.6"/>',
+  thischat: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  map: '<circle cx="12" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="19" r="2"/><path d="M12 7v4M12 11l-5.2 6.2M12 11l5.2 6.2"/>',
+  aside: '<path d="M4.5 6.5h9a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-5l-3 2.5v-2.5h-1a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1z"/><path d="M17 9.5h2.5a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-1v2.5l-3-2.5h-4"/>',
+  tools: '<path d="M14.5 6.5a4 4 0 0 0-5.3 5.3L4 17l3 3 5.2-5.2a4 4 0 0 0 5.3-5.3l-2.5 2.5-2.5-2.5z"/>',
+  more: '<path d="M5.5 12h.01M12 12h.01M18.5 12h.01" stroke-width="2.6"/>',
+  close: '<path d="M7 7l10 10M17 7L7 17"/>',
+  sort: '<path d="M4 7h16M7 12h10M10 17h4"/>',
+};
+const I = (n, c = '') => `<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const $ = s => document.querySelector(s);
+const TYPE = { chat: 'Chat', note: 'Note', workflow: 'Workflow', terminal: 'Terminal' };
+
+/* ── Concepts. Each is a whole; nothing inside one is adjustable. ──── */
+const C = {
+  daybook: { n: 1, name: 'Day book' },
+  desk:    { n: 2, name: 'Desk' },
+  logbook: { n: 3, name: 'Logbook' },
+  stems:   { n: 4, name: 'Stems' },
+};
+
+/* ── Time. The clock starts on Thursday 3 December 2026, 15:40, and runs. ── */
+const T0 = new Date(2026, 11, 3, 15, 40).getTime(), LOADED = Date.now();
+const now = () => T0 + (Date.now() - LOADED);
+const ago = m => T0 - m * 60000;
+const pad2 = n => String(n).padStart(2, '0');
+const clock = t => { const d = new Date(t); return `${d.getHours()}:${pad2(d.getMinutes())}`; };
+const dayStart = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+const daysAgo = t => Math.round((dayStart(now()) - dayStart(t)) / 864e5);
+const WD = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const MO = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const dayName = t => { const n = daysAgo(t), d = new Date(t); return n === 0 ? 'Today' : n === 1 ? 'Yesterday' : n < 7 ? WD[d.getDay()] : `${WD[d.getDay()].slice(0, 3)} ${d.getDate()} ${MO[d.getMonth()].slice(0, 3)}`; };
+const dateLong = t => { const d = new Date(t); return `${WD[d.getDay()]} ${d.getDate()} ${MO[d.getMonth()]}`; };
+const full = t => `${dateLong(t)}, ${clock(t)}`;
+// Short relative time for the right edge: minutes, hours today, weekday this week, then the date.
+function rel(t) {
+  const m = Math.floor((now() - t) / 60000), n = daysAgo(t), d = new Date(t);
+  if (m < 1) return 'now';
+  if (m < 60) return `${m} min`;
+  if (n === 0) return `${Math.floor(m / 60)} h`;
+  if (n < 7) return WD[d.getDay()].slice(0, 3);
+  return `${d.getDate()} ${MO[d.getMonth()].slice(0, 3)}`;
+}
+const elapsed = t => { const s = Math.max(0, Math.floor((now() - t) / 1000)); return `${Math.floor(s / 60)}:${pad2(s % 60)}`; };
+
+/* ── Events. One vocabulary for all four concepts: a phrase for under a name, a sentence for the log. ── */
+const K = {
+  reply:   { s: (n) => n > 1 ? `${n} replies` : 'Replied', l: (n) => n > 1 ? `% replied ${n} times` : '% replied' },
+  edit:    { you: 1, s: () => 'You edited', l: () => 'You edited %' },
+  write:   { you: 1, s: (n, x) => `You wrote ${x}`, l: (n, x) => `You wrote ${x} in %` },
+  branch:  { you: 1, s: (n, x) => `New branch from ${x}`, l: (n, x) => `You branched % from ${x}` },
+  pin:     { you: 1, s: () => 'Pinned a reply', l: () => 'You pinned a reply in %' },
+  start:   { you: 1, s: () => 'You started it', l: () => 'You started %' },
+  create:  { you: 1, s: () => 'Created', l: () => 'You created %' },
+  decline: { you: 1, s: () => 'You said not now', l: () => 'You turned down a command in %' },
+  finish:  { s: (n, x) => `Finished · ${x}`, l: (n, x) => `% finished · ${x}` },
+  ran:     { s: (n, x) => `Ran <code>${x}</code>`, l: (n, x) => `% ran <code>${x}</code>` },
+  error:   { err: 1, s: (n, x) => x, l: (n, x) => `% ${x[0].toLowerCase() + x.slice(1)}` },
+};
+const NEED = {
+  cmd:  { s: x => `Wants to run <code>${x}</code>`, l: x => `% wants to run <code>${x}</code>`, acts: [['allow', 'Allow'], ['decline', 'Not now']] },
+  ask:  { s: x => `Asks ${x}`, l: x => `% asks ${x}`, acts: [['answer', 'Answer']] },
+  tool: { s: x => `Wants to ${x}`, l: x => `% wants to ${x}`, acts: [['allow', 'Allow'], ['decline', 'Not now']] },
+};
+
+/* ── Data ──────────────────────────────────────────────────────────── */
+let ITEMS = new Map(), EV = [], ESEQ = 0;
+function item(id, name, type, path, x = {}) { ITEMS.set(id, Object.assign({ id, name, type, path, live: null, need: null }, x)); }
+function ev(id, k, m, x = {}) { const e = Object.assign({ id: ++ESEQ, item: id, k, t: ago(m), unread: false }, x); if (!K[k].you && x.unread === undefined) e.unread = false; EV.push(e); return e; }
+
+function everyday() {
+  item('c1', 'Chapter 3, the flood', 'chat', ['Novel', 'Drafts'], { live: { kind: 'writing', since: now() - 5000, dur: 20000 } });
+  ev('c1', 'reply', 38); ev('c1', 'edit', 2);
+  item('w1', 'Chapter polish', 'workflow', ['Novel'], { live: { kind: 'steps', step: 2, steps: ['Read the chapter', 'Tighten dialogue', 'Check names', 'Write a summary'], next: now() + 9000, since: ago(6) } });
+  ev('w1', 'start', 6);
+  item('t1', 'Local models', 'terminal', ['Tools'], { need: { kind: 'cmd', x: 'ollama pull qwen4', t: ago(4) } });
+  ev('t1', 'ran', 5, { x: 'ollama list' });
+  item('w2', 'Continuity check', 'workflow', ['Novel'], { need: { kind: 'ask', x: 'which chapters to compare', t: ago(25) } });
+  ev('w2', 'start', 31);
+  item('c2', 'Weekly meal plan', 'chat', ['Home']);
+  ev('c2', 'reply', 55, { unread: true }); ev('c2', 'reply', 52, { unread: true });
+  item('c3', 'Trip to Kyoto', 'chat', ['Travel']);
+  ev('c3', 'branch', 86, { x: 'reply 4' }); ev('c3', 'reply', 80, { unread: true });
+  item('t2', 'Backup scripts', 'terminal', ['Tools']);
+  ev('t2', 'error', 190, { x: 'Stopped with an error', unread: true });
+  item('n1', 'Characters', 'note', ['Novel']);
+  ev('n1', 'edit', 130);
+  item('n2', 'Morning pages, 3 December', 'note', ['Journal']);
+  ev('n2', 'write', 450, { x: '640 words' });
+  item('c4', 'The inn at Kesh', 'chat', ['Role-play']);
+  for (let j = 0; j < 11; j++) ev('c4', 'reply', 1080 + 40 - j * 4);
+  item('c5', 'Translate the letter for Babcia', 'chat', ['Personal']);
+  ev('c5', 'reply', 1300); ev('c5', 'pin', 1295);
+  item('c6', 'Name ideas for the ferryman', 'chat', ['Novel']);
+  ev('c6', 'reply', 1712); ev('c6', 'reply', 1708); ev('c6', 'reply', 1704); ev('c6', 'branch', 1700, { x: 'reply 2' });
+  item('c7', 'Gift ideas for Ola', 'chat', ['Personal']);
+  ev('c7', 'reply', 2655); ev('c7', 'reply', 2650);
+  item('n3', 'Style guide', 'note', ['Novel']);
+  ev('n3', 'edit', 3220);
+  item('w3', 'Weekly review', 'workflow', ['Journal']);
+  ev('w3', 'finish', 4060, { x: '4 notes changed' });
+  item('n4', 'Kyoto packing list', 'note', ['Travel']);
+  ev('n4', 'create', 5980);
+}
+function busy() {
+  everyday();
+  item('c8', 'Summarise the interview with Marta about her grandmother’s bakery in Łódź', 'chat', ['Research', 'Interviews', '2026'], { live: { kind: 'writing', since: now() - 20000, dur: 38000 } });
+  ev('c8', 'reply', 14);
+  item('w4', 'Translate the newsletter into Polish, German and Japanese', 'workflow', ['Newsletter'], { live: { kind: 'steps', step: 1, steps: ['Split into sections', 'Polish', 'German', 'Japanese', 'Check names and dates'], next: now() + 6000, since: ago(2) } });
+  ev('w4', 'start', 2);
+  item('c9', 'Research: tides and river floods in the 1880s', 'chat', ['Novel', 'Research'], { need: { kind: 'tool', x: 'read 3 notes from Research', t: ago(11) } });
+  ev('c9', 'reply', 12);
+  const names = [
+    ['Dialogue pass, chapter 2', 'chat', ['Novel', 'Drafts']], ['Dream log', 'note', ['Journal']], ['Plot holes I keep noticing in act two of the second draft', 'note', ['Novel']],
+    ['Budget for December', 'chat', ['Home']], ['Letters to Mum', 'note', ['Personal']], ['Ferry timetable cleanup', 'terminal', ['Tools']],
+    ['Sunday reading list', 'note', ['Personal']], ['Rewrite the opening as a letter', 'chat', ['Novel', 'Experiments']], ['Newsletter, issue 14', 'note', ['Newsletter']],
+    ['Daily summary', 'workflow', ['Journal']], ['Spanish practice: ordering food', 'chat', ['Learning']], ['Map of the delta', 'note', ['Novel', 'World']],
+    ['Kesh: the merchant’s daughter', 'chat', ['Role-play']], ['Export to EPUB', 'workflow', ['Novel']], ['Sourdough schedule', 'chat', ['Home']],
+    ['Quotes I liked', 'note', ['Personal']], ['Morning pages, 2 December', 'note', ['Journal']], ['Morning pages, 1 December', 'note', ['Journal']],
+    ['Tax questions for the accountant', 'chat', ['Personal']], ['Sync photos', 'terminal', ['Tools']], ['The ferryman’s backstory', 'note', ['Novel', 'World']],
+    ['Cover letter for the residency', 'chat', ['Personal']], ['What I learned from the writing group', 'note', ['Journal']], ['Rename the chapter files', 'terminal', ['Tools']],
+    ['Short story: the lamplighter', 'chat', ['Stories']], ['Weekly review, last week', 'workflow', ['Journal']], ['Garden plan', 'note', ['Home']],
+    ['Help with the landlord email', 'chat', ['Personal']], ['Glossary of river words', 'note', ['Novel', 'World']], ['Translate recipe from Babcia', 'chat', ['Personal']],
+  ];
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  names.forEach(([n, type, path], j) => {
+    const id = 'b' + j; item(id, n, type, path);
+    const base = 60 + j * 420 + Math.floor(rnd() * 300);
+    const unread = j < 9 && rnd() > .35;
+    if (type === 'chat') { const c = 1 + Math.floor(rnd() * 4); for (let r = 0; r < c; r++) ev(id, 'reply', base + r * 3, { unread }); if (rnd() > .6) ev(id, 'branch', base + 20, { x: 'reply ' + (2 + Math.floor(rnd() * 6)) }); }
+    else if (type === 'note') { if (n.startsWith('Morning') || n === 'Dream log') ev(id, 'write', base, { x: `${200 + Math.floor(rnd() * 800)} words` }); else ev(id, rnd() > .8 ? 'create' : 'edit', base); }
+    else if (type === 'workflow') ev(id, j === 13 ? 'error' : 'finish', base, j === 13 ? { x: 'Stopped: the provider was busy', unread: true } : { x: `${1 + Math.floor(rnd() * 6)} notes changed`, unread });
+    else ev(id, j === 5 ? 'error' : 'ran', base, j === 5 ? { x: 'Exited with code 1', unread: true } : { x: ['rsync -a photos/ nas:/photos', 'mmv "ch*.md" "chapter-#1.md"', 'git pull'][j % 3] });
+  });
+}
+function load(name) {
+  ITEMS = new Map(); EV = []; ESEQ = 0;
+  if (name === 'everyday') everyday(); else if (name === 'busy') busy();
+  S.seen = new Set(); S.keep = new Set(); S.hidden = new Set(); S.open = null; S.tabs = []; S.focus = null; S.undo = null; S.more = new Set(); S.gone = new Set();
+}
+
+/* ── State ─────────────────────────────────────────────────────────── */
+const S = { c: 'stems', data: 'everyday', open: null, tabs: [], seen: new Set(), keep: new Set(), hidden: new Set(), more: new Set(), filter: '', types: 'all', notes: false, nt: 'design', focus: null, kb: false, menu: null, undo: null, w: 248, gone: new Set() };
+
+// New = not your own, unseen, or seen only by opening the item you are on now (positions hold until you leave it).
+const isNew = e => e.unread && !K[e.k].you && (!S.seen.has(e.id) || S.keep.has(e.id));
+const evOf = id => EV.filter(e => e.item === id).sort((a, b) => b.t - a.t);
+const newOf = id => evOf(id).filter(isNew);
+const lastT = it => Math.max(it.live ? now() : 0, it.need ? it.need.t : 0, ...evOf(it.id).map(e => e.t), 0);
+function visibleItems() {
+  const f = S.filter.trim().toLowerCase();
+  return [...ITEMS.values()].filter(it => !S.hidden.has(it.id) && (S.types === 'all' || it.type === S.types) && (!f || it.name.toLowerCase().includes(f) || it.path.join(' ').toLowerCase().includes(f)));
+}
+function liveWord(it) {
+  const l = it.live; if (!l) return '';
+  if (l.kind === 'writing') return 'Writing';
+  if (l.kind === 'running') return 'Running';
+  return `Step ${l.step} of ${l.steps.length}`;
+}
+function liveLine(it) {
+  const l = it.live;
+  if (l.kind === 'writing') return 'Writing a reply';
+  if (l.kind === 'running') return `Running <code>${esc(l.x)}</code>`;
+  return `Step ${l.step} of ${l.steps.length} · ${l.steps[l.step - 1]}`;
+}
+// Group an item's events into phrases, newest first: three replies become “3 replies”.
+function phrases(list) {
+  const out = [];
+  for (const e of list) {
+    const last = out[out.length - 1];
+    if (last && last.k === e.k && e.k === 'reply') { last.n++; continue; }
+    out.push({ k: e.k, n: 1, x: e.x, t: e.t, fresh: isNew(e), ids: [e.id] });
+  }
+  return out;
+}
+const phraseS = p => K[p.k].s(p.n, p.x);
+const tag = (it) => `${TYPE[it.type]} in ${it.path.join(' / ')}`;
+
+/* ── Shared bits of a row ──────────────────────────────────────────── */
+const sealIf = () => '';
+const moBtn = `<button class="mo" data-a="rowmenu" aria-label="More" tabindex="-1">${I('more', 's14')}</button>`;
+const rowAttrs = (it, key) => `data-k="${key}" data-id="${it.id}" tabindex="-1" role="button" aria-current="${S.open === it.id}" title="${esc(it.name)} · ${esc(tag(it))}"`;
+
+/* 1 · Day book ─────────────────────────────────────────────────────── */
+function renderDaybook(items) {
+  let h = '';
+  const nowItems = items.filter(it => it.need || it.live).sort((a, b) => (!!b.need - !!a.need) || lastT(b) - lastT(a));
+  if (nowItems.length) {
+    h += `<div class="sh"><span>Now</span></div>`;
+    for (const it of nowItems) {
+      const line = it.need ? `<small class="inkt">${NEED[it.need.kind].s(esc(it.need.x))}</small>` : `<small>${liveLine(it)}</small>`;
+      const right = it.need ? `<span class="tr tt">${rel(it.need.t)}</span>` : `<span class="tr tt" data-since="${it.live.since}">${elapsed(it.live.since)}</span>`;
+      h += `<div class="row ${it.need ? 'fresh' : ''} ${S.open === it.id ? 'open' : ''}" ${rowAttrs(it, 'n:' + it.id)}>${sealIf(it.id)}<span class="col">${I(it.type)}</span><span class="nm"><span>${esc(it.name)}</span>${line}</span>${right}${moBtn}</div>`;
+    }
+  }
+  // Then one row per item per day, the day's events in words.
+  const nowIds = new Set(nowItems.map(i => i.id));
+  const byDay = new Map();
+  for (const it of items) {
+    for (const e of evOf(it.id)) {
+      if (nowIds.has(it.id) && daysAgo(e.t) === 0) continue;
+      const d = dayStart(e.t); if (!byDay.has(d)) byDay.set(d, new Map());
+      const m = byDay.get(d); if (!m.has(it.id)) m.set(it.id, []); m.get(it.id).push(e);
+    }
+  }
+  for (const d of [...byDay.keys()].sort((a, b) => b - a)) {
+    h += `<div class="sh"><span>${dayName(d)}</span></div>`;
+    const rows = [...byDay.get(d).entries()].sort((a, b) => b[1][0].t - a[1][0].t);
+    for (const [id, list] of rows) {
+      const it = ITEMS.get(id), ph = phrases(list), fresh = list.some(isNew), err = ph[0].k === 'error' && ph[0].fresh;
+      const line = ph.slice(0, 2).map(phraseS).join(' · ') + (ph.length > 2 ? ' · …' : '');
+      h += `<div class="row ${fresh ? 'fresh' : ''} ${S.open === id ? 'open' : ''}" ${rowAttrs(it, `d:${d}:${id}`)}>${sealIf(id)}<span class="col">${I(it.type)}</span><span class="nm"><span>${esc(it.name)}</span><small class="${err ? 'danger' : ''}">${line}</small></span><span class="tr tt" title="${full(list[0].t)}">${clock(list[0].t)}</span>${moBtn}</div>`;
+    }
+  }
+  return h;
+}
+
+/* 2 · Desk ─────────────────────────────────────────────────────────── */
+function renderDesk(items) {
+  let h = '';
+  const needs = items.filter(it => it.need).sort((a, b) => b.need.t - a.need.t);
+  const live = items.filter(it => it.live && !it.need).sort((a, b) => b.live.since - a.live.since);
+  const fresh = items.filter(it => !it.need && !it.live && newOf(it.id).length).sort((a, b) => lastT(b) - lastT(a));
+  const used = new Set([...needs, ...live, ...fresh].map(i => i.id));
+  const rest = items.filter(it => !used.has(it.id)).sort((a, b) => lastT(b) - lastT(a));
+  if (needs.length) {
+    h += `<div class="sh"><span>Needs you</span></div>`;
+    for (const it of needs) {
+      const n = NEED[it.need.kind];
+      h += `<div class="ask ${S.open === it.id ? 'open' : ''}" data-k="a:${it.id}" data-id="${it.id}" tabindex="-1" role="group" aria-label="${esc(it.name)}">${sealIf(it.id)}
+        <div class="hdr"><span class="col">${I(it.type)}</span><span class="nm">${esc(it.name)}</span><span class="tr" title="${full(it.need.t)}">${rel(it.need.t)}</span></div>
+        <div class="q">${n.s(esc(it.need.x))}</div>
+        <div class="acts">${n.acts.map(([a, l], j) => `<button class="act ${j ? '' : 'p'}" data-a="${a}" data-v="${it.id}">${l}</button>`).join('')}</div></div>`;
+    }
+  }
+  if (live.length) {
+    h += `<div class="sh"><span>Working</span></div>`;
+    for (const it of live) h += `<div class="row ${S.open === it.id ? 'open' : ''}" ${rowAttrs(it, 'w:' + it.id)}>${sealIf(it.id)}<span class="col">${I(it.type)}</span><span class="nm">${esc(it.name)}</span><span class="tr tt">${liveWord(it)}</span>${moBtn}</div>`;
+  }
+  if (fresh.length) {
+    h += `<div class="sh"><span>New</span><button data-a="seenall">Mark all as seen</button></div>`;
+    for (const it of fresh) {
+      const ph = phrases(newOf(it.id)), err = ph[0].k === 'error';
+      h += `<div class="row two fresh ${S.open === it.id ? 'open' : ''}" ${rowAttrs(it, 'f:' + it.id)}>${sealIf(it.id)}<span class="col">${I(it.type)}</span><span class="nm">${esc(it.name)}<small class="${err ? 'danger' : ''}">${ph.slice(0, 2).map(phraseS).join(' · ')}</small></span><span class="tr tt" title="${full(lastT(it))}">${rel(lastT(it))}</span>${moBtn}</div>`;
+    }
+  }
+  if (!needs.length && !live.length && !fresh.length && items.length) h += `<div class="quiet" style="padding-top:8px">Nothing waiting for you.</div>`;
+  if (rest.length) {
+    h += `<div class="sh"><span>Earlier</span></div>`;
+    for (const it of rest) h += `<div class="row ${S.open === it.id ? 'open' : ''}" ${rowAttrs(it, 'e:' + it.id)}>${sealIf(it.id)}<span class="col">${I(it.type)}</span><span class="nm">${esc(it.name)}</span><span class="tr tt" title="${full(lastT(it))}">${rel(lastT(it))}</span>${moBtn}</div>`;
+  }
+  return h;
+}
+
+/* 3 · Logbook ──────────────────────────────────────────────────────── */
+function renderLogbook(items) {
+  let h = '';
+  const name = it => `<b>${esc(it.name)}</b>`;
+  const sent = (tpl, it) => tpl.replace('%', name(it));
+  const lgRow = (it, key, cls, tm, txt, tmAttr = '') => `<div class="lg ${cls}" data-k="${key}" data-id="${it.id}" tabindex="-1" role="button" title="${esc(it.name)} · ${esc(tag(it))}">${sealIf(it.id)}<span class="tm" ${tmAttr}>${tm}</span><span class="tx">${txt}</span>${moBtn}</div>`;
+  const needs = items.filter(it => it.need).sort((a, b) => b.need.t - a.need.t);
+  const live = items.filter(it => it.live).sort((a, b) => b.live.since - a.live.since);
+  if (needs.length || live.length) {
+    h += `<div class="day"><b>Now</b></div>`;
+    for (const it of needs) h += lgRow(it, 'n:' + it.id, 'need' + (S.open === it.id ? ' open' : ''), clock(it.need.t), sent(NEED[it.need.kind].l(esc(it.need.x)), it), `title="${full(it.need.t)}"`);
+    for (const it of live) {
+      const l = it.live, what = l.kind === 'writing' ? '% is writing a reply' : l.kind === 'running' ? `% is running <code>${esc(l.x)}</code>` : `% · step ${l.step} of ${l.steps.length}, ${l.steps[l.step - 1].toLowerCase()}`;
+      h += lgRow(it, 'l:' + it.id, 'now' + (S.open === it.id ? ' open' : ''), elapsed(l.since), sent(what, it), `data-since="${l.since}"`);
+    }
+  }
+  // Every event on its own line; repeats of the same thing in a row fold into one.
+  const ids = new Set(items.map(i => i.id));
+  const all = EV.filter(e => ids.has(e.item)).sort((a, b) => b.t - a.t);
+  const lines = [];
+  for (const e of all) {
+    const last = lines[lines.length - 1];
+    if (last && last.item === e.item && last.k === e.k && e.k === 'reply' && last.t - e.t < 45 * 60000 && dayStart(last.t) === dayStart(e.t)) { last.n++; last.fresh = last.fresh || isNew(e); continue; }
+    lines.push({ item: e.item, k: e.k, x: e.x, t: e.t, n: 1, fresh: isNew(e), id: e.id });
+  }
+  let day = null;
+  for (const ln of lines) {
+    const d = dayStart(ln.t);
+    if (d !== day) { day = d; const n = daysAgo(d); h += `<div class="day"><b>${dayName(d)}</b>${n < 7 ? `${new Date(d).getDate()} ${MO[new Date(d).getMonth()]}` : ''}</div>`; }
+    const it = ITEMS.get(ln.item), err = K[ln.k].err && ln.fresh;
+    h += lgRow(it, 'e:' + ln.id, (ln.fresh ? 'fresh ' : '') + (S.open === it.id ? 'open' : ''), clock(ln.t), `<span class="${err ? 'danger' : ''}">${sent(K[ln.k].l(ln.n, ln.x), it)}</span>`, `title="${full(ln.t)}"`);
+  }
+  if (lines.length) h += `<div class="end">That is everything in this workspace.</div>`;
+  return h;
+}
+
+/* 4 · Stems ────────────────────────────────────────────────────────── */
+function renderStems(items) {
+  let h = '', group = null;
+  const sorted = items.slice().sort((a, b) => lastT(b) - lastT(a));
+  for (const it of sorted) {
+    const g = daysAgo(lastT(it)) === 0 ? 'Today' : 'Earlier';
+    if (g !== group) { group = g; h += `<div class="sh"><span>${g}</span></div>`; }
+    const fresh = newOf(it.id), leaves = [];
+    if (it.need) leaves.push({ html: NEED[it.need.kind].s(esc(it.need.x)), cls: 'inkt' });
+    // The right edge already says Writing or Step 2 of 4; a leaf only adds what the word can't.
+    if (it.live && it.live.kind === 'steps') leaves.push({ html: it.live.steps[it.live.step - 1], cls: 'stw' });
+    if (it.live && it.live.kind === 'running') leaves.push({ html: `<code>${esc(it.live.x)}</code>`, cls: 'stw' });
+    const ph = phrases(fresh);
+    for (const p of ph) leaves.push({ html: phraseS(p) + `<span class="stw"> · ${rel(p.t)}</span>`, cls: p.k === 'error' ? 'danger' : '' });
+    const cap = S.more.has(it.id) ? 99 : 3, shown = leaves.slice(0, leaves.length > cap ? cap - 1 : cap);
+    const right = it.live ? `<span class="tr tt">${liveWord(it)}</span>` : `<span class="tr tt" title="${full(lastT(it))}">${rel(lastT(it))}</span>`;
+    h += `<div class="stem ${S.open === it.id ? 'open' : ''}"><div class="row ${leaves.length ? 'fresh' : ''} ${S.open === it.id ? 'open' : ''}" ${rowAttrs(it, 's:' + it.id)}>${sealIf(it.id)}<span class="col">${I(it.type)}</span><span class="nm">${esc(it.name)}</span>${right}${moBtn}</div>`;
+    shown.forEach((l, j) => { h += `<div class="leaf ${j ? '' : 'first'}" data-id="${it.id}" data-a="openleaf"><i class="tw"></i><span class="${l.cls}">${l.html}</span></div>`; });
+    if (shown.length < leaves.length) h += `<div class="leaf more ${shown.length ? '' : 'first'}" data-a="more" data-v="${it.id}"><i class="tw"></i><span>${leaves.length - shown.length} more</span></div>`;
+    h += '</div>';
+  }
+  return h;
+}
+
+/* ── Render ────────────────────────────────────────────────────────── */
+function renderList(opts = {}) {
+  const L = $('.list'); if (!L) return;
+  const items = visibleItems();
+  let h = '';
+  if (!ITEMS.size) h = `<div class="empty" style="padding-top:8px"><h2>Nothing here yet</h2><p>What you write, and what replies or runs for you, shows up here as it happens, newest first.</p></div>`;
+  else if (!items.length) h = `<div class="quiet" style="padding-top:8px">Nothing matches${S.filter ? ` “${esc(S.filter)}”` : ''}.</div>`;
+  else h = ({ daybook: renderDaybook, desk: renderDesk, logbook: renderLogbook, stems: renderStems })[S.c](items);
+  const st = L.scrollTop;
+  L.innerHTML = h;
+  L.scrollTop = st;
+  L.classList.toggle('kb', S.kb);
+  if (S.focus && opts.focus !== false) { const el = L.querySelector(`[data-k="${CSS.escape(S.focus)}"]`); if (el && (S.kb || opts.focus)) el.focus({ preventScroll: !opts.scroll }); }
+  if (S.arrive) { S.arrive.forEach(id => L.querySelectorAll(`[data-id="${id}"]`).forEach(el => el.classList.add('arrive'))); S.arrive = null; }
+}
+function renderFoot() {
+  const f = $('.lfoot'); if (!f) return;
+  f.innerHTML = S.undo ? `<span>${S.undo.msg}</span><button data-a="undo">Undo</button>` : '';
+}
+function renderPage() {
+  const tabs = S.tabs.filter(id => ITEMS.has(id));
+  $('.tabs').innerHTML = tabs.map(id => `<div class="t ${id === S.open ? 'on' : ''}" data-a="tab" data-v="${id}">${I(ITEMS.get(id).type, 's14')}<span>${esc(ITEMS.get(id).name)}</span></div>`).join('');
+  const it = S.open && ITEMS.get(S.open);
+  if (!it) { $('.page').innerHTML = `<div class="empty-p"><p>Nothing open.</p></div>`; return; }
+  let need = '';
+  if (it.need) { const n = NEED[it.need.kind]; need = `<div class="need"><p>${n.s(esc(it.need.x))}</p><div style="display:flex;gap:2px;margin-left:-6px">${n.acts.map(([a, l], j) => `<button class="act ${j ? '' : 'p'}" data-a="${a === 'answer' ? 'answered' : a}" data-v="${it.id}">${a === 'answer' ? 'Answer: chapters 2 and 3' : l}</button>`).join('')}</div></div>`; }
+  const hist = evOf(it.id);
+  let rows = '', d = null;
+  for (const e of hist) { if (dayStart(e.t) !== d) { d = dayStart(e.t); rows += `<div class="hd">${dayName(d)}</div>`; } rows += `<div class="hl"><span>${clock(e.t)}</span><span class="${K[e.k].err ? 'danger' : ''}">${K[e.k].s(1, e.x)}</span></div>`; }
+  $('.page').innerHTML = `<div class="cbar">${it.path.map(p => `<span>${esc(p)}</span><i>/</i>`).join('')}<b>${esc(it.name)}</b></div>
+    <div class="pbody"><p class="stand">${TYPE[it.type]}. The page is a stand-in; this round is about the sidebar. Its history is listed so you can check what the sidebar said.</p>
+    <h2>${esc(it.name)}</h2>${it.live ? `<p style="color:var(--muted);margin-bottom:10px">${liveLine(it)}</p>` : ''}${need}<div class="hist">${rows || '<p style="color:var(--muted)">No history yet.</p>'}</div></div>`;
+}
+function render() {
+  const win = $('#win');
+  win.style.setProperty('--lw', S.w + 'px');
+  const grp = h => `<div class="grp">${h}</div>`;
+  const railL = grp(`<button class="ib" aria-pressed="true" title="Left sidebar">${I('sideL')}</button><button class="ib" title="New  ⌘N">${I('newi')}</button><button class="ib" title="Search  ⌘K">${I('search')}</button>`)
+    + grp(`<button class="ib" title="Library">${I('folder')}</button><button class="ib" aria-pressed="true" title="Activity">${I('activity')}</button>`)
+    + '<span class="grow"></span>' + grp(['W', 'P', 'C'].map((w, j) => `<button class="ws ${j ? '' : 'on'}" title="${['Writing', 'Personal', 'Clients'][j]}">${w}</button>`).join('')) + grp(`<button class="ib" title="Settings">${I('gear')}</button>`);
+  const railR = grp(`<button class="ib" title="Right sidebar">${I('sideR')}</button>`) + grp(`<button class="ib" title="This chat">${I('thischat')}</button><button class="ib" title="Map">${I('map')}</button><button class="ib" title="Side chat">${I('aside')}</button><button class="ib" title="Tools">${I('tools')}</button>`);
+  const tname = { all: 'Activity', chat: 'Activity · Chats', note: 'Activity · Notes', workflow: 'Activity · Workflows', terminal: 'Activity · Terminals' }[S.types];
+  win.innerHTML = `
+  <div class="tb"><div class="lights"><i></i><i></i><i></i></div><div class="tabs"></div></div>
+  <nav class="rail l">${railL}</nav>
+  <aside class="lcard" data-c="${S.c}" aria-label="Activity sidebar">
+    <div class="shead"><h1>${tname}</h1>
+      <button class="ib xs" data-a="viewmenu" aria-label="View options" title="View options">${I('sort', 's14')}</button></div>
+    <label class="filter">${I('search', 's14')}<input id="flt" placeholder="Filter" value="${esc(S.filter)}" spellcheck="false" aria-label="Filter activity">${S.filter ? `<button class="ib xs" data-a="clearf" aria-label="Clear">${I('close', 's12')}</button>` : ''}</label>
+    <div class="list" tabindex="-1" role="list"></div>
+    <div class="lfoot"></div>
+    <div class="rz" data-a="rz" title="Drag to resize · double-click to reset"></div>
+  </aside>
+  <main class="page"></main>
+  <nav class="rail r">${railR}</nav>
+  <footer class="sbar"><span class="grow"></span><span>Anthropic</span><span>42% of context</span></footer>`;
+  renderList(); renderPage(); renderFoot(); renderCtl();
+}
+
+/* ── Actions ───────────────────────────────────────────────────────── */
+function open(id, newTab) {
+  if (!ITEMS.has(id)) return;
+  // What you were on stops being kept as new; what you open now is seen, but holds its place until you leave.
+  S.keep = new Set();
+  const fresh = newOf(id).map(e => e.id);
+  fresh.forEach(e => { S.seen.add(e); S.keep.add(e); });
+  if (newTab || !S.tabs.length) { if (!S.tabs.includes(id)) S.tabs.push(id); }
+  else if (!S.tabs.includes(id)) S.tabs[Math.max(0, S.tabs.indexOf(S.open))] = id;
+  S.open = id;
+  renderList({ focus: false }); renderPage();
+}
+function markSeen(ids, on = true) {
+  for (const id of ids) for (const e of evOf(id)) { if (!e.unread) continue; if (on) S.seen.add(e.id); else { S.seen.delete(e.id); } }
+  if (!on) S.keep = new Set([...S.keep].filter(e => !ids.includes(EV.find(x => x.id === e)?.item)));
+}
+function snap(msg) { S.undo = { msg, hidden: new Set(S.hidden), seen: new Set(S.seen) }; clearTimeout(snap.t); snap.t = setTimeout(() => { S.undo = null; renderFoot(); }, 8000); renderFoot(); }
+function resolveNeed(id, how) {
+  const it = ITEMS.get(id); if (!it || !it.need) return;
+  const n = it.need; it.need = null;
+  if (how === 'allow') {
+    if (n.kind === 'cmd') it.live = { kind: 'running', x: n.x, since: now(), dur: 7000 };
+    else it.live = { kind: 'writing', since: now(), dur: 9000 };
+  } else if (how === 'decline') { ev(id, 'decline', 0).t = now(); }
+  else if (how === 'answered') { it.live = { kind: 'steps', step: 3, steps: ['Read the chapters', 'Compare names', 'Compare dates', 'Write the report'], next: now() + 6000, since: now() }; }
+  S.arrive = [id];
+  renderList(); renderPage();
+}
+
+/* Live work: replies finish, workflows step, commands run. */
+function tick() {
+  let changed = false;
+  for (const it of ITEMS.values()) {
+    const l = it.live; if (!l) continue;
+    if ((l.kind === 'writing' || l.kind === 'running') && now() - l.since > l.dur) {
+      it.live = null; changed = true;
+      const e = ev(it.id, l.kind === 'writing' ? 'reply' : 'ran', 0, { x: l.x, unread: S.open !== it.id }); e.t = now();
+      S.arrive = [...(S.arrive || []), it.id];
+    } else if (l.kind === 'steps' && now() > l.next) {
+      changed = true;
+      if (l.step < l.steps.length) { l.step++; l.next = now() + 8000; }
+      else { it.live = null; const e = ev(it.id, 'finish', 0, { x: it.id === 'w2' ? 'two names differ' : `${l.steps.length - 1} notes changed`, unread: S.open !== it.id }); e.t = now(); S.arrive = [...(S.arrive || []), it.id]; }
+    }
+  }
+  if (changed) { renderList(); if (S.open) renderPage(); }
+  else document.querySelectorAll('[data-since]').forEach(el => el.textContent = elapsed(+el.dataset.since));
+}
+setInterval(tick, 1000);
+
+/* ── Menus ─────────────────────────────────────────────────────────── */
+const sepr = '<div class="msep"></div>';
+const mi = (label, a, v = '', extra = '', kb = '') => `<button class="mi" data-a="${a}" data-v="${v}" role="menuitem">${extra}${label}${kb ? `<kbd>${kb}</kbd>` : ''}</button>`;
+function rowMenu(id) {
+  const it = ITEMS.get(id), anyNew = newOf(id).length, anyUnread = evOf(id).some(e => e.unread);
+  return mi('Open', 'mopen', id, '', '↵') + mi('Open in a new tab', 'mtab', id, '', '⌘↵') + sepr
+    + (anyNew ? mi('Mark as seen', 'mseen', id) : anyUnread ? mi('Mark as new', 'munseen', id) : '')
+    + mi('Show in library', 'noop', id) + sepr + mi('Hide from activity', 'mhide', id);
+}
+function viewMenu() {
+  const o = (v, l) => mi(l, 'types', v, S.types === v ? '<i class="seal"></i>' : '');
+  return `<div class="mlbl">Show</div>` + o('all', 'Everything') + o('chat', 'Chats') + o('note', 'Notes') + o('workflow', 'Workflows') + o('terminal', 'Terminals') + sepr + mi('Mark everything as seen', 'seenall');
+}
+function openMenu(html, x, y, key) {
+  closeMenu();
+  $('#pop-host').innerHTML = `<div class="pop" role="menu">${html}</div>`;
+  const p = $('#pop-host .pop'), r = p.getBoundingClientRect();
+  p.style.left = Math.min(x, innerWidth - r.width - 8) + 'px'; p.style.top = Math.min(y, innerHeight - r.height - 8) + 'px';
+  S.menu = { key }; if (key) document.querySelector(`[data-k="${CSS.escape(key)}"]`)?.classList.add('menu');
+  p.querySelector('.mi')?.focus();
+}
+function closeMenu() { if (!S.menu) return; $('#pop-host').innerHTML = ''; document.querySelector('.menu')?.classList.remove('menu'); S.menu = null; }
+
+/* ── Exploration strip and notes ───────────────────────────────────── */
+function renderCtl() {
+  const g = (label, key, opts) => `<div class="g"><span>${label}</span>${opts.map(([v, t, pre]) => `<button data-a="set" data-k="${key}" data-v="${v}" aria-pressed="${S[key] === v}">${pre ? `<small>${pre}</small>` : ''}${t}</button>`).join('')}</div>`;
+  $('#ctl').innerHTML = g('Concept', 'c', Object.entries(C).map(([k, v]) => [k, v.name, v.n]))
+    + g('Workspace', 'data', [['everyday', 'Everyday'], ['busy', 'Busy'], ['new', 'Brand new']])
+    + `<span class="hint">Live: a reply finishes, a workflow steps on · click to open · right-click · ↑↓ ↵ ⌘↵ ⇧F10</span>`
+    + `<div class="r"><button data-a="notes" aria-pressed="${S.notes}">Notes</button></div>`;
+  renderNotes();
+}
+const DESIGN = {
+  daybook: `<h2>1 · Day book</h2><p>Activity as a diary. You come back to it to remember what you did and what happened, day by day, in words.</p>
+  <h3>The whole</h3><ul>
+  <li><b>Now</b> sits at the top only while something runs or needs you, with what it is doing on the second line.</li>
+  <li><b>Then days</b>: Today, Yesterday, weekdays, then dates. Under each day, <b>one row per item</b>, never one per event: the name, and under it what happened that day in plain words, newest first (“2 replies · New branch from reply 4”).</li>
+  <li><b>New is weight, not colour.</b> An item with something you have not seen has its name in semibold ink. No dots, no counts. Errors you have not seen say so in red; nothing else is coloured.</li>
+  <li>The clock time of the day’s last event sits at the right; hover shows the full date; the menu takes its place on hover.</li>
+  <li>What is open has one soft ground over both its lines.</li></ul>
+  <h3>Measures</h3><table><tr><td>Row</td><td>two lines, 13 px name, 12 px muted line, 5 / 6 px padding (about 40 px)</td></tr><tr><td>Columns</td><td>gutter 14 · type 16 · 8 · name · time 12 px</td></tr><tr><td>Day label</td><td>12 px muted, 28 px band, at the type column</td></tr></table>
+  <h3>Gives up</h3><ul><li>Two lines per row: about 35% fewer items on screen than one-line rows.</li><li>An item busy over several days appears once per day. Good for remembering, noisy for finding.</li><li>What needs you is on top but not set apart; it relies on the word.</li></ul>`,
+  desk: `<h2>2 · Desk</h2><p>Activity as an inbox, the way Slack rebuilt theirs in 2026: things arrive, you deal with them, they leave. Below that, everything else in order of last use.</p>
+  <h3>The whole</h3><ul>
+  <li><b>Four piles, top to bottom</b>: Needs you, Working, New, Earlier. Empty piles disappear; when the first three are empty one line says “Nothing waiting for you.”</li>
+  <li><b>Needs you is the only block</b>: one soft ground, no border, with the question and its answers as plain text buttons (Allow, Not now, Answer). It follows the chat round’s rule: a soft block only where you must act.</li>
+  <li><b>New</b> shows what arrived while you were elsewhere, in words, on a second line. Opening an item moves it to Earlier when you leave it, not while you are on it. “Mark all as seen” appears on hover.</li>
+  <li><b>Earlier</b> is one line per item, newest first, with a short time.</li></ul>
+  <h3>Measures</h3><table><tr><td>Block</td><td>10 px radius, 4.5% ink (the rail’s island), 6 / 4 / 6 / 14 px padding</td></tr><tr><td>Rows</td><td>26 px; New rows two lines</td></tr><tr><td>Buttons</td><td>24 px, text only, the first in ink</td></tr></table>
+  <h3>Gives up</h3><ul><li>Items jump between piles, so the list is less stable than the others.</li><li>It treats a writing app like a work queue. For a calm day with nothing waiting, it is just a recents list.</li><li>A block in a sidebar is the heaviest shape in this round.</li></ul>`,
+  logbook: `<h2>3 · Logbook</h2><p>Activity as a ship’s log: every event on its own line, a column of times down the left, whole sentences. The most exact, the least summarised.</p>
+  <h3>The whole</h3><ul>
+  <li><b>Time instead of icons.</b> The left column is the clock (tabular figures); running work shows elapsed time that ticks. No type icons: the sentence says what happened.</li>
+  <li><b>Sentences, not labels</b>: “Weekly meal plan replied 2 times”, “You branched Trip to Kyoto from reply 4”. The item’s name is the only emphasis.</li>
+  <li><b>Repeats fold</b>: replies to the same chat within 45 minutes are one line.</li>
+  <li><b>New</b> lines have the name in semibold ink; seen lines are muted. Needs you lines are full ink, at the top under Now.</li>
+  <li>Day breaks as “Today 3 December”. The end of the list says so.</li></ul>
+  <h3>Measures</h3><table><tr><td>Row</td><td>26 px, 13 px</td></tr><tr><td>Time</td><td>52 px column, right-aligned, 12 px, 12 px before the text</td></tr><tr><td>Day</td><td>30 px band, at the text column</td></tr></table>
+  <h3>Gives up</h3><ul><li>One busy chat can fill the screen; the list grows fastest of the four.</li><li>Long names push the verb out of sight at 248 px.</li><li>No icons makes types harder to scan.</li></ul>`,
+  stems: `<h2>4 · Stems · my pick</h2><p>Activity in Hanoki’s own terms. One quiet line per item, newest first, and what is new for you hangs from it on a twig, the same line the library draws to what is open. Where nothing happened, there is nothing to read.</p>
+  <h3>The whole</h3><ul>
+  <li><b>One row per item</b>, sorted by last activity, under two plain labels: Today and Earlier. The right edge says when (“12 min”, “3 h”, “Mon”) or what it is doing (“Writing”, “Step 2 of 4”).</li>
+  <li><b>Leaves</b>: under an item with news, its unseen events hang on a 1 px twig that curves into each line, in words, with their own time. Up to three; more fold into “2 more”. A question or a command waiting for you is a leaf in full ink; an error is in red.</li>
+  <li><b>Seeing is opening.</b> Open the item and its leaves stay while you are on it; leave, and they fold away. The row keeps its place.</li>
+  <li><b>The sidebar points; the page acts.</b> Allow and Answer live in the item, where you can see what you are agreeing to. No buttons in the list.</li>
+  <li><b>What is open has one soft ground over the whole stem</b>, its row and its leaves together. Names with news are in ink; quiet ones a step softer, as in the library.</li></ul>
+  <h3>Measures</h3><table><tr><td>Row</td><td>26 px, 13 px, the library’s columns (gutter 14 · type 16 · 8 · name)</td></tr><tr><td>Leaf</td><td>22 px, 12.5 px, text at the name’s column</td></tr><tr><td>Twig</td><td>1 px, 30% ink, from the type icon, 5 px curve, ends 6 px before the text</td></tr></table>
+  <h3>Gives up</h3><ul><li>No history of what you already saw: that is the item’s own business (its page, its map).</li><li>A command needs a click into the item before you can allow it.</li><li>Only two time groups, so finding “last Tuesday” relies on the times at the right.</li></ul>`,
+};
+const BEHAVIOUR = `<h2>Behaviour, the same in all four</h2><p>So the concepts can be compared on looks and structure alone.</p>
+<h3>What counts as activity</h3><ul>
+<li><b>Every type</b>: chats (replies, branches, pins), notes and journals (edits, words written), workflows (started, each step, finished, questions), terminals (commands run, commands waiting, exits).</li>
+<li><b>Your own actions are history, never news.</b> Only what happened while you were elsewhere is new: a reply, a finished run, an error, a question.</li>
+<li><b>Background runs belong to their item.</b> A workflow that runs ten times is one item with ten events, not ten rows; agent apps that list every run were the most common complaint in the research.</li></ul>
+<h3>What is open</h3><ul>
+<li><b>A soft ground (10% ink) over the whole item</b>: one line, two lines, the Desk block or a stem with its leaves. Hover is lighter (6%) and the keyboard gets a ring, so the three never look alike.</li>
+<li>The seal from the picker and the library was tried first. On items taller than one line it floated beside the first line and didn’t say which lines belonged to the item, so activity uses a ground. The seal stays for the choice in use in menus.</li></ul>
+<h3>Seen and new</h3><ul>
+<li>Opening an item sees everything in it. Nothing moves under the pointer: an item keeps its place and look until you open something else.</li>
+<li>Menu: Mark as seen, Mark as new, Show in library, Hide from activity (with Undo at the sidebar’s foot for 8 seconds).</li>
+<li>View options (the button by the title): Everything, Chats, Notes, Workflows, Terminals, and Mark everything as seen. One choice at a time; it is remembered.</li></ul>
+<h3>Live</h3><ul>
+<li>Running work is a word (Writing, Running, Step 2 of 4), never a spinner or a pulsing dot. When it ends it becomes news, unless you are watching it.</li>
+<li>In this page the clock runs: a reply finishes after a few seconds and the workflow steps on. Allow the command in Local models, or answer Continuity check, to see what follows.</li></ul>
+<h3>Time</h3><ul><li>Relative within the hour, clock or hours today, weekdays this week, then dates. The full date and time is on hover everywhere.</li></ul>
+<h3>Keyboard</h3><table><tr><td>↑ ↓ Home End</td><td>Move</td></tr><tr><td>↵ · ⌘↵</td><td>Open · open in a new tab</td></tr><tr><td>⇧F10</td><td>Menu for the row</td></tr><tr><td>↓ in Filter</td><td>Into the list</td></tr></table>
+<h3>Not drawn in this round</h3><ul><li>Light mode. Activity across all workspaces at once. System notifications and the dock badge. Snooze.</li></ul>`;
+const RESEARCH = `<h2>What a good activity view needs</h2><p>From Slack’s 2026 Activity rebuild, Stream’s feed and notification guidance, SaaS activity-feed patterns, time-display guidance (Cloudscape, Close, Android), what people ask of ChatGPT and Codex desktop, Linear’s triage, and Hanoki’s own activity panel today.</p>
+<h3>Agreed almost everywhere</h3><ul>
+<li><b>An inbox is not a feed.</b> Slack rebuilt Activity because notifications “were treated as a feed when they should be an inbox”, and separates <b>recall</b> (finding something you half remember) from <b>triage</b> (deciding what needs you). Hanoki needs a little of both: what is waiting, and where you were.</li>
+<li><b>Aggregate.</b> Group repeats into one entry (“3 replies”), keyed by who, what and when; a wall of single events is the main anti-pattern.</li>
+<li><b>Each line says what, to what, specifically.</b> “Replied”, “Stopped with an error”, never “Updated”. One sentence shape across every type.</li>
+<li><b>Day dividers</b> (Today, Yesterday, then dates) make a long list navigable; ChatGPT users asked for exactly this in its Activity view.</li>
+<li><b>Relative time with the exact time on hover.</b> Close switches to clock time after the first hour; Cloudscape recommends relative with absolute available.</li>
+<li><b>Seen and read are different</b> (Stream): opening the list is not reading an item. Here, only opening the item counts.</li>
+<li><b>Design the empty state and the end</b>: say what will appear, and that the list has ended.</li></ul>
+<h3>Agent apps specifically</h3><ul>
+<li>ChatGPT’s Activity lets you open a task to see its progress, files and requests for input. Complaints: every background run floods Recents with no way to scope it, unread markers go missing, and finished results get lost. So: runs belong to their item, and “needs you” must never be missed.</li>
+<li>Linear’s triage lets you snooze until a time <i>or until something new happens</i>. Worth keeping for later.</li></ul>
+<h3>Where they disagree</h3><ul>
+<li><b>Act in place or open first.</b> Inbox tools put actions on the row (Desk). Writing tools send you to the thing (Stems): you see what you agree to.</li>
+<li><b>Per event or per item.</b> Audit logs need every event (Logbook); people mostly ask “what changed in my things” (Day book, Stems).</li></ul>
+<h3>Hanoki today</h3><ul><li>A toolbar slot tracks chats that are writing and replies you have not read, with a popover and Mark all read. It covers chats only; tool approval is planned as a fourth state. This round covers every type and puts it in the sidebar, as the layout round decided (Library and Activity on the rail).</li></ul>
+<h3>Calm, not slop</h3><ul>
+<li>The tells, gathered from several catalogues: cards inside cards, a pill or badge on every row, one exaggerated radius on everything, a thick coloured bar on one side of a card, “Live” badges and pulsing dots, gradients and glow, icons in tinted tiles, borders around every group, counts everywhere.</li>
+<li>So in all four: no cards around rows, no pills, no count badges, no borders, no tinted icon tiles, no dots. State is a word, a weight or a soft ground. Colour only for errors (red); sage stays for the choice in use in menus. One soft block in the whole round, in Desk, where you must act.</li>
+<li>And no knobs: each concept is fixed as a whole. The strip only swaps concepts and test data.</li></ul>
+<h3>Sources</h3><ul style="font-size:12px">
+<li><a href="https://slack.com/intl/en-gb/blog/news/slack-activity-triage-for-notifications">Slack: Activity, triage for notifications</a> · <a href="https://getstream.io/blog/activity-feeds-app-notifications/">Stream: feeds and notifications</a> · <a href="https://getstream.io/activity-feeds/docs/php/v2/flat-feeds/">Stream: seen and read</a> · <a href="https://getstream.io/blog/scalable-activity-feed-architecture/">Stream: aggregation keys</a></li>
+<li><a href="https://www.saasui.design/blog/saas-activity-feed-audit-log-ux-patterns">SaaSUI: activity feed and audit log patterns</a> · <a href="https://cloudscape.design/patterns/general/timestamps/">Cloudscape: timestamps</a> · <a href="https://making.close.com/posts/ultimate-guide-to-timestamps/">Close: the ultimate guide to timestamps</a></li>
+<li><a href="https://learn.chatgpt.com/docs/dots/tasks-and-memory">ChatGPT: tasks and activity</a> · <a href="https://community.openai.com/t/feature-request-collapse-activity-view-by-date-in-chatgpt-desktop-sidebar/1398807">Request: group Activity by date</a> · <a href="https://community.openai.com/t/codex-cli-and-agent-sessions-flood-the-desktop-app-sidebar-with-no-way-to-scope-them/1387453">Agent sessions flood the sidebar</a> · <a href="https://linear.app/docs/triage">Linear: triage</a></li>
+<li><a href="https://github.com/Laith0003/ux-skill/wiki/Anti-AI-slop-ban-list">Anti AI slop ban list</a> · <a href="https://www.mintlify.com/pbakaus/impeccable/concepts/anti-patterns">Impeccable: anti-patterns</a> · <a href="https://world.hey.com/kostac/spot-the-slop-a-ui-designer-s-guide-to-fixing-ai-defaults-4c448c9c">Spot the slop</a> · <a href="https://capitalandcompute.net/blog/fix-ai-slop-design/">Fix AI slop, tell by tell</a></li></ul>`;
+function renderNotes() {
+  const n = $('#notes'); n.classList.toggle('open', S.notes);
+  const t = (v, l) => `<button data-a="nt" data-v="${v}" aria-pressed="${S.nt === v}">${l}</button>`;
+  n.innerHTML = `<div class="tabsw">${t('design', C[S.c].name)}${t('behaviour', 'Behaviour')}${t('research', 'Research')}</div>` + ({ design: DESIGN[S.c], behaviour: BEHAVIOUR, research: RESEARCH })[S.nt];
+}
+
+/* ── Events ────────────────────────────────────────────────────────── */
+const keyOf = el => el.closest('[data-k]')?.dataset.k;
+document.addEventListener('pointerdown', e => {
+  if (S.menu && !e.target.closest('.pop')) closeMenu();
+  if (S.kb) { S.kb = false; $('.list')?.classList.remove('kb'); }
+  if (e.target.closest('.rz')) { S.resize = { x: e.clientX, w: S.w }; document.body.style.cursor = 'col-resize'; e.preventDefault(); }
+});
+addEventListener('pointermove', e => { if (S.resize) { S.w = Math.max(200, Math.min(420, S.resize.w + e.clientX - S.resize.x)); $('#win').style.setProperty('--lw', S.w + 'px'); } });
+addEventListener('pointerup', () => { if (S.resize) { S.resize = null; document.body.style.cursor = ''; } });
+document.addEventListener('dblclick', e => { if (e.target.closest('.rz')) { S.w = 248; $('#win').style.setProperty('--lw', '248px'); } });
+document.addEventListener('contextmenu', e => {
+  const r = e.target.closest('.list [data-id]'); if (!r) return;
+  e.preventDefault(); S.focus = keyOf(r) || null; openMenu(rowMenu(r.dataset.id), e.clientX, e.clientY, S.focus);
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]');
+  const inPop = !!e.target.closest('.pop'), mkey = S.menu && S.menu.key;
+  if (b) {
+    const a = b.dataset.a, v = b.dataset.v;
+    if (inPop) closeMenu();
+    if (a === 'set') { const k = b.dataset.k; S[k] = v; if (k === 'data') load(v); if (k === 'c') S.nt = S.nt === 'design' ? 'design' : S.nt; render(); return; }
+    if (a === 'notes') { S.notes = !S.notes; renderCtl(); return; }
+    if (a === 'nt') { S.nt = v; renderNotes(); return; }
+    if (a === 'tab') { open(v); return; }
+    if (a === 'viewmenu') { const r = b.getBoundingClientRect(); openMenu(viewMenu(), r.left, r.bottom + 4); return; }
+    if (a === 'types') { S.types = v; render(); return; }
+    if (a === 'seenall') { snap('Everything marked as seen'); visibleItems().forEach(it => markSeen([it.id])); S.keep = new Set(); renderList(); return; }
+    if (a === 'clearf') { S.filter = ''; render(); $('#flt').focus(); return; }
+    if (a === 'undo') { if (S.undo) { S.hidden = S.undo.hidden; S.seen = S.undo.seen; S.undo = null; renderList(); renderFoot(); } return; }
+    if (a === 'rowmenu') { const r = b.getBoundingClientRect(); const row = b.closest('[data-id]'); S.focus = keyOf(row); openMenu(rowMenu(row.dataset.id), r.left, r.bottom + 4, S.focus); return; }
+    if (a === 'mopen') { open(v); return; }
+    if (a === 'mtab') { open(v, true); return; }
+    if (a === 'mseen') { markSeen([v]); renderList(); return; }
+    if (a === 'munseen') { markSeen([v], false); renderList(); return; }
+    if (a === 'mhide') { snap(`${esc(ITEMS.get(v).name)} hidden from activity`); S.hidden.add(v); renderList(); return; }
+    if (a === 'allow' || a === 'decline' || a === 'answered') { resolveNeed(v, a); return; }
+    if (a === 'answer') { open(v); return; }
+    if (a === 'more') { S.more.add(v); renderList(); return; }
+    if (a === 'openleaf') { open(b.dataset.id); return; }
+    if (a === 'noop') return;
+  }
+  const row = e.target.closest('.list [data-id]');
+  if (row && !e.target.closest('button')) { S.focus = keyOf(row); open(row.dataset.id, e.metaKey || e.ctrlKey); }
+});
+document.addEventListener('input', e => { if (e.target.id === 'flt') { S.filter = e.target.value; renderList({ focus: false }); const has = !!S.filter, btn = $('.filter [data-a="clearf"]'); if (has !== !!btn) { const pos = e.target.selectionStart; render(); const f = $('#flt'); f.focus(); f.setSelectionRange(pos, pos); } } });
+document.addEventListener('keydown', e => {
+  if (S.menu) {
+    const items = [...document.querySelectorAll('#pop-host .mi')], i = items.indexOf(document.activeElement);
+    if (e.key === 'Escape') { const k = S.menu.key; closeMenu(); if (k) document.querySelector(`[data-k="${CSS.escape(k)}"]`)?.focus(); e.preventDefault(); }
+    else if (e.key === 'ArrowDown') { items[(i + 1) % items.length]?.focus(); e.preventDefault(); }
+    else if (e.key === 'ArrowUp') { items[(i - 1 + items.length) % items.length]?.focus(); e.preventDefault(); }
+    return;
+  }
+  const inList = document.activeElement?.closest?.('.list');
+  if (e.target.id === 'flt' && e.key === 'ArrowDown') { const first = $('.list [data-k]'); if (first) { S.kb = true; $('.list').classList.add('kb'); S.focus = first.dataset.k; first.focus(); } e.preventDefault(); return; }
+  if (!inList) return;
+  const rows = [...document.querySelectorAll('.list [data-k]')], cur = document.activeElement.closest('[data-k]'), i = rows.indexOf(cur);
+  const go = j => { const r = rows[Math.max(0, Math.min(rows.length - 1, j))]; if (!r) return; S.kb = true; $('.list').classList.add('kb'); S.focus = r.dataset.k; r.focus(); r.scrollIntoView({ block: 'nearest' }); };
+  if (e.key === 'ArrowDown') { go(i + 1); e.preventDefault(); }
+  else if (e.key === 'ArrowUp') { if (i <= 0) $('#flt').focus(); else go(i - 1); e.preventDefault(); }
+  else if (e.key === 'Home') { go(0); e.preventDefault(); }
+  else if (e.key === 'End') { go(rows.length - 1); e.preventDefault(); }
+  else if (e.key === 'Enter' && cur && !e.target.closest('button')) { S.focus = cur.dataset.k; S.kb = true; open(cur.dataset.id, e.metaKey || e.ctrlKey); cur.isConnected || document.querySelector(`[data-k="${CSS.escape(S.focus)}"]`)?.focus(); e.preventDefault(); }
+  else if (e.key === 'F10' && e.shiftKey && cur) { const r = cur.getBoundingClientRect(); openMenu(rowMenu(cur.dataset.id), r.left + 40, r.bottom, cur.dataset.k); e.preventDefault(); }
+});
+
+load('everyday');
+render();
+</script>
+</body>
+</html>

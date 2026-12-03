@@ -169,8 +169,33 @@ Research first (`exploration/tree-round1.html`, Research tab): Primer, Fluent 2,
 
 No counts, badges, borders, icon tiles or pills in the tree. Tried and dropped: Ledger (two icons on every folder row, nothing of Hanoki's own), Contents (fewer rows on screen, a wider sidebar for the dates) and Shelf (no overview of the whole library). Still open for the tree: light mode, and whether 16 px of indent is enough without guides in very deep libraries.
 
+## Activity · round 1
+
+Research first (`exploration/activity-round1.html`, Research tab): Slack's 2026 Activity rebuild (an inbox, not a feed; recall is not triage), Stream's guidance on feeds, notifications, grouping and seen versus read, SaaS activity-feed patterns, timestamp guidance (Cloudscape, Close), and complaints about ChatGPT and Codex desktop (every background run floods the list; requests for input get missed). Four whole concepts were drawn for every item type and tested with an everyday, a busy and a brand-new workspace, with a running clock: Day book (one two-line row per item per day), Desk (an inbox: Needs you, Working, New, Earlier), Logbook (one sentence per event, times instead of icons) and **Stems**. Stems won: it is the calmest when nothing happened, and it uses the library's twig, so it is Hanoki's own.
+
+Hanoki is general purpose: creative writing comes first, but chats, notes, journals, workflows and terminals for everyday use are just as much its activity. Stems has no writing-only states; the same row, leaves and words serve a meal plan, a novel or a backup script.
+
+|              | Decision                                                                                                                                                                                        |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Concept      | **Stems**                                                                                                                                                                                       |
+| Rows         | One row per item, newest activity first, under two plain labels: Today and Earlier. The library's columns and measures (26 px, gutter 14 · type 16 · 8 · name)                                  |
+| Right edge   | When (“12 min”, “3 h”, “Mon”, “28 Nov”), or what it is doing (“Writing”, “Running”, “Step 2 of 4”). Full date and time on hover                                                                 |
+| Leaves       | What is new for you hangs from the item on the library's twig (1 px, 30% ink, 5 px curve), in words with its own time. Up to three, then “2 more”. Leaves 22 px, 12.5 px, at the name's column  |
+| What is new  | Only what happened while you were elsewhere: replies, finished runs, errors, questions. Your own actions are history, never news. Names with news in ink, quiet ones a step softer              |
+| Needs you    | A leaf in full ink (“Wants to run `ollama pull qwen4`”, “Asks which chapters to compare”). Allow and Answer live on the item's page, where you see what you agree to; the sidebar only points   |
+| Errors       | A leaf in red. Nothing else in the list is coloured                                                                                                                                             |
+| Runs         | Belong to their item: ten runs of a workflow are one row with its events, not ten rows. Running work is a word, never a spinner or a dot                                                        |
+| Seen         | Opening an item sees it. It keeps its place and leaves until you open something else, so nothing moves under the pointer. Menu: Mark as seen or new, Show in library, Hide from activity (Undo) |
+| Open item    | **One soft ground** (10% ink) over the whole stem, row and leaves together. Hover is 6%; the keyboard gets a ring, so open, hover and focus never look alike                                    |
+| View options | Everything, Chats, Notes, Workflows, Terminals (one at a time, remembered), and Mark everything as seen                                                                                         |
+| Empty        | “Nothing here yet” and one line on what will appear                                                                                                                                             |
+
+The seal was tried first for the open item. On items taller than one line it sat beside the first line and did not say which lines belonged to the item, so activity uses a ground; the seal stays for the choice in use in menus. No cards, pills, count badges, dots, borders or tinted icon tiles. Tried and dropped: Day book (two lines per row, an item repeated on every day it changed), Desk (items jump between piles; a work queue more than a desk; actions in the sidebar) and Logbook (one busy chat fills the screen, names cut off at 248 px, no icons to scan by).
+
 ## Open
 
+- Whether the library tree also marks the open item with the ground instead of the seal, so both sidebars follow one rule.
+- Activity: light mode, all workspaces at once, system notifications and the dock badge, snooze (until a time or until something new happens).
 - Hand-kerning of the outlined wordmark (_ok_, _ki_, seal position).
 - Bundle Inter (`@fontsource-variable/inter`) and Geist Mono with `@hanoki/ui`, so the fallbacks exist on Linux.
 - Design rounds for tool steps and workflow runs.
