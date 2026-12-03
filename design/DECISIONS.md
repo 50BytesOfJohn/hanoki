@@ -126,11 +126,31 @@ Tried and dropped: a bare one-line prompt; a big Continue button in the composer
 
 This amends the layout round: sidebars lose their ground, and the window frame (top bar, rails, sidebars, status bar) uses `panel` in dark mode. The thinking menu, the model picker, reordering the queue, / commands and asking before turning a long paste into a file are not designed yet.
 
+## Model picker and thinking · rounds 1–2
+
+Three picker concepts were drawn in round 1 (`exploration/model-picker-round1.html`): Rows (today's picker, cleaned up), Footer (the highlighted model and its thinking in a band at the bottom) and Columns (a detail pane for the highlighted model). Rows won: it is what works today, made calmer. Footer repeats what the composer already shows just below; Columns needed a second click to pick. Seven thinking pickers were compared, then four styled versions of the favourites (dither, halftone, a dithered shader, LED pixels) in round 2.
+
+|               | Decision                                                                                                                                                                                                    |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Picker        | **Rows**: sections on the left (Pinned, Recent, All models, then providers with logos), one row per model                                                                                                   |
+| Frame         | **Frame and page**: the picker is a small window. The list is the page (`--pop`), one step lighter; sections and footer sit flat on a darker frame around it, with one 6 px gutter everywhere. No hairlines |
+| Search        | The page's first row, the full width of the list, its icon at the page's own inset (not past the seal's gutter). 5 px between the search and the first model                                                |
+| Views         | List, Details and Grid, as three buttons in one **island** at the right of the search row, as the rails group their buttons                                                                                 |
+| Details       | No table: each model gets a second, muted line with context, price and release (“1M context · $3 in · $15 out · Oct 2026”)                                                                                  |
+| Footer        | One line on the frame: Logos only and Manage models under the sections, the shortcuts as plain text under the page                                                                                          |
+| Folded        | Logos only keeps the column at 46 px; its two buttons stack at the foot of the column instead of widening it, and the shortcuts start under the page                                                        |
+| Remembered    | **Every view setting persists**: the view (List, Details, Grid), folded sections and the last section shown, across pickers and restarts                                                                    |
+| Thinking, row | The level is a word at the right of the row; clicking it (or ⌘E) opens a **nested list** beside the picker. Choosing a level uses the model with it. No arrows, no ←/→ stepping                             |
+| Thinking menu | **List**: every level as a word, its digit shortcut beside it. No descriptions, no slider                                                                                                                   |
+| Active item   | **The seal**: a 6 px sage square in a left gutter marks the model or level in use. The soft ground is only for hover and the keyboard. Replaces the sage line on the edge                                   |
+
+A check was rejected for the active item because it reads as one of several selections; the seal says “yours” in Hanoki's own terms. Frames tried: hairlines (round 1), the search alone as an island, islands throughout (search, both section groups and the footer buttons). In Frame and page the search was also tried across both columns, as its own island over the page, and bare on the frame. Tried and dropped: Casual (descriptions with paced dots), Ticks (a scrubbable ruler), Crown (a drum, poor on desktop), Twig (the mark growing branches, too much long term), Standard and Worm (close runners-up), and the dither, halftone, shader and pixel styles.
+
 ## Open
 
 - Hand-kerning of the outlined wordmark (_ok_, _ki_, seal position).
 - Bundle Inter (`@fontsource-variable/inter`) and Geist Mono with `@hanoki/ui`, so the fallbacks exist on Linux.
-- Design rounds for tool steps and workflow runs, the model picker and the thinking menu.
+- Design rounds for tool steps and workflow runs.
 - Flat sidebars in light mode, and what `bg` is for now that the dark window uses `panel`.
 - Light mode grounds: the light `panel` sits halfway between `bg` and `surface` for now; tune the light steps when light mode gets its own round.
 - Spacing and radius scale; components and UI patterns.

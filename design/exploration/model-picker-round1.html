@@ -1,0 +1,1142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hanoki · model picker and thinking, round 2</title>
+<style>
+/* Dark grounds from layout round 2 and the composer round. Popovers sit on --pop. */
+:root {
+  --g0: #0E0D0C; --g1: #1A1917; --g2: #252321; --line: #34312D;
+  --ink: #ECE9E3; --muted: #A29D95; --accent: #A3C3A6; --warn: #DCB866; --danger: #E8796C;
+  --hover: color-mix(in oklab, var(--ink) 6%, transparent);
+  --active: color-mix(in oklab, var(--ink) 10%, transparent);
+  --hair: color-mix(in oklab, var(--ink) 7%, transparent);
+  --raise: color-mix(in oklab, var(--ink) 5%, var(--g2));
+  --soft: color-mix(in oklab, var(--ink) 84%, var(--muted));
+  --faint: color-mix(in oklab, var(--muted) 60%, transparent);
+  --pop: #2C2A27;
+  --ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Inter Variable", sans-serif;
+  --quint: cubic-bezier(.22, 1, .36, 1);
+  --expo: cubic-bezier(.16, 1, .3, 1);
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body { font: 13px/1.45 var(--ui); color: var(--ink); background: #050505; overflow: hidden; -webkit-font-smoothing: antialiased; }
+button, input { font: inherit; color: inherit; background: none; border: 0; outline: none; padding: 0; }
+button { cursor: default; }
+:focus-visible { outline: 1.5px solid color-mix(in oklab, var(--ink) 55%, transparent); outline-offset: 1px; border-radius: 6px; }
+svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+svg.s14 { width: 14px; height: 14px; }
+[hidden] { display: none !important; }
+.muted { color: var(--muted); }
+kbd { font: 11.5px var(--ui); color: inherit; opacity: .6; }
+
+/* ── Exploration strip (not part of the design) ───────────────────── */
+#ctl { position: fixed; inset: 0 0 auto 0; height: 48px; display: flex; align-items: center; gap: 14px; white-space: nowrap; overflow-x: auto; padding: 0 20px; z-index: 5; font-size: 12px; background: #0a0a09; scrollbar-width: none; }
+#ctl .g { display: flex; align-items: center; gap: 2px; }
+#ctl .g > span { color: rgba(236,233,227,.5); margin-right: 8px; }
+#ctl .g button { height: 28px; padding: 0 10px; border-radius: 7px; color: rgba(236,233,227,.6); }
+#ctl .g button:hover { color: var(--ink); }
+#ctl .g button[aria-pressed="true"] { color: var(--ink); background: rgba(236,233,227,.11); }
+#ctl .g button small { opacity: .55; margin-right: 5px; }
+#ctl .sep { width: 1px; height: 18px; background: rgba(236,233,227,.1); }
+#ctl .r { margin-left: auto; }
+#ctl .r button { height: 28px; padding: 0 10px; border-radius: 7px; color: rgba(236,233,227,.75); }
+#ctl .r button:hover, #ctl .r button[aria-pressed="true"] { background: rgba(236,233,227,.1); color: var(--ink); }
+#notes { position: fixed; top: 54px; right: 16px; width: 440px; max-height: calc(100vh - 76px); overflow: auto; z-index: 50; background: #262421; border-radius: 14px;
+  box-shadow: 0 0 0 1px var(--line), 0 20px 60px rgba(0,0,0,.55); padding: 16px 20px 10px; display: none; scrollbar-width: thin; }
+#notes.open { display: block; }
+#notes h2 { font-size: 15px; font-weight: 600; margin: 0 0 2px; }
+#notes h3 { font-size: 12.5px; font-weight: 600; margin: 14px 0 4px; }
+#notes p, #notes li { color: var(--muted); font-size: 12.5px; line-height: 1.55; }
+#notes p { margin: 4px 0; }
+#notes ul { padding-left: 16px; margin: 2px 0 8px; } #notes li { margin: 3px 0; }
+#notes b { color: var(--ink); font-weight: 500; }
+#notes a { color: var(--ink); }
+
+/* ── Stage: a page with the composer (composer round 2, Sheet) ───── */
+#stage { position: fixed; top: 60px; left: 24px; right: 24px; bottom: 24px; border-radius: 12px; overflow: hidden; background: var(--g2);
+  box-shadow: 0 0 0 .5px rgba(0,0,0,.85), inset 0 0 0 1px rgba(255,255,255,.05), 0 30px 80px rgba(0,0,0,.5); }
+.convo { position: absolute; inset: 0 0 140px 0; overflow: hidden; }
+.col { max-width: 720px; margin: 0 auto; padding: 40px 32px; opacity: .55; }
+.u { display: flex; justify-content: flex-end; margin: 0 0 22px; }
+.u div { background: var(--raise); border-radius: 16px; padding: 9px 14px; max-width: 80%; font-size: 14.5px; line-height: 1.55; }
+.a p { font-size: 15px; line-height: 1.68; margin: 0 0 12px; }
+.cmp { position: absolute; left: 0; right: 0; bottom: 18px; padding: 0 24px; }
+.sheet { max-width: 688px; margin: 0 auto; background: var(--raise); border-radius: 16px; }
+.sheet .ta { padding: 14px 16px 8px; font-size: 14.5px; color: var(--muted); opacity: .8; min-height: 56px; }
+.sheet .bar { display: flex; align-items: center; gap: 2px; padding: 0 8px 8px; }
+.ib { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; color: var(--muted); flex: none; transition: background .12s, color .12s; }
+.ib:hover { background: var(--hover); color: var(--ink); }
+.ib[aria-pressed="true"] { background: var(--active); color: var(--ink); }
+.mt { height: 28px; padding: 0 6px; border-radius: 8px; color: var(--soft); font-size: 12.5px; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; transition: background .12s, color .12s; }
+.mt.th { color: var(--muted); padding-left: 4px; margin-left: -2px; }
+.mt:hover, .mt[aria-expanded="true"] { background: var(--hover); color: var(--ink); }
+.go { width: 30px; height: 30px; border-radius: 9px; background: var(--active); color: var(--muted); display: grid; place-items: center; flex: none; margin-left: auto; }
+.go svg { stroke-width: 2; }
+
+/* Effort bars, as in the app: one per level above Off; Default half-toned */
+.bars { display: inline-flex; align-items: flex-end; gap: 1px; height: 11px; }
+.bars i { width: 3px; border-radius: 2px; background: currentColor; opacity: .22; transition: opacity .15s; }
+.bars i.on { opacity: 1; }
+.bars.def i { opacity: .45; }
+
+/* Logos */
+.lg { width: 16px; height: 16px; flex: none; object-fit: contain; display: block; }
+.lgf { width: 16px; height: 16px; flex: none; border-radius: 4px; background: var(--active); color: var(--muted); font-size: 9.5px; font-weight: 600; display: grid; place-items: center; }
+
+/* Text swap: a word slides out as the next slides in, in the direction of the change */
+.sw { display: inline-grid; overflow: hidden; vertical-align: bottom; }
+.sw > span { grid-area: 1 / 1; white-space: nowrap; }
+.sw > .in-up { animation: inUp .22s var(--quint) both; }
+.sw > .in-dn { animation: inDn .22s var(--quint) both; }
+.sw > .out-up { animation: outUp .18s ease-in both; }
+.sw > .out-dn { animation: outDn .18s ease-in both; }
+@keyframes inUp { from { transform: translateY(70%); opacity: 0; } }
+@keyframes inDn { from { transform: translateY(-70%); opacity: 0; } }
+@keyframes outUp { to { transform: translateY(-70%); opacity: 0; } }
+@keyframes outDn { to { transform: translateY(70%); opacity: 0; } }
+
+/* ══ Model picker ══════════════════════════════════════════════════ */
+.pop { position: absolute; z-index: 3; background: var(--pop); border-radius: 14px; display: flex; flex-direction: column; overflow: hidden;
+  box-shadow: 0 0 0 1px rgba(236,233,227,.06), 0 24px 60px rgba(0,0,0,.45), 0 2px 6px rgba(0,0,0,.25);
+  transform-origin: bottom left; animation: popIn .16s var(--quint); }
+@keyframes popIn { from { opacity: 0; transform: translateY(4px) scale(.985); } }
+.pk { height: 452px; }
+.pk .top { height: 44px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 8px 0 14px; box-shadow: inset 0 -1px var(--hair); }
+.pk .top input { flex: 1; min-width: 0; font-size: 14px; height: 44px; }
+.pk .top input:focus-visible { outline: none; }
+.pk .top input::placeholder { color: var(--muted); opacity: .85; }
+.pk .top > svg { color: var(--muted); }
+.views { display: flex; gap: 0; }
+.views .ib { width: 26px; height: 26px; border-radius: 7px; }
+.pk .body { flex: 1; min-height: 0; display: flex; }
+
+/* Sidebar: same ground as the popover; the gap and the list's own rhythm separate them */
+.sb { width: 184px; flex: none; display: flex; flex-direction: column; padding: 6px; gap: 1px; overflow: hidden; transition: width .22s var(--quint); }
+.sb .scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 10px; }
+.sb .grp { display: flex; flex-direction: column; gap: 1px; flex: none; }
+.sb .it { height: 28px; flex: none; border-radius: 7px; display: flex; align-items: center; gap: 9px; padding: 0 7px; color: var(--soft); white-space: nowrap; overflow: hidden; }
+.sb .it:hover { background: var(--hover); }
+.sb .it.on { background: var(--active); color: var(--ink); }
+.sb .it.zero { opacity: .45; }
+.sb .it > svg { color: var(--muted); width: 16px; height: 16px; }
+.sb .it.on > svg { color: var(--ink); }
+.sb .it .nm { text-align: left; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.sb .it .n { color: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.sb.narrow { width: 46px; }
+.sb.narrow .nm, .sb.narrow .n { display: none; }
+.sb.narrow .it { justify-content: center; padding: 0; }
+
+/* List pane */
+.ls { flex: 1; min-width: 0; overflow-y: auto; padding: 6px 6px 8px 0; scrollbar-width: thin; scrollbar-color: rgba(236,233,227,.12) transparent; position: relative; }
+.ls .cap { height: 26px; display: flex; align-items: flex-end; padding: 0 10px 4px; color: var(--muted); font-size: 11.5px; gap: 10px; }
+.r { height: 32px; border-radius: 8px; display: flex; align-items: center; gap: 10px; padding: 0 8px 0 22px; color: var(--soft); white-space: nowrap; position: relative; }
+.r:hover { background: var(--hover); }
+.r.hi { background: var(--active); color: var(--ink); }
+/* The model in use: a slim sage mark on the leading edge, as in the app */
+/* The seal: a small sage square in a left gutter marks what is in use (Active item, round 2) */
+.r.cur::before { content: ""; position: absolute; left: 9px; top: calc(50% - 3px); width: 6px; height: 6px; border-radius: 1.5px; background: var(--accent); }
+.r.r2 { height: 48px; }
+.r.r2 .lg, .r.r2 .lgf { width: 18px; height: 18px; }
+.r .two { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.r .l1 { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.r .l2 { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.r .nm { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.r .pv { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; flex-shrink: 1; }
+.r .sp, .cap .sp { flex: 1; }
+.r .c, .cap .c { width: 64px; text-align: right; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; flex: none; }
+.r .c.pr, .cap .c.pr { width: 92px; }
+.r .ef, .cap .ef { width: 104px; flex: none; display: flex; align-items: center; justify-content: flex-end; color: var(--muted); font-size: 12.5px; gap: 2px; }
+.r .ef .dim { opacity: .55; }
+.pk:not(.c-rows) .r .ef, .pk:not(.c-rows) .cap .ef { width: 64px; }
+.r .pn, .cap .pn { width: 14px; flex: none; color: var(--accent); display: grid; place-items: center; }
+.r .pn svg { width: 13px; height: 13px; fill: currentColor; stroke: none; }
+.r .kb { color: var(--muted); font-size: 11.5px; width: 22px; text-align: right; flex: none; opacity: .7; }
+.empty { padding: 40px 16px; text-align: center; color: var(--muted); }
+
+/* Rows concept: the effort is a small stepper inside the row */
+.st { width: 18px; height: 22px; border-radius: 5px; display: grid; place-items: center; color: var(--muted); opacity: 0; transition: opacity .12s; }
+.st svg { width: 12px; height: 12px; stroke-width: 2; }
+.st:hover { color: var(--ink); background: var(--hover); }
+.st[disabled] { opacity: 0 !important; }
+.r:hover .st, .r.hi .st { opacity: 1; }
+.r.hi .ef { color: var(--soft); }
+.ef .sw { min-width: 46px; justify-items: center; }
+
+/* Grid view: no tiles-in-cards. Each model is a block of text with a hover ground, nothing more */
+.grid { display: grid; gap: 2px; padding: 0 0 0 0; }
+.tile { height: 84px; border-radius: 10px; padding: 11px 12px; display: flex; flex-direction: column; gap: 2px; color: var(--soft); position: relative; min-width: 0; }
+.tile:hover { background: var(--hover); }
+.tile.hi { background: var(--active); color: var(--ink); }
+.tile.cur .nm::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 1.5px; background: var(--accent); margin: 0 7px 1px 0; vertical-align: middle; }
+.tile .tl { display: flex; align-items: center; justify-content: space-between; height: 18px; margin-bottom: 6px; }
+.tile .nm { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tile .pv { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; gap: 6px; }
+.tile .pn { color: var(--accent); }
+.tile .pn svg { width: 13px; height: 13px; fill: currentColor; stroke: none; }
+
+/* Hints line (Rows concept) */
+.pf { height: 40px; flex: none; display: flex; align-items: center; min-width: 0; }
+.pfl { width: 184px; flex: none; display: flex; align-items: center; gap: 2px; padding: 0 6px; transition: width .22s var(--quint); }
+.pk.nar .pfl { display: none; }
+/* Folded: the two buttons stack at the foot of the sidebar instead of widening it */
+.sbf { display: none; flex: none; flex-direction: column; align-items: center; gap: 2px; padding-top: 6px; }
+.sb.narrow .sbf { display: flex; }
+.ch-islands .sb.narrow .sbf { background: color-mix(in oklab, var(--ink) 4.5%, transparent); border-radius: 10px; padding: 2px; margin-top: 6px; }
+.pfl .lib { height: 28px; border-radius: 7px; display: flex; align-items: center; gap: 8px; padding: 0 8px 0 7px; color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+.pfl .lib:hover { background: var(--hover); color: var(--ink); }
+.pk.nar .pfl .lib { width: 28px; padding: 0; justify-content: center; }
+.pk.nar .pfl .lib span { display: none; }
+.hints { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; gap: 16px; padding: 0 14px 0 10px; color: var(--muted); font-size: 11.5px; white-space: nowrap; overflow: hidden; }
+
+/* Frame · A · Lines: hairlines under the search and over the footer (round 1) */
+.ch-lines .pf { box-shadow: inset 0 1px var(--hair); }
+.ch-lines .pfl { padding-left: 6px; }
+/* Frame · B, C, D: no lines. The search is an island, as on the rails */
+.pk:not(.ch-lines) .top { height: 36px; margin: 6px 6px 0; padding: 0 3px 0 10px; border-radius: 10px; box-shadow: none; background: color-mix(in oklab, var(--ink) 4.5%, transparent); }
+.pk:not(.ch-lines) .top input { height: 36px; font-size: 13.5px; }
+.pk:not(.ch-lines) .top .views .ib { width: 28px; height: 28px; border-radius: 8px; }
+.pk:not(.ch-lines) .body { padding-top: 2px; }
+/* C · Islands: the two section groups and the footer buttons are islands too */
+.ch-islands .sb .grp, .ch-islands .pfl { background: color-mix(in oklab, var(--ink) 4.5%, transparent); border-radius: 10px; padding: 2px; }
+.ch-islands .sb .it { border-radius: 8px; }
+.ch-islands .pfl { margin-left: 6px; width: 172px; }
+.ch-islands .sb .scroll { gap: 6px; }
+.ch-islands .pf { height: 42px; }
+/* D · Frame and page: the popover is a small window. The list is the page, one step up; the rest sits on the frame */
+.pk.ch-frame { background: #1F1D1B; display: grid; grid-template-columns: 172px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) 38px; column-gap: 6px; padding: 6px 6px 0;
+  grid-template-areas: "top top" "sb ls" "pfl hints"; }
+.pk.ch-frame.nar { grid-template-columns: 34px minmax(0, 1fr); grid-template-areas: "top top" "sb ls" "sb hints"; }
+.pk.ch-frame.fs-page, .pk.ch-frame.fs-pagei, .pk.ch-frame.fs-above { grid-template-areas: "sb top" "sb ls" "pfl hints"; }
+.pk.ch-frame.nar.fs-page, .pk.ch-frame.nar.fs-pagei, .pk.ch-frame.nar.fs-above { grid-template-areas: "sb top" "sb ls" "sb hints"; }
+.pk.ch-frame .body, .pk.ch-frame .pf { display: contents; }
+.pk.ch-frame .top { grid-area: top; margin: 0 0 6px; }
+.pk.ch-frame .sb { grid-area: sb; width: auto; padding: 0 0 6px; min-height: 0; }
+.pk.ch-frame .sb.narrow .it { width: 34px; }
+.pk.ch-frame .sbf { padding-bottom: 5px; }
+.pk.ch-frame .ls { grid-area: ls; background: var(--pop); border-radius: 10px; padding: 6px 6px 8px; }
+.pk.ch-frame .pfl { grid-area: pfl; width: auto; padding: 0; }
+.pk.ch-frame .hints { grid-area: hints; padding-left: 12px; }
+.pk.ch-frame .r:hover { background: var(--hover); }
+/* Search 1 · Across: an island over both columns, its icon in line with the section icons */
+.pk.ch-frame.fs-across .top { padding-left: 8px; }
+/* Search 2 · In the page: the page's first row, the full width of the list. The icon starts where the rows' grounds start, not in the seal's gutter */
+.pk.ch-frame:is(.fs-page, .fs-pagei) .top { background: var(--pop); border-radius: 10px 10px 0 0; margin: 0; height: 44px; padding: 0 8px 0 14px; gap: 9px; }
+.pk.ch-frame:is(.fs-page, .fs-pagei) .top input { height: 44px; font-size: 14px; }
+.pk.ch-frame:is(.fs-page, .fs-pagei) .ls { border-radius: 0 0 10px 10px; padding-top: 5px; }
+/* Search 5 · As 2, with the three view buttons held in one island, as the rail groups its buttons */
+.pk.ch-frame.fs-pagei .views { background: color-mix(in oklab, var(--ink) 4.5%, transparent); border-radius: 10px; padding: 2px; gap: 1px; }
+.pk.ch-frame.fs-pagei .views .ib { width: 28px; height: 28px; border-radius: 8px; }
+/* Search 3 · Over the page: an island as wide as the page, the sections running up beside it */
+.pk.ch-frame.fs-above .top { padding-left: 10px; }
+/* Search 4 · Bare: no ground at all, a line of text on the frame */
+.pk.ch-frame.fs-bare .top { background: none; height: 34px; padding-left: 8px; margin-bottom: 4px; }
+.pk.ch-frame.fs-bare .top input { height: 34px; }
+.hints span b { color: var(--soft); font-weight: 400; margin-right: 5px; }
+
+.seg { position: relative; display: flex; gap: 0; flex: none; }
+.seg button { position: relative; z-index: 1; height: 28px; padding: 0 9px; border-radius: 7px; color: var(--muted); font-size: 12.5px; transition: color .15s; white-space: nowrap; }
+.seg button:hover { color: var(--ink); }
+.seg button.on { color: var(--ink); }
+.seg .ind { position: absolute; top: 0; bottom: 0; border-radius: 7px; background: var(--active); z-index: 0; }
+.seg .ind.mv-r { transition: right .2s var(--quint), left .32s var(--quint) .04s; }
+.seg .ind.mv-l { transition: left .2s var(--quint), right .32s var(--quint) .04s; }
+.seg .none { color: var(--muted); font-size: 12px; padding-right: 6px; }
+
+.lv { height: 28px; border-radius: 7px; display: flex; align-items: center; gap: 8px; padding: 0 8px 0 22px; color: var(--soft); position: relative; }
+.lv:hover { background: var(--hover); }
+.lv.on { color: var(--ink); }
+.lv.on::before { content: ""; position: absolute; left: 9px; top: 50%; margin-top: -3px; width: 6px; height: 6px; border-radius: 1.5px; background: var(--accent); }
+.lv .k { margin-left: auto; color: var(--muted); font-size: 11.5px; opacity: .7; }
+.bp { height: 28px; padding: 0 12px; border-radius: 8px; background: var(--ink); color: var(--g2); font-weight: 500; font-size: 12.5px; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.bp kbd { opacity: .55; }
+/* ══ Thinking pickers ═════════════════════════════════════════════ */
+.ep { padding: 6px; transform-origin: bottom left; }
+
+/* 1 · List */
+.e-list { width: 196px; }
+.e-list .lv { height: 30px; }
+
+/* 2 · Standard */
+.e-std { width: 344px; padding: 14px 14px 12px; }
+.e-std .row1 { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 12px; }
+.e-std output { font-size: 15px; font-weight: 600; }
+.chk { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; height: 22px; padding: 0 2px; }
+.chk:hover { color: var(--ink); }
+.chk i { width: 14px; height: 14px; border-radius: 4px; box-shadow: inset 0 0 0 1.5px var(--faint); display: grid; place-items: center; transition: background .15s, box-shadow .15s; }
+.chk[aria-checked="true"] { color: var(--ink); }
+.chk[aria-checked="true"] i { background: var(--ink); box-shadow: none; }
+.chk i svg { width: 10px; height: 10px; stroke: var(--pop); stroke-width: 2.4; opacity: 0; }
+.chk[aria-checked="true"] i svg { opacity: 1; }
+.e-std .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: color-mix(in oklab, var(--ink) 4%, transparent); border-radius: 9px; padding: 2px; }
+.e-std .seg button { height: 32px; padding: 0; }
+.e-std .seg .ind { top: 2px; bottom: 2px; background: color-mix(in oklab, var(--ink) 12%, transparent); transition: left .26s var(--quint), right .26s var(--quint); }
+.e-std.def .seg .ind { opacity: 0; }
+
+/* 5 · Worm */
+.e-worm { padding: 12px 10px 10px; }
+.wm { display: flex; }
+.wm button { min-width: 52px; padding: 0 6px; height: 26px; font-size: 12.5px; color: var(--muted); transition: color .15s; white-space: nowrap; }
+.wm button:hover, .wm button.on { color: var(--ink); }
+.wdots { position: relative; display: flex; height: 14px; align-items: center; margin-top: 2px; }
+.wdots span { flex: 1; display: grid; place-items: center; }
+.wdots span i { width: 5px; height: 5px; border-radius: 50%; background: var(--ink); opacity: .22; }
+.wdots .wq { position: absolute; top: 4px; height: 6px; border-radius: 3px; background: var(--ink); }
+.wdots .wq.mv-r { transition: right .22s var(--expo), left .42s var(--expo) .06s; }
+.wdots .wq.mv-l { transition: left .22s var(--expo), right .42s var(--expo) .06s; }
+.e-worm.def .wq { opacity: .4; }
+
+/* Rows: the thinking word is a button that opens a nested list */
+.efb { height: 24px; padding: 0 3px 0 7px; border-radius: 6px; display: inline-flex; align-items: center; gap: 2px; color: inherit; margin-right: -3px; }
+.efb svg { width: 12px; height: 12px; stroke-width: 2; opacity: 0; transition: opacity .12s; }
+.r:hover .efb svg, .r.hi .efb svg, .tile:hover .efb svg, .tile.hi .efb svg, .efb.open svg { opacity: .75; }
+.efb:hover, .efb.open { background: var(--hover); color: var(--ink); }
+.tile .pv .efb { margin-left: auto; height: 20px; font-size: 12px; }
+.sub { width: 184px; padding: 6px; animation: subIn .14s var(--quint); }
+@keyframes subIn { from { opacity: 0; transform: translateX(-4px); } }
+.sub .lv { height: 30px; }
+.sub .lv.on { background: none; }
+.sub .lv.kh { background: var(--hover); }
+.sub .lv.on.kh { background: var(--hover); }
+
+/* Styled · shared */
+.e-dl canvas { position: absolute; left: 6px; top: 6px; pointer-events: none; }
+.e-dl .lv { z-index: 1; background: none !important; }
+.seg.fx { background: none !important; }
+.seg.fx canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 9px; pointer-events: none; }
+.seg.fx .ind { display: none; }
+.e-pix .wdots { display: none; }
+.e-pix canvas.led { display: block; height: 16px; margin-top: 2px; }
+
+/* ══ Active item · gallery ═══════════════════════════════════════ */
+#stage.marks .convo, #stage.marks .cmp { display: none; }
+.mkg { position: absolute; inset: 0; overflow: auto; padding: 28px 32px 40px; display: grid; grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); gap: 32px 28px; align-content: start; scrollbar-width: thin; }
+.mkc h3 { font-size: 13px; font-weight: 600; margin: 0 0 2px; }
+.mkc p { color: var(--muted); font-size: 12px; line-height: 1.45; margin: 0 0 12px; min-height: 35px; }
+.mkc .box { position: static; animation: none; padding: 6px; margin-bottom: 10px; }
+.mkc .lv { height: 30px; gap: 9px; padding: 0 8px 0 10px; }
+.mkc .lv .mk { display: none; width: 14px; flex: none; place-items: center; }
+.mkc .lv .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mkc .lv .lg, .mkc .lv .lgf { margin-right: 1px; }
+.mkc .lv .ew { color: var(--muted); font-size: 12px; }
+.mkc .lv.on { background: none; }
+.mkc .lv .tk { display: none; }
+.mk-check .lv .mk svg { visibility: hidden; }
+.mk-check .lv.on .mk svg { visibility: visible; }
+.mkc .lv.on::before { content: none; }
+.mkc .lv.kh { background: var(--hover); }
+
+/* A · Sage edge (today) */
+.mk-bar .lv.on { background: var(--active); color: var(--ink); }
+.mk-bar .lv.on::before { content: ""; position: absolute; left: 1px; top: 8px; bottom: 8px; width: 2px; height: auto; margin-top: 0; border-radius: 2px; background: var(--accent); }
+/* B · Ground only */
+.mk-ground .lv.on { background: var(--active); color: var(--ink); }
+/* C · Check, leading */
+.mk-check .lv .mk { display: grid; }
+.mk-check .lv.on { color: var(--ink); }
+.mk-check .lv.on .mk svg { width: 13px; height: 13px; stroke: var(--ink); stroke-width: 2.2; fill: none; }
+/* D · Check, trailing */
+.mk-tcheck .lv.on { color: var(--ink); }
+.mk-tcheck .lv.on .k, .mk-tcheck .lv.on .ew { display: none; }
+.mk-tcheck .lv .tk { display: none; }
+.mk-tcheck .lv.on .tk { display: grid; }
+.mk-tcheck .lv .tk svg { width: 13px; height: 13px; stroke: var(--ink); stroke-width: 2.2; fill: none; }
+/* E · Seal */
+.mk-seal .lv .mk { display: grid; }
+.mk-seal .lv.on { color: var(--ink); }
+.mk-seal .lv.on .mk i { width: 6px; height: 6px; border-radius: 1.5px; background: var(--accent); }
+/* F · Weight */
+.mk-weight .lv { color: var(--muted); }
+.mk-weight .lv.kh { color: var(--soft); }
+.mk-weight .lv.on { color: var(--ink); font-weight: 600; }
+/* G · Radio */
+.mk-radio .lv .mk { display: grid; }
+.mk-radio .lv .mk i { width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--faint); display: grid; place-items: center; }
+.mk-radio .lv.on { color: var(--ink); }
+.mk-radio .lv.on .mk i { box-shadow: inset 0 0 0 1.5px var(--ink); }
+.mk-radio .lv.on .mk i::after { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--ink); }
+/* H · Ink */
+.mk-ink .lv.on { background: var(--ink); color: var(--g2); }
+.mk-ink .lv.on .k, .mk-ink .lv.on .ew { color: color-mix(in oklab, var(--g2) 65%, var(--ink)); opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; transition-delay: 0s !important; }
+}
+</style>
+</head>
+<body>
+
+<div id="ctl">
+  <div class="g" id="g-mode"><span>Round 2</span>
+    <button data-mode="picker" aria-pressed="true">Model picker</button>
+    <button data-mode="effort">Thinking</button>
+    <button data-mode="mark">Active item</button>
+  </div>
+  <div class="sep"></div>
+  <div class="g" id="g-chrome"><span>Frame</span>
+    <button data-ch="lines"><small>A</small>Lines</button>
+    <button data-ch="search"><small>B</small>Search island</button>
+    <button data-ch="islands"><small>C</small>Islands</button>
+    <button data-ch="frame"><small>D</small>Frame and page</button>
+  </div>
+  <div class="g" id="g-fs"><span>Search</span>
+    <button data-fs="across"><small>1</small>Across</button>
+    <button data-fs="page"><small>2</small>In the page</button>
+    <button data-fs="above"><small>3</small>Over the page</button>
+    <button data-fs="bare"><small>4</small>Bare</button>
+    <button data-fs="pagei"><small>5</small>In the page, views island</button>
+  </div>
+  <div class="g" id="g-effort" hidden><span>Plain</span>
+    <button data-e="list" aria-pressed="true"><small>1</small>List</button>
+    <button data-e="std"><small>2</small>Standard</button>
+    <button data-e="worm"><small>3</small>Worm</button>
+  </div>
+  <div class="g" id="g-fx" hidden><span>Styled</span>
+    <button data-e="dlist"><small>4</small>List · Dither</button>
+    <button data-e="half"><small>5</small>Standard · Halftone</button>
+    <button data-e="glsl"><small>6</small>Standard · Shader</button>
+    <button data-e="pix"><small>7</small>Worm · Pixel</button>
+  </div>
+  <div class="sep"></div>
+  <div class="g" id="g-data" hidden><span>Test with</span>
+    <button data-m="gpt55" aria-pressed="true">GPT-5.5 · 6 levels</button>
+    <button data-m="sonnet55">Sonnet · 4</button>
+    <button data-m="dsv4">DeepSeek · no Off</button>
+  </div>
+  <div class="r"><button id="nbtn" aria-pressed="false">Notes</button></div>
+</div>
+
+<div id="notes"></div>
+
+<div id="stage">
+  <div class="convo"><div class="col">
+    <div class="u"><div>Can you tighten the second paragraph? Keep her voice, lose the hedging.</div></div>
+    <div class="a"><p>Here’s a tighter version. I kept the short sentences and the aside about the ferry, and cut the three places where she qualifies herself before saying what she means.</p>
+    <p>She didn’t miss the city. She missed being someone the city expected. On the ferry back she counted the windows still lit on the hill and stopped at eleven, because twelve would have meant somebody was waiting.</p></div>
+  </div></div>
+  <div class="cmp"><div class="sheet" id="sheet">
+    <div class="ta">Write a message…</div>
+    <div class="bar">
+      <button class="ib" aria-label="Add"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button class="mt" id="mbtn" aria-haspopup="dialog"></button>
+      <button class="mt th" id="ebtn" aria-haspopup="dialog"></button>
+      <button class="go" aria-label="Send"><svg class="i" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+    </div>
+  </div></div>
+  <div id="layer"></div>
+</div>
+
+<script>
+/* ── Icons ─────────────────────────────────────────────────────────── */
+const ic = (d, cls = 'i') => `<svg class="${cls}" viewBox="0 0 24 24">${d}</svg>`;
+const I = {
+  search: ic('<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>'),
+  list: ic('<path d="M5 7h14M5 12h14M5 17h14"/>'),
+  details: ic('<path d="M4 7h7M4 12h7M4 17h7M15 7h5M15 12h5M15 17h5"/>'),
+  grid: ic('<rect x="4.5" y="4.5" width="6" height="6" rx="1.5"/><rect x="13.5" y="4.5" width="6" height="6" rx="1.5"/><rect x="4.5" y="13.5" width="6" height="6" rx="1.5"/><rect x="13.5" y="13.5" width="6" height="6" rx="1.5"/>'),
+  pin: ic('<path d="M9 4h6l-1 6 3 3H7l3-3-1-6zM12 13v7"/>'),
+  pinf: '<svg class="i" viewBox="0 0 24 24"><path d="M8.6 3.5h6.8a.8.8 0 0 1 .8.9l-.9 5.6 2.8 2.8a.7.7 0 0 1-.5 1.2h-4.8v6a.8.8 0 0 1-1.6 0v-6H6.4a.7.7 0 0 1-.5-1.2l2.8-2.8-.9-5.6a.8.8 0 0 1 .8-.9z"/></svg>',
+  clock: ic('<circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 2"/>'),
+  all: ic('<rect x="4.5" y="4.5" width="6" height="6" rx="1.5"/><rect x="13.5" y="4.5" width="6" height="6" rx="1.5"/><rect x="4.5" y="13.5" width="6" height="6" rx="1.5"/><rect x="13.5" y="13.5" width="6" height="6" rx="1.5"/>'),
+  side: ic('<rect x="4" y="5" width="16" height="14" rx="3"/><path d="M9.5 5v14"/>'),
+  lib: ic('<path d="M5 19V6M9.5 19V6M14 19l-3-12.5M17 6l3 13"/>'),
+  l: ic('<path d="m14.5 6-6 6 6 6"/>'),
+  r: ic('<path d="m9.5 6 6 6-6 6"/>'),
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
+};
+
+/* ── Data (made-up numbers; the shapes are what matter) ───────────── */
+const LV = { none: 'Off', minimal: 'Minimal', low: 'Low', medium: 'Medium', high: 'High', xhigh: 'Max' };
+const SH = { none: 'Off', minimal: 'Min', low: 'Low', medium: 'Med', high: 'High', xhigh: 'Max' };
+const E6 = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh'], E5 = ['none', 'minimal', 'low', 'medium', 'high'],
+      E4 = ['none', 'low', 'medium', 'high'], EDS = ['low', 'medium', 'high', 'xhigh'];
+const SVGL = 'https://svgl.app/library/';
+const LOGO = {
+  anthropic: 'anthropic_white.svg', openai: 'openai_dark.svg', google: 'google.svg', xai: 'xai_dark.svg',
+  deepseek: 'deepseek.svg', mistral: 'mistral-ai_logo.svg', openrouter: 'openrouter_dark.svg', ollama: 'ollama_dark.svg',
+  meta: 'meta.svg', moonshot: 'kimi-icon_dark.svg', qwen: 'qwen_dark.svg', zhipu: 'zhipu.svg',
+};
+const ACCTS = [
+  { id: 'anthropic', name: 'Anthropic' }, { id: 'openai', name: 'OpenAI' }, { id: 'google', name: 'Google' },
+  { id: 'openrouter', name: 'OpenRouter' }, { id: 'xai', name: 'xAI' }, { id: 'deepseek', name: 'DeepSeek' },
+  { id: 'ollama', name: 'Ollama' },
+];
+const acctName = Object.fromEntries(ACCTS.map(a => [a.id, a.name]));
+// id, name, short, account, creator, context (K), in, out ($/1M), efforts, released, description
+const M = [
+  ['opus55', 'Claude Opus 5.5', 'Opus 5.5', 'anthropic', 'anthropic', 1000, 5, 25, E4, 'Oct 2026', 'The most capable Claude. Slow and careful; best for long, difficult work.'],
+  ['sonnet55', 'Claude Sonnet 5.5', 'Sonnet 5.5', 'anthropic', 'anthropic', 1000, 3, 15, E4, 'Oct 2026', 'The everyday Claude. Strong writing at a fair price.'],
+  ['fable52', 'Claude Fable 5.2', 'Fable 5.2', 'anthropic', 'anthropic', 400, 2, 10, E4, 'Aug 2026', 'Tuned for fiction and role-play: voice, pacing, staying in character.'],
+  ['haiku55', 'Claude Haiku 5.5', 'Haiku 5.5', 'anthropic', 'anthropic', 200, 1, 5, E4, 'Nov 2026', 'Small and quick. Good for notes, summaries and short replies.'],
+  ['gpt55', 'GPT-5.5', 'GPT-5.5', 'openai', 'openai', 400, 1.25, 10, E6, 'Sep 2026', 'OpenAI’s main model. Thinks in six steps, from off to as long as it needs.'],
+  ['gpt55m', 'GPT-5.5 mini', 'GPT-5.5 mini', 'openai', 'openai', 400, .25, 2, E6, 'Sep 2026', 'A smaller GPT-5.5 for quick work.'],
+  ['gpt55n', 'GPT-5.5 nano', 'GPT-5.5 nano', 'openai', 'openai', 400, .05, .4, E6, 'Sep 2026', 'The smallest and cheapest GPT-5.5.'],
+  ['gem35p', 'Gemini 3.5 Pro', 'Gemini 3.5 Pro', 'google', 'google', 1000, 2, 12, E5, 'Nov 2026', 'Google’s largest. Reads very long documents well.'],
+  ['gem35f', 'Gemini 3.5 Flash', 'Gemini 3.5 Flash', 'google', 'google', 1000, .3, 2.5, E5, 'Nov 2026', 'Fast and inexpensive, with a long memory.'],
+  ['or-kimi', 'Kimi K3', 'Kimi K3', 'openrouter', 'moonshot', 256, .6, 2.5, E6, 'Oct 2026', 'Open weights from Moonshot. Long, steady reasoning.'],
+  ['or-qwen', 'Qwen 3.5 Max', 'Qwen 3.5 Max', 'openrouter', 'qwen', 256, 1.2, 6, E6, 'Jul 2026', 'Alibaba’s largest Qwen.'],
+  ['or-glm', 'GLM-5', 'GLM-5', 'openrouter', 'zhipu', 200, .6, 2.2, E6, 'Aug 2026', 'Zhipu’s flagship, good at structured writing.'],
+  ['or-llama', 'Llama 5 70B', 'Llama 5 70B', 'openrouter', 'meta', 128, .4, .4, [], 'Jun 2026', 'Meta’s open model. Doesn’t think before answering.'],
+  ['or-mistral', 'Mistral Large 3', 'Mistral Large 3', 'openrouter', 'mistral', 128, 2, 6, ['none', 'high'], 'May 2026', 'Mistral’s largest, with a simple on/off for thinking.'],
+  ['or-sonnet', 'Claude Sonnet 5.5', 'Sonnet 5.5', 'openrouter', 'anthropic', 1000, 3, 15, E6, 'Oct 2026', 'Sonnet 5.5, through OpenRouter.'],
+  ['grok5', 'Grok 5', 'Grok 5', 'xai', 'xai', 2000, 3, 15, E4, 'Nov 2026', 'xAI’s main model, with a very long context.'],
+  ['grok5f', 'Grok 5 Fast', 'Grok 5 Fast', 'xai', 'xai', 2000, .2, .5, E4, 'Nov 2026', 'The quick Grok.'],
+  ['dsv4', 'DeepSeek V4', 'DeepSeek V4', 'deepseek', 'deepseek', 128, .27, 1.1, EDS, 'Sep 2026', 'Always thinks a little; Off isn’t offered.'],
+  ['dsv4f', 'DeepSeek V4 Flash', 'DeepSeek V4 Flash', 'deepseek', 'deepseek', 128, .07, .28, EDS, 'Sep 2026', 'The quick DeepSeek.'],
+  ['q3', 'qwen3:14b', 'qwen3:14b', 'ollama', 'ollama', 40, 0, 0, E4, 'On this Mac', 'Runs on this Mac. Nothing leaves it.'],
+  ['gemma', 'gemma3:12b', 'gemma3:12b', 'ollama', 'ollama', 128, 0, 0, [], 'On this Mac', 'Runs on this Mac. Doesn’t think before answering.'],
+  ['llama4', 'llama4:8b', 'llama4:8b', 'ollama', 'ollama', 128, 0, 0, [], 'On this Mac', 'Runs on this Mac.'],
+].map(([id, name, short, acct, creator, ctx, inP, outP, efforts, rel, desc]) => ({ id, name, short, acct, creator, ctx, inP, outP, efforts, rel, desc }));
+const byId = Object.fromEntries(M.map(m => [m.id, m]));
+const pins = ['sonnet55', 'gpt55', 'gem35p', 'opus55', 'or-kimi', 'fable52'];
+const RECENT = [['sonnet55', 'high'], ['gpt55', 'medium'], ['fable52', null], ['gem35f', 'none'], ['opus55', 'high'], ['or-kimi', 'low'], ['q3', 'none']];
+// Thinking remembered per model (null: the provider decides)
+const eff = { sonnet55: 'high', gpt55: 'medium', opus55: 'high', gem35p: 'low', 'or-kimi': 'medium', gem35f: 'none', dsv4: 'medium' };
+const recentEff = {};
+
+const fmtCtx = k => k >= 1000 ? (k / 1000) + 'M' : k + 'K';
+const fmtP = (a, b) => a === 0 ? 'Free' : `$${a} · $${b}`;
+const logo = key => LOGO[key]
+  ? `<img class="lg" alt="" src="${SVGL + LOGO[key]}" onerror="lgFail(this,'${key}')">`
+  : `<span class="lgf">${key[0].toUpperCase()}</span>`;
+window.lgFail = (img, key) => { const s = document.createElement('span'); s.className = 'lgf'; s.textContent = key[0].toUpperCase(); img.replaceWith(s); };
+const word = v => v == null ? 'Default' : LV[v];
+function bars(v, offered) {
+  const lv = offered.filter(x => x !== 'none');
+  const n = v == null || v === 'none' ? 0 : lv.indexOf(v) + 1;
+  return `<span class="bars${v == null ? ' def' : ''}">${lv.map((_, i) => `<i class="${i < n ? 'on' : ''}" style="height:${(i + 1) / lv.length * 100}%"></i>`).join('')}</span>`;
+}
+function swap(el, text, dir) {
+  if (!el) return;
+  const old = el.lastElementChild;
+  if (old && old.textContent === text) return;
+  [...el.children].slice(0, -1).forEach(c => c.remove());
+  const n = document.createElement('span'); n.textContent = text;
+  if (old && dir) { old.className = dir > 0 ? 'out-up' : 'out-dn'; n.className = dir > 0 ? 'in-up' : 'in-dn'; setTimeout(() => old.remove(), 190); }
+  else if (old) old.remove();
+  el.appendChild(n);
+}
+const sw = t => `<span class="sw"><span>${t}</span></span>`;
+
+/* ── State ─────────────────────────────────────────────────────────── */
+I.chev = ic('<path d="m9.5 6.5 5.5 5.5-5.5 5.5"/>');
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const S = {
+  mode: 'picker', view: 'list', narrow: false, section: 'pinned', q: '', hi: 0,
+  current: 'sonnet55', open: true, sub: null, chrome: 'frame', fs: 'page', ev: 'list', em: 'gpt55', eopen: true,
+};
+try { Object.assign(S, JSON.parse(localStorage.getItem('hk-mp2') || '{}'), { open: true, eopen: true, q: '', sub: null }); } catch {}
+const save = () => { try { localStorage.setItem('hk-mp2', JSON.stringify({ mode: S.mode, chrome: S.chrome, fs: S.fs, view: S.view, narrow: S.narrow, ev: S.ev, em: S.em })); } catch {} };
+
+const $ = s => document.querySelector(s);
+const layer = $('#layer');
+
+/* ── Composer ──────────────────────────────────────────────────────── */
+const effOf = m => eff[m.id] ?? null;
+function renderComposer() {
+  const m = byId[S.mode === 'effort' ? S.em : S.current], v = effOf(m);
+  $('#mbtn').innerHTML = `${logo(m.creator)}<span>${m.short}</span>`;
+  $('#mbtn').setAttribute('aria-expanded', S.mode === 'picker' && S.open);
+  const e = $('#ebtn');
+  e.hidden = !m.efforts.length;
+  e.setAttribute('aria-expanded', S.mode === 'effort' && S.eopen);
+  e.innerHTML = bars(v, m.efforts) + `<span class="sw" id="eword"><span>${word(v)}</span></span>`;
+}
+
+/* ══ Model picker · Rows ═══════════════════════════════════════════ */
+function sections() {
+  const q = S.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const match = m => q.every(w => (m.name + ' ' + acctName[m.acct] + ' ' + m.creator).toLowerCase().includes(w));
+  const mk = (id, label, icon, rows, logoKey) => ({ id, label, icon, logoKey, rows: rows.filter(r => match(r.m)) });
+  return [
+    mk('pinned', 'Pinned', I.pin, pins.map(id => ({ m: byId[id] }))),
+    mk('recent', 'Recent', I.clock, RECENT.map(([id, e], i) => ({ m: byId[id], e, rk: 'r' + i }))),
+    mk('all', 'All models', I.all, M.map(m => ({ m }))),
+    ...ACCTS.map(a => mk(a.id, a.name, null, M.filter(m => m.acct === a.id).map(m => ({ m })), a.id)),
+  ];
+}
+const rowEff = r => r.rk ? (r.rk in recentEff ? recentEff[r.rk] : r.e) : effOf(r.m);
+function setRowEff(r, v) { if (r.rk) recentEff[r.rk] = v; else eff[r.m.id] = v; }
+
+function renderPicker() {
+  const secs = sections();
+  const sec = secs.find(s => s.id === S.section) || secs[0];
+  const rows = sec.rows;
+  S.hi = Math.max(0, Math.min(S.hi, rows.length - 1));
+  const V = S.view;
+  const showProv = !ACCTS.some(a => a.id === sec.id);
+  const pinnedSlot = sec.id === 'pinned' && !S.q;
+
+  const item = s => `<button class="it${s.id === sec.id ? ' on' : ''}${S.q && !s.rows.length ? ' zero' : ''}" data-sec="${s.id}" title="${s.label}">
+        ${s.icon || logo(s.logoKey)}<span class="nm">${s.label}</span><span class="n">${s.rows.length}</span></button>`;
+  // Two groups: where you keep models, then providers. In the island versions each group is an island.
+  const side = `<nav class="sb${S.narrow ? ' narrow' : ''}" aria-label="Sections"><div class="scroll">
+      <div class="grp">${secs.slice(0, 3).map(item).join('')}</div>
+      <div class="grp">${secs.slice(3).map(item).join('')}</div></div>
+      <div class="sbf"><button class="ib" data-narrow title="Show names" aria-pressed="${S.narrow}">${I.side}</button><button class="ib" title="Manage models">${I.lib}</button></div></nav>`;
+
+  // The thinking word opens a nested list (⌘E or → from the keyboard)
+  const effBtn = (r, i) => {
+    if (!r.m.efforts.length) return '';
+    const v = rowEff(r), open = S.sub && S.sub.i === i;
+    return `<button class="efb${open ? ' open' : ''}" data-sub="${i}" aria-haspopup="menu" aria-expanded="${!!open}"><span class="${v == null ? 'dim' : ''}">${word(v)}</span>${I.chev}</button>`;
+  };
+  const pinCell = r => `<span class="pn">${pins.includes(r.m.id) && sec.id !== 'pinned' ? I.pinf : ''}</span>`;
+  const isCur = r => r.m.id === S.current && (!r.rk || rowEff(r) === effOf(byId[S.current]));
+
+  let list;
+  if (!rows.length) list = `<div class="empty">No models match “${S.q}”</div>`;
+  else if (V === 'grid') {
+    const cols = S.narrow ? 4 : 3;
+    list = `<div class="grid" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${rows.map((r, i) => `
+      <div class="tile${i === S.hi ? ' hi' : ''}${isCur(r) ? ' cur' : ''}" data-i="${i}">
+        <div class="tl">${logo(r.m.creator)}${pinCell(r)}</div>
+        <div class="nm">${r.m.name}</div>
+        <div class="pv"><span>${showProv ? acctName[r.m.acct] : fmtCtx(r.m.ctx) + ' context'}</span>${effBtn(r, i)}</div>
+      </div>`).join('')}</div>`;
+    S._cols = cols;
+  } else {
+    const det = V === 'details';
+    // Details: no table. Each model gets a second line with what you'd otherwise look up.
+    const facts = m => [fmtCtx(m.ctx) + ' context', m.inP ? `$${m.inP} in · $${m.outP} out` : 'Free', m.rel].join(' · ');
+    list = rows.map((r, i) => `
+      <div class="r${det ? ' r2' : ''}${i === S.hi ? ' hi' : ''}${isCur(r) ? ' cur' : ''}" data-i="${i}">
+        ${logo(r.m.creator)}${det ? '<span class="two"><span class="l1">' : ''}<span class="nm">${r.m.name}</span>
+        ${showProv ? `<span class="pv">${acctName[r.m.acct]}</span>` : ''}
+        ${det ? `</span><span class="l2">${facts(r.m)}</span></span>` : ''}
+        <span class="sp"></span>
+        <span class="ef">${effBtn(r, i)}</span>
+        ${pinnedSlot && i < 9 ? `<span class="kb">⌘${i + 1}</span>` : pinCell(r)}
+      </div>`).join('');
+  }
+
+  const top = `<div class="top">${I.search}<input id="q" placeholder="Search models" value="${S.q.replace(/"/g, '&quot;')}" autocomplete="off" spellcheck="false">
+    <div class="views" role="radiogroup" aria-label="View">
+      ${[['list', I.list, 'List'], ['details', I.details, 'Details'], ['grid', I.grid, 'Grid']].map(([v, icn, t]) => `<button class="ib" role="radio" data-view="${v}" title="${t}" aria-pressed="${S.view === v}" aria-checked="${S.view === v}">${icn}</button>`).join('')}
+    </div></div>`;
+  // One footer line: the sidebar's buttons under the sidebar, the shortcuts under the list.
+  const bottom = `<div class="pf"><div class="pfl">
+      <button class="ib" data-narrow title="${S.narrow ? 'Show names' : 'Logos only'}" aria-pressed="${S.narrow}">${I.side}</button>
+      <button class="lib" title="All your models">${I.lib}<span>Manage models</span></button></div><div class="hints"><span><b>↑↓</b>Choose</span><span><b>⌘E</b>Thinking</span><span><b>⌘P</b>Pin</span><span><b>⇥</b>Sections</span><span style="margin-left:auto"><b>↵</b>Use</span></div></div>`;
+
+  const w = 760;
+  let el = layer.querySelector('.pk');
+  if (!el) { layer.innerHTML = `<div class="pop pk" role="dialog" aria-label="Models"></div>`; el = layer.querySelector('.pk'); }
+  const focusPos = document.activeElement?.id === 'q' ? document.activeElement.selectionStart : null;
+  const lsScroll = el.querySelector('.ls')?.scrollTop ?? 0;
+  el.style.width = w + 'px'; el.className = 'pop pk c-rows ch-' + S.chrome + ' fs-' + S.fs + (S.narrow ? ' nar' : '');
+  el.innerHTML = top + `<div class="body">${side}<div class="ls" role="listbox" aria-label="${sec.label}">${list}</div></div>` + bottom;
+  place(el, $('#mbtn'), w);
+  const ls = el.querySelector('.ls'); ls.scrollTop = lsScroll;
+  const q = el.querySelector('#q'); q.focus(); if (focusPos != null) q.setSelectionRange(focusPos, focusPos);
+  const hiEl = ls.querySelector('.hi');
+  if (hiEl && !S.sub) { const a = hiEl.offsetTop, b = a + hiEl.offsetHeight; if (a < ls.scrollTop + 26) ls.scrollTop = a - 30; else if (b > ls.scrollTop + ls.clientHeight) ls.scrollTop = b - ls.clientHeight + 6; }
+  S._rows = rows; S._secs = secs; S._sec = sec;
+  renderSub();
+}
+
+/* The nested list: every level for one model. Choosing a level uses the model with it. */
+function renderSub() {
+  layer.querySelector('.sub')?.remove();
+  if (!S.sub) return;
+  const r = S._rows[S.sub.i], anchor = layer.querySelector(`[data-sub="${S.sub.i}"]`);
+  if (!r || !anchor) { S.sub = null; return; }
+  const o = r.m.efforts, items = [null, ...o], v = rowEff(r), lvOnly = o.filter(x => x !== 'none');
+  const el = document.createElement('div');
+  el.className = 'pop sub'; el.setAttribute('role', 'menu'); el.setAttribute('aria-label', 'Thinking for ' + r.m.name);
+  el.innerHTML = items.map((l, k) => `<div class="lv${l === v ? ' on' : ''}${k === S.sub.hi ? ' kh' : ''}" role="menuitemradio" aria-checked="${l === v}" data-k="${k}">${word(l)}<span class="k">${l == null ? '⌫' : l === 'none' ? 0 : lvOnly.indexOf(l) + 1}</span></div>`).join('');
+  layer.appendChild(el);
+  const st = $('#stage').getBoundingClientRect(), pk = layer.querySelector('.pk').getBoundingClientRect(), a = anchor.getBoundingClientRect();
+  let left = pk.right - st.left + 6;
+  if (left + el.offsetWidth > st.width - 12) left = a.right - st.left - el.offsetWidth;
+  const top = Math.min(a.top - st.top - 6 - S.sub.hi * 0, st.height - el.offsetHeight - 12);
+  el.style.left = left + 'px'; el.style.top = Math.max(12, top - items.indexOf(v) * 30 * 0) + 'px';
+  el.onpointermove = e => { const x = e.target.closest('[data-k]'); if (x && +x.dataset.k !== S.sub.hi) { S.sub.hi = +x.dataset.k; el.querySelectorAll('.lv').forEach(n => n.classList.toggle('kh', +n.dataset.k === S.sub.hi)); } };
+  el.onclick = e => { const x = e.target.closest('[data-k]'); if (x) pickSub(+x.dataset.k); };
+}
+function openSub(i) {
+  const r = S._rows[i]; if (!r || !r.m.efforts.length) return;
+  const v = rowEff(r);
+  S.hi = i; S.sub = { i, hi: [null, ...r.m.efforts].indexOf(v) }; renderPicker();
+}
+function closeSub() { S.sub = null; renderPicker(); }
+function pickSub(k) {
+  const r = S._rows[S.sub.i], l = [null, ...r.m.efforts][k];
+  setRowEff(r, l); const i = S.sub.i; S.sub = null; choose(i);
+}
+function subKeys(e) {
+  const r = S._rows[S.sub.i], items = [null, ...r.m.efforts], lvOnly = r.m.efforts.filter(x => x !== 'none');
+  const move = d => { S.sub.hi = Math.max(0, Math.min(items.length - 1, S.sub.hi + d)); renderSub(); };
+  if (e.key === 'ArrowDown') { e.preventDefault(); move(1); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); move(-1); }
+  else if (e.key === 'Enter') { e.preventDefault(); pickSub(S.sub.hi); }
+  else if (e.key === 'Escape' || e.key === 'ArrowLeft' || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'e')) { e.preventDefault(); closeSub(); }
+  else if (e.key === 'Backspace') { e.preventDefault(); pickSub(0); }
+  else if (/^Digit\d$/.test(e.code)) { e.preventDefault(); const n = +e.code.slice(5); const l = n === 0 ? 'none' : lvOnly[Math.min(n, lvOnly.length) - 1]; const k = items.indexOf(l); if (k > 0) pickSub(k); }
+}
+
+function place(el, anchor, w) {
+  const st = $('#stage').getBoundingClientRect(), a = anchor.getBoundingClientRect();
+  let left = a.left - st.left - 6;
+  left = Math.max(12, Math.min(left, st.width - w - 12));
+  el.style.left = left + 'px';
+  el.style.bottom = (st.bottom - a.top + 10) + 'px';
+}
+function closePicker() { S.open = false; S.sub = null; layer.innerHTML = ''; renderComposer(); }
+function choose(i) {
+  const r = S._rows[i]; if (!r) return;
+  S.current = r.m.id;
+  if (r.rk) eff[r.m.id] = rowEff(r);
+  closePicker();
+}
+function togglePin() {
+  const r = S._rows[S.hi]; if (!r) return;
+  const k = pins.indexOf(r.m.id); if (k >= 0) pins.splice(k, 1); else pins.push(r.m.id);
+  renderPicker();
+}
+
+layer.addEventListener('input', e => {
+  if (e.target.id !== 'q') return;
+  if (!S.q.trim() && e.target.value.trim()) S.section = 'all';
+  S.q = e.target.value; S.hi = 0; S.sub = null; renderPicker();
+});
+layer.addEventListener('mousedown', e => { if (S.mode === 'picker' && !e.target.closest('input')) e.preventDefault(); });
+layer.addEventListener('click', e => {
+  if (S.mode !== 'picker' || e.target.closest('.sub')) return;
+  const t = e.target;
+  const sb = t.closest('[data-sub]'); if (sb) { const i = +sb.dataset.sub; if (S.sub && S.sub.i === i) closeSub(); else openSub(i); return; }
+  if (S.sub) { closeSub(); return; }
+  const secB = t.closest('[data-sec]'); if (secB) { S.section = secB.dataset.sec; S.hi = 0; renderPicker(); return; }
+  if (t.closest('[data-narrow]')) { S.narrow = !S.narrow; save(); renderPicker(); return; }
+  const vb = t.closest('[data-view]'); if (vb) { S.view = vb.dataset.view; save(); renderPicker(); return; }
+  const row = t.closest('[data-i]'); if (row) choose(+row.dataset.i);
+});
+function pickerKeys(e) {
+  if (S.sub) return subKeys(e);
+  const rows = S._rows || [], grid = S.view === 'grid', cols = S._cols || 3;
+  const mv = d => { S.hi = Math.max(0, Math.min(rows.length - 1, S.hi + d)); renderPicker(); };
+  if (e.key === 'ArrowDown') { e.preventDefault(); mv(grid ? cols : 1); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); mv(grid ? -cols : -1); }
+  else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && grid) { e.preventDefault(); mv(e.key === 'ArrowRight' ? 1 : -1); }
+  else if (e.key === 'ArrowRight' && e.target.selectionStart === S.q.length) { e.preventDefault(); openSub(S.hi); }
+  else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'e') { e.preventDefault(); openSub(S.hi); }
+  else if (e.key === 'Enter') { e.preventDefault(); choose(S.hi); }
+  else if (e.key === 'Tab') {
+    e.preventDefault(); const ids = S._secs.map(s => s.id); const i = ids.indexOf(S._sec.id);
+    S.section = ids[(i + (e.shiftKey ? -1 : 1) + ids.length) % ids.length]; S.hi = 0; renderPicker();
+  }
+  else if (e.key === 'Escape') { e.preventDefault(); if (S.q) { S.q = ''; renderPicker(); } else closePicker(); }
+  else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'p') { e.preventDefault(); togglePin(); }
+  else if ((e.metaKey || e.ctrlKey) && /^[1-9]$/.test(e.key)) { e.preventDefault(); const id = pins[+e.key - 1]; if (id) { S.current = id; closePicker(); } }
+}
+
+/* ══ Thinking pickers ═════════════════════════════════════════════ */
+const INK = '#ECE9E3';
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+function fitCanvas(cv) {
+  const d = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  cv.width = Math.round(w * d); cv.height = Math.round(h * d);
+  const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0);
+  return { g, w, h, d };
+}
+// Runs fn every frame until it returns false or its element leaves the page.
+function loop(node, fn) { let on = false; const f = t => { if (node.isConnected && fn(t)) requestAnimationFrame(f); else on = false; }; return () => { if (!on) { on = true; requestAnimationFrame(f); } }; }
+const approach = (a, b, k) => Math.abs(b - a) < .25 ? b : a + (b - a) * (RM ? 1 : k);
+
+const E = {}; // variant builders: (el, ctx) => update(v, dir)
+
+// 1 · List — every level, the shortcut beside it, a sage mark on the one in use.
+E.list = (el, c) => {
+  el.className = 'pop ep e-list';
+  const items = [null, ...c.o];
+  el.innerHTML = items.map(l => `<div class="lv" data-lv="${l}">${word(l)}<span class="k">${c.key(l)}</span></div>`).join('');
+  el.onclick = e => { const x = e.target.closest('[data-lv]'); if (x) c.set(x.dataset.lv === 'null' ? null : x.dataset.lv); };
+  return v => el.querySelectorAll('.lv').forEach(x => x.classList.toggle('on', String(v) === x.dataset.lv));
+};
+
+// 2 · Standard — words on a track, the chosen one lifted. 5 and 6 draw the lift instead.
+function stdBuild(el, c, fx) {
+  el.className = 'pop ep e-std';
+  el.innerHTML = `<div class="row1"><output>${sw('')}</output><button class="chk" role="checkbox">Default<i>${I.check}</i></button></div>
+    <div class="seg${fx ? ' fx' : ''}">${fx ? '<canvas></canvas>' : ''}${c.o.map(l => `<button data-lv="${l}">${SH[l]}</button>`).join('')}<i class="ind"></i></div>`;
+  const seg = el.querySelector('.seg'), ind = seg.querySelector('.ind'), out = el.querySelector('output .sw');
+  const draw = fx === 'half' ? halftone(seg) : fx === 'glsl' ? (shader(seg) || halftone(seg)) : null;
+  el.onclick = e => {
+    const x = e.target.closest('[data-lv]'); if (x) c.set(x.dataset.lv);
+    if (e.target.closest('.chk')) c.set(c.get() == null ? c.park : null);
+  };
+  return (v, dir) => {
+    el.classList.toggle('def', v == null);
+    el.querySelector('.chk').setAttribute('aria-checked', v == null);
+    const at = v == null ? c.park : v;
+    seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.lv === at && v != null));
+    const b = seg.querySelector(`[data-lv="${at}"]`);
+    if (draw) draw(b.offsetLeft, b.offsetLeft + b.offsetWidth, v);
+    else { ind.style.left = b.offsetLeft + 'px'; ind.style.right = (seg.clientWidth - b.offsetLeft - b.offsetWidth) + 'px'; }
+    swap(out, v == null ? 'Default' : LV[v], dir);
+  };
+}
+E.std = (el, c) => stdBuild(el, c, null);
+
+// 3 · Worm — a dot under each word; the chosen dot stretches to the next and lets go.
+E.worm = (el, c) => {
+  el.className = 'pop ep e-worm';
+  const items = [null, ...c.o];
+  el.innerHTML = `<div class="wm">${items.map(l => `<button data-lv="${l}">${l == null ? 'Default' : SH[l]}</button>`).join('')}</div>
+    <div class="wdots">${items.map(() => '<span><i></i></span>').join('')}<b class="wq"></b></div>`;
+  const wq = el.querySelector('.wq'), slots = [...el.querySelectorAll('.wdots span')], wd = el.querySelector('.wdots');
+  el.onclick = e => { const x = e.target.closest('[data-lv]'); if (x) c.set(x.dataset.lv === 'null' ? null : x.dataset.lv); };
+  let prevL = null;
+  return v => {
+    const i = items.indexOf(v), s = slots[i];
+    el.classList.toggle('def', v == null);
+    el.querySelectorAll('.wm button').forEach(b => b.classList.toggle('on', b.dataset.lv === String(v)));
+    const L = s.offsetLeft + s.offsetWidth / 2 - 3, R = wd.clientWidth - L - 6;
+    if (prevL != null && prevL !== L) wq.className = 'wq ' + (L > prevL ? 'mv-r' : 'mv-l');
+    wq.style.left = L + 'px'; wq.style.right = R + 'px'; prevL = L;
+  };
+};
+
+// 4 · List · Dither — the ground under a row is an ordered dither that fades to the right.
+// Moving the choice dissolves one row out and the next in, pixel by pixel.
+E.dlist = (el, c) => {
+  el.className = 'pop ep e-list e-dl';
+  const items = [null, ...c.o];
+  el.innerHTML = `<canvas></canvas>` + items.map(l => `<div class="lv" data-lv="${l}">${word(l)}<span class="k">${c.key(l)}</span></div>`).join('');
+  const cv = el.querySelector('canvas'), rows = [...el.querySelectorAll('.lv')], RH = 30;
+  cv.style.width = (el.clientWidth - 12) + 'px'; cv.style.height = rows.length * RH + 'px';
+  const { g, w } = fitCanvas(cv);
+  const inten = rows.map(() => 0); let sel = -1, hov = -1;
+  const C = 2;
+  const draw = () => {
+    g.clearRect(0, 0, w, rows.length * RH); g.fillStyle = INK; g.globalAlpha = .26;
+    inten.forEach((a, k) => {
+      if (a < .01) return;
+      for (let y = 0; y < RH; y += C) for (let x = 0; x < w; x += C) {
+        const cx = Math.min(x, w - x - C), cy = Math.min(y, RH - y - C);
+        if (cx < 7 && cy < 7 && (7 - cx) ** 2 + (7 - cy) ** 2 > 49) continue;
+        const d = a * (.82 - .7 * x / w);
+        if (BAYER[((y / C) & 3) * 4 + ((x / C) & 3)] / 16 < d) g.fillRect(x, k * RH + y, C, C);
+      }
+    });
+  };
+  const kick = loop(el, () => {
+    let busy = false;
+    inten.forEach((a, k) => { const tg = k === sel ? 1 : k === hov ? .38 : 0; const n = RM || Math.abs(tg - a) < .01 ? tg : a + (tg - a) * .14; if (n !== tg) busy = true; inten[k] = n; });
+    draw(); return busy;
+  });
+  rows.forEach((r, k) => { r.onpointerenter = () => { hov = k; kick(); }; r.onpointerleave = () => { if (hov === k) { hov = -1; kick(); } }; });
+  el.onclick = e => { const x = e.target.closest('[data-lv]'); if (x) c.set(x.dataset.lv === 'null' ? null : x.dataset.lv); };
+  return v => { sel = items.indexOf(v); rows.forEach((r, k) => r.classList.toggle('on', k === sel)); kick(); };
+};
+E.dlist.vertical = E.list.vertical = true;
+
+// 5 · Standard · Halftone — the track is a halftone screen whose dots grow toward Max.
+// The chosen level is where the screen comes up darker.
+function halftone(seg) {
+  const cv = seg.querySelector('canvas'); const { g, w, h } = fitCanvas(cv);
+  const P = 4.5;
+  let L = null, R = null, tL = 0, tR = 0, on = 1, tOn = 1;
+  const draw = () => {
+    g.clearRect(0, 0, w, h); g.fillStyle = INK;
+    for (let row = 0, y = P / 2 + 1; y < h - 1; y += P, row++) for (let x = (row % 2 ? P : P / 2); x < w; x += P) {
+      const t = x / w, r = .45 + 1.05 * t;
+      const inside = x > L + 3 && x < R - 3 && y > 4 && y < h - 4;
+      g.globalAlpha = inside ? .13 + .27 * on : .13;
+      g.beginPath(); g.arc(x, y, inside ? r + .25 * on : r, 0, 6.3); g.fill();
+    }
+  };
+  const kick = loop(seg, () => {
+    L = approach(L, tL, .22); R = approach(R, tR, .22); on = Math.abs(tOn - on) < .02 || RM ? tOn : on + (tOn - on) * .2;
+    draw(); return L !== tL || R !== tR || on !== tOn;
+  });
+  return (nl, nr, v) => { tL = nl; tR = nr; tOn = v == null ? 0 : 1; if (L == null) { L = nl; R = nr; on = tOn; } kick(); };
+}
+E.half = (el, c) => stdBuild(el, c, 'half');
+
+// 6 · Standard · Shader — a slow ink field behind the track, ordered-dithered to 2 px.
+// It is almost still at Off and moves more, and folds more, the harder the model thinks.
+function shader(seg) {
+  const cv = seg.querySelector('canvas');
+  const d = devicePixelRatio || 1; cv.width = Math.round(cv.clientWidth * d); cv.height = Math.round(cv.clientHeight * d);
+  const gl = cv.getContext('webgl', { premultipliedAlpha: true, antialias: false });
+  if (!gl) return null;
+  const vs = `attribute vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }`;
+  const fs = `precision highp float;
+    uniform vec2 uRes; uniform float uT, uLvl, uL, uR, uOn, uCell, uRad;
+    float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
+      return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
+    float fbm(vec2 p){ float v = 0., a = .5; for (int i = 0; i < 4; i++){ v += a*n(p); p = p*2.03 + 1.7; a *= .5; } return v; }
+    float b2(vec2 a){ a = floor(a); return fract(dot(a, vec2(.5, a.y*.75))); }
+    float b4(vec2 a){ return b2(.5*a)*.25 + b2(a); }
+    float box(vec2 p, vec2 c, vec2 hs, float r){ vec2 q = abs(p-c) - hs + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
+    void main(){
+      vec2 c = floor(gl_FragCoord.xy / uCell);
+      vec2 uv = c * uCell / uRes.y;
+      float sp = .03 + uLvl * .5, warp = .15 + uLvl * 1.8;
+      vec2 q = vec2(fbm(uv*1.6 + vec2(uT*sp, 0.)), fbm(uv*1.6 + vec2(5.2, -uT*sp)));
+      float f = fbm(uv*1.6 + warp*q + vec2(uT*sp*.4, 0.));
+      float inside = (1. - step(0., box(gl_FragCoord.xy, vec2((uL+uR)*.5, uRes.y*.5), vec2((uR-uL)*.5, uRes.y*.5 - 2.*uCell), uRad))) * uOn;
+      float lum = mix(f*f*.55, .25 + f*.9, inside);
+      float px = step(b4(c) + .001, lum);
+      float a = px * mix(.16, .5, inside);
+      gl_FragColor = vec4(vec3(.925, .914, .89) * a, a);
+    }`;
+  const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(o)); return o; };
+  const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr); gl.useProgram(pr);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  const U = n => gl.getUniformLocation(pr, n);
+  gl.uniform2f(U('uRes'), cv.width, cv.height); gl.uniform1f(U('uCell'), 2 * d); gl.uniform1f(U('uRad'), 7 * d);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  let L = null, R = null, tL = 0, tR = 0, on = 1, tOn = 1, lvl = .5, tLvl = .5, t0 = performance.now();
+  const start = loop(seg, now => {
+    L = approach(L, tL, .2); R = approach(R, tR, .2);
+    on += (tOn - on) * (RM ? 1 : .15); lvl += (tLvl - lvl) * (RM ? 1 : .06);
+    gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.uniform1f(U('uT'), RM ? 3 : (now - t0) / 1000); gl.uniform1f(U('uLvl'), lvl);
+    gl.uniform1f(U('uL'), L * d); gl.uniform1f(U('uR'), R * d); gl.uniform1f(U('uOn'), on);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    return !RM || L !== tL || R !== tR;
+  });
+  const levels = [...seg.querySelectorAll('button')].map(b => b.dataset.lv);
+  return (nl, nr, v) => {
+    tL = nl; tR = nr; tOn = v == null ? 0 : 1;
+    tLvl = v == null ? .5 : levels.length > 1 ? levels.indexOf(v) / (levels.length - 1) : 1;
+    if (L == null) { L = nl; R = nr; on = tOn; lvl = tLvl; }
+    start();
+  };
+}
+E.glsl = (el, c) => stdBuild(el, c, 'glsl');
+
+// 7 · Worm · Pixel — the dots become a strip of small LEDs. The worm lights them as it passes,
+// leading edge first, and they fade behind it like phosphor.
+E.pix = (el, c) => {
+  el.className = 'pop ep e-worm e-pix';
+  const items = [null, ...c.o];
+  el.innerHTML = `<div class="wm">${items.map(l => `<button data-lv="${l}">${l == null ? 'Default' : SH[l]}</button>`).join('')}</div><canvas class="led"></canvas>`;
+  const wm = el.querySelector('.wm'), cv = el.querySelector('canvas');
+  cv.style.width = wm.offsetWidth + 'px';
+  const { g, w, h } = fitCanvas(cv);
+  const PITCH = 4, SZ = 3, ROWS = 3, cols = Math.floor(w / PITCH), ox = (w - cols * PITCH) / 2 + .5, oy = (h - ROWS * PITCH) / 2 + .5;
+  const btns = [...wm.querySelectorAll('button')], centers = btns.map(b => b.offsetLeft + b.offsetWidth / 2);
+  const markCol = new Set(centers.map(x => Math.round((x - ox - SZ / 2) / PITCH)));
+  const base = (col, row) => row === 1 && markCol.has(col) ? .26 : .07;
+  const B = new Float32Array(cols * ROWS); for (let i = 0; i < cols; i++) for (let r = 0; r < ROWS; r++) B[r * cols + i] = base(i, r);
+  let L = null, R = null, tL = 0, tR = 0, a = 1, tA = 1;
+  const kick = loop(el, () => {
+    const right = tL > L;
+    L = approach(L, tL, right ? .12 : .32); R = approach(R, tR, right ? .32 : .12); a += (tA - a) * (RM ? 1 : .2);
+    let glow = false;
+    for (let i = 0; i < cols; i++) {
+      const x = ox + i * PITCH + SZ / 2, lit = x >= L && x <= R;
+      for (let r = 0; r < ROWS; r++) {
+        const k = r * cols + i, b0 = base(i, r);
+        // round the ends: the outer columns light only the middle row
+        const edge = (x < L + PITCH || x > R - PITCH) && r !== 1;
+        if (lit && !edge) B[k] = Math.max(B[k], a);
+        else B[k] = RM ? b0 : Math.max(b0, B[k] * .84);
+        if (B[k] > b0 + .01) glow = true;
+      }
+    }
+    g.clearRect(0, 0, w, h); g.fillStyle = INK;
+    for (let i = 0; i < cols; i++) for (let r = 0; r < ROWS; r++) { g.globalAlpha = B[r * cols + i]; g.fillRect(ox + i * PITCH, oy + r * PITCH, SZ, SZ); }
+    return glow || L !== tL || R !== tR;
+  });
+  el.onclick = e => { const x = e.target.closest('[data-lv]'); if (x) c.set(x.dataset.lv === 'null' ? null : x.dataset.lv); };
+  return v => {
+    const cx = centers[items.indexOf(v)];
+    btns.forEach(b => b.classList.toggle('on', b.dataset.lv === String(v)));
+    tL = cx - 6; tR = cx + 6; tA = v == null ? .45 : 1;
+    if (L == null) { L = tL; R = tR; a = tA; }
+    kick();
+  };
+};
+
+let effUpdate = null;
+function renderEffort() {
+  const m = byId[S.em], o = m.efforts;
+  if (!S.eopen) { layer.innerHTML = ''; effUpdate = null; return; }
+  layer.innerHTML = `<div class="pop" role="dialog" aria-label="Thinking" tabindex="-1"></div>`;
+  const el = layer.firstChild;
+  const park = o.includes('medium') ? 'medium' : o[o.length >> 1];
+  const lvOnly = o.filter(x => x !== 'none');
+  const ctx = {
+    o, park,
+    get: () => effOf(m),
+    key: l => l == null ? '⌫' : String(l === 'none' ? 0 : lvOnly.indexOf(l) + 1),
+    set: v => setEff(v),
+  };
+  place(el, $('#ebtn'), 360);
+  effUpdate = E[S.ev](el, ctx);
+  place(el, $('#ebtn'), el.offsetWidth);
+  effUpdate(effOf(m), 0);
+  el.focus({ preventScroll: true });
+}
+const order = (o, v) => v == null ? -0.5 : o.indexOf(v);
+function setEff(v) {
+  const m = byId[S.em], before = effOf(m);
+  if (v === before) return;
+  eff[m.id] = v;
+  const dir = order(m.efforts, v) > order(m.efforts, before) ? 1 : -1;
+  renderComposer();
+  const ew = $('#eword'); ew.innerHTML = `<span>${word(before)}</span>`; swap(ew, word(v), dir);
+  effUpdate && effUpdate(v, dir);
+}
+function stepEff(d) {
+  const m = byId[S.em], o = m.efforts, v = effOf(m);
+  if (v == null) return setEff(o.includes('medium') ? 'medium' : o[o.length >> 1]);
+  const i = o.indexOf(v) + d;
+  if (i >= 0 && i < o.length) setEff(o[i]);
+}
+function effortKeys(e) {
+  if (!S.eopen) return;
+  const m = byId[S.em], o = m.efforts, lvOnly = o.filter(x => x !== 'none');
+  const vertical = !!E[S.ev].vertical;
+  const fwd = vertical ? 'ArrowDown' : 'ArrowRight', back = vertical ? 'ArrowUp' : 'ArrowLeft';
+  if (e.key === fwd) { e.preventDefault(); stepEff(1); }
+  else if (e.key === back) { e.preventDefault(); stepEff(-1); }
+  else if (/^Digit\d$/.test(e.code) && !e.metaKey) { const n = +e.code.slice(5); const v = n === 0 ? (o.includes('none') ? 'none' : undefined) : lvOnly[Math.min(n, lvOnly.length) - 1]; if (v !== undefined) setEff(v); }
+  else if (e.key === 'Backspace') { e.preventDefault(); setEff(null); }
+  else if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); S.eopen = false; renderEffort(); renderComposer(); }
+}
+
+/* ══ Active item · gallery ═══════════════════════════════════════ */
+// Same state in every card: Medium is in use, High is under the pointer or keyboard.
+const MARKS = [
+  ['bar', 'A · Sage edge', 'Today: a soft ground and a short sage line on the leading edge.'],
+  ['ground', 'B · Ground only', 'The soft ground alone. Calm, but in use and highlighted differ only in strength.'],
+  ['check', 'C · Check, leading', 'The menu convention: a check in a gutter on the left, no ground.'],
+  ['tcheck', 'D · Check, trailing', 'The check takes the shortcut’s place on the right; names stay aligned.'],
+  ['seal', 'E · Seal · chosen', 'A small sage square in a left gutter: the seal from the mark, as the sign of what is yours. Now used in the list and the picker.'],
+  ['weight', 'F · Weight', 'No mark at all: the level in use is ink and semibold, the rest muted.'],
+  ['radio', 'G · Radio', 'Rings on every row, filled on the one in use. Says “one of these” plainly.'],
+  ['ink', 'H · Ink', 'The row in use is filled with ink. The strongest; reads as a selection, like a native menu.'],
+];
+const mkState = Object.fromEntries(MARKS.map(([k]) => [k, { on: 'medium', kh: 'high', mon: 'sonnet55', mkh: 'gpt55' }]));
+function renderMarks() {
+  const o = E6, lvOnly = o.filter(x => x !== 'none');
+  const key = l => l == null ? '⌫' : l === 'none' ? 0 : lvOnly.indexOf(l) + 1;
+  const mods = ['sonnet55', 'gpt55', 'gem35p', 'haiku55'];
+  const gut = '<span class="mk"><i></i>' + '</span>';
+  const chk = `<svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>`;
+  layer.innerHTML = `<div class="mkg">${MARKS.map(([k, t, d]) => {
+    const st = mkState[k];
+    const lead = k === 'check' ? `<span class="mk">${chk}</span>` : gut;
+    return `<div class="mkc mk-${k}" data-mk="${k}"><h3>${t}</h3><p>${d}</p>
+      <div class="pop box" role="menu" aria-label="Thinking">${[null, ...o].map(l => `<div class="lv${String(l) === String(st.on) ? ' on' : ''}${String(l) === String(st.kh) ? ' kh' : ''}" data-l="${l}" role="menuitemradio" aria-checked="${String(l) === String(st.on)}">${lead}<span class="t">${word(l)}</span><span class="k">${key(l)}</span><span class="tk">${chk}</span></div>`).join('')}</div>
+      <div class="pop box" role="listbox" aria-label="Models">${mods.map(id => { const m = byId[id]; return `<div class="lv${id === st.mon ? ' on' : ''}${id === st.mkh ? ' kh' : ''}" data-m="${id}">${lead}${logo(m.creator)}<span class="t">${m.name}</span><span class="ew">${word(effOf(m))}</span><span class="tk">${chk}</span></div>`; }).join('')}</div>
+    </div>`;
+  }).join('')}</div>`;
+}
+layer.addEventListener('pointerover', e => {
+  if (S.mode !== 'mark') return;
+  const r = e.target.closest('.mkc .lv'); if (!r) return;
+  const c = r.closest('.mkc'), st = mkState[c.dataset.mk], box = r.parentElement;
+  if (r.dataset.l !== undefined) st.kh = r.dataset.l; else st.mkh = r.dataset.m;
+  box.querySelectorAll('.lv').forEach(n => n.classList.toggle('kh', n === r));
+});
+layer.addEventListener('click', e => {
+  if (S.mode !== 'mark') return;
+  const r = e.target.closest('.mkc .lv'); if (!r) return;
+  const st = mkState[r.closest('.mkc').dataset.mk];
+  if (r.dataset.l !== undefined) st.on = r.dataset.l === 'null' ? null : r.dataset.l; else st.mon = r.dataset.m;
+  renderMarks();
+});
+
+/* ── Wiring ────────────────────────────────────────────────────────── */
+function render() {
+  document.querySelectorAll('#g-mode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === S.mode));
+  document.querySelectorAll('[data-e]').forEach(b => b.setAttribute('aria-pressed', b.dataset.e === S.ev));
+  document.querySelectorAll('#g-data button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === S.em));
+  $('#g-effort').hidden = $('#g-fx').hidden = $('#g-data').hidden = S.mode !== 'effort';
+  $('#g-chrome').hidden = S.mode !== 'picker';
+  $('#g-fs').hidden = S.mode !== 'picker' || S.chrome !== 'frame';
+  document.querySelectorAll('[data-fs]').forEach(b => b.setAttribute('aria-pressed', b.dataset.fs === S.fs));
+  document.querySelectorAll('[data-ch]').forEach(b => b.setAttribute('aria-pressed', b.dataset.ch === S.chrome));
+  layer.innerHTML = '';
+  $('#stage').classList.toggle('marks', S.mode === 'mark');
+  renderComposer();
+  if (S.mode === 'picker') { if (S.open) renderPicker(); }
+  else if (S.mode === 'mark') renderMarks();
+  else renderEffort();
+  renderNotes();
+}
+if (!E[S.ev]) S.ev = 'list';
+$('#ctl').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.mode) { S.mode = b.dataset.mode; S.open = S.eopen = true; S.sub = null; }
+  else if (b.dataset.fs) { S.fs = b.dataset.fs; S.open = true; S.sub = null; }
+  else if (b.dataset.ch) { S.chrome = b.dataset.ch; S.open = true; S.sub = null; }
+  else if (b.dataset.e) { S.ev = b.dataset.e; S.eopen = true; }
+  else if (b.dataset.m) { S.em = b.dataset.m; S.eopen = true; }
+  else if (b.id === 'nbtn') { $('#notes').classList.toggle('open'); b.setAttribute('aria-pressed', $('#notes').classList.contains('open')); return; }
+  save(); render();
+});
+$('#mbtn').onclick = () => { if (S.mode !== 'picker') S.mode = 'picker'; S.open = !S.open; S.sub = null; save(); render(); };
+$('#ebtn').onclick = () => {
+  if (S.mode !== 'effort') { S.mode = 'effort'; S.em = byId[S.current].efforts.length ? S.current : 'gpt55'; S.eopen = true; }
+  else S.eopen = !S.eopen;
+  save(); render();
+};
+const ORDER = ['list', 'std', 'worm', 'dlist', 'half', 'glsl', 'pix'];
+document.addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && e.key === '/') { e.preventDefault(); S.mode = 'picker'; S.open = !S.open; S.sub = null; render(); return; }
+  if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'e') { e.preventDefault(); S.mode = 'effort'; S.eopen = !S.eopen; render(); return; }
+  if (S.mode === 'picker' && S.open) return pickerKeys(e);
+  if (S.mode === 'effort') {
+    if (!S.eopen && /^[1-7]$/.test(e.key) && !e.metaKey) { S.ev = ORDER[+e.key - 1]; S.eopen = true; save(); render(); return; }
+    return effortKeys(e);
+  }
+});
+document.addEventListener('pointerdown', e => {
+  if (e.target.closest('.pop, #ctl, #notes, #mbtn, #ebtn')) return;
+  if (S.mode === 'picker' && S.open) closePicker();
+  if (S.mode === 'effort' && S.eopen) { S.eopen = false; layer.innerHTML = ''; renderComposer(); }
+});
+window.addEventListener('resize', () => render());
+
+/* ── Notes ─────────────────────────────────────────────────────────── */
+const PNOTE = `<h2>Model picker · Rows</h2><p>Round 1's Rows concept, taken forward. Footer and Columns are dropped: the composer already shows the model and its thinking just below, and picking on a second click was wrong.</p>
+  <h3>Changed in round 2</h3><ul>
+    <li><b>Thinking opens a nested list.</b> The word at the right of a row is a button; click it, press ⌘E, or → at the end of the search text. The list opens beside the picker, aligned with the row, with the level in use marked and its shortcut beside each level.</li>
+    <li>Choosing a level uses the model with it and closes both, as the slider does today. ← or Esc goes back to the models.</li>
+    <li>No arrows in the rows and no stepping with ← →. The hints line says ⌘E.</li>
+  </ul>
+  <h3>Frame: search and footer</h3><p>The sidebar's two buttons (logos only, Manage models) leave the sidebar and join the shortcuts in <b>one footer line</b>: buttons under the sections, shortcuts under the list. Four ways to hold the picker together:</p><ul>
+    <li><b>A · Lines</b>: round 1, one hairline under the search and one over the footer.</li>
+    <li><b>B · Search island</b>: the search becomes an island, as on the rails. No lines; the footer is separated by space alone.</li>
+    <li><b>C · Islands</b>: the rail rule taken whole. The search, the two section groups (yours, then providers) and the footer buttons are each an island; the gaps between them replace every divider. The shortcuts stay plain text, like the status bar.</li>
+    <li><b>D · Frame and page</b>: the picker as a small window. The list is the page, one step lighter; search, sections and footer sit on the darker frame around it, as in the app's layout. One 6 px gutter everywhere.</li></ul>
+  <h3>Search in Frame and page</h3><ul>
+    <li><b>1 · Across</b>: an island over both columns, its icon in line with the section icons.</li>
+    <li><b>2 · In the page</b>: the page's first row, the full width of the list, with the icon at the page's own inset rather than indented past the seal's gutter. The sections run up to the top beside it.</li>
+    <li><b>3 · Over the page</b>: its own island, as wide as the page, with a gap above the list.</li>
+    <li><b>5 · In the page, views island</b>: as 2, with List, Details and Grid held in one island at the right, the way the rails group their buttons.</li>
+    <li><b>4 · Bare</b>: no ground, just a line of text on the frame.</li></ul>
+  <p>Folded sections (logos only): the two buttons stack at the foot of the column, so it stays narrow, and the shortcuts start under the page.</p>
+  <h3>Kept</h3><ul><li>Providers with logos on the left; Pinned, Recent, All models above them.</li><li>List, Details (a second line per model: context, price, release) and Grid at the right of the search; the button at the bottom folds the sections to logos.</li><li>Pinned shows ⌘1–9; Recent keeps model and level pairs.</li></ul>
+  <p>Prices and models are made up.</p>`;
+const ENOTES = {
+  list: `<h2>1 · List</h2><p>The plain one, unchanged from round 1. It is also the nested list in the model picker, so the two agree.</p>`,
+  std: `<h2>2 · Standard</h2><p>Unchanged from round 1: the big word, the short words on a track, the chosen one lifted on a ground that glides.</p>`,
+  worm: `<h2>3 · Worm</h2><p>Unchanged from round 1: a dot under each word, the chosen dot stretching toward the next.</p>`,
+  dlist: `<h2>4 · List · Dither</h2><p>The row ground is a 4×4 ordered (Bayer) dither in 2 px cells that thins out toward the right edge, like a one-colour print. Choosing another level <b>dissolves</b> one row out and the next one in, pixel by pixel; hover brings up a lighter screen.</p><p>Cheapest of the four: a 2D canvas, drawn only while something changes.</p>`,
+  half: `<h2>5 · Standard · Halftone</h2><p>The track is a halftone screen whose dots grow from Off to Max, so the scale reads before any word does. The chosen level is where the screen comes up darker and the dots swell slightly; it glides between levels. Default lets the screen go flat.</p>`,
+  glsl: `<h2>6 · Standard · Shader</h2><p>A WebGL ink field behind the track, ordered-dithered to 2 px so it stays one colour and never turns into a gradient. The field <b>is the effort</b>: at Off it barely drifts, at Max it moves and folds. The chosen level shows the field at full strength, the rest at a whisper.</p><p>Runs only while the popover is open; with reduced motion it freezes.</p>`,
+  pix: `<h2>7 · Worm · Pixel</h2><p>The dots become a strip of small square LEDs, three rows high. The worm lights them as it passes, leading edge first, and they fade behind it like phosphor. Each level keeps one dim LED as its mark.</p>`,
+};
+const MNOTE = `<h2>Active item</h2><p>Eight ways to show the level, or the model, that is in use. Each card shows the same state in the thinking list and in picker rows: <b>Medium</b> and <b>Claude Sonnet 5.5</b> are in use, <b>High</b> and <b>GPT-5.5</b> are under the pointer. Hover and click to try them.</p>
+  <h3>What to look for</h3><ul><li>Can you tell “in use” from “highlighted” at a glance, including when they are the same row?</li><li>Does it still read in the picker, where rows carry a logo and a level?</li><li>Sage is for what is yours; a check or a ring in ink says “selected” without it.</li></ul>`;
+function renderNotes() {
+  $('#notes').innerHTML = S.mode === 'mark' ? MNOTE : S.mode === 'picker' ? PNOTE
+    : ENOTES[S.ev] + `<h3>All seven</h3><ul><li>Open from the level in the composer, or ⌘⇧E. While it's closed, 1–7 switches variant.</li><li>Arrows step, digits jump (0 is Off), ⌫ is Default, ↵ or Esc closes.</li><li>The styled four stay in ink only: no colour, no glow, no gradient fills. The texture carries the change, not decoration.</li></ul>`;
+}
+
+render();
+</script>
+</body>
+</html>
