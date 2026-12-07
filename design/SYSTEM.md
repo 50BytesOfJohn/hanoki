@@ -50,18 +50,19 @@ Rules:
 
 - Components use `hk-*` utilities or `var(--hk-*)`. No hex, rgb or oklch values, and no arbitrary colour brackets like `bg-[#fff]`, outside the token files.
 - `accent` is for shapes and markers, never running text (it's 4.1:1 on light paper). Sage-coloured text uses `success`.
-- Text needs 4.5:1 against its background. Control edges, focus rings and state fills need 3:1. Check in a real browser; jsdom can't see colour.
+- Text needs 4.5:1 against its background. Icons and chevrons that identify a control, and focus rings, need 3:1 (the 55% ring is about 5:1 on dark `panel`). Check in a real browser; jsdom can't see colour.
+- Grounds are not edges. Hover, resting fields and the on or open ground (6–10% ink, about 1.15–1.3:1 on dark `panel`) stay soft on purpose; the text, icon or chevron on them identifies the control. A state that matters (on, open, selected, checked) never relies on its ground alone: pair it with a second signal, the seal or the text going to full ink, and set `aria-current`, `aria-selected` or `aria-checked`.
 - Semantic tokens are declared on every scope, not just `:root`, because a custom property resolves where it's declared. That's what lets a light island inside a dark window derive its own hover and ring colours.
 
 ## Theming and density
 
 The contract is three attributes. Any element can carry them, and they nest.
 
-| Attribute         | Values                             | Effect                                                                           |
-| ----------------- | ---------------------------------- | -------------------------------------------------------------------------------- |
-| `data-hk-scope`   | present                            | Applies the Hanoki canvas: background, ink, UI font. Marks a surface as migrated |
-| `data-hk-theme`   | `light` · `dark` · `system`        | Sets the tier 1 and tier 2 tokens and the native `color-scheme` for that subtree |
-| `data-hk-density` | `compact` (default is comfortable) | Control height 30 px instead of 36 px; row height 28 px instead of 32 px         |
+| Attribute         | Values                             | Effect                                                                                                                                                                                 |
+| ----------------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `data-hk-scope`   | present                            | Applies the Hanoki canvas: background, ink, UI font. Marks a surface as migrated                                                                                                       |
+| `data-hk-theme`   | `light` · `dark` · `system`        | Sets the tier 1 and tier 2 tokens and the native `color-scheme` for that subtree                                                                                                       |
+| `data-hk-density` | `compact` (default is comfortable) | Compact: controls 28 px, rows 26 px, the decided window frame (sidebars, rails, menus, tabs). Comfortable: controls 36 px, rows 32 px, for the page (forms, dialogs); not designed yet |
 
 - Never use `data-theme` or the `.dark` class for the new system. The legacy CSS styles every `[data-theme]` element and forces `color-scheme: dark` on it.
 - `:root` carries the `--hk-*` variables (following the OS) but no `color-scheme`, so the legacy app's native scrollbars and controls are unaffected until the shell migrates.

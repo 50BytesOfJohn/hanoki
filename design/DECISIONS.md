@@ -224,4 +224,5 @@ These measures are now the standard for every panel: **Spacing and alignment** i
 - Flat sidebars in light mode, and what `bg` is for now that the dark window uses `panel`.
 - Light mode grounds: the light `panel` sits halfway between `bg` and `surface` for now; tune the light steps when light mode gets its own round.
 - Spacing tokens for the rules in `SYSTEM.md` (Spacing and alignment), the radius scale; components and UI patterns.
+- Activity's open item is shown by its 10% ground and the name going from soft to full ink, a weak second signal (about 1.1:1). Check it against the state rule in `SYSTEM.md`, perhaps with the library's seal.
 - This chat: Chat settings (temperature, length and the rest), the saved prompts library, the map while a reply is being written, light mode.

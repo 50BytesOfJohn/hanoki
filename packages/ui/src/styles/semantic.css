@@ -35,9 +35,10 @@
   --hk-row-h: 2rem;
 }
 
+/* Compact is the window frame: sidebars, rails, menus, tabs (DECISIONS.md, Layout and This chat). */
 [data-hk-density="compact"] {
-  --hk-control-h: 1.875rem;
-  --hk-row-h: 1.75rem;
+  --hk-control-h: 1.75rem;
+  --hk-row-h: 1.625rem;
 }
 
 @media (prefers-reduced-motion: reduce) {
