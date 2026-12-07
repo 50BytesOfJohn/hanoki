@@ -1,0 +1,594 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hanoki · this chat sidebar, round 2</title>
+<style>
+/* Dark grounds, flat sidebars, rails with islands, bubbles and the Sheet composer, as decided. */
+:root {
+  --g0: #0E0D0C; --g1: #1A1917; --g2: #252321; --line: #34312D;
+  --ink: #ECE9E3; --muted: #A29D95; --accent: #A3C3A6; --warn: #DCB866; --danger: #E8796C;
+  --hover: color-mix(in oklab, var(--ink) 6%, transparent);
+  --active: color-mix(in oklab, var(--ink) 10%, transparent);
+  --hair: color-mix(in oklab, var(--ink) 7%, transparent);
+  --soft: color-mix(in oklab, var(--ink) 84%, var(--muted));
+  --block: color-mix(in oklab, var(--ink) 4.5%, transparent);
+  --raise: color-mix(in oklab, var(--ink) 5%, var(--g2));
+  --raise2: color-mix(in oklab, var(--ink) 7.5%, var(--g2));
+  --pop: #2C2A27;
+  --twig: color-mix(in oklab, var(--ink) 30%, transparent);
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  --ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body { font: 13px/1.45 var(--ui); color: var(--ink); background: #050505; overflow: hidden; -webkit-font-smoothing: antialiased; }
+button, input, textarea { font: inherit; color: inherit; background: none; border: 0; outline: none; }
+button { padding: 0; }
+button { cursor: default; text-align: left; }
+:focus-visible { outline: 1.5px solid color-mix(in oklab, var(--ink) 55%, transparent); outline-offset: 1px; border-radius: 6px; }
+svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+svg.s14 { width: 14px; height: 14px; } svg.s12 { width: 12px; height: 12px; }
+.grow { flex: 1; min-width: 0; }
+kbd { font: 11.5px var(--ui); color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* ── Exploration strip (not part of the design) ───────────────────── */
+#ctl { position: fixed; inset: 0 0 auto 0; height: 48px; display: flex; align-items: center; gap: 18px; white-space: nowrap; overflow: hidden; padding: 0 20px; z-index: 5; font-size: 12px; background: #0a0a09; }
+#ctl .g { display: flex; align-items: center; gap: 2px; }
+#ctl .g > span { color: rgba(236,233,227,.5); margin-right: 8px; }
+#ctl .g button { height: 28px; padding: 0 10px; border-radius: 7px; color: rgba(236,233,227,.6); }
+#ctl .g button:hover { color: var(--ink); }
+#ctl .g button[aria-pressed="true"] { color: var(--ink); background: rgba(236,233,227,.11); }
+#ctl .g button small { opacity: .55; margin-right: 5px; }
+#ctl .hint { color: rgba(236,233,227,.38); overflow: hidden; text-overflow: ellipsis; }
+#ctl .r { margin-left: auto; display: flex; gap: 4px; }
+#ctl .r button { height: 28px; padding: 0 10px; border-radius: 7px; color: rgba(236,233,227,.75); }
+#ctl .r button:hover, #ctl .r button[aria-pressed="true"] { background: rgba(236,233,227,.1); color: var(--ink); }
+#notes { position: fixed; top: 54px; right: 16px; width: 500px; max-height: calc(100vh - 76px); overflow: auto; z-index: 50; background: #262421; border-radius: 14px;
+  box-shadow: 0 0 0 1px var(--line), 0 20px 60px rgba(0,0,0,.55); padding: 16px 20px 10px; display: none; scrollbar-width: thin; }
+#notes.open { display: block; }
+#notes h2 { font-size: 15px; font-weight: 600; margin: 0 0 4px; }
+#notes h3 { font-size: 12.5px; font-weight: 600; margin: 14px 0 4px; }
+#notes p, #notes li, #notes td { color: var(--muted); font-size: 12.5px; line-height: 1.55; }
+#notes p { margin: 4px 0; }
+#notes ul { padding-left: 16px; margin: 2px 0 8px; } #notes li { margin: 3px 0; }
+#notes b { color: var(--ink); font-weight: 500; }
+#notes a { color: var(--ink); }
+#notes table { border-collapse: collapse; width: 100%; margin: 4px 0 8px; }
+#notes td { padding: 2px 10px 2px 0; vertical-align: top; font-variant-numeric: tabular-nums; }
+#notes td:first-child { color: var(--ink); white-space: nowrap; }
+#notes .tabsw { display: flex; gap: 2px; margin: 0 0 12px; }
+#notes .tabsw button { height: 26px; padding: 0 10px; border-radius: 7px; color: var(--muted); font-size: 12px; }
+#notes .tabsw button[aria-pressed="true"] { background: var(--active); color: var(--ink); }
+
+/* ── Window: Two rails, flat sidebars, status bar under the page ──── */
+#win { position: fixed; top: 60px; left: 24px; right: 24px; bottom: 24px; border-radius: 12px; overflow: hidden; background: var(--g1);
+  --lw: 248px; --rw: 288px;
+  display: grid; grid-template-columns: 40px var(--lw) 1fr var(--rw) 40px; grid-template-rows: 38px 1fr 36px;
+  box-shadow: 0 0 0 .5px rgba(0,0,0,.85), inset 0 0 0 1px rgba(255,255,255,.06), 0 30px 80px rgba(0,0,0,.5); }
+#win.rclosed { --rw: 0px; }
+#win.rclosed .rcard { visibility: hidden; }
+#win.rclosed .page, #win.rclosed .sbar { margin-right: 0; }
+.tb { grid-row: 1; grid-column: 1 / -1; display: flex; align-items: center; min-width: 0; padding-right: 8px; }
+.rail.l { grid-column: 1; grid-row: 2 / span 2; } .lcard { grid-column: 2; grid-row: 2 / span 2; }
+.page { grid-column: 3; grid-row: 2; } .rcard { grid-column: 4; grid-row: 2 / span 2; } .rail.r { grid-column: 5; grid-row: 2 / span 2; }
+.sbar { grid-column: 3; grid-row: 3; display: flex; align-items: center; gap: 14px; margin: 0 6px; padding: 0 10px; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.sbar .meter { width: 32px; height: 4px; border-radius: 2px; background: var(--active); overflow: hidden; display: inline-block; vertical-align: middle; margin-left: 8px; }
+.sbar .meter i { display: block; height: 100%; background: var(--muted); }
+.lights { display: flex; gap: 8px; padding-left: 14px; align-items: center; height: 38px; width: 76px; flex: none; }
+.lights i { width: 12px; height: 12px; border-radius: 50%; background: #ff5f57; }
+.lights i:nth-child(2) { background: #febc2e; } .lights i:nth-child(3) { background: #28c840; }
+.tabs { display: flex; gap: 2px; min-width: 0; padding-left: 12px; }
+.t { height: 26px; padding: 0 9px; border-radius: 8px; display: flex; align-items: center; gap: 7px; width: 180px; min-width: 0; color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; }
+.t span { overflow: hidden; text-overflow: ellipsis; }
+.t.on { color: var(--ink); background: var(--active); }
+.rail { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0 0 6px; }
+.grp { display: flex; flex-direction: column; align-items: center; gap: 2px; flex: none; background: var(--block); border-radius: 10px; padding: 2px; }
+.ws { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font-size: 11px; font-weight: 600; color: var(--muted); margin: 1px 0; }
+.ws.on { color: var(--ink); background: var(--active); }
+.ib { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; color: var(--muted); flex: none; transition: background .12s, color .12s; }
+.ib:hover { background: var(--hover); color: var(--ink); }
+.ib[aria-pressed="true"] { background: var(--active); color: var(--ink); }
+.ib.xs { width: 24px; height: 24px; border-radius: 6px; }
+.ib.pin.on { color: var(--accent); }
+
+/* Left sidebar: the library, only as context here. */
+.lcard, .rcard { position: relative; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.shead { height: 38px; display: flex; align-items: center; gap: 2px; padding: 0 8px 0 20px; flex: none; }
+.shead h1 { font-size: 13px; font-weight: 600; flex: 1; white-space: nowrap; }
+.filter { height: 28px; margin: 0 6px 6px; border-radius: 7px; background: var(--hover); display: flex; align-items: center; gap: 7px; padding: 0 8px; color: var(--muted); flex: none; font-size: 12.5px; }
+.filter .fi { display: contents; }
+/* Aligned: the title and the filter’s icon move to the 20 px text edge; the filter’s word lines up with the names in the tree (20 + 16 + 8 = 44 px). */
+.lcard.al .shead { padding-left: 20px !important; }
+.lcard.al .filter { padding-left: 14px; gap: 0; }
+.lcard.al .filter .fi { display: grid; place-items: center; width: 16px; margin-right: 8px; }
+.tree { flex: 1; overflow: hidden; }
+.row { position: relative; min-height: 26px; display: flex; align-items: center; margin: 0 6px; padding: 0 4px 0 14px; border-radius: 7px; color: var(--soft); white-space: nowrap; user-select: none; -webkit-user-select: none; width: calc(100% - 12px); }
+.row:hover { background: var(--hover); }
+.col { width: 16px; height: 16px; display: grid; place-items: center; flex: none; color: var(--muted); margin-right: 8px; }
+.col svg { width: 15px; height: 15px; }
+.nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tr { flex: none; margin-left: 8px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.row.fold { color: var(--ink); }
+.row.open { color: var(--ink); }
+.seal { position: absolute; left: 4px; top: 50%; width: 6px; height: 6px; margin-top: -3px; background: var(--accent); border-radius: 1px; }
+.sh { height: 28px; display: flex; align-items: flex-end; padding: 0 14px 5px 20px; font-size: 12px; color: var(--muted); user-select: none; flex: none; white-space: nowrap; }
+.sh > span:first-child { flex: 1; }
+.sh .r { color: var(--muted); font-variant-numeric: tabular-nums; }
+.sh button.r:hover { color: var(--ink); }
+.pinr .col { color: var(--accent); }
+
+/* ── Page and conversation (chat round 1, bubbles) ────────────────── */
+.page { background: var(--g2); border-radius: 12px; margin: 0 6px; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; position: relative; }
+.cbar { height: 42px; display: flex; align-items: center; gap: 4px; padding: 0 8px 0 14px; flex: none; color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; }
+.cbar b { color: var(--ink); font-weight: 500; font-size: 13px; padding: 0 3px; }
+.cbar i { font-style: normal; opacity: .5; }
+.cwrap { flex: 1; min-height: 0; position: relative; }
+.convo { position: absolute; inset: 0; overflow: auto; scrollbar-width: thin; scrollbar-color: rgba(236,233,227,.12) transparent; }
+.ccol { max-width: 720px; margin: 0 auto; padding: 4px 40px 28px; position: relative; }
+.day { text-align: center; color: var(--muted); font-size: 12px; margin: 14px 0 6px; }
+.turn { position: relative; scroll-margin-top: 20px; }
+.turn::before { content: ""; position: absolute; inset: -8px -14px; border-radius: 14px; background: color-mix(in oklab, var(--ink) 7%, transparent); opacity: 0; pointer-events: none; }
+.turn.flash::before { animation: flash 1.4s var(--ease) both; }
+@keyframes flash { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: 0; } }
+.u { display: flex; flex-direction: column; align-items: flex-end; margin: 22px 0 14px; }
+.u .bub { background: var(--raise); border-radius: 16px; padding: 9px 14px; max-width: 80%; font-size: 14.5px; line-height: 1.55; white-space: pre-wrap; }
+.u .bub.folded { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+.u .showall { font-size: 12px; color: var(--muted); margin: 4px 6px 0 0; }
+.u .showall:hover { color: var(--ink); }
+.u .under { display: flex; align-items: center; gap: 2px; margin: 2px -6px 0 0; min-height: 26px; opacity: 0; transition: opacity .12s; }
+.u:hover .under { opacity: 1; }
+.a .body { font-size: 15px; line-height: 1.68; }
+.a .body p { margin: 0 0 12px; }
+.a .body ol { margin: 0 0 12px; padding-left: 22px; } .a .body li { margin: 0 0 6px; }
+.a .foot { display: flex; align-items: center; gap: 2px; margin: -4px -6px 8px -6px; min-height: 28px; }
+.acts { display: inline-flex; align-items: center; opacity: 0; transition: opacity .12s; }
+.a:hover .acts, .a.last .acts { opacity: 1; }
+.acts .ib, .a .foot .ib { width: 26px; height: 26px; }
+.vers { display: inline-flex; align-items: center; gap: 2px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; margin-right: 2px; }
+.vers .ib { width: 22px; height: 22px; }
+.a .foot .pin { opacity: 0; } .a:hover .foot .pin, .a .foot .pin.on { opacity: 1; }
+.empty-chat { height: 100%; display: grid; place-items: center; color: var(--muted); text-align: center; font-size: 13px; }
+.empty-chat b { display: block; color: var(--ink); font-weight: 500; font-size: 15px; margin-bottom: 4px; }
+
+/* Composer: Sheet */
+.cmp { flex: none; padding: 0 24px 16px; }
+.cmp .wrap { max-width: 688px; margin: 0 auto; }
+.cmp .blk { background: var(--raise); border-radius: 16px; }
+.cmp .ta { padding: 12px 16px 2px; min-height: 46px; font-size: 14.5px; color: var(--muted); opacity: .8; }
+.cmp .bar { display: flex; align-items: center; gap: 2px; padding: 4px 10px 8px; min-height: 44px; }
+.mt { height: 28px; padding: 0 6px; border-radius: 8px; color: var(--soft); font-size: 12.5px; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; transition: background .12s; }
+.mt:hover { background: var(--hover); color: var(--ink); }
+.mt .lv { color: var(--muted); }
+.mt.pulse { animation: pulse 1s var(--ease); }
+@keyframes pulse { 0% { background: color-mix(in oklab, var(--ink) 12%, transparent); } 100% { background: transparent; } }
+.go { width: 30px; height: 30px; border-radius: 9px; background: var(--active); color: var(--muted); display: grid; place-items: center; flex: none; }
+.go svg { stroke-width: 2; }
+
+
+.sect { flex: none; }
+.gap { height: 10px; flex: none; }
+.gap.l { height: 16px; }
+.scroll { flex: 1; min-height: 0; overflow: auto; position: relative; scrollbar-width: thin; scrollbar-color: rgba(236,233,227,.12) transparent; padding-bottom: 14px; }
+.muted { color: var(--muted); }
+.nil { color: var(--muted); font-size: 12.5px; padding: 2px 20px 6px; line-height: 1.5; }
+.nil button { color: var(--soft); text-decoration: underline; text-decoration-color: var(--twig); text-underline-offset: 3px; }
+.nil button:hover { color: var(--ink); }
+.toast { position: absolute; left: 6px; right: 6px; bottom: 8px; background: var(--pop); border-radius: 10px; padding: 9px 12px; font-size: 12px; color: var(--soft); line-height: 1.5;
+  box-shadow: 0 0 0 1px rgba(0,0,0,.4), 0 10px 30px rgba(0,0,0,.45); animation: arrive .25s var(--ease) both; z-index: 3; }
+@keyframes arrive { from { opacity: 0; transform: translateY(4px); } }
+
+/* Shared: “in view”. A 1 px line in the gutter beside what the page shows now, as the twig is drawn. */
+.bracket { position: absolute; left: 10px; width: 1px; background: color-mix(in oklab, var(--ink) 42%, transparent); border-radius: 1px; pointer-events: none;
+  transition: top .18s var(--ease), height .18s var(--ease); }
+
+/* The list fades at its top only once it has scrolled, so the first label is never dimmed. */
+.scroll.sc { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14px); mask-image: linear-gradient(to bottom, transparent 0, #000 14px); }
+
+/* ── This chat, round 2 ───────────────────────────────────────────────
+   One text edge, 20 px from the sidebar's edge: the title, labels, values and the list's icons.
+   One ground edge, 6 px: every field, row and hover sits 6 px in, as the library's rows and filter do.
+   Proximity: 4 px inside a group, 16 px between groups, 6 px from a label to what it labels. */
+.rcard .shead { padding: 0 6px 0 20px; }
+.lab { height: 24px; display: flex; align-items: flex-end; padding: 0 14px 6px 20px; font-size: 12px; color: var(--muted); flex: none; white-space: nowrap; user-select: none; }
+.g4 { height: 4px; flex: none; } .g16 { height: 16px; flex: none; }
+.fld { display: flex; align-items: center; gap: 8px; width: calc(100% - 12px); margin: 0 6px; height: 28px; padding: 0 7px 0 14px; border-radius: 7px; background: var(--hover); color: var(--ink); white-space: nowrap; transition: background .12s; }
+.fld:hover { background: color-mix(in oklab, var(--ink) 9%, transparent); }
+.fld[aria-expanded="true"] { background: var(--active); }
+.fld .v { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.fld .v small { color: var(--muted); font-size: 12px; }
+.fld svg { color: var(--muted); }
+.fld[aria-disabled="true"], .fld[aria-disabled="true"]:hover { color: var(--muted); background: var(--hover); }
+.pfield { display: block; width: calc(100% - 12px); margin: 0 6px; border-radius: 7px; background: var(--hover); padding: 6px 14px 7px; font-size: 12.5px; line-height: 1.5; color: var(--soft); white-space: pre-wrap; transition: background .12s; }
+.pfield:hover { background: color-mix(in oklab, var(--ink) 9%, transparent); }
+.pfield .tx { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.pfield.empty { color: var(--muted); }
+textarea.pfield { resize: none; color: var(--ink); background: var(--active); max-height: 50vh; overflow: auto; scrollbar-width: thin; }
+textarea.pfield:hover { background: var(--active); }
+textarea.pfield::placeholder { color: var(--muted); }
+.list { position: relative; }
+.me { position: relative; display: flex; width: calc(100% - 12px); margin: 0 6px; padding: 4px 8px 5px 14px; border-radius: 7px; }
+.me:hover { background: var(--hover); }
+.me .ic { width: 16px; height: 18px; flex: none; display: grid; place-items: center; color: var(--muted); margin-right: 8px; }
+.me .ic svg { width: 14px; height: 14px; }
+.me .tx { flex: 1; min-width: 0; font-size: 12.5px; line-height: 18px; color: var(--soft); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.me.ai .tx { color: var(--muted); -webkit-line-clamp: 2; }
+.me .pn { flex: none; width: 14px; display: grid; place-items: center; height: 18px; color: var(--accent); margin-left: 6px; }
+.me.iv .tx { color: var(--ink); } .me.ai.iv .tx { color: var(--soft); }
+.xg { height: 6px; }
+.rcard .bracket { left: 11px; }
+.pinr .nm { color: var(--soft); }
+/* Menus */
+#pop-host .pop { position: fixed; z-index: 60; min-width: 200px; background: var(--pop); border-radius: 10px; padding: 4px;
+  box-shadow: 0 0 0 1px rgba(0,0,0,.4), inset 0 0 0 1px rgba(255,255,255,.04), 0 14px 36px rgba(0,0,0,.5); animation: arrive .14s var(--ease) both; }
+.mi { position: relative; height: 26px; width: 100%; display: flex; align-items: center; gap: 10px; padding: 0 8px 0 18px; border-radius: 6px; color: var(--soft); white-space: nowrap; }
+.mi:hover, .mi:focus-visible { background: var(--active); color: var(--ink); outline: none; }
+.mi .seal { left: 6px; }
+.mi small { margin-left: auto; color: var(--muted); font-size: 12px; }
+.mlbl { padding: 5px 8px 3px 18px; font-size: 12px; color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div id="ctl"></div>
+<div id="win"></div>
+<div id="notes"></div>
+<div id="pop-host"></div>
+<div id="peek-host"></div>
+<script>
+/* ── Icons ─────────────────────────────────────────────────────────── */
+const P = {
+  folder: '<path d="M3.5 6.5A1.5 1.5 0 0 1 5 5h4l2 2h8a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/>',
+  activity: '<path d="M3 12h4l3-7 4 14 3-7h4"/>',
+  chat: '<path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-8l-4 3v-3H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/>',
+  note: '<path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
+  workflow: '<rect x="3.5" y="4" width="6" height="5" rx="1.5"/><rect x="14.5" y="15" width="6" height="5" rx="1.5"/><path d="M6.5 9v4a2 2 0 0 0 2 2h6"/>',
+  terminal: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M7.5 9.5l3 2.5-3 2.5M12.5 15h4"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',
+  newi: '<path d="M13.5 4H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6.5"/><path d="M17.5 3v6M14.5 6h6"/>',
+  sideL: '<rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M9.5 4.5v15"/>',
+  sideR: '<rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M14.5 4.5v15"/>',
+  gear: '<path d="M10.3 3.5h3.4l.5 2.4 1.6.9 2.3-.8 1.7 2.9-1.8 1.6v1.9l1.8 1.6-1.7 2.9-2.3-.8-1.6.9-.5 2.4h-3.4l-.5-2.4-1.6-.9-2.3.8-1.7-2.9L6 13V11L4.2 9.4l1.7-2.9 2.3.8 1.6-.9z"/><circle cx="12" cy="12" r="2.6"/>',
+  thischat: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  map: '<circle cx="12" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="19" r="2"/><path d="M12 7v4M12 11l-5.2 6.2M12 11l5.2 6.2"/>',
+  aside: '<path d="M4.5 6.5h9a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-5l-3 2.5v-2.5h-1a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1z"/><path d="M17 9.5h2.5a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-1v2.5l-3-2.5h-4"/>',
+  tools: '<path d="M14.5 6.5a4 4 0 0 0-5.3 5.3L4 17l3 3 5.2-5.2a4 4 0 0 0 5.3-5.3l-2.5 2.5-2.5-2.5z"/>',
+  more: '<path d="M5.5 12h.01M12 12h.01M18.5 12h.01" stroke-width="2.6"/>',
+  chevR: '<path d="M10 7l5 5-5 5"/>', chevD: '<path d="M7 10l5 5 5-5"/>', chevL: '<path d="M14 7l-5 5 5 5"/>', chevUD: '<path d="M8 9.5l4-4 4 4M8 14.5l4 4 4-4"/>',
+  pin: '<path d="M9.5 4h5l-.8 5.2 3.3 3.3V14H7v-1.5l3.3-3.3z"/><path d="M12 14v6"/>',
+  copy: '<rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/>',
+  again: '<path d="M4.5 12a7.5 7.5 0 0 1 13-5.1L19.5 9M19.5 4.5V9H15M19.5 12a7.5 7.5 0 0 1-13 5.1L4.5 15M4.5 19.5V15H9"/>',
+  edit: '<path d="M14.5 5.5l4 4L9 19H5v-4z"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>', up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+  sliders: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
+};
+const I = (n, c = '') => `<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const $ = s => document.querySelector(s);
+const words = s => (s.trim().match(/\S+/g) || []).length;
+
+/* ── Models ────────────────────────────────────────────────────────── */
+const MODELS = [
+  { id: 'opus', name: 'Opus 5.5', prov: 'Anthropic', det: '1M context · $15 in · $75 out', lv: ['Off', 'Low', 'Medium', 'High', 'Max'] },
+  { id: 'sonnet', name: 'Sonnet 5.5', prov: 'Anthropic', det: '1M context · $3 in · $15 out', lv: ['Off', 'Low', 'Medium', 'High', 'Max'] },
+  { id: 'haiku', name: 'Haiku 5.5', prov: 'Anthropic', det: '400K context · $1 in · $5 out', lv: ['Off', 'Low', 'Medium', 'High'] },
+  { id: 'qwen', name: 'Qwen 4 32B', prov: 'Ollama', det: '128K context · on this Mac', lv: null },
+];
+const model = () => MODELS.find(m => m.id === S.model);
+
+/* ── The chat ──────────────────────────────────────────────────────── */
+const SYS = `You are my editor for a literary novel set on a river delta in the 1880s. The narrator is Ada, the ferryman's daughter, eleven years old, and the book is in her voice: plain words, short sentences, things noticed rather than explained.
+
+When I ask for a draft, write in that voice. When I ask for notes, be direct and specific, and tell me what to cut. Don't summarise what I wrote back to me. Don't add morals. British spelling.
+
+Names that are fixed: Ada, her father Tomas, the mill owner Mr Kesh, the dog Pilot. The town is Narrow Ford.`;
+
+const EX = [
+  ['Let’s start chapter 3. The flood arrives in the night. Ada wakes before anyone else because the dog is whining. I want the first page slow: nothing dramatic yet.',
+   ['Pilot woke me. He was not barking, which he does at foxes, but making the small sound he makes when Father is late from the crossing. I lay and listened to it and to the rain, which had been going so long I had stopped hearing it.',
+    'The house was cold the way it is before morning. I could tell by the window that there was no moon. I could tell by Pilot that something was wrong, though he did not know what either, and kept going to the door and coming back to me like he wanted me to decide.',
+    'I put my feet on the floor. It was dry. I remember thinking that, that it was dry, as if I had expected something else.']],
+  ['Good. Too many similes though. Cut every “like”.',
+   ['Pilot woke me. He was not barking, which he does at foxes, but making the small sound he makes when Father is late from the crossing. I lay and listened to it and to the rain. It had been going so long I had stopped hearing it.',
+    'The house was cold the way it is before morning. There was no moon in the window. Pilot kept going to the door and coming back to me. He wanted me to decide.']],
+  ['What does she actually see when she opens the door? Be concrete. It’s dark.',
+   ['Nothing, at first. Then the lantern on the hook by the boat shed, still lit, because Father always leaves it. It should have been a long way off across the yard. It was not. It was hanging over water.',
+    'The yard was gone. Where the yard had been there was a flat black skin that moved a little, and the lantern sat on it twice, once on its hook and once upside down.']],
+  ['Yes. Keep the bit about the lantern. Now the father wakes.',
+   ['I did not call him. I went back in and stood by his bed until he opened his eyes, which he does if you look at him long enough.',
+    '“River,” I said.',
+    'He sat up and listened, and I watched him hear it: not the rain, the other sound under it, the one that had been there all night and that I had taken for wind. He put his boots on without lacing them. That was how I knew to be afraid.'], { pinned: true, vers: [2, 3] }],
+  ['Tomas wouldn’t say that much. He’s a man of four words a day. Try again with fewer lines of dialogue.',
+   ['He sat up and listened. He did not say anything. He put his boots on without lacing them, and that was how I knew.',
+    'At the door he looked at the lantern for a long time. Then he said, “Get the box,” and I knew which box he meant.']],
+  ['Shorter.',
+   ['He sat up. He listened. He put his boots on without lacing them, and that was how I knew. At the door he said, “Get the box.”']],
+  ['Here’s how I had the next scene in the old draft. Tell me what to keep:\n\nThey carried the box up to the loft, and the Bible, and the clock that had been her mother’s, and the two hens in a basket that would not stop complaining. Tomas went back down for the oars. Ada sat in the dark with Pilot against her and listened to the water come into the kitchen, which it did quietly, as though it had been invited. She prayed, not well, because she had never been taught properly, and the words she remembered were for harvests. Below them the table began to float. She could hear it knocking gently against the dresser, the way a boat knocks against a jetty, and she thought of all the evenings they had eaten at it, and of her mother’s hands, and she cried, though not for long, because Pilot did not like it.',
+   ['Keep the hens, the clock and the table knocking against the dresser. Those are the best things in it, and they are all things she hears rather than sees, which suits the dark.',
+    'Cut the prayer. It explains her instead of showing her, and “not well, because she had never been taught properly” is the narrator from the old draft talking, not Ada.',
+    'Cut “as though it had been invited” and “the way a boat knocks against a jetty”. You asked for no similes, and the table already knocks; she doesn’t need to compare it to anything. Cut the mother’s hands: it’s the first time she’s mentioned in the chapter and it lands too hard here. Save it.']],
+  ['Agreed on cutting the prayer. How long would it take water to rise a metre in a flood like this? I don’t want it to be absurd.',
+   ['On a broad delta with the river overtopping its banks, a rise of a metre in a few hours is plausible; a metre in minutes would need a breach in a bank or a dam upstream. A slow, steady rise through the night, perhaps ten to thirty centimetres an hour, fits what you have: Ada sleeping through the start, the yard flooded by the time she looks.',
+    'If the water is at the doorstep when she opens the door and in the kitchen an hour later, that is about right. By dawn, five or six hours on, it could be a metre or more inside the house.']],
+  ['So by dawn it’s at the second step of the loft ladder. Write the dawn.',
+   ['The light came the colour of dishwater and showed us what we had been listening to.',
+    'The water was at the second step. The table had gone to the far wall and stayed there. One of the hens had got out of the basket in the night and was standing on the clock, which had stopped at ten past four.',
+    'Father had not slept. He was sitting at the top of the ladder with the oars across his knees, looking at the window, where the willow at the end of the yard stood up to its waist in brown water with its arms out.']],
+  ['Mr Kesh should appear here, rowing past. He owns the mill and he’s not kind.',
+   ['He came round the willow in the mill’s flat boat, standing, pushing with a pole. He had his good coat on. There were sacks in the boat, stacked and covered, and a boy I did not know sitting on them.',
+    'He did not look at the house. He looked at the water ahead of him and at the sacks, and once at the sky. Father stood up at the window so he could be seen, and Mr Kesh saw him, and went on pushing.',
+    'The boy looked. He looked at me the whole way past.'], { pinned: true }],
+  ['Better. I like “he didn’t look at the house”. Is the boy too much?',
+   ['No, keep him. He gives Ada someone to be seen by when Kesh won’t see them, and he is a thread you can pull later. Don’t name him yet.']],
+  ['Give me three options for the last line of the chapter.',
+   ['<ol><li>“By noon the water had stopped rising, and Father said we would have to see.”</li><li>“The clock said ten past four all day, and nobody wound it.”</li><li>“Pilot slept, because there was nothing left for him to hear.”</li></ol>',
+    'The second is the strongest. It holds the night inside the day, and it is something only she would notice.'], { vers: [1, 2] }],
+  ['The second one. Does the chapter now hold together? Be honest.',
+   ['Mostly. The night is very good: slow, heard more than seen, and Ada’s fear comes through what her father does rather than what she says. That part I would not touch.',
+    'The middle sags where the old draft survives. The loft scene still has two paragraphs of her thinking about the house, and they read like the adult narrator again. Cut them to one sentence or none.',
+    'There is also a timeline problem. The clock stops at ten past four, but you have Pilot waking her well before the water reaches the house, and the water would have to be inside by four for it to reach the clock’s shelf. Either the clock stops later or it was knocked over, not flooded.']],
+  ['Fix the timeline problem you mentioned.',
+   ['The simplest fix is to have the hen do it. Move the clock to the loft with the box, as you have it, and let the hen that escapes in the night knock it off the beam. It stops when it falls.',
+    'Then “The clock said ten past four all day, and nobody wound it” still works, and now it says something extra: they were all awake at ten past four, and nobody noticed it fall.']],
+  ['Write a short summary of chapter 3 for my notes, five lines max.',
+   ['The river floods Narrow Ford in the night. Pilot wakes Ada; she sees the lantern hanging over water and wakes Tomas, who says only “Get the box”. They wait in the loft with the hens and the clock while the water comes into the house. At dawn Mr Kesh rows past in the mill boat with his sacks and a boy, and does not stop. The clock, knocked down by a hen, says ten past four all day.']],
+  ['Thanks. Tomorrow: chapter 4, the morning after.',
+   ['Good. Bring the notes on the boy and on what Tomas does next, and we’ll start there.']],
+];
+function buildTurns(n) {
+  const T = [];
+  EX.slice(0, n).forEach(([u, a, x = {}], i) => {
+    const k = i + 1;
+    T.push({ id: 'u' + k, who: 'you', k, text: u });
+    T.push({ id: 'a' + k, who: 'ai', k, paras: a, pinned: !!x.pinned, vers: x.vers || null });
+  });
+  return T;
+}
+const plain = s => s.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+const replyText = t => plain(t.paras.join(' '));
+
+Object.assign(P, {
+  you: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 19.5c1.2-3.3 3.8-5 7-5s5.8 1.7 7 5"/>',
+  leaf: '<path d="M5 19c0-8 5-13.5 14-14 0 9-5 14-14 14z"/><path d="M5 19l7.5-7.5"/>',
+});
+const SAVED = { 'Editor voice': SYS, 'Plain English': 'Write in plain English. Short sentences, common words, no jargon. If a word has a simpler synonym, use it.', 'Role-play narrator': 'You narrate a role-play. Stay in the scene, describe what the characters see and hear, and never speak for my character.', 'Travel planner': 'Help me plan trips. Ask about budget and pace first, then suggest a day-by-day plan with travel times.' };
+
+/* ── State ─────────────────────────────────────────────────────────── */
+const S = { left: 'aligned', data: 'long', turns: [], model: 'sonnet', lv: 'High', sys: SYS, saved: 'Editor voice', editing: false, notes: false, nt: 'design', rclosed: false, inview: new Set(), toast: null, open: null };
+function load(name) {
+  S.data = name;
+  if (name === 'long') S.turns = buildTurns(EX.length); else if (name === 'short') S.turns = buildTurns(3); else S.turns = [];
+  S.sys = name === 'new' ? '' : SYS; S.saved = name === 'new' ? null : 'Editor voice'; S.editing = false; S.toast = null;
+}
+const replyOf = k => S.turns.find(t => t.who === 'ai' && t.k === k);
+const lvName = () => model().lv ? (model().lv.includes(S.lv) ? S.lv : model().lv.at(-1)) : null;
+const updown = I('chevUD', 's14');
+
+/* ── This chat ─────────────────────────────────────────────────────── */
+function sidebar() {
+  const m = model(), lv = lvName();
+  const edited = S.saved && SAVED[S.saved] !== S.sys;
+  const prompt = S.editing
+    ? `<textarea class="pfield" id="sysTA" aria-label="System prompt" placeholder="How should the model behave in this chat?">${esc(S.sys)}</textarea>`
+    : S.sys.trim()
+      ? `<button class="pfield" data-a="sysedit" aria-label="System prompt, click to edit"><span class="tx">${esc(S.sys)}</span></button>`
+      : `<button class="pfield empty" data-a="sysedit">None. Click to write one.</button>`;
+  const pins = S.turns.filter(t => t.pinned);
+  const list = S.turns.length ? S.turns.map(t => {
+    const ai = t.who === 'ai';
+    return `<button class="me ${ai ? 'ai' : 'you'}" data-a="jump" data-v="${t.id}" data-m="${t.id}" aria-label="${ai ? 'Reply' : 'Your message'}"><span class="ic">${I(ai ? 'leaf' : 'you')}</span><span class="tx">${esc(ai ? replyText(t) : t.text)}</span>${t.pinned ? `<span class="pn" title="Pinned">${I('pin', 's12')}</span>` : ''}</button>${ai ? '<div class="xg"></div>' : ''}`;
+  }).join('') : `<div class="nil">Your messages and the replies will be listed here, so you can go back to any of them.</div>`;
+  return `<div class="shead"><h1>This chat</h1><button class="ib xs" data-a="settings" title="Chat settings: temperature, length and the rest" aria-label="Chat settings">${I('sliders', 's14')}</button></div>
+    <div class="sect">
+      <button class="fld" data-a="model" aria-haspopup="menu" aria-expanded="${S.open === 'model'}" aria-label="Model: ${esc(m.name)}"><span class="v">${esc(m.name)}</span>${updown}</button>
+      <div class="g4"></div>
+      ${m.lv ? `<button class="fld" data-a="think" aria-haspopup="menu" aria-expanded="${S.open === 'think'}" aria-label="Thinking: ${lv}"><span class="v">${lv}</span>${updown}</button>`
+        : `<div class="fld" aria-disabled="true"><span class="v">No thinking</span></div>`}
+      <div class="g16"></div>
+      <div class="lab">System prompt</div>
+      ${prompt}
+      <div class="g4"></div>
+      <button class="fld" data-a="saved" aria-haspopup="menu" aria-expanded="${S.open === 'saved'}" aria-label="Saved prompt"><span class="v">${S.saved ? `${esc(S.saved)}${edited ? ' <small>· edited</small>' : ''}` : '<small>No saved prompt</small>'}</span>${updown}</button>
+    </div>
+    <div class="g16"></div>
+    <div class="scroll" id="mapScroll">
+      ${pins.length ? `<div class="lab">Pinned</div>${pins.map(t => `<button class="row pinr" data-a="jump" data-v="${t.id}"><span class="col" style="color:var(--accent)">${I('pin')}</span><span class="nm">${esc(replyText(t))}</span></button>`).join('')}<div class="g16"></div>` : ''}
+      <div class="lab">Messages</div>
+      <div class="list" id="mapList">${list}<div class="bracket" id="bracket" style="display:none"></div></div>
+    </div>`;
+}
+
+/* ── Page ──────────────────────────────────────────────────────────── */
+function turnHTML(t, last) {
+  if (t.who === 'you') {
+    const long = t.text.length > 420;
+    return `<div class="turn u" id="m-${t.id}" data-t="${t.id}"><div class="bub ${long ? 'folded' : ''}">${esc(t.text)}</div>${long ? `<button class="showall" data-a="unfold">Show all · ${words(t.text)} words</button>` : ''}
+      <div class="under"><button class="ib xs" aria-label="Edit">${I('edit', 's14')}</button><button class="ib xs" aria-label="Copy">${I('copy', 's14')}</button><button class="ib xs" aria-label="More">${I('more', 's14')}</button></div></div>`;
+  }
+  return `<div class="turn a ${last ? 'last' : ''}" id="m-${t.id}" data-t="${t.id}"><div class="body">${t.paras.map(p => p.startsWith('<ol>') ? p : `<p>${esc(p)}</p>`).join('')}</div>
+    <div class="foot"><span class="acts"><button class="ib" aria-label="Copy">${I('copy', 's14')}</button><button class="ib" aria-label="Write again">${I('again', 's14')}</button><button class="ib" aria-label="Edit">${I('edit', 's14')}</button><button class="ib" aria-label="More">${I('more', 's14')}</button></span>
+    <span class="grow"></span>${t.vers ? `<span class="vers"><button class="ib" aria-label="Previous version">${I('chevL', 's12')}</button>${t.vers[0]} of ${t.vers[1]}<button class="ib" aria-label="Next version">${I('chevR', 's12')}</button></span>` : ''}
+    <button class="ib pin ${t.pinned ? 'on' : ''}" data-a="pin" data-v="${t.id}" aria-pressed="${t.pinned}" aria-label="${t.pinned ? 'Unpin' : 'Pin'}">${I('pin', 's14')}</button></div></div>`;
+}
+function pageHTML() {
+  const m = model(), lv = lvName();
+  const convo = S.turns.length
+    ? `<div class="ccol"><div class="day">Today, 09:12</div>${S.turns.map((t, i) => turnHTML(t, i === S.turns.length - 1)).join('')}</div>`
+    : `<div class="empty-chat"><div><b>New chat</b>Write below to start.</div></div>`;
+  return `<div class="cbar"><span>Novel</span><i>/</i><span>Drafts</span><i>/</i><b>${S.turns.length ? 'Chapter 3, the flood' : 'New chat'}</b><span class="grow"></span><button class="ib xs" aria-label="Chat menu">${I('more', 's14')}</button></div>
+    <div class="cwrap"><div class="convo" id="convo">${convo}</div></div>
+    <div class="cmp"><div class="wrap"><div class="blk"><div class="ta">${S.turns.length ? 'Reply…' : 'Write a message…'}</div>
+      <div class="bar"><button class="ib" aria-label="Add">${I('plus')}</button><button class="mt" id="cmpModel" data-a="model">${esc(m.name)}${lv ? ` <span class="lv">${lv}</span>` : ''}</button>
+      <span class="grow"></span><button class="ib xs" aria-label="More ways to send">${I('chevD', 's14')}</button><span class="go" aria-disabled="true">${I('up')}</span></div></div></div></div>`;
+}
+
+/* ── Window ────────────────────────────────────────────────────────── */
+function render() {
+  const keep = $('#convo') ? $('#convo').scrollTop : null, keepMap = $('#mapScroll') ? $('#mapScroll').scrollTop : 0;
+  const win = $('#win'); win.classList.toggle('rclosed', S.rclosed);
+  const m = model(), ctx = S.turns.length ? (S.data === 'long' ? 31 : 4) : 0;
+  win.innerHTML = `
+  <div class="tb"><div class="lights"><i></i><i></i><i></i></div><div class="tabs">
+    <div class="t on">${I('chat', 's14')}<span>${S.turns.length ? 'Chapter 3, the flood' : 'New chat'}</span></div><div class="t">${I('note', 's14')}<span>Characters</span></div><div class="t">${I('chat', 's14')}<span>Weekly meal plan</span></div></div></div>
+  <div class="rail l"><div class="grp"><button class="ib" aria-pressed="true">${I('sideL')}</button></div>
+    <div class="grp"><button class="ib">${I('newi')}</button><button class="ib">${I('search')}</button></div>
+    <div class="grp"><button class="ib" aria-pressed="true">${I('folder')}</button><button class="ib">${I('activity')}</button></div>
+    <div class="grow"></div><div class="grp"><span class="ws on">N</span><span class="ws">H</span><span class="ws">W</span></div><div class="grp"><button class="ib">${I('gear')}</button></div></div>
+  <div class="lcard ${S.left === 'aligned' ? 'al' : ''}"><div class="shead" style="padding-left:14px"><h1>Library</h1><button class="ib xs">${I('plus', 's14')}</button></div><div class="filter"><span class="fi">${I('search', 's14')}</span>Filter</div><div class="tree">
+    ${[['f', 'Novel', 0], ['f', 'Drafts', 1], ['chat', 'Chapter 1, the ferry', 2], ['chat', 'Chapter 2, the mill', 2], ['chat', S.turns.length ? 'Chapter 3, the flood' : 'New chat', 2, 1], ['note', 'Characters', 1], ['note', 'Style guide', 1], ['note', 'Map of the delta', 1], ['fc', 'Journal', 0], ['fc', 'Home', 0], ['fc', 'Travel', 0], ['fc', 'Role-play', 0]]
+      .map(([ty, n, d, open]) => `<div class="row ${ty[0] === 'f' ? 'fold' : ''} ${open ? 'open' : ''}" style="padding-left:${14 + d * 16}px">${open ? '<span class="seal"></span>' : ''}<span class="col">${ty === 'f' ? I('chevD', 's12') : ty === 'fc' ? I('chevR', 's12') : I(ty)}</span><span class="nm">${esc(n)}</span></div>`).join('')}
+  </div></div>
+  <div class="page">${pageHTML()}</div>
+  <div class="sbar"><span class="grow"></span><span>${esc(m.prov)}</span><span>${ctx}% of context<span class="meter"><i style="width:${ctx}%"></i></span></span></div>
+  <div class="rcard" aria-label="This chat">${sidebar()}${S.toast ? `<div class="toast">${S.toast}</div>` : ''}</div>
+  <div class="rail r"><div class="grp"><button class="ib" data-a="rtoggle" aria-pressed="${!S.rclosed}" aria-label="Right sidebar">${I('sideR')}</button></div>
+    <div class="grp"><button class="ib" aria-pressed="${!S.rclosed}" title="This chat">${I('thischat')}</button><button class="ib" title="Map">${I('map')}</button><button class="ib" title="Side chat">${I('aside')}</button><button class="ib" title="Tools">${I('tools')}</button></div></div>`;
+  const cv = $('#convo');
+  if (cv) { cv.scrollTop = keep == null ? cv.scrollHeight : keep; cv.addEventListener('scroll', onScroll, { passive: true }); }
+  if ($('#mapScroll')) $('#mapScroll').scrollTop = keepMap;
+  const msc = $('#mapScroll'); if (msc) { const f = () => msc.classList.toggle('sc', msc.scrollTop > 0); msc.addEventListener('scroll', f, { passive: true }); requestAnimationFrame(f); }
+  const ta = $('#sysTA');
+  if (ta) {
+    const fit = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight + 2, innerHeight * .5) + 'px'; };
+    fit(); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+    ta.addEventListener('input', fit);
+    ta.addEventListener('blur', () => { if (!S.editing) return; S.sys = ta.value; S.editing = false; render(); });
+  }
+  onScroll();
+}
+
+/* ── What the page shows, kept in step with the list ───────────────── */
+function onScroll() {
+  const cv = $('#convo'); if (!cv) return;
+  const r = cv.getBoundingClientRect(), iv = new Set();
+  cv.querySelectorAll('.turn').forEach(el => { const b = el.getBoundingClientRect(); if (b.bottom > r.top + 24 && b.top < r.bottom - 24) iv.add(el.dataset.t); });
+  S.inview = iv;
+  const list = $('#mapList'); if (!list) return;
+  let first = null, last = null;
+  list.querySelectorAll('[data-m]').forEach(el => { const on = iv.has(el.dataset.m); el.classList.toggle('iv', on); if (on) { first = first || el; last = el; } });
+  const br = $('#bracket');
+  if (first) { br.style.display = ''; br.style.top = (first.offsetTop + 5) + 'px'; br.style.height = (last.offsetTop + last.offsetHeight - first.offsetTop - 10) + 'px'; }
+  else br.style.display = 'none';
+  const sc = $('#mapScroll');
+  if (first && sc && !sc.matches(':hover')) {
+    const top = first.offsetTop + list.offsetTop, bot = last.offsetTop + list.offsetTop + last.offsetHeight;
+    if (top < sc.scrollTop + 30) sc.scrollTop = top - 30; else if (bot > sc.scrollTop + sc.clientHeight - 10) sc.scrollTop = Math.min(top - 30, bot - sc.clientHeight + 10);
+  }
+}
+function jump(id) {
+  const el = document.getElementById('m-' + id), cv = $('#convo'); if (!el || !cv) return;
+  const top = el.getBoundingClientRect().top - cv.getBoundingClientRect().top + cv.scrollTop - 20;
+  cv.scrollTo({ top, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+}
+
+/* ── Menus: open under their field, as wide as it, like a native pop-up button ── */
+function menu(anchor, key, html) {
+  S.open = key; anchor.setAttribute('aria-expanded', 'true');
+  const host = $('#pop-host'); host.innerHTML = `<div class="pop" role="menu">${html}</div>`;
+  const p = host.firstChild, r = anchor.getBoundingClientRect();
+  p.style.minWidth = r.width + 'px'; p.style.left = r.left + 'px';
+  const ph = p.offsetHeight; p.style.top = (r.bottom + 4 + ph < innerHeight - 10 ? r.bottom + 4 : r.top - ph - 4) + 'px';
+  const cur = p.querySelector('[aria-checked="true"]') || p.querySelector('.mi'); if (cur) cur.focus();
+}
+function closeMenu() { $('#pop-host').innerHTML = ''; if (S.open) { const a = document.querySelector('[aria-expanded="true"]'); if (a) a.setAttribute('aria-expanded', 'false'); } S.open = null; }
+const item = (a, v, label, on, small = '') => `<button class="mi" data-a="${a}" data-v="${esc(v)}" role="menuitemradio" aria-checked="${on}">${on ? '<span class="seal"></span>' : ''}<span>${label}</span>${small ? `<small>${small}</small>` : ''}</button>`;
+const hairline = '<div style="height:1px;background:var(--hair);margin:4px 8px"></div>';
+function toast(msg) { S.toast = msg; render(); clearTimeout(S.tt); S.tt = setTimeout(() => { S.toast = null; const t = $('.toast'); if (t) t.remove(); }, 3600); }
+function pulseComposer() { const b = $('#cmpModel'); if (b) { b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse'); } }
+
+/* ── Exploration strip and notes ───────────────────────────────────── */
+function renderCtl() {
+  const g = (label, key, opts) => `<div class="g"><span>${label}</span>${opts.map(([v, t]) => `<button data-ctl="${key}" data-v="${v}" aria-pressed="${S[key] === v}">${t}</button>`).join('')}</div>`;
+  $('#ctl').innerHTML = `<div class="g"><span>Round 2</span></div>` + g('Chat', 'data', [['long', '16 messages'], ['short', '3 messages'], ['new', 'New']])
+    + `<span class="hint">Scroll the chat, click a message in the list, try ⌥↑ ⌥↓. Change the model, thinking or saved prompt.</span>`
+    + `<div class="r"><a href="this-chat-round1.html" style="height:28px;padding:0 10px;display:inline-flex;align-items:center;color:rgba(236,233,227,.6);text-decoration:none;font-size:12px">Round 1</a><button data-a="notes" aria-pressed="${S.notes}">Notes</button></div>`;
+}
+const DESIGN = `<h2>This chat · round 2</h2>
+<p>From round 1: the controls on top as in Contents, the list styled as in Prompts. Everything is a field or a row; there is one kind of control.</p>
+<h3>Changes from round 1</h3><ul>
+<li><b>Thinking is a select</b> under the model, with no label. It works for 3 levels or 9, and a model that can’t think keeps the place with “No thinking”, so nothing below moves.</li>
+<li><b>Model, thinking and the saved prompt are one kind of field</b> (the model field opens the full model picker in the app; the short menu here stands in for it): 28 px tall, the filter’s ground (6% ink), 7 px radius, the value at the text edge, up-and-down chevrons at the right, as a pop-up button has. The menu opens under the field, at least as wide as it, with the seal on the current choice.</li>
+<li><b>System prompt:</b> the label, then the text in a field of the same ground, 4 lines, then the saved prompt select under it. No name above the text, no Show all, no Edit button: click the text to edit it in place; click away to keep it, Esc to undo. Changing the text after picking a saved prompt says “Editor voice · edited”.</li>
+<li><b>Messages</b> as in Prompts, without numbers: a person for yours, a leaf for replies, in the library’s column. Yours up to 3 lines in soft ink, replies up to 2 lines muted, 6 px between exchanges.</li>
+<li>Pinned stays, with the sage pin.</li></ul>
+<h3>Measures</h3><table>
+<tr><td>Text edge</td><td>20 px: title, labels, values, icons in the list</td></tr>
+<tr><td>Ground edge</td><td>6 px: fields, rows, hover</td></tr>
+<tr><td>Fields</td><td>28 px, 14 px inner start, 7 px radius, full width (276 px at 288)</td></tr>
+<tr><td>Inside a group</td><td>4 px (model and thinking; prompt and saved prompt)</td></tr>
+<tr><td>Between groups</td><td>16 px</td></tr>
+<tr><td>Label</td><td>12 px muted, 6 px above its field</td></tr>
+<tr><td>List</td><td>12.5 px on 18 px lines; icon column 16 px, then 8 px</td></tr></table>`;
+const SPACING = `<h2>Checking the spacing</h2>
+<p>You asked whether the title should share the labels’ line and whether the fields should be wider. Both yes. Here is the check against the usual rules:</p>
+<h3>Alignment: one text edge</h3>
+<p>Grid systems and Apple’s inspectors line content up on a shared leading edge, so the eye scans one line down the panel. In round 1 the title, the labels and the field values each began at a different place (20, 20 and 18 px), which made it look busy. Now everything that reads starts at 20 px. The title is part of that column, not a heading that hangs out past it.</p>
+<h3>Width: full-width fields</h3><ul>
+<li><b>Fitts’s law:</b> a wider target is quicker to hit, and a narrow inspector leaves no room for anything beside the field anyway.</li>
+<li><b>Same widths read as one column.</b> Fields of different widths give a ragged right edge; full-width fields stack into one clean block.</li>
+<li><b>Long values fit.</b> “Qwen 4 32B Instruct”, “Role-play narrator · edited” need the space.</li>
+<li>Material and Fluent both use full-width fields in side panels; macOS inspectors put a label beside each control, which we dropped: the label column cost 92 to 104 px.</li></ul>
+<h3>Proximity</h3>
+<p>The Gestalt rule: things that belong together sit closer than things that don’t. Inside a group the gap is 4 px, between groups it is 16 px, a 1 : 4 ratio, so model and thinking read as one setting, and the prompt and its saved select read as one. Round 1 had 10 px everywhere, so nothing grouped, which is part of why it felt crowded.</p>
+<h3>Rhythm and size</h3><ul>
+<li>Every measure is on a 4 px grid (4, 16, 24, 28, 38), except the 6 px ground edge, which the decided layout already uses everywhere.</li>
+<li>28 px fields match the filter and the rail buttons, and are above WCAG 2.2’s 24 px minimum target.</li>
+<li>Two text sizes and two colours carry the hierarchy: 12 px muted labels, 12.5 to 13 px values in ink. No bold labels, no dividers.</li></ul>
+<h3>The left sidebar follows</h3>
+<p>The left sidebar had its title and filter icon at 14 px and its rows and labels at 20 px: two edges. Both now sit at 20 px, and “Filter” starts at 44 px with the names in the tree. Add <code>?left=decided</code> to the address to see the old inset.</p>`;
+function renderNotes() {
+  const n = $('#notes'); n.classList.toggle('open', S.notes);
+  const t = (k, l) => `<button data-nt="${k}" aria-pressed="${S.nt === k}">${l}</button>`;
+  n.innerHTML = `<div class="tabsw">${t('design', 'Design')}${t('spacing', 'Spacing check')}</div>` + (S.nt === 'design' ? DESIGN : SPACING);
+}
+
+/* ── Events ────────────────────────────────────────────────────────── */
+document.addEventListener('mousedown', e => { if (S.open && !e.target.closest('.pop') && !e.target.closest(`[data-a="${S.open}"]`)) closeMenu(); });
+document.addEventListener('click', e => {
+  const ctl = e.target.closest('[data-ctl]');
+  if (ctl && ctl.dataset.ctl === 'left') { S.left = ctl.dataset.v; render(); renderCtl(); return; }
+  if (ctl) { load(ctl.dataset.v); if ($('#convo')) $('#convo').scrollTop = 0; render(); const cv = $('#convo'); if (cv) cv.scrollTop = cv.scrollHeight; renderCtl(); return; }
+  const nt = e.target.closest('[data-nt]'); if (nt) { S.nt = nt.dataset.nt; renderNotes(); return; }
+  const el = e.target.closest('[data-a]'); if (!el) return;
+  const a = el.dataset.a, v = el.dataset.v;
+  if (['model', 'think', 'saved'].includes(a) && S.open === a) { closeMenu(); return; }
+  if (a === 'notes') { S.notes = !S.notes; renderCtl(); renderNotes(); }
+  else if (a === 'jump') jump(v);
+  else if (a === 'model') { closeMenu(); const anchor = el.id === 'cmpModel' ? el : el; menu(anchor, 'model', `<div class="mlbl">Recent</div>` + MODELS.map(m => item('setmodel', m.id, esc(m.name), m.id === S.model, esc(m.prov))).join('') + hairline + `<button class="mi" data-a="allmodels"><span>All models…</span><small>⌘M</small></button>`); }
+  else if (a === 'think') { closeMenu(); menu(el, 'think', model().lv.map((l, i) => item('lv', l, l, l === lvName(), i + 1)).join('')); }
+  else if (a === 'saved') { closeMenu(); menu(el, 'saved', item('usesaved', '', 'None', !S.saved) + Object.keys(SAVED).map(n => item('usesaved', n, esc(n), n === S.saved)).join('') + hairline + `<button class="mi" data-a="savenew"><span>Save as a new prompt…</span></button><button class="mi" data-a="manage"><span>Manage saved prompts…</span></button>`); }
+  else if (a === 'setmodel') { S.model = v; closeMenu(); render(); pulseComposer(); }
+  else if (a === 'lv') { S.lv = v; closeMenu(); render(); pulseComposer(); }
+  else if (a === 'usesaved') { S.saved = v || null; S.sys = v ? SAVED[v] : ''; closeMenu(); render(); }
+  else if (a === 'savenew' || a === 'manage' || a === 'allmodels') { closeMenu(); toast(a === 'allmodels' ? 'Opens the model picker (decided in its own round).' : 'Saved prompts get their own round; this only shows where the way in is.'); }
+  else if (a === 'sysedit') { S.editing = true; render(); }
+  else if (a === 'pin') { const t = S.turns.find(x => x.id === v); t.pinned = !t.pinned; render(); }
+  else if (a === 'unfold') { const b = el.previousElementSibling; b.classList.toggle('folded'); el.remove(); onScroll(); }
+  else if (a === 'rtoggle') { S.rclosed = !S.rclosed; render(); }
+  else if (a === 'settings') toast('Opens Chat settings in this sidebar: temperature, length and the rest. Not drawn in this round.');
+});
+document.addEventListener('keydown', e => {
+  const inTA = e.target.closest && e.target.closest('textarea');
+  if (e.key === 'Escape') { if (S.open) closeMenu(); else if (S.editing) { S.editing = false; render(); } return; }
+  if (S.open === 'think' && /^[1-9]$/.test(e.key)) { const b = document.querySelectorAll('#pop-host [data-a="lv"]')[+e.key - 1]; if (b) b.click(); return; }
+  if (S.open && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+    e.preventDefault(); const items = [...document.querySelectorAll('#pop-host .mi')], i = items.indexOf(document.activeElement);
+    items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus(); return;
+  }
+  if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown') && !inTA) {
+    e.preventDefault(); const cv = $('#convo'); if (!cv) return;
+    const us = [...cv.querySelectorAll('.turn.u')], top = cv.getBoundingClientRect().top + 30;
+    const t = e.key === 'ArrowDown' ? us.find(el => el.getBoundingClientRect().top > top + 10) : [...us].reverse().find(el => el.getBoundingClientRect().top < top - 10);
+    if (t) jump(t.dataset.t);
+  }
+});
+
+const Q = new URLSearchParams(location.search);
+if (Q.get('left') === 'decided') S.left = 'decided'; // the old 14 px title, for comparison
+load(['long', 'short', 'new'].includes(Q.get('data')) ? Q.get('data') : 'long'); renderCtl(); renderNotes(); render();
+</script>
+</body>
+</html>

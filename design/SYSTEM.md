@@ -67,6 +67,26 @@ The contract is three attributes. Any element can carry them, and they nest.
 - `:root` carries the `--hk-*` variables (following the OS) but no `color-scheme`, so the legacy app's native scrollbars and controls are unaffected until the shell migrates.
 - When the app shell migrates, the user's choice (light, dark or system) is stored in settings and mirrored to Electron's `nativeTheme.themeSource`, so window chrome and web content agree.
 
+## Spacing and alignment
+
+The standard for sidebars, panels, menus and anything else built from fields and rows. It was settled in the This chat round (`exploration/this-chat-round2.html`, Spacing check tab) and applies to every new surface. Until spacing tokens exist, these numbers are the reference.
+
+| Rule             | Measure                                                                                                                                                                          |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Text edge        | **20 px** from the panel's edge: the title, labels, field values, the icons of rows and lists. One edge, so the eye runs down one line                                           |
+| Name edge        | **44 px**: names and list text, after a 16 px icon column and 8 px (20 + 16 + 8). A filter's word sits here too                                                                  |
+| Ground edge      | **6 px**: every field, row, hover and block sits 6 px in from the panel's edge, and its inner start is 14 px, so its text lands on the 20 px edge                                |
+| Inside a group   | **4 px** between things that are one setting (model and thinking; a prompt and its saved-prompt select)                                                                          |
+| Between groups   | **16 px**. Never the same gap inside and between groups: that is what makes a panel look crowded                                                                                 |
+| Labels           | 12 px, muted, above their control with 6 px to it; a 24 px line. Leave the label out when the value says what it is (“High” under a model)                                       |
+| Controls         | Full width in a panel, no label column beside them. Fields 28 px, 7 px radius, value at the text edge, chevrons at the right. Menus open under the field, at least as wide as it |
+| Rows and headers | Rows 26 px, 7 px radius. Panel header 38 px, its title on the text edge. List text 12.5 px on 18 px lines                                                                        |
+| Grid             | Every measure on 4 px, except the 6 px ground edge                                                                                                                               |
+| Type             | Hierarchy by size and colour only: 12 px muted labels, 12.5–13 px values in ink. No bold labels, no dividers between groups; the gap separates                                   |
+| Grounds          | Ink over the panel: 4.5% island, 6% resting field and row hover, 9% field hover, 10% on or open, 15% strong. A resting control never takes 10%, which means “this one is on”     |
+
+Check alignment by measuring in a real browser (`getBoundingClientRect` against the panel's left edge), not by eye: thin glyphs such as chevrons look inset even when they're on the edge, and they stay in their column.
+
 ## Cascade layers
 
 `src/renderer/index.css` begins with `@layer ui-sdk;`, before `@import "tailwindcss"`. The compiled order is `ui-sdk → theme → base → components → utilities`. UI SDK's own runtime CSS (keeping closed popups hidden, removing native popover chrome) therefore loses to everything we write. Brand tokens sit in `theme`. The `[data-hk-scope]` canvas sits in `base`. Component styles use utilities.
