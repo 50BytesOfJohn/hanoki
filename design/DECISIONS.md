@@ -155,7 +155,7 @@ Research first (`exploration/tree-round1.html`, Research tab): Primer, Fluent 2,
 | Concept   | **Twig**                                                                                                                                                                                                              |
 | Columns   | One column before the name: folders show their chevron (no folder icon), everything else its type icon. Folder names in full ink, items a step softer                                                                 |
 | The twig  | No guide lines, except the path from the top of the library to what is open: a 1 px line (30% ink) that steps down through each folder and curves (5 px) into the item. A closed folder on the way ends it            |
-| Open item | **The seal** in the left gutter, as in the model picker; also on its Pinned row. No ground                                                                                                                            |
+| Open item | **Twig & seal** (see The open item): the seal where the twig ends, beside the item; also on its Pinned row. No ground                                                                                                 |
 | Grounds   | Only for the pointer, the keyboard, and rows picked on purpose (⌘ or ⇧ click). Clicking opens without leaving a grey bar. Ground is attention, the seal is state                                                      |
 | Measures  | Rows 26 px, 13 px text, 7 px radius, 6 px from the sidebar's edges. Gutter 14 px (seal 6 px at 4 px). Column 16 px (chevron 12 px, type 15 px), then 8 px. Indent 16 px a level                                       |
 | Pinned    | Above the tree under a plain “Pinned” label, Hide or Show on hover; dropping an item there pins it                                                                                                                    |
@@ -186,7 +186,7 @@ Hanoki is general purpose: creative writing comes first, but chats, notes, journ
 | Errors       | A leaf in red. Nothing else in the list is coloured                                                                                                                                             |
 | Runs         | Belong to their item: ten runs of a workflow are one row with its events, not ten rows. Running work is a word, never a spinner or a dot                                                        |
 | Seen         | Opening an item sees it. It keeps its place and leaves until you open something else, so nothing moves under the pointer. Menu: Mark as seen or new, Show in library, Hide from activity (Undo) |
-| Open item    | **One soft ground** (10% ink) over the whole stem, row and leaves together. Hover is 6%; the keyboard gets a ring, so open, hover and focus never look alike                                    |
+| Open item    | **Twig & seal** (see The open item): the seal in the gutter, the open stem's twig in sage. No ground. Hover is 6%; the keyboard gets a ring, so open, hover and focus never look alike          |
 | View options | Everything, Chats, Notes, Workflows, Terminals (one at a time, remembered), and Mark everything as seen                                                                                         |
 | Empty        | “Nothing here yet” and one line on what will appear                                                                                                                                             |
 
@@ -215,9 +215,28 @@ The field ground stays at 6% rather than lighter: 10% already means “this one 
 
 These measures are now the standard for every panel: **Spacing and alignment** in `SYSTEM.md`. **This amends the sidebar header:** both sidebars put the title and the filter's icon on the 20 px text edge (they were at 14 px), so the left sidebar has one text edge too. “Filter” starts at 44 px, with the names in the tree.
 
+## The open item · rounds 1–2
+
+The library marked the open item with the seal and activity with a ground, so one idea had two looks. The seal sat in the gutter, about 54 px from a deep item's name, and at 6 px it was the smallest thing in the sidebar; the activity ground was 4 points above hover, the same 10% as ⌘-click selection, and its second signal (the name going to full ink) was about 1.1:1. Research first (`exploration/active-item-round1.html`): Primer (one current item, not colour alone, 3:1), Fluent 2 (the indicator moves to a closed category that holds the active item), Atlassian and Apple (current, selected and focused look different), and common apps (Windows 11's accent bar, Material's pill, the grey ground in VS Code, Linear and Notion, browser tabs that share the page's colour). Round 1 drew six rules, each for both sidebars: Today, Paired (ground and seal), Notch (a 2 px sage bar as tall as the item), **Twig & seal**, Full stop (the seal after the name) and Bridge (the row takes the page's ground and runs into it). Round 2 (`exploration/active-item-round2.html`) settled its details with an everyday and a deep library (seven levels, long names), every state at once, and both themes.
+
+|               | Decision                                                                                                                                                                                                             |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rule          | **Twig & seal**, the same in the library and activity: the path to the open item ends in the seal, beside the item. The mark is the logo, a twig with a seal                                                         |
+| The seal      | 6 px sage, as in the model picker. In the tree it sits on the parent folder's twig column, 5 px before the item's icon, at the item's own depth. With no path (top level, Pinned, activity) it sits in the gutter    |
+| Path          | **Last step**: the path from the top stays grey (30% ink); only the line from the item's folder down to the seal is sage. That last step ends in the seal instead of curving into the item                           |
+| Activity      | **From the seal**: the open stem's twig leaves the seal and runs through its leaves in sage. Closed stems keep their grey twig under the icon                                                                        |
+| Closed folder | When the open item is inside a closed folder, the path and the seal end on that folder                                                                                                                               |
+| Grounds       | None for the open item. Grounds stay for hover (6%), ⌘-picked rows (10%) and the drop target; the keyboard gets the ring                                                                                             |
+| Second signal | The name in full ink, and `aria-current="page"` on the open item                                                                                                                                                     |
+| Motion        | **Grow**: the sage step grows down from the folder, one row every 45 ms, and the seal lands at the end (about 300 ms on a long branch). Only on the item just opened, never on hover or scroll. Reduced motion: none |
+| Contrast      | Sage 9.1:1 on the dark panel, above 3:1 on the light one; the grey twig stays decoration                                                                                                                             |
+
+Activity's round dropped the seal because it marked only an item's first line; the sage twig through the leaves now says which lines belong to it. Tried and dropped: Paired (heavy, and open looks like ⌘-picked), Notch (the most legible on a busy list, a close second, but nothing of Hanoki's own), a sage twig with no seal (at 1 px hardly different from the grey twig), Full stop (not in one column, reads as unread, first line only), Bridge (loud, no sage, crosses the sidebar's scroll box), the whole path in sage (five or six sage lines in a deep library) and the seal alone on a grey path (activity loses what ties the leaves to the item). Quiet motion (the seal scales in, the twig fades to sage) is the fallback if Grow feels busy in use.
+
+This amends the library tree (the twig's last step and the open item) and activity (the open item): both sidebars now follow one rule, and the seal means the same thing in menus, the picker and the sidebars.
+
 ## Open
 
-- Whether the library tree also marks the open item with the ground instead of the seal, so both sidebars follow one rule.
 - Activity: light mode, all workspaces at once, system notifications and the dock badge, snooze (until a time or until something new happens).
 - Hand-kerning of the outlined wordmark (_ok_, _ki_, seal position).
 - Bundle Inter (`@fontsource-variable/inter`) and Geist Mono with `@hanoki/ui`, so the fallbacks exist on Linux.
@@ -225,5 +244,5 @@ These measures are now the standard for every panel: **Spacing and alignment** i
 - Flat sidebars in light mode, and what `bg` is for now that the dark window uses `panel`.
 - Light mode grounds: the light `panel` sits halfway between `bg` and `surface` for now; tune the light steps when light mode gets its own round.
 - Spacing tokens for the rules in `SYSTEM.md` (Spacing and alignment), the radius scale; components and UI patterns.
-- Activity's open item is shown by its 10% ground and the name going from soft to full ink, a weak second signal (about 1.1:1). Check it against the state rule in `SYSTEM.md`, perhaps with the library's seal.
+- The open item when it is scrolled out of the list: a seal at the list's edge that scrolls to it is a candidate.
 - This chat: Chat settings (temperature, length and the rest), the saved prompts library, the map while a reply is being written, light mode.

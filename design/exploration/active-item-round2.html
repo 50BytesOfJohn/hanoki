@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hanoki · the open item, round 2</title>
+<style>
+/* Twig & seal, chosen in round 1. This round settles its details on the decided Twig tree and Stems list. */
+:root, .dk {
+  --g1: #1A1917; --g2: #252321; --ink: #ECE9E3; --muted: #A29D95; --accent: #A3C3A6; --danger: #E8796C; --back: #050505; --strip: #0a0a09;
+}
+.lt { --g1: #F9F8F5; --g2: #FDFCFA; --ink: #1D1C1A; --muted: #605D57; --accent: #5E7F62; --danger: #B0352B; --back: #d8d5ce; --strip: #ecebe7; }
+:root, .dk, .lt {
+  --hover: color-mix(in oklab, var(--ink) 6%, transparent);
+  --active: color-mix(in oklab, var(--ink) 10%, transparent);
+  --soft: color-mix(in oklab, var(--ink) 84%, var(--muted));
+  --twig: color-mix(in oklab, var(--ink) 30%, transparent);
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  --ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+* { box-sizing: border-box; margin: 0; }
+body { font: 13px/1.45 var(--ui); color: var(--ink); background: var(--back); -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: default; }
+svg.i { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+code { font: 12px var(--mono); }
+
+/* ── Exploration frame (not part of the design) ───────────────────── */
+#ctl { position: sticky; top: 0; z-index: 5; min-height: 48px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; padding: 8px 24px; background: var(--strip); font-size: 12px; }
+#ctl .g { display: flex; align-items: center; gap: 2px; white-space: nowrap; }
+#ctl .g > span { color: color-mix(in oklab, var(--ink) 50%, transparent); margin-right: 8px; }
+#ctl button { height: 28px; padding: 0 10px; border-radius: 7px; color: color-mix(in oklab, var(--ink) 65%, transparent); }
+#ctl button:hover { color: var(--ink); }
+#ctl button[aria-pressed="true"] { color: var(--ink); background: color-mix(in oklab, var(--ink) 11%, transparent); }
+#ctl button i { font-style: normal; font-size: 10.5px; color: var(--accent); margin-left: 4px; }
+main { display: grid; grid-template-columns: auto minmax(340px, 520px); gap: 40px; padding: 32px 24px 80px; justify-content: center; align-items: start; }
+.pair { display: flex; gap: 16px; position: sticky; top: 90px; }
+.notes h1 { font-size: 20px; font-weight: 600; margin-bottom: 6px; }
+.notes h2 { font-size: 14px; font-weight: 600; margin: 22px 0 6px; }
+.notes p, .notes li { color: var(--muted); font-size: 13px; line-height: 1.6; }
+.notes p + p { margin-top: 6px; }
+.notes b { color: var(--ink); font-weight: 500; }
+.notes ul { padding-left: 16px; } .notes li { margin: 3px 0; }
+.notes .pick { color: var(--ink); }
+.notes table { border-collapse: collapse; margin-top: 6px; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.notes td { padding: 2px 16px 2px 0; color: var(--muted); } .notes td:first-child { color: var(--ink); }
+
+/* ── Window: one sidebar and the edge of the page beside it ───────── */
+.win { width: 370px; height: 640px; border-radius: 12px; overflow: hidden; background: var(--g1); display: grid; grid-template-columns: 248px 1fr;
+  box-shadow: 0 0 0 .5px rgba(0,0,0,.6), inset 0 0 0 1px color-mix(in oklab, var(--ink) 6%, transparent), 0 20px 60px rgba(0,0,0,.35); }
+.lt .win { box-shadow: 0 0 0 .5px rgba(0,0,0,.18), 0 16px 48px rgba(0,0,0,.12); }
+.side { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.shead { height: 38px; display: flex; align-items: center; padding: 0 8px 0 20px; flex: none; }
+.shead h1 { font-size: 13px; font-weight: 600; }
+.filter { height: 28px; margin: 0 6px 6px; border-radius: 7px; background: var(--hover); display: flex; align-items: center; gap: 8px; padding: 0 8px 0 14px; color: var(--muted); font-size: 12.5px; flex: none; }
+.filter svg { width: 14px; height: 14px; }
+.list { position: relative; outline: none; padding-bottom: 12px; overflow: auto; flex: 1; scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--ink) 14%, transparent) transparent; }
+.page { background: var(--g2); margin: 0 0 6px 6px; border-radius: 12px 0 0 12px; min-width: 0; overflow: hidden; }
+.lt .page { box-shadow: 0 0 0 1px color-mix(in oklab, var(--ink) 7%, transparent); }
+.cbar { height: 42px; display: flex; align-items: center; padding: 0 14px; white-space: nowrap; font-size: 13px; font-weight: 500; }
+
+/* ── Rows: the library's columns and measures ─────────────────────── */
+.row { position: relative; height: 26px; display: flex; align-items: center; margin: 0 6px; padding-right: 8px; border-radius: 7px;
+  color: var(--soft); white-space: nowrap; user-select: none; -webkit-user-select: none; }
+.row.fold { color: var(--ink); }
+.row:hover, .row.fh { background: var(--hover); }
+.row.sel { background: var(--active); color: var(--ink); }
+.list.kb .row.kbf, .row.kbf.forced { outline: 1.5px solid color-mix(in oklab, var(--ink) 45%, transparent); outline-offset: -1.5px; }
+.row.open { color: var(--ink); }
+.col { width: 16px; height: 16px; display: grid; place-items: center; flex: none; color: var(--muted); margin-right: 8px; }
+.col svg.chev { width: 12px; height: 12px; stroke-width: 1.8; }
+.row.exp .col svg.chev { transform: rotate(90deg); }
+.nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tr { flex: none; margin-left: 8px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.sh { height: 28px; display: flex; align-items: flex-end; padding: 0 8px 5px 20px; font-size: 12px; color: var(--muted); }
+.gap { height: 10px; }
+
+/* The twig. Grey is the path; sage is what the path option makes sage. */
+.tw { position: absolute; pointer-events: none; border: 0 solid var(--twig); }
+.tw.vl { border-left-width: 1px; width: 0; }
+.tw.e { border-left-width: 1px; border-bottom-width: 1px; border-bottom-left-radius: 5px; top: 0; height: 50%; }
+.tw.sage { border-color: var(--accent); }
+/* The seal: 6 px, at the item's own depth, where its twig ends. */
+.knot { position: absolute; top: 50%; width: 6px; height: 6px; margin-top: -3px; background: var(--accent); border-radius: 1px; pointer-events: none; }
+.stem > .row > .knot { top: 13px; }
+
+/* Activity: stems and leaves */
+.stem { position: relative; margin: 0 6px; border-radius: 8px; }
+.stem > .row { margin: 0; }
+.row.fresh { color: var(--ink); }
+.leaf { position: relative; height: 22px; display: flex; align-items: center; padding: 0 8px 0 38px; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+.leaf > span { overflow: hidden; text-overflow: ellipsis; }
+.leaf.need { color: var(--ink); } .leaf.err { color: var(--danger); }
+.leaf .tw { left: 21.5px; width: 10px; border-left-width: 1px; border-bottom-width: 1px; border-bottom-left-radius: 5px; top: -16px; height: 27px; }
+.leaf.first .tw { top: -4px; height: 15px; }
+/* From the seal: the open stem's twig starts at the seal in the gutter. */
+[data-act="seal"] .stem.open .leaf .tw { left: 5.5px; width: 27px; }
+[data-act="seal"] .stem.open .leaf.first .tw { top: -10px; height: 21px; }
+
+/* ── Motion, only on the item just opened ─────────────────────────── */
+[data-motion="quiet"] .anim .knot { animation: pop .18s var(--ease) both; }
+[data-motion="quiet"] .anim .tw.sage { animation: tint .26s var(--ease) both; }
+[data-motion="grow"] .anim .tw.sage { animation: grow .09s linear both; animation-delay: calc(var(--d, 0) * 45ms); transform-origin: 50% 0; }
+[data-motion="grow"] .anim .knot { animation: pop .18s var(--ease) both; animation-delay: calc(var(--d, 0) * 45ms); }
+@keyframes pop { from { transform: scale(.2); opacity: 0; } }
+@keyframes tint { from { border-color: var(--twig); } }
+@keyframes grow { from { transform: scaleY(0); } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body class="dk">
+<div id="ctl"></div>
+<main id="main"></main>
+<script>
+const P = {
+  chat: '<path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-8l-4 3v-3H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/>',
+  note: '<path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
+  workflow: '<rect x="3.5" y="4" width="6" height="5" rx="1.5"/><rect x="14.5" y="15" width="6" height="5" rx="1.5"/><path d="M6.5 9v4a2 2 0 0 0 2 2h6"/>',
+  terminal: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M7.5 9.5l3 2.5-3 2.5M12.5 15h4"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',
+  right: '<path d="M9.5 6l6 6-6 6"/>',
+};
+const I = (n, c = '') => `<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const F = (id, name, kids, exp = false) => ({ id, name, kind: 'folder', kids, exp });
+const L = (id, name, kind, meta) => ({ id, name, kind, meta });
+
+/* ── Libraries ─────────────────────────────────────────────────────── */
+const DATA = {
+  everyday: () => ({ pins: ['c3', 'style'], open: 'c3', lib: [
+    F('novel', 'Novel', [
+      F('lantern', 'The Lantern Keeper', [
+        L('c1', 'Chapter 1, the lantern', 'chat'), L('c2', 'Chapter 2, the ferry', 'chat'), L('c3', 'Chapter 3, the flood', 'chat'),
+        L('chars', 'Characters', 'note'), L('style', 'Style guide', 'note'), L('places', 'Places', 'note'),
+        F('drafts', 'Drafts', [L('d1', 'Opening, take two', 'note'), L('d2', 'The keeper’s letter', 'note')]),
+      ], true),
+      F('short', 'Short stories', [L('s1', 'The salt road', 'chat')]),
+    ], true),
+    F('journal', 'Journal', [L('j1', 'Morning pages, 3 December', 'note')]),
+    F('roleplay', 'Role-play', [L('r1', 'The inn at Kesh', 'chat')]),
+    F('workflows', 'Workflows', [L('w1', 'Chapter polish', 'workflow'), L('w2', 'Continuity check', 'workflow')]),
+    L('kyoto', 'Trip to Kyoto', 'chat', 'Writing'), L('meal', 'Weekly meal plan', 'chat'), L('reading', 'Reading list', 'note'), L('backup', 'Backup scripts', 'terminal'),
+  ] }),
+  deep: () => ({ pins: ['burn'], open: 'burn', lib: [
+    F('novel', 'Novel', [
+      F('lantern', 'The Lantern Keeper', [
+        L('c1', 'Chapter 1, the lantern', 'chat'), L('c2', 'Chapter 2, the ferry', 'chat'),
+        F('drafts', 'Drafts', [
+          L('d1', 'Opening, take two', 'note'),
+          F('part2', 'Part two, the long winter at the lighthouse', [
+            L('p1', 'Notes on the winter chapters', 'note'),
+            F('scenes', 'Scenes', [
+              L('sc1', 'The ferry does not come', 'chat'), L('sc2', 'Mira and the ledger', 'chat'),
+              F('rejected', 'Rejected', [
+                L('rj1', 'The storm, told from the gull', 'chat'),
+                L('burn', 'The keeper’s letter, the version where she burns it before the ferry arrives', 'chat'),
+                L('rj3', 'Ending without the lantern', 'note'),
+              ], true),
+              L('sc3', 'Thaw', 'chat'),
+            ], true),
+            L('p3', 'Timeline', 'note'),
+          ], true),
+        ], true),
+        L('chars', 'Characters', 'note'), L('style', 'Style guide', 'note'),
+      ], true),
+    ], true),
+    F('journal', 'Journal', [L('j1', 'Morning pages', 'note')]),
+    L('meal', 'Weekly meal plan', 'chat'), L('reading', 'Reading list', 'note'),
+  ] }),
+};
+let NODE, PARENT, LIB, PINS;
+function load(name) {
+  const d = DATA[name](); LIB = d.lib; PINS = d.pins; S.open = d.open; NODE = new Map(); PARENT = new Map();
+  (function walk(list, p) { for (const n of list) { NODE.set(n.id, n); PARENT.set(n.id, p); if (n.kids) walk(n.kids, n.id); } })(LIB, null);
+}
+const anc = id => { const a = []; let p = PARENT.get(id); while (p) { a.unshift(p); p = PARENT.get(p); } return a; };
+const padAt = d => 14 + 16 * d;
+
+const ACT = [
+  { h: 'Today' },
+  { id: 'a1', name: 'Chapter 3, the flood', kind: 'chat', tr: 'Writing' },
+  { id: 'a2', name: 'Chapter polish', kind: 'workflow', tr: 'Step 2 of 4', leaves: [{ t: 'Finished “Tighten dialogue” · 4 min' }] },
+  { id: 'a3', name: 'Local models', kind: 'terminal', tr: '4 min', fresh: 1, leaves: [{ t: 'Wants to run <code>ollama pull qwen4</code>', need: 1 }] },
+  { id: 'a4', name: 'Continuity check', kind: 'workflow', tr: '25 min', fresh: 1, leaves: [{ t: 'Asks which chapters to compare', need: 1 }] },
+  { id: 'a5', name: 'Weekly meal plan', kind: 'chat', tr: '52 min', fresh: 1, leaves: [{ t: '2 replies · 52 min' }] },
+  { id: 'a6', name: 'Trip to Kyoto', kind: 'chat', tr: '1 h', fresh: 1, leaves: [{ t: 'Replied · 1 h' }, { t: 'Replied · 2 h' }, { t: '2 more' }] },
+  { id: 'a7', name: 'Characters', kind: 'note', tr: '2 h' },
+  { id: 'a8', name: 'Backup scripts', kind: 'terminal', tr: '3 h', fresh: 1, leaves: [{ t: 'Stopped with an error · 3 h', err: 1 }] },
+  { id: 'a9', name: 'Morning pages, 3 December', kind: 'note', tr: '7 h' },
+  { h: 'Earlier' },
+  { id: 'b1', name: 'The inn at Kesh', kind: 'chat', tr: 'Wed' },
+  { id: 'b2', name: 'Translate the letter for Mum', kind: 'chat', tr: 'Wed' },
+  { id: 'b3', name: 'Name ideas for the ferry', kind: 'chat', tr: 'Wed' },
+  { id: 'b4', name: 'Gift ideas for Ola', kind: 'note', tr: 'Tue' },
+];
+const AN = new Map(ACT.filter(a => a.id).map(a => [a.id, a]));
+
+/* ── State. Defaults are the picks. ────────────────────────────────── */
+const S = { data: 'everyday', path: 'last', act: 'seal', motion: 'grow', theme: 'dk', states: false, aopen: 'a3', sel: new Set(), kb: null, anim: null };
+const STATES = { lib: { fh: 'places', kbf: 'chars', sel: ['reading', 'meal'] }, act: { fh: 'a5', kbf: 'a7' } };
+load(S.data);
+
+function libRows() {
+  const rows = [{ h: 'Pinned' }];
+  for (const id of PINS) rows.push({ id, sec: 'pin', depth: 0 });
+  rows.push({ gap: 1 });
+  (function walk(list, d) { for (const n of list) { rows.push({ id: n.id, sec: 'tree', depth: d }); if (n.kids && n.exp) walk(n.kids, d + 1); } })(LIB, 0);
+  return rows;
+}
+// The path from the top to what is open. The last step ends in the seal instead of curving into the item.
+function twig(rows) {
+  const out = new Map(); if (!S.open) return out;
+  const chain = [...anc(S.open), S.open], idx = [];
+  for (const id of chain) { const j = rows.findIndex(r => r.sec === 'tree' && r.id === id); if (j < 0) break; idx.push(j); }
+  const T = idx.length - 1; if (T < 0) return out;
+  const add = (j, h) => out.set(j, (out.get(j) || '') + h);
+  const cx = k => padAt(k) + 8;
+  const sage = k => S.path === 'all' || (S.path === 'last' && k === T - 1) ? ' sage' : '';
+  // Only sage segments grow, in order from the top; n counts them.
+  let n = 0; const D = k => sage(k) ? n++ : 0;
+  for (let k = 0; k < T; k++) {
+    const last = k === T - 1;
+    add(idx[k], `<i class="tw vl${sage(k)}" style="--d:${D(k)};left:${cx(k) - .5}px;top:calc(50% + 7px);bottom:0"></i>`);
+    for (let j = idx[k] + 1; j < idx[k + 1]; j++) add(j, `<i class="tw vl${sage(k)}" style="--d:${D(k)};left:${cx(k) - .5}px;top:0;bottom:0"></i>`);
+    add(idx[k + 1], last
+      ? `<i class="tw vl${sage(k)}" style="--d:${D(k)};left:${cx(k) - .5}px;top:0;height:calc(50% - 3px)"></i>`
+      : `<i class="tw e${sage(k)}" style="--d:${D(k)};left:${cx(k) - .5}px;width:${padAt(k + 1) - 3 - cx(k)}px"></i>`);
+  }
+  out.end = rows[idx[T]].id; out.knot = T ? cx(T - 1) - 3 : 3; out.n = n;
+  return out;
+}
+function libHTML() {
+  const rows = libRows(), tw = twig(rows); let h = '';
+  rows.forEach((r, j) => {
+    if (r.h) { h += `<div class="sh">${r.h}</div>`; return; }
+    if (r.gap) { h += '<div class="gap"></div>'; return; }
+    const n = NODE.get(r.id), fold = n.kind === 'folder';
+    const open = r.id === S.open || (r.sec === 'tree' && tw.end === r.id);
+    const st = S.states ? STATES.lib : {};
+    const cls = ['row', fold ? 'fold' : '', fold && n.exp ? 'exp' : '', open ? 'open' : '', S.sel.has(r.id) || (st.sel || []).includes(r.id) ? 'sel' : '',
+      st.fh === r.id && r.sec === 'tree' ? 'fh' : '', st.kbf === r.id && r.sec === 'tree' ? 'kbf forced' : ''].filter(Boolean).join(' ');
+    const onPath = r.sec === 'tree' && tw.end === r.id;
+    const knot = open ? `<i class="knot" style="left:${onPath ? tw.knot : 3}px;--d:${r.sec === 'pin' ? 0 : tw.n || 0}"></i>` : '';
+    const lines = tw.get(j) || '';
+    h += `<div class="${cls}" data-id="${r.id}" data-sec="${r.sec}" role="treeitem" aria-level="${r.depth + 1}"${fold ? ` aria-expanded="${n.exp}"` : ''}${open && r.id === S.open ? ' aria-current="page"' : ''} title="${n.name.length > 24 ? esc(n.name) : ''}" style="padding-left:${padAt(r.depth)}px">${lines}${knot}<span class="col">${fold ? I('right', 'chev') : I(n.kind)}</span><span class="nm">${esc(n.name)}</span>${n.meta ? `<span class="tr">${n.meta}</span>` : ''}</div>`;
+  });
+  return h;
+}
+function actHTML() {
+  let h = '';
+  for (const a of ACT) {
+    if (a.h) { h += `<div class="sh">${a.h}</div>`; continue; }
+    const open = S.aopen === a.id, st = S.states ? STATES.act : {}, lv = a.leaves || [];
+    const cls = ['row', a.fresh ? 'fresh' : '', open ? 'open' : '', st.fh === a.id ? 'fh' : '', st.kbf === a.id ? 'kbf forced' : ''].filter(Boolean).join(' ');
+    const sg = open && S.path !== 'seal' ? ' sage' : '';
+    h += `<div class="stem ${open ? 'open' : ''}"><div class="${cls}" data-id="${a.id}"${open ? ' aria-current="page"' : ''} style="padding-left:14px">${open ? '<i class="knot" style="left:3px;--d:0"></i>' : ''}<span class="col">${I(a.kind)}</span><span class="nm">${esc(a.name)}</span><span class="tr">${a.tr}</span></div>`;
+    lv.forEach((l, i) => { h += `<div class="leaf ${i ? '' : 'first'} ${l.need ? 'need' : ''} ${l.err ? 'err' : ''}"><i class="tw${sg}" style="--d:${i + 1}"></i><span>${l.t}</span></div>`; });
+    h += '</div>';
+  }
+  return h;
+}
+function win(kind) {
+  const lib = kind === 'lib';
+  const title = lib ? NODE.get(S.open).name : AN.get(S.aopen).name;
+  return `<div class="win"><div class="side"><div class="shead"><h1>${lib ? 'Library' : 'Activity'}</h1></div><div class="filter">${I('search')}Filter</div>
+    <div class="list ${S.anim === kind ? 'anim' : ''}" tabindex="0" data-list="${kind}" role="${lib ? 'tree' : 'list'}" aria-label="${lib ? 'Library' : 'Activity'}">${lib ? libHTML() : actHTML()}</div></div>
+    <div class="page"><div class="cbar">${esc(title)}</div></div></div>`;
+}
+
+/* ── Contrast from the tokens ─────────────────────────────────────── */
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const over = (fg, a, bg) => fg.map((c, i) => c * a + bg[i] * (1 - a));
+const lum = c => { const [r, g, b] = c.map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
+const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return ((x + .05) / (y + .05)).toFixed(2) + ':1'; };
+const TK = { dk: { panel: '#1A1917', ink: '#ECE9E3', muted: '#A29D95', accent: '#A3C3A6' }, lt: { panel: '#F9F8F5', ink: '#1D1C1A', muted: '#605D57', accent: '#5E7F62' } };
+function crTable() {
+  const row = t => { const k = TK[t], p = hex(k.panel), i = hex(k.ink); return `<tr><td>${t === 'dk' ? 'Dark' : 'Light'}</td><td>seal and sage twig ${ratio(hex(k.accent), p)}</td><td>grey twig ${ratio(over(i, .3, p), p)}</td></tr>`; };
+  return `<table>${row('dk')}${row('lt')}</table>`;
+}
+
+const NOTES = () => `<div class="notes">
+<h1>Twig & seal · round 2</h1>
+<p>Round 1 chose Twig & seal: the path to the open item ends in the seal, right beside the item, in both sidebars. This round settles its details. Every option above changes both windows. The defaults are my picks, marked with a dot in the bar. Click rows to open them (the motion plays on the item you open), ⌘-click to pick rows in the library, and use the arrow keys and Enter inside a list.</p>
+
+<h2>1 · How much of the path is sage</h2>
+<ul>
+<li><b>Whole path</b>: every step from the top is sage. Easiest to follow, but in a deep library it is five or six sage lines, and the path is a route, not something that is yours.</li>
+<li class="pick"><b>Last step</b> (pick): the path stays grey; only the line from the item’s folder down to the seal is sage. The colour stays next to the item and is always about the same size, at any depth. You can still follow the grey path up.</li>
+<li><b>Seal only</b>: grey path, sage seal. The calmest, but in activity the stem loses the colour that tied the leaves to the item, so it falls back on the name’s ink.</li>
+</ul>
+
+<h2>2 · Where activity’s twig starts</h2>
+<ul>
+<li class="pick"><b>From the seal</b> (pick): the open stem’s twig leaves the seal and runs through the leaves, one drawing, as in the library. Closed stems keep their twig under the icon, so the open one reads differently even at a glance.</li>
+<li><b>From the icon</b>: the twig keeps its place and only turns sage; the seal sits in the gutter beside it. Moves less when you open an item, but the seal and the twig are two marks again.</li>
+</ul>
+
+<h2>3 · Motion</h2>
+<ul>
+<li class="pick"><b>Grow</b> (pick): the sage step grows down from the folder, one row every 45 ms, and the seal lands at the end. A long branch takes about 300 ms. It shows where the item is in the tree, and it is the logo drawing itself. It plays only on the item you open, never while scrolling or on hover.</li>
+<li><b>Quiet</b>: the seal scales in over 180 ms and the twig fades from grey to sage.</li>
+<li><b>Off</b>. Reduced motion always gets this.</li>
+</ul>
+
+<h2>Rules that don’t change</h2>
+<ul>
+<li>The seal is 6 px, as in the picker. It sits on the parent folder’s twig column, 5 px before the item’s icon. Top-level items, Pinned rows and activity rows have no path, so their seal sits in the gutter: the same 6 px square at the same x as today.</li>
+<li>No ground for the open item. Grounds stay for hover (6%), ⌘-picked rows (10%) and the drop target; the keyboard gets the ring.</li>
+<li>The name goes to full ink. That is the second signal for screen readers that don’t see colour, together with <code>aria-current="page"</code>.</li>
+<li>When the open item is inside a closed folder, the path and the seal end on that folder (Fluent’s rule).</li>
+</ul>
+
+<h2>Contrast</h2>
+${crTable()}
+<p>Both sages are well above 3:1 on their panel; the grey twig stays decoration.</p>
+
+<h2>Still open</h2>
+<ul>
+<li>When the open item is scrolled out of the list, nothing shows where it is. A seal at the list’s top or bottom edge, which scrolls to it when clicked, is a candidate for round 3 (it also suits activity).</li>
+<li>Light mode is drawn on today’s provisional light grounds; it gets its own round.</li>
+<li>If the seal holds in both sidebars, the menus and the model picker already match. Then <code>DECISIONS.md</code> can close the open question about one rule for both sidebars.</li>
+</ul>
+</div>`;
+
+function render() {
+  document.body.className = S.theme;
+  const m = document.getElementById('main');
+  m.dataset.act = S.act; m.dataset.motion = S.motion;
+  m.innerHTML = `<div class="pair">${win('lib')}${win('act')}</div>${NOTES()}`;
+  const b = (k, v, l, pick) => `<button data-k="${k}" data-v="${v}" aria-pressed="${S[k] === v}">${l}${pick ? '<i>●</i>' : ''}</button>`;
+  document.getElementById('ctl').innerHTML = `
+    <div class="g"><span>Path</span>${b('path', 'all', 'Whole path')}${b('path', 'last', 'Last step', 1)}${b('path', 'seal', 'Seal only')}</div>
+    <div class="g"><span>Activity twig</span>${b('act', 'seal', 'From the seal', 1)}${b('act', 'icon', 'From the icon')}</div>
+    <div class="g"><span>Motion</span>${b('motion', 'off', 'Off')}${b('motion', 'quiet', 'Quiet')}${b('motion', 'grow', 'Grow', 1)}</div>
+    <div class="g"><span>Library</span>${b('data', 'everyday', 'Everyday')}${b('data', 'deep', 'Deep, long names')}</div>
+    <div class="g"><span>Theme</span>${b('theme', 'dk', 'Dark')}${b('theme', 'lt', 'Light')}</div>
+    <div class="g"><button data-k="states" aria-pressed="${S.states}">All states</button></div>`;
+  if (S.kb) { const l = document.querySelector(`[data-list="${S.kb.list}"]`); if (l) { l.classList.add('kb'); l.querySelector(`.row[data-id="${S.kb.id}"][data-sec="tree"], .stem .row[data-id="${S.kb.id}"]`)?.classList.add('kbf'); l.focus({ preventScroll: true }); } }
+  S.anim = null;
+}
+function openLib(id) { const n = NODE.get(id); if (n.kind === 'folder') { n.exp = !n.exp; return; } if (S.open !== id) S.anim = 'lib'; S.open = id; S.sel.clear(); }
+function openAct(id) { if (S.aopen !== id) S.anim = 'act'; S.aopen = id; }
+
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-k]');
+  if (a) {
+    const k = a.dataset.k;
+    if (k === 'states') S.states = !S.states;
+    else if (k === 'data') { S.data = a.dataset.v; load(S.data); }
+    else S[k] = a.dataset.v;
+    render(); return;
+  }
+  const row = e.target.closest('.row[data-id]'); if (!row) return;
+  const kind = row.closest('.list').dataset.list, id = row.dataset.id;
+  if (kind === 'lib') { if (e.metaKey) { S.sel.has(id) ? S.sel.delete(id) : S.sel.add(id); } else openLib(id); } else openAct(id);
+  S.kb = null; render();
+});
+document.addEventListener('keydown', e => {
+  const list = document.activeElement?.closest?.('.list'); if (!list) return;
+  const kind = list.dataset.list;
+  const rows = [...list.querySelectorAll('.row[data-id]')].filter(r => r.dataset.sec !== 'pin');
+  let i = S.kb && S.kb.list === kind ? rows.findIndex(r => r.dataset.id === S.kb.id) : rows.findIndex(r => r.classList.contains('open'));
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); i = Math.max(0, Math.min(rows.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1))); S.kb = { list: kind, id: rows[i].dataset.id }; render(); }
+  if (e.key === 'Enter' && S.kb) { kind === 'lib' ? openLib(S.kb.id) : openAct(S.kb.id); render(); }
+  if (e.key === 'Escape') { S.kb = null; render(); }
+});
+render();
+</script>
+</body>
+</html>
