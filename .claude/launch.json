@@ -1,0 +1,33 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "design-exploration",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4319",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "design/exploration"
+      ],
+      "port": 4319
+    },
+    {
+      "name": "design-exploration-2",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4320",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "design/exploration"
+      ],
+      "port": 4320
+    }
+  ]
+}
