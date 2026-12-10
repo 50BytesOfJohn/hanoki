@@ -1,0 +1,779 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hanoki · context menus, round 1</title>
+<style>
+/* Grounds, flat sidebars, the page and bubbles as decided. Menus are what this round designs. */
+:root, [data-th="dark"] {
+  --g1: #1A1917; --g2: #252321; --line: #34312D;
+  --ink: #ECE9E3; --muted: #A29D95; --accent: #A3C3A6; --success: #A3C3A6; --danger: #E8796C;
+  --pop: #2C2A27;
+  --glass: rgba(44, 42, 39, .68); --glass-clear: rgba(44, 42, 39, .42);
+  --pop-edge: 0 0 0 .5px rgba(0,0,0,.6);
+  --pop-hi: inset 0 0 0 1px rgba(255,255,255,.07);
+  --pop-shadow: 0 14px 36px rgba(0,0,0,.45), 0 2px 6px rgba(0,0,0,.25);
+  --shade: #050505;
+}
+[data-th="light"] {
+  --g1: #F9F8F5; --g2: #FDFCFA; --line: #E0DDD6;
+  --ink: #1D1C1A; --muted: #605D57; --accent: #5E7F62; --success: #4F6E53; --danger: #B0352B;
+  --pop: #FFFFFF;
+  --glass: rgba(255, 255, 255, .7); --glass-clear: rgba(255, 255, 255, .45);
+  --pop-edge: 0 0 0 .5px rgba(0,0,0,.14);
+  --pop-hi: inset 0 0 0 1px rgba(255,255,255,.5);
+  --pop-shadow: 0 14px 36px rgba(29,28,26,.16), 0 2px 6px rgba(29,28,26,.08);
+  --shade: #D9D6CF;
+}
+:root, [data-th] {
+  --hover: color-mix(in oklab, var(--ink) 6%, transparent);
+  --active: color-mix(in oklab, var(--ink) 10%, transparent);
+  --hair: color-mix(in oklab, var(--ink) 8%, transparent);
+  --soft: color-mix(in oklab, var(--ink) 84%, var(--muted));
+  --block: color-mix(in oklab, var(--ink) 4.5%, transparent);
+  --raise: color-mix(in oklab, var(--ink) 6%, var(--g2));
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  --ui: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", "Inter Variable", sans-serif;
+  --slow: 1;
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body { font: 13px/1.45 var(--ui); color: var(--ink); background: var(--shade); overflow: hidden; -webkit-font-smoothing: antialiased; }
+button, input { font: inherit; color: inherit; background: none; border: 0; outline: none; padding: 0; cursor: default; text-align: left; }
+:focus-visible { outline: 1.5px solid color-mix(in oklab, var(--ink) 55%, transparent); outline-offset: 1px; border-radius: 6px; }
+svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+kbd { font: inherit; }
+
+/* ── Exploration strip (not part of the design) ───────────────────── */
+#ctl { position: fixed; inset: 0 0 auto 0; height: 48px; display: flex; align-items: center; gap: 16px; white-space: nowrap; overflow-x: auto; scrollbar-width: none; padding: 0 20px; z-index: 5; font-size: 12px; background: #0a0a09; color: #ECE9E3; }
+#ctl .g { display: flex; align-items: center; gap: 2px; }
+#ctl .g > span { color: rgba(236,233,227,.5); margin-right: 6px; }
+#ctl button { height: 28px; padding: 0 9px; border-radius: 7px; color: rgba(236,233,227,.62); }
+#ctl button:hover { color: #ECE9E3; }
+#ctl button[aria-pressed="true"] { color: #ECE9E3; background: rgba(236,233,227,.11); }
+#ctl button small { opacity: .55; margin-right: 4px; }
+#ctl .r { margin-left: auto; display: flex; gap: 2px; }
+#notes { position: fixed; top: 54px; right: 16px; width: 520px; max-height: calc(100vh - 76px); overflow: auto; z-index: 80; background: #262421; color: #ECE9E3; border-radius: 14px;
+  box-shadow: 0 0 0 1px #34312D, 0 20px 60px rgba(0,0,0,.55); padding: 16px 20px 12px; display: none; scrollbar-width: thin; }
+#notes.open { display: block; }
+#notes h2 { font-size: 15px; font-weight: 600; margin: 0 0 4px; }
+#notes h3 { font-size: 12.5px; font-weight: 600; margin: 14px 0 4px; }
+#notes p, #notes li, #notes td { color: #A29D95; font-size: 12.5px; line-height: 1.55; }
+#notes p { margin: 4px 0; }
+#notes ul { padding-left: 16px; margin: 2px 0 8px; } #notes li { margin: 3px 0; }
+#notes b { color: #ECE9E3; font-weight: 500; }
+#notes table { border-collapse: collapse; width: 100%; margin: 4px 0 8px; }
+#notes td { padding: 2px 10px 2px 0; vertical-align: top; font-variant-numeric: tabular-nums; }
+#notes td:first-child { color: #ECE9E3; white-space: nowrap; }
+#notes .tabsw { display: flex; gap: 2px; margin: 0 0 12px; }
+#notes .tabsw button { height: 26px; padding: 0 10px; border-radius: 7px; color: #A29D95; font-size: 12px; }
+#notes .tabsw button[aria-pressed="true"] { background: rgba(236,233,227,.1); color: #ECE9E3; }
+
+/* ── Window ───────────────────────────────────────────────────────── */
+#win { position: fixed; top: 60px; left: 24px; right: 24px; bottom: 24px; border-radius: 12px; overflow: hidden; background: var(--g1);
+  display: grid; grid-template-columns: 40px 248px 1fr; grid-template-rows: 38px 1fr;
+  box-shadow: 0 0 0 .5px rgba(0,0,0,.85), inset 0 0 0 1px rgba(255,255,255,.06), 0 30px 80px rgba(0,0,0,.5); }
+.tb { grid-column: 1 / -1; display: flex; align-items: center; min-width: 0; }
+.lights { display: flex; gap: 8px; padding-left: 14px; align-items: center; width: 76px; flex: none; }
+.lights i { width: 12px; height: 12px; border-radius: 50%; background: #ff5f57; }
+.lights i:nth-child(2) { background: #febc2e; } .lights i:nth-child(3) { background: #28c840; }
+.t { height: 26px; margin-left: 12px; padding: 0 9px; border-radius: 8px; display: flex; align-items: center; gap: 7px; width: 200px; color: var(--ink); background: var(--active); font-size: 12.5px; }
+.rail { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.grp { display: flex; flex-direction: column; gap: 2px; background: var(--block); border-radius: 10px; padding: 2px; }
+.ib { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; color: var(--muted); }
+.ib.on { background: var(--active); color: var(--ink); }
+.lcard { display: flex; flex-direction: column; min-width: 0; }
+.shead { height: 38px; display: flex; align-items: center; padding: 0 8px 0 20px; font-weight: 600; }
+.row { height: 26px; display: flex; align-items: center; margin: 0 6px; padding: 0 8px 0 14px; border-radius: 7px; color: var(--soft); white-space: nowrap; position: relative; }
+.row .col { width: 16px; display: grid; place-items: center; color: var(--muted); margin-right: 8px; }
+.row .col svg { width: 15px; height: 15px; }
+.row.open { color: var(--ink); }
+.row .seal { position: absolute; left: 4px; top: 10px; width: 6px; height: 6px; border-radius: 1px; background: var(--accent); }
+.sh { height: 28px; display: flex; align-items: flex-end; padding: 0 0 5px 20px; font-size: 12px; color: var(--muted); }
+
+.page { grid-column: 3; background: var(--g2); border-radius: 12px; margin: 0 6px 6px; min-width: 0; min-height: 0; display: flex; flex-direction: column; position: relative; overflow: hidden; }
+.ptop { height: 40px; flex: none; display: flex; align-items: center; gap: 6px; padding: 0 16px; color: var(--muted); font-size: 12.5px; }
+.ptop b { color: var(--ink); font-weight: 500; }
+.scroll { flex: 1; overflow: auto; scrollbar-width: thin; }
+.col-chat { max-width: 680px; margin: 0 auto; padding: 12px 28px 40px; }
+.day { text-align: center; color: var(--muted); font-size: 12px; margin: 6px 0 18px; }
+.u { display: flex; flex-direction: column; align-items: flex-end; margin: 0 0 22px; }
+.u .att { width: 220px; height: 140px; border-radius: 12px; background: center / cover url(wallpapers/lanterns.jpg); margin-bottom: 6px; }
+.u .bub { background: var(--raise); border-radius: 16px; padding: 9px 14px; max-width: 80%; font-size: 14.5px; line-height: 1.55; }
+.a { font-size: 14.5px; line-height: 1.62; color: var(--ink); margin: 0 0 6px; border-radius: 10px; }
+.a p { margin: 0 0 12px; }
+.a .letter { padding-left: 14px; box-shadow: inset 2px 0 0 var(--line); color: var(--soft); margin: 0 0 12px; }
+.a .letter p { margin: 0 0 8px; }
+.a[lang="ja"] { line-height: 1.8; }
+.trl { font-size: 12px; color: var(--muted); margin: 0 0 8px; display: flex; gap: 6px; align-items: center; }
+.trl svg { width: 13px; height: 13px; }
+.trl button { color: var(--muted); text-decoration: underline; text-decoration-color: var(--hair); text-underline-offset: 3px; }
+.trl button:hover { color: var(--ink); }
+.trl.working { animation: breathe 1.2s ease-in-out infinite; }
+@keyframes breathe { 50% { opacity: .5; } }
+.bar { height: 28px; display: flex; align-items: center; gap: 2px; margin: 0 0 28px -6px; color: var(--muted); }
+.bar .ib { width: 26px; height: 26px; border-radius: 7px; }
+.bar .ib:hover, .bar .ib[aria-expanded="true"] { background: var(--hover); color: var(--ink); }
+.bar .ib svg { width: 15px; height: 15px; }
+.bar .vers { margin-left: auto; font-size: 12px; font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: 2px; }
+.bar .pin { color: var(--accent); }
+.sheet { margin: 0 auto 14px; width: calc(100% - 56px); max-width: 680px; background: var(--raise); border-radius: 16px; padding: 12px 14px 8px; flex: none; }
+.sheet .ph { color: var(--muted); font-size: 14.5px; height: 44px; }
+.sheet .sb { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12.5px; }
+.sheet .sb b { color: var(--ink); font-weight: 400; }
+.sheet .send { margin-left: auto; width: 28px; height: 28px; border-radius: 9px; background: var(--ink); color: var(--g2); display: grid; place-items: center; }
+::selection { background: color-mix(in oklab, var(--ink) 22%, transparent); }
+
+.toast { position: absolute; left: 50%; bottom: 112px; transform: translateX(-50%); background: var(--pop); color: var(--soft); border-radius: 10px; padding: 7px 12px; font-size: 12px; white-space: nowrap;
+  box-shadow: var(--pop-edge), var(--pop-hi), var(--pop-shadow); animation: fadein .12s var(--ease) both; z-index: 3; }
+@keyframes fadein { from { opacity: 0; } }
+
+/* ═════ The menu: what this round designs ═══════════════════════════
+   Box: 4 px padding, 10 px radius; rows 26 px, 6 px radius (10 − 4, concentric).
+   With the icon column: icon at 12 px from the menu edge, text at 36 px (4 + 8 + 16 + 8).
+   Without it: the seal's gutter, text at 22 px (the decided tree menus).
+   Right column: shortcuts and the submenu chevron end 12 px from the edge, 24 px clear of the label. */
+.pop { position: fixed; z-index: 60; min-width: 220px; max-width: 320px; padding: 4px; border-radius: 10px; color: var(--ink);
+  background: var(--pop); box-shadow: var(--pop-edge), var(--pop-hi), var(--pop-shadow);
+  font-size: 13px; user-select: none; -webkit-user-select: none; outline: none; }
+.pop[data-mat="frost"] { background: var(--glass); -webkit-backdrop-filter: blur(24px) saturate(1.5); backdrop-filter: blur(24px) saturate(1.5); }
+.pop[data-mat="clear"] { background: var(--glass-clear); -webkit-backdrop-filter: blur(14px) saturate(1.8); backdrop-filter: blur(14px) saturate(1.8); }
+@media (prefers-reduced-transparency: reduce) { .pop[data-mat] { background: var(--pop); backdrop-filter: none; -webkit-backdrop-filter: none; } }
+
+.mi { position: relative; height: 26px; display: flex; align-items: center; padding: 0 8px 0 18px; border-radius: 6px; color: var(--soft); white-space: nowrap; outline: none; }
+.pop.ic .mi { padding-left: 8px; }
+.mi .mic { width: 16px; height: 16px; flex: none; margin-right: 8px; display: none; place-items: center; color: var(--muted); }
+.pop.ic .mi .mic { display: grid; }
+.mi .mic svg { width: 16px; height: 16px; }
+.mi .mic .code { font-size: 9.5px; font-weight: 600; letter-spacing: .02em; color: var(--muted); }
+.mi .lb { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.mi .kb { margin-left: 24px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+.mi .chev { margin-left: 24px; margin-right: -3px; color: var(--muted); display: grid; }
+.mi .chev svg { width: 12px; height: 12px; stroke-width: 1.8; }
+.mi:focus, .mi.sub-open { background: var(--active); color: var(--ink); }
+.mi:focus .mic, .mi.sub-open .mic, .mi:focus .chev, .mi.sub-open .chev { color: var(--ink); }
+.pop[data-mat] .mi:focus, .pop[data-mat] .mi.sub-open { background: color-mix(in oklab, var(--ink) 12%, transparent); }
+.mi[aria-disabled="true"] { opacity: .4; }
+.mi.danger, .mi.danger .mic { color: var(--danger); }
+.mi.danger:focus { background: color-mix(in oklab, var(--danger) 14%, transparent); }
+.mi .seal { position: absolute; left: 6px; top: 10px; width: 6px; height: 6px; border-radius: 1px; background: var(--accent); }
+.mi.pinned .mic { color: var(--accent); }
+.msep { height: 1px; background: var(--hair); margin: 4px 8px; }
+.pop[data-mat] .msep { background: color-mix(in oklab, var(--ink) 11%, transparent); }
+.mlbl { height: 24px; display: flex; align-items: center; padding: 0 8px 0 18px; font-size: 12px; color: var(--muted); }
+.pop.ic .mlbl { padding-left: 8px; }
+.mfind { height: 28px; margin: 0 0 4px; display: flex; align-items: center; gap: 8px; padding: 0 8px; border-radius: 6px; background: var(--hover); color: var(--muted); }
+.mfind input { flex: 1; min-width: 0; height: 100%; color: var(--ink); font-size: 13px; }
+.mfind input::placeholder { color: var(--muted); }
+.mlist { max-height: 252px; overflow: auto; scrollbar-width: thin; }
+.mempty { height: 26px; display: flex; align-items: center; padding: 0 18px; color: var(--muted); }
+
+/* Motion. Opacity and transform only, never blur. The menu takes the pointer and keys from its first frame;
+   a closing menu takes neither, so nothing waits for an animation. */
+.pop { --in: 0ms; --out: 0ms; animation: m-in calc(var(--in) * var(--slow)) var(--ease) backwards; }
+.pop[data-mo="quick"] { --in: 90ms; --out: 110ms; --s: .98; }
+.pop[data-mo="quick"].sub { --in: 70ms; --s: 1; }
+.pop[data-mo="soft"] { --in: 170ms; --out: 110ms; --s: .95; }
+.pop[data-mo="soft"].sub { --in: 80ms; --s: 1; }
+/* Opened from the keyboard, or again within 300 ms of a close: no animation. */
+.pop.now { animation: none; }
+@keyframes m-in { from { opacity: 0; transform: scale(var(--s, 1)); } }
+.pop.out { pointer-events: none; animation: m-out calc(var(--out) * var(--slow)) ease-in both; }
+@keyframes m-out { to { opacity: 0; } }
+.pop .mi.flash { animation: flash calc(140ms * var(--slow)) steps(2, jump-none) both; }
+@keyframes flash { 50% { background: transparent; } }
+@media (prefers-reduced-motion: reduce) { .pop, .pop.out, .pop .mi.flash { animation-duration: 0ms !important; } }
+
+/* Exploration only: measures and the safe triangle. */
+#mz { position: fixed; inset: 0; pointer-events: none; z-index: 70; }
+#mz .v { position: absolute; width: 0; border-left: 1px dashed #5AA9FF; }
+#mz .h { position: absolute; height: 0; border-top: 1px dashed #5AA9FF; }
+#mz .lab { position: absolute; font: 10.5px/1 ui-monospace, monospace; color: #fff; background: #2F7FD6; padding: 2px 4px; border-radius: 3px; white-space: nowrap; }
+#mz .box { position: absolute; background: rgba(90,169,255,.16); }
+#mz svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<div id="ctl"></div>
+<div id="win"></div>
+<div id="notes"></div>
+<div id="mz"></div>
+<script>
+/* ── Icons (exploration stand-ins for Hugeicons) ───────────────────── */
+const P = {
+  folder: '<path d="M3.5 6.5A1.5 1.5 0 0 1 5 5h4l2 2h8a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/>',
+  chat: '<path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-8l-4 3v-3H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/>',
+  note: '<path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',
+  newi: '<path d="M13.5 4H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6.5"/><path d="M17.5 3v6M14.5 6h6"/>',
+  activity: '<path d="M3 12h4l3-7 4 14 3-7h4"/>',
+  sideL: '<rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M9.5 4.5v15"/>',
+  more: '<path d="M5.5 12h.01M12 12h.01M18.5 12h.01" stroke-width="2.6"/>',
+  chevR: '<path d="M9 6l6 6-6 6"/>', chevL: '<path d="M14 7l-5 5 5 5"/>', up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+  copy: '<rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/>',
+  md: '<rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M6.5 15V9l2.5 3 2.5-3v6M16.5 9v5.5M14.5 12.5l2 2 2-2"/>',
+  again: '<path d="M4.5 12a7.5 7.5 0 0 1 13-5.1L19.5 9M19.5 4.5V9H15M19.5 12a7.5 7.5 0 0 1-13 5.1L4.5 15M4.5 19.5V15H9"/>',
+  againNote: '<path d="M4.5 11a7 7 0 0 1 12.2-4.7L18.5 8M18.5 4v4h-4"/><path d="M12 15.5h7.5M12 19.5h5"/><path d="M4.5 15.5h3.5"/>',
+  edit: '<path d="M14.5 5.5l4 4L9 19H5v-4z"/>',
+  translate: '<path d="M3.5 6h9M8 4v2M10.5 6c-.6 3.6-2.9 6.4-6.5 8M5.8 9.4c1 2 2.6 3.6 4.7 4.6"/><path d="M12.5 20l4-9 4 9M13.9 17h5.2"/>',
+  branch: '<circle cx="7" cy="5.5" r="2"/><circle cx="7" cy="18.5" r="2"/><circle cx="17" cy="8" r="2"/><path d="M7 7.5v9M17 10c0 4.5-10 3-10 6.5"/>',
+  pin: '<path d="M9.5 4h5l-.8 5.2 3.3 3.3V14H7v-1.5l3.3-3.3z"/><path d="M12 14v6"/>',
+  info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/>',
+  trash: '<path d="M4.5 7h15M10 4h4M6.5 7l.8 11.5a1.5 1.5 0 0 0 1.5 1.5h6.4a1.5 1.5 0 0 0 1.5-1.5L17.5 7M10 11v5M14 11v5"/>',
+  quote: '<path d="M6 17.5c2-1 3.5-2.8 3.5-5.5V7.5h-4v4.5h4M14.5 17.5c2-1 3.5-2.8 3.5-5.5V7.5h-4v4.5h4"/>',
+  aside: '<path d="M4.5 6.5h9a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-5l-3 2.5v-2.5h-1a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1z"/><path d="M17 9.5h2.5a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-1v2.5l-3-2.5h-4"/>',
+  globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.6 3.5 5.4 3.5 8.5s-1.1 5.9-3.5 8.5c-2.4-2.6-3.5-5.4-3.5-8.5s1.1-5.9 3.5-8.5z"/>',
+  original: '<path d="M9 14l-4-4 4-4"/><path d="M5 10h9.5a4.5 4.5 0 0 1 0 9H12"/>',
+  gear: '<path d="M10.3 3.5h3.4l.5 2.4 1.6.9 2.3-.8 1.7 2.9-1.8 1.6v1.9l1.8 1.6-1.7 2.9-2.3-.8-1.6.9-.5 2.4h-3.4l-.5-2.4-1.6-.9-2.3.8-1.7-2.9L6 13V11L4.2 9.4l1.7-2.9 2.3.8 1.6-.9z"/><circle cx="12" cy="12" r="2.6"/>',
+  you: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 19.5c1.2-3.3 3.8-5 7-5s5.8 1.7 7 5"/>',
+  selectAll: '<path d="M4.5 8V6a1.5 1.5 0 0 1 1.5-1.5h2M16 4.5h2A1.5 1.5 0 0 1 19.5 6v2M19.5 16v2a1.5 1.5 0 0 1-1.5 1.5h-2M8 19.5H6A1.5 1.5 0 0 1 4.5 18v-2"/><path d="M9 12h6"/>',
+};
+const I = (n, c = '') => `<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const $ = s => document.querySelector(s);
+
+/* ── State ─────────────────────────────────────────────────────────── */
+const S = { mat: 'frost', icons: 'key', mo: 'soft', slow: false, th: 'dark', measure: false, notes: false, tab: 'proposal',
+  tr: null, working: null, pinned: false, toast: null };
+
+/* ── The reply and its translations ────────────────────────────────── */
+const LANGS = { en: 'English', pl: 'Polish', ja: 'Japanese', de: 'German' };
+const YOURS = ['pl', 'ja', 'de'];                 // Settings › Translation › Your languages
+const ALL = ['Arabic', 'Chinese (Simplified)', 'Chinese (Traditional)', 'Czech', 'Danish', 'Dutch', 'Finnish', 'French', 'German', 'Greek', 'Hebrew', 'Hindi', 'Hungarian', 'Indonesian',
+  'Italian', 'Japanese', 'Korean', 'Norwegian', 'Polish', 'Portuguese', 'Romanian', 'Russian', 'Spanish', 'Swedish', 'Thai', 'Turkish', 'Ukrainian', 'Vietnamese'];
+const CODE = { Polish: 'pl', Japanese: 'ja', German: 'de' };
+const REPLY = {
+  en: { intro: 'Here’s a short note you could send. It’s warm but brief, and it asks the one thing you need to know.',
+    letter: ['Dear Ms Arai,', 'Thank you for the photo of the lanterns by the gate. It made us even more excited about our stay.',
+      'Our train arrives in Kyoto at 21:40 on 14 March, so we expect to reach the house around 22:30. Is a late check-in all right, and is there anything we should know about getting in?', 'With thanks,<br>Anna and Kai'],
+    outro: 'If you’d like, I can make it more formal, or put it into Japanese for her.' },
+  pl: { intro: 'Oto krótka wiadomość, którą możesz wysłać. Jest ciepła, ale zwięzła, i pyta o jedyną rzecz, którą musisz wiedzieć.',
+    letter: ['Szanowna Pani Arai,', 'dziękujemy za zdjęcie lampionów przy bramie. Jeszcze bardziej cieszymy się na nasz pobyt.',
+      'Nasz pociąg przyjeżdża do Kioto 14 marca o 21:40, więc spodziewamy się dotrzeć do domu około 22:30. Czy późne zameldowanie będzie w porządku i czy powinniśmy coś wiedzieć o tym, jak wejść?', 'Z podziękowaniami,<br>Anna i Kai'],
+    outro: 'Jeśli chcesz, mogę napisać ją bardziej formalnie albo przełożyć na japoński.' },
+  ja: { intro: 'そのまま送れる短いメッセージです。温かみがありつつ簡潔で、知りたいことをひとつだけ尋ねています。',
+    letter: ['荒井様', '門のそばの提灯の写真をありがとうございました。滞在がますます楽しみになりました。',
+      '3月14日21時40分に京都に着く電車に乗りますので、お宅には22時30分ごろに到着する予定です。遅めのチェックインでも大丈夫でしょうか。また、入り方について知っておくべきことはありますか。', 'どうぞよろしくお願いいたします。<br>アンナとカイ'],
+    outro: 'よろしければ、もっと改まった文面にしたり、日本語にしたりもできます。' },
+  de: { intro: 'Hier ist eine kurze Nachricht, die du schicken könntest. Sie ist herzlich, aber knapp, und fragt nach dem Einen, was du wissen musst.',
+    letter: ['Liebe Frau Arai,', 'vielen Dank für das Foto der Laternen am Tor. Es hat unsere Vorfreude noch größer gemacht.',
+      'Unser Zug kommt am 14. März um 21:40 Uhr in Kyoto an, wir sind also gegen 22:30 Uhr am Haus. Ist ein später Check-in in Ordnung, und gibt es etwas, das wir zum Hineinkommen wissen sollten?', 'Mit Dank,<br>Anna und Kai'],
+    outro: 'Wenn du möchtest, kann ich sie förmlicher formulieren oder für sie ins Japanische übersetzen.' },
+};
+
+/* ── Menus ─────────────────────────────────────────────────────────── */
+// key: shows its icon in “Key actions”; every row gets one in “Every item”. Choice menus never take icons: the seal marks the choice.
+const it = (id, label, icon, o = {}) => ({ t: 'item', id, label, icon, ...o });
+const SEP = { t: 'sep' };
+function menuReply() {
+  return [
+    it('copy', 'Copy', 'copy', { kb: '⌘C', key: 1 }),
+    it('copymd', 'Copy as Markdown', 'md', { kb: '⇧⌘C' }),
+    it('translate', 'Translate', 'translate', { sub: 'translate', key: 1 }),
+    SEP,
+    it('again', 'Write again', 'again', { kb: '⌘R', key: 1 }),
+    it('againnote', 'Write again with a note…', 'againNote', { kb: '⇧⌘R' }),
+    it('edit', 'Edit', 'edit', { kb: '⌘E', key: 1 }),
+    SEP,
+    it('branch', 'Branch from here', 'branch', { kb: '⌘B', key: 1 }),
+    it('pin', S.pinned ? 'Unpin' : 'Pin', 'pin', { kb: '⌘P', key: 1, pinned: S.pinned }),
+    it('opennote', 'Open as a note', 'note'),
+    it('details', 'Details', 'info', { kb: '⌘I' }),
+    SEP,
+    it('trash', 'Move to trash', 'trash', { kb: '⌘⌫', key: 1, danger: 1 }),
+  ];
+}
+function menuMine() {
+  return [
+    it('copy', 'Copy', 'copy', { kb: '⌘C', key: 1 }),
+    it('edit', 'Edit', 'edit', { kb: '⌘E', key: 1 }),
+    it('translate', 'Translate', 'translate', { sub: 'translate', key: 1 }),
+    SEP,
+    it('branch', 'Branch from here', 'branch', { kb: '⌘B', key: 1 }),
+    it('details', 'Details', 'info', { kb: '⌘I' }),
+    SEP,
+    it('trash', 'Move to trash', 'trash', { kb: '⌘⌫', key: 1, danger: 1 }),
+  ];
+}
+function menuSel() {
+  return [
+    it('copy', 'Copy', 'copy', { kb: '⌘C', key: 1 }),
+    it('quote', 'Quote in reply', 'quote', { kb: '⌘\'', key: 1 }),
+    it('aside', 'Ask in a side chat', 'aside', { key: 1 }),
+    it('translate', 'Translate selection', 'translate', { sub: 'translate', key: 1 }),
+    SEP,
+    it('scratch', 'Add to scratch note', 'newi'),
+    it('selall', 'Select the whole reply', 'selectAll', { kb: '⌘A' }),
+  ];
+}
+function menuTranslate() {
+  const out = [{ t: 'label', text: 'Translate to' }];
+  YOURS.forEach((c, i) => out.push(it('lang:' + c, LANGS[c], null, { kb: String(i + 1), on: S.tr === c, code: c.toUpperCase() })));
+  out.push(it('other', 'Other language…', 'globe', { kb: '' }));
+  out.push(SEP);
+  if (S.tr) out.push(it('original', 'Show original', 'original', { kb: '⌘0' }));
+  out.push(it('whole', 'Translate the whole chat', 'chat'));
+  out.push(SEP);
+  out.push(it('langs', 'Your languages…', 'gear'));
+  return out;
+}
+
+/* Every level is a separate element; the stack is the path from the root to the deepest open menu. */
+let stack = [];      // [{ el, items, kind, parentRow }]
+let lastFocus = null, ctxTarget = null, lastClose = -1e9;
+
+function renderItems(items, choice) {
+  const showIc = !choice && S.icons !== 'none';
+  return items.map((x, i) => {
+    if (x.t === 'sep') return '<div class="msep" role="separator"></div>';
+    if (x.t === 'label') return `<div class="mlbl" role="presentation">${esc(x.text)}</div>`;
+    let ic = '';
+    if (showIc) {
+      const show = S.icons === 'all' || x.key;
+      ic = `<span class="mic">${show && x.icon ? I(x.icon) : ''}</span>`;
+    } else if (choice && S.icons === 'all') {
+      ic = `<span class="mic">${x.icon ? I(x.icon) : x.code ? `<span class="code">${x.code}</span>` : ''}</span>`;
+    }
+    const cls = ['mi', x.danger ? 'danger' : '', x.pinned ? 'pinned' : ''].join(' ');
+    const right = x.sub ? `<span class="chev">${I('chevR')}</span>` : x.kb ? `<kbd class="kb">${x.kb}</kbd>` : '';
+    const role = choice && x.id.startsWith('lang:') ? 'menuitemradio' : 'menuitem';
+    return `<div class="${cls}" role="${role}" tabindex="-1" data-i="${i}" ${x.sub ? 'aria-haspopup="menu" aria-expanded="false"' : ''} ${role === 'menuitemradio' ? `aria-checked="${!!x.on}"` : ''}>${x.on ? '<span class="seal"></span>' : ''}${ic}<span class="lb">${esc(x.label)}</span>${right}</div>`;
+  }).join('');
+}
+
+function makePop(items, opts = {}) {
+  const el = document.createElement('div');
+  const choice = !!opts.choice;
+  el.className = 'pop' + (opts.sub ? ' sub' : '') + ((!choice && S.icons !== 'none') || (choice && S.icons === 'all') ? ' ic' : '');
+  el.setAttribute('role', 'menu'); el.tabIndex = -1;
+  el.setAttribute('aria-label', opts.label || 'Message');
+  if (S.mat !== 'solid') el.dataset.mat = S.mat;
+  el.dataset.mo = S.mo;
+  el.setAttribute('data-th', S.th);
+  el.innerHTML = renderItems(items, choice);
+  document.body.appendChild(el);
+  return el;
+}
+
+function openMenu(kind, x, y, opts = {}) {
+  closeAll(true);
+  lastFocus = document.activeElement;
+  const items = kind === 'reply' ? menuReply() : kind === 'mine' ? menuMine() : menuSel();
+  const el = makePop(items, { label: kind === 'sel' ? 'Selection' : kind === 'mine' ? 'Your message' : 'Reply' });
+  if (opts.kbd || performance.now() - lastClose < 300) el.classList.add('now');
+  const w = el.offsetWidth, h = el.offsetHeight, vw = innerWidth, vh = innerHeight;
+  let left = x + 1, top = y + 1, ox = 'left', oy = 'top';
+  if (opts.below) { left = opts.below.left - 4; top = opts.below.bottom + 4; }
+  if (left + w > vw - 8) { left = opts.below ? vw - 8 - w : x - w - 1; ox = 'right'; }
+  if (top + h > vh - 8) { top = opts.below ? opts.below.top - 4 - h : Math.max(8, y - h - 1); oy = 'bottom'; }
+  el.style.left = Math.round(left) + 'px'; el.style.top = Math.round(Math.max(8, top)) + 'px';
+  el.style.transformOrigin = `${ox} ${oy}`;
+  stack = [{ el, items, kind, parentRow: null }];
+  wire(el, 0);
+  if (opts.kbd) focusRow(el, 0); else el.focus({ preventScroll: true });
+  document.querySelectorAll('.bar .ib[data-a="more"]').forEach(b => b.setAttribute('aria-expanded', String(!!opts.below)));
+  drawMeasures();
+}
+
+function openSub(level, row, kbd) {
+  closeFrom(level + 1);
+  const parent = stack[level];
+  const x = parent.items[+row.dataset.i];
+  const items = x.sub === 'translate' ? menuTranslate() : [];
+  const el = makePop(items, { sub: true, choice: true, label: 'Translate' });
+  if (kbd) el.classList.add('now');
+  const pr = parent.el.getBoundingClientRect(), rr = row.getBoundingClientRect();
+  const w = el.offsetWidth, h = el.offsetHeight;
+  let left = pr.right + 2, top = rr.top - 4 - (el.querySelector('.mlbl') ? 24 : 0), ox = 'left';
+  if (left + w > innerWidth - 8) { left = pr.left - 2 - w; ox = 'right'; }
+  if (top + h > innerHeight - 8) top = innerHeight - 8 - h;
+  el.style.left = Math.round(left) + 'px'; el.style.top = Math.round(Math.max(8, top)) + 'px';
+  el.style.transformOrigin = `${ox} top`;
+  row.classList.add('sub-open'); row.setAttribute('aria-expanded', 'true');
+  stack.push({ el, items, kind: x.sub, parentRow: row });
+  wire(el, level + 1);
+  if (kbd) focusRow(el, 0);
+  drawMeasures();
+}
+
+function closeFrom(level, instant) {
+  while (stack.length > level) {
+    const m = stack.pop();
+    if (m.parentRow) { m.parentRow.classList.remove('sub-open'); m.parentRow.setAttribute('aria-expanded', 'false'); }
+    dismiss(m.el, instant);
+  }
+  drawMeasures();
+}
+function closeAll(instant, restore) {
+  const had = stack.length;
+  if (had) lastClose = performance.now();
+  closeFrom(0, instant);
+  document.querySelectorAll('.bar .ib[aria-expanded="true"]').forEach(b => b.setAttribute('aria-expanded', 'false'));
+  if (had && restore && lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
+}
+function dismiss(el, instant) {
+  const out = parseFloat(getComputedStyle(el).getPropertyValue('--out')) || 0;
+  if (instant || !out || matchMedia('(prefers-reduced-motion: reduce)').matches) { el.remove(); return; }
+  el.classList.add('out');
+  setTimeout(() => el.remove(), out * (S.slow ? 8 : 1) + 20);
+}
+
+function rowsOf(el) { return [...el.querySelectorAll('.mi:not([aria-disabled="true"])')]; }
+function focusRow(el, idx) { const r = rowsOf(el); if (!r.length) return; const i = (idx + r.length) % r.length; r[i].focus({ preventScroll: true }); r[i].scrollIntoView({ block: 'nearest' }); }
+
+/* Pointer: hover moves focus, as native menus do. A row with a submenu opens it after 100 ms of rest;
+   while the pointer heads for an open submenu (the safe triangle), rows it crosses don't steal it. */
+let hoverT = null, aimT = null, prevPt = null, curPt = null;
+function wire(el, level) {
+  el.addEventListener('pointermove', e => {
+    const row = e.target.closest('.mi'); if (!row || row === document.activeElement) return;
+    if (aiming(level)) { clearTimeout(aimT); aimT = setTimeout(() => { if (document.contains(row) && row.matches(':hover')) enterRow(row, level); }, 220); return; }
+    enterRow(row, level);
+  });
+  el.addEventListener('pointerleave', () => { clearTimeout(hoverT); const m = stack[level]; if (stack.length === level + 1 && m) { if (m.finder) m.el.querySelector('input').focus({ preventScroll: true }); else el.focus({ preventScroll: true }); } });
+  el.addEventListener('click', e => {
+    const row = e.target.closest('.mi'); if (!row) return;
+    activate(level, row, false);
+  });
+  el.addEventListener('contextmenu', e => e.preventDefault());
+}
+function enterRow(row, level) {
+  clearTimeout(hoverT); clearTimeout(aimT);
+  row.focus({ preventScroll: true });
+  const x = stack[level].items[+row.dataset.i];
+  if (stack.length > level + 1 && stack[level + 1].parentRow !== row) closeFrom(level + 1);
+  if (x.sub && !row.classList.contains('sub-open')) hoverT = setTimeout(() => openSub(level, row, false), 100);
+}
+function aiming(level) {
+  const sub = stack[level + 1]; if (!sub || !prevPt || !curPt) return false;
+  const r = sub.el.getBoundingClientRect();
+  const nearX = r.left > prevPt.x ? r.left : r.right;
+  return inTri(curPt, prevPt, { x: nearX, y: r.top - 4 }, { x: nearX, y: r.bottom + 4 });
+}
+function inTri(p, a, b, c) {
+  const d = (b.y - c.y) * (a.x - c.x) + (c.x - b.x) * (a.y - c.y); if (!d) return false;
+  const l1 = ((b.y - c.y) * (p.x - c.x) + (c.x - b.x) * (p.y - c.y)) / d;
+  const l2 = ((c.y - a.y) * (p.x - c.x) + (a.x - c.x) * (p.y - c.y)) / d;
+  return l1 >= -0.02 && l2 >= -0.02 && 1 - l1 - l2 >= -0.02;
+}
+let ptTimer = 0;
+document.addEventListener('pointermove', e => {
+  const now = performance.now();
+  if (!curPt || now - ptTimer > 40) { prevPt = curPt; ptTimer = now; }
+  curPt = { x: e.clientX, y: e.clientY };
+  if (S.measure) drawTri();
+});
+
+function activate(level, row, kbd) {
+  const x = stack[level].items[+row.dataset.i];
+  if (x.sub) { if (!row.classList.contains('sub-open')) openSub(level, row, kbd); else if (kbd) focusRow(stack[level + 1].el, 0); return; }
+  if (x.id === 'other') { showFinder(level); return; }
+  row.classList.add('flash');
+  const kind = stack[0].kind;
+  closeAll(false, true);
+  run(x.id, kind);
+}
+
+/* Other language…: the submenu turns into a filter and the full list, in place. Esc comes back. */
+function showFinder(level) {
+  const m = stack[level], el = m.el;
+  el.classList.remove('ic');
+  el.innerHTML = `<div class="mfind">${I('search')}<input aria-label="Find a language" placeholder="Find a language"></div><div class="mlist" role="group"></div>`;
+  m.finder = true;
+  const inp = el.querySelector('input'), list = el.querySelector('.mlist');
+  const fill = () => {
+    const q = inp.value.trim().toLowerCase();
+    const hits = ALL.filter(n => n.toLowerCase().includes(q));
+    m.items = hits.map(n => it('lang-any:' + n, n, null, { on: S.tr && LANGS[S.tr] === n }));
+    list.innerHTML = hits.length ? renderItems(m.items, true) : '<div class="mempty">No language by that name</div>';
+  };
+  inp.addEventListener('input', fill);
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); focusRow(el, 0); }
+    if (e.key === 'Enter') { e.preventDefault(); const r = rowsOf(el)[0]; if (r) activate(level, r, true); }
+    e.stopPropagation();
+    if (e.key === 'Escape') { e.preventDefault(); backFromFinder(level); }
+  });
+  fill(); inp.focus();
+  const r = el.getBoundingClientRect(); if (r.bottom > innerHeight - 8) el.style.top = Math.max(8, innerHeight - 8 - r.height) + 'px';
+  drawMeasures();
+}
+function backFromFinder(level) {
+  const m = stack[level]; m.finder = false; m.items = menuTranslate();
+  m.el.innerHTML = renderItems(m.items, true);
+  if (S.icons === 'all') m.el.classList.add('ic');
+  focusRow(m.el, YOURS.length);
+}
+
+/* ── What the actions do (mock) ────────────────────────────────────── */
+function run(id, kind) {
+  const lang = id.startsWith('lang:') ? id.slice(5) : id.startsWith('lang-any:') ? CODE[id.slice(9)] || 'x:' + id.slice(9) : null;
+  if (lang) {
+    if (lang.startsWith('x:')) { toast(`This mock has Polish, Japanese and German only`); return; }
+    if (kind === 'sel') { toast(`Translation of the selection opens in a popover, beside the text`); return; }
+    S.working = lang; render();
+    setTimeout(() => { S.tr = lang; S.working = null; render(); }, 700);
+    return;
+  }
+  const say = {
+    copy: 'Copied', copymd: 'Copied as Markdown', again: 'Writing again…', againnote: 'Opens the note field above the composer', edit: 'Editing in place',
+    branch: 'New branch from this reply', opennote: 'Opened as a note', details: 'Opens Details: model, tokens, cost, time', trash: 'Moved to trash · Undo ⌘Z',
+    original: '', whole: 'Every reply in this chat shows in Polish', langs: 'Opens Settings › Translation', quote: 'Quoted in the composer', aside: 'Opens a side chat with the selection',
+    scratch: 'Added to the scratch note', selall: '',
+  };
+  if (id === 'pin') { S.pinned = !S.pinned; render(); toast(S.pinned ? 'Pinned' : 'Unpinned'); return; }
+  if (id === 'original') { S.tr = null; render(); return; }
+  if (id === 'selall') { const a = $('#reply'); const r = document.createRange(); r.selectNodeContents(a); getSelection().removeAllRanges(); getSelection().addRange(r); return; }
+  if (say[id]) toast(say[id]);
+}
+let toastT;
+function toast(t) { S.toast = t; clearTimeout(toastT); renderToast(); toastT = setTimeout(() => { S.toast = null; renderToast(); }, 2400); }
+function renderToast() { const p = $('.page'); if (!p) return; p.querySelector('.toast')?.remove(); if (S.toast) p.insertAdjacentHTML('beforeend', `<div class="toast" role="status">${esc(S.toast)}</div>`); }
+
+/* ── Keyboard ──────────────────────────────────────────────────────── */
+let typed = '', typedT;
+document.addEventListener('keydown', e => {
+  if (!stack.length) {
+    if ((e.key === 'F10' && e.shiftKey) || e.key === 'ContextMenu') {
+      const a = $('#reply'); if (!a) return; e.preventDefault(); const r = a.getBoundingClientRect(); openMenu('reply', r.left + 40, r.top + 40, { kbd: true });
+    }
+    return;
+  }
+  const level = stack.length - 1, m = stack[level], el = m.el;
+  if (m.finder && e.target.tagName === 'INPUT') return;
+  if (m.finder && !e.metaKey && !e.ctrlKey && ((e.key.length === 1 && e.key !== ' ') || e.key === 'Backspace')) { el.querySelector('input').focus(); return; }
+  const rows = rowsOf(el), i = rows.indexOf(document.activeElement);
+  const k = e.key;
+  if (k === 'ArrowDown') { e.preventDefault(); focusRow(el, i + 1); }
+  else if (k === 'ArrowUp') { e.preventDefault(); if (m.finder && i <= 0) el.querySelector('input').focus(); else focusRow(el, i < 0 ? -1 : i - 1); }
+  else if (k === 'Home' || k === 'PageUp') { e.preventDefault(); focusRow(el, 0); }
+  else if (k === 'End' || k === 'PageDown') { e.preventDefault(); focusRow(el, -1); }
+  else if (k === 'ArrowRight') { e.preventDefault(); const r = rows[i]; if (r && m.items[+r.dataset.i].sub) openSub(level, r, true); }
+  else if (k === 'ArrowLeft') { e.preventDefault(); if (level > 0) { const pr = m.parentRow; closeFrom(level); pr.focus(); } }
+  else if (k === 'Enter' || k === ' ') { e.preventDefault(); if (rows[i]) activate(level, rows[i], true); }
+  else if (k === 'Escape') { e.preventDefault(); if (m.finder) { backFromFinder(level); return; } if (level > 0) { const pr = m.parentRow; closeFrom(level); pr.focus(); } else closeAll(false, true); }
+  else if (k === 'Tab') { e.preventDefault(); closeAll(false, true); }
+  else if (/^[1-9]$/.test(k) && m.kind === 'translate' && !m.finder) { const r = rowsOf(el).find(r => r.querySelector('.kb')?.textContent === k); if (r) activate(level, r, true); }
+  else if (k.length === 1 && /\S/.test(k) && !e.metaKey && !e.ctrlKey) {
+    clearTimeout(typedT); typed += k.toLowerCase(); typedT = setTimeout(() => typed = '', 600);
+    const from = i + (typed.length === 1 ? 1 : 0);
+    const order = rows.slice(from).concat(rows.slice(0, from));
+    const hit = order.find(r => r.querySelector('.lb').textContent.toLowerCase().startsWith(typed));
+    if (hit) hit.focus();
+  }
+});
+document.addEventListener('pointerdown', e => { if (stack.length && !e.target.closest('.pop') && !e.target.closest('#ctl')) closeAll(false, false); }, true);
+addEventListener('blur', () => closeAll(true));
+addEventListener('resize', () => closeAll(true));
+
+/* Right-click: on selected text → the selection menu; on a reply → the reply menu; on your message → yours. */
+document.addEventListener('contextmenu', e => {
+  if (e.target.closest('.pop') || e.target.closest('#ctl') || e.target.closest('#notes')) return;
+  const sel = getSelection(), page = e.target.closest('.scroll');
+  if (page && sel && !sel.isCollapsed && sel.toString().trim() && sel.getRangeAt(0).getBoundingClientRect().width) {
+    const rr = sel.getRangeAt(0).getClientRects();
+    if ([...rr].some(r => e.clientX >= r.left - 4 && e.clientX <= r.right + 4 && e.clientY >= r.top - 4 && e.clientY <= r.bottom + 4)) { e.preventDefault(); openMenu('sel', e.clientX, e.clientY); return; }
+  }
+  if (e.target.closest('#reply, .bar')) { e.preventDefault(); openMenu('reply', e.clientX, e.clientY); return; }
+  if (e.target.closest('.u')) { e.preventDefault(); openMenu('mine', e.clientX, e.clientY); return; }
+  e.preventDefault();
+});
+
+/* ── Measures overlay (exploration only) ───────────────────────────── */
+function drawMeasures() {
+  const mz = $('#mz'); mz.innerHTML = '';
+  if (!S.measure || !stack.length) return;
+  const el = stack[0].el, r = el.getBoundingClientRect();
+  const add = h => mz.insertAdjacentHTML('beforeend', h);
+  const v = (x, y1, y2) => add(`<div class="v" style="left:${x}px;top:${y1}px;height:${y2 - y1}px"></div>`);
+  const lab = (x, y, t) => add(`<div class="lab" style="left:${x}px;top:${y}px">${t}</div>`);
+  add(`<div class="box" style="left:${r.left}px;top:${r.top}px;width:${r.width}px;height:4px"></div><div class="box" style="left:${r.left}px;top:${r.top}px;width:4px;height:${r.height}px"></div>`);
+  lab(r.left - 30, r.top - 18, 'p 4');
+  const row = el.querySelector('.mi'), rr = row.getBoundingClientRect();
+  const icn = row.querySelector('.mic svg'), lb = row.querySelector('.lb'), kb = row.querySelector('.kb');
+  const top = r.top - 22, bot = r.bottom + 6;
+  if (icn && el.classList.contains('ic')) { const ir = icn.getBoundingClientRect(); v(ir.left, top + 14, bot); lab(ir.left - 6, top - 2, Math.round(ir.left - r.left)); }
+  const lr = lb.getBoundingClientRect(); v(lr.left, top + 14, bot); lab(lr.left - 6, top - 2 + (icn && el.classList.contains('ic') ? -16 : 0), Math.round(lr.left - r.left));
+  if (kb) { const kr = kb.getBoundingClientRect(); v(kr.right, top + 14, bot); lab(kr.right - 12, top - 2, Math.round(r.right - kr.right)); }
+  const L = r.left - 16;
+  add(`<div class="h" style="left:${L}px;top:${rr.top}px;width:10px"></div><div class="h" style="left:${L}px;top:${rr.bottom}px;width:10px"></div>`);
+  lab(L - 74, rr.top + 7, 'row 26 · r 6');
+  const sep = el.querySelector('.msep');
+  if (sep) { const sr = sep.getBoundingClientRect(); lab(L - 52, sr.top - 6, '4 · 1 · 4'); add(`<div class="h" style="left:${L}px;top:${sr.top}px;width:10px"></div>`); }
+  lab(L - 90, r.bottom - 14, `r 10 · w ${Math.round(r.width)}`);
+  add('<svg id="tri"></svg>');
+  drawTri();
+}
+function drawTri() {
+  const svg = $('#tri'); if (!svg) return;
+  const lvl = stack.length - 2; if (lvl < 0 || !prevPt || !curPt) { svg.innerHTML = ''; return; }
+  const r = stack[lvl + 1].el.getBoundingClientRect(), nx = r.left > prevPt.x ? r.left : r.right;
+  svg.innerHTML = `<polygon points="${prevPt.x},${prevPt.y} ${nx},${r.top - 4} ${nx},${r.bottom + 4}" fill="rgba(90,169,255,.12)" stroke="#5AA9FF" stroke-dasharray="3 3"/>`;
+}
+
+/* ── Page ──────────────────────────────────────────────────────────── */
+function replyHTML() {
+  const lang = S.tr || 'en', R = REPLY[lang];
+  const line = S.working ? `<div class="trl working">Translating into ${LANGS[S.working]}…</div>`
+    : S.tr ? `<div class="trl">${I('translate')}<span>${LANGS[S.tr]}, translated from English ·</span><button data-a="orig">Show original</button></div>` : '';
+  return `${line}<div class="a" id="reply" lang="${lang}"><p>${R.intro}</p><div class="letter">${R.letter.map(p => `<p>${p}</p>`).join('')}</div><p>${R.outro}</p></div>`;
+}
+function render() {
+  document.documentElement.setAttribute('data-th', S.th);
+  $('#win').setAttribute('data-th', S.th);
+  $('#win').innerHTML = `
+  <div class="tb"><div class="lights"><i></i><i></i><i></i></div><div class="t">${I('chat')}<span>Note to our Kyoto host</span></div></div>
+  <div class="rail" style="grid-row:2"><div class="grp"><span class="ib">${I('sideL')}</span><span class="ib">${I('newi')}</span><span class="ib">${I('search')}</span></div><div class="grp"><span class="ib on">${I('folder')}</span><span class="ib">${I('activity')}</span></div></div>
+  <div class="lcard" style="grid-row:2"><div class="shead">Library</div>
+    <div class="sh">Pinned</div><div class="row"><span class="col">${I('note')}</span>Packing list</div>
+    <div class="sh">Library</div>
+    <div class="row" style="color:var(--ink)"><span class="col">${I('chevR')}</span>Japan, March</div>
+    <div class="row open" style="padding-left:30px"><span class="seal" style="left:20px"></span><span class="col">${I('chat')}</span>Note to our Kyoto host</div>
+    <div class="row" style="padding-left:30px"><span class="col">${I('note')}</span>Train times</div>
+    <div class="row" style="padding-left:30px"><span class="col">${I('chat')}</span>What to eat in Nishiki</div>
+    <div class="row" style="color:var(--ink)"><span class="col">${I('chevR')}</span>Journal</div>
+    <div class="row" style="color:var(--ink)"><span class="col">${I('chevR')}</span>The river book</div>
+    <div class="row"><span class="col">${I('chat')}</span>Weekly meal plan</div></div>
+  <div class="page" style="grid-row:2">
+    <div class="ptop">Japan, March <span>/</span> <b>Note to our Kyoto host</b></div>
+    <div class="scroll"><div class="col-chat">
+      <div class="day">Today, 09:12</div>
+      <div class="u"><div class="att" role="img" aria-label="Photo: lanterns by a gate"></div><div class="bub">We’re staying with Ms Arai in Kyoto in March. Can you help me write a short note thanking her for this photo and asking about a late check-in? Our train gets in at 21:40.</div></div>
+      ${replyHTML()}
+      <div class="bar">
+        <button class="ib" aria-label="Copy" data-a="copy">${I('copy')}</button><button class="ib" aria-label="Write again" data-a="again">${I('again')}</button>
+        <button class="ib" aria-label="Edit" data-a="edit">${I('edit')}</button><button class="ib" aria-label="More" aria-haspopup="menu" aria-expanded="false" data-a="more">${I('more')}</button>
+        <span class="vers">${I('chevL')}<span>2 of 2</span>${I('chevR')}</span>${S.pinned ? `<span class="ib pin" aria-label="Pinned">${I('pin')}</span>` : ''}
+      </div>
+    </div></div>
+    <div class="sheet"><div class="ph">Write a message</div><div class="sb"><span>+</span><span><b>Sonnet 5.5</b> High</span><span class="send">${I('up')}</span></div></div>
+  </div>`;
+  renderToast();
+  renderCtl();
+  renderNotes();
+}
+
+/* ── Exploration strip ─────────────────────────────────────────────── */
+function renderCtl() {
+  const g = (label, key, opts) => `<div class="g"><span>${label}</span>${opts.map(([v, t, n]) => `<button data-ctl="${key}" data-v="${v}" aria-pressed="${S[key] === v}">${n ? `<small>${n}</small>` : ''}${t}</button>`).join('')}</div>`;
+  $('#ctl').innerHTML =
+    `<div class="g"><span>Open</span><button data-open="reply">Reply</button><button data-open="tr">Reply › Translate</button><button data-open="more">More button</button><button data-open="mine">Your message</button><button data-open="sel">Selection</button></div>`
+    + g('Material', 'mat', [['solid', 'Solid', 1], ['frost', 'Frost', 2], ['clear', 'Clear', 3]])
+    + g('Icons', 'icons', [['none', 'None'], ['key', 'Key actions'], ['all', 'Every item']])
+    + g('Motion', 'mo', [['none', 'None'], ['quick', 'Quick'], ['soft', 'Soft, tuned']])
+    + `<div class="g"><button data-tg="slow" aria-pressed="${S.slow}">Slow ×8</button></div>`
+    + g('Theme', 'th', [['dark', 'Dark'], ['light', 'Light']])
+    + `<div class="r"><button data-tg="measure" aria-pressed="${S.measure}">Measures</button><button data-tg="notes" aria-pressed="${S.notes}">Notes</button></div>`;
+}
+document.addEventListener('click', e => {
+  const c = e.target.closest('[data-ctl]');
+  if (c) { S[c.dataset.ctl] = c.dataset.v; closeAll(true); render(); return; }
+  const t = e.target.closest('[data-tg]');
+  if (t) { S[t.dataset.tg] = !S[t.dataset.tg]; document.documentElement.style.setProperty('--slow', S.slow ? 8 : 1); if (t.dataset.tg !== 'measure') closeAll(true); renderCtl(); renderNotes(); drawMeasures(); return; }
+  const o = e.target.closest('[data-open]');
+  if (o) { demo(o.dataset.open); return; }
+  const n = e.target.closest('[data-tab]');
+  if (n) { S.tab = n.dataset.tab; renderNotes(); return; }
+  const a = e.target.closest('[data-a]');
+  if (a) {
+    const k = a.dataset.a;
+    if (k === 'more') { if (stack.length) { closeAll(false, true); return; } openMenu('reply', 0, 0, { below: a.getBoundingClientRect(), kbd: e.detail === 0 }); return; }
+    if (k === 'orig') { S.tr = null; render(); return; }
+    if (k === 'copy') toast('Copied'); if (k === 'again') toast('Writing again…'); if (k === 'edit') toast('Editing in place');
+  }
+});
+function demo(k) {
+  closeAll(true);
+  const a = $('#reply');
+  if (k === 'reply' || k === 'tr') {
+    const p = a.querySelectorAll('.letter p')[2].getBoundingClientRect();
+    openMenu('reply', p.left + 120, p.top + 8);
+    if (k === 'tr') { const row = [...stack[0].el.querySelectorAll('.mi')].find(r => r.textContent.includes('Translate')); enterRow(row, 0); clearTimeout(hoverT); openSub(0, row, false); }
+  } else if (k === 'more') { const b = $('.bar [data-a="more"]'); openMenu('reply', 0, 0, { below: b.getBoundingClientRect() }); }
+  else if (k === 'mine') { const b = $('.u .bub').getBoundingClientRect(); openMenu('mine', b.left + 60, b.top + 14); }
+  else if (k === 'sel') {
+    const p = a.querySelectorAll('.letter p')[2], tn = p.firstChild, txt = tn.textContent;
+    const q = S.tr ? Math.floor(txt.length * .45) : txt.indexOf('Is a late'); const end = S.tr ? txt.length : txt.indexOf(', and');
+    const r = document.createRange(); r.setStart(tn, Math.max(0, q)); r.setEnd(tn, end);
+    getSelection().removeAllRanges(); getSelection().addRange(r);
+    const rc = r.getClientRects()[0]; openMenu('sel', rc.left + 30, rc.top + 8);
+  }
+}
+
+/* ── Notes ─────────────────────────────────────────────────────────── */
+function renderNotes() {
+  const n = $('#notes'); n.classList.toggle('open', S.notes); if (!S.notes) return;
+  const tabs = `<div class="tabsw">${[['proposal', 'Proposal'], ['motion', 'Motion and behaviour'], ['research', 'Research']].map(([v, t]) => `<button data-tab="${v}" aria-pressed="${S.tab === v}">${t}</button>`).join('')}</div>`;
+  const body = {
+    proposal: `<h2>Context menus · round 1</h2>
+<p>One menu for everything that acts on a message: right-click, the More button and Shift F10 all open the same list. Decided: <b>Frost · Key actions · Soft, tuned</b>.</p>
+<h3>Material</h3>
+<ul><li><b>Frost</b>: the menu’s own ground (<code>--pop</code>) at 68%, blur 24 px, saturation 1.5. Enough blur that text behind never competes with the menu’s; the menu still feels lifted off the page.</li>
+<li>A 1 px light hairline inside and a 0.5 px dark edge outside, as the layout round asked of anything translucent. One soft shadow.</li>
+<li><b>Clear</b> (42%, 14 px) shows how far is too far: on the photo and the quoted letter it starts to read as two layers of text.</li>
+<li>Reduce transparency (system setting) falls back to the solid menu. Hover inside glass is 12% ink, one step up from 10%, so it reads through the tint.</li>
+<li>This amends “Solid by default” from the layout round for menus only: they are small, short-lived and above everything, which is where translucency helps and costs least.</li></ul>
+<h3>Icons</h3>
+<ul><li><b>Actions get icons; choices get the seal.</b> A menu of things to do (the message menu) has the icon column. A menu of things to pick (languages, sort, thinking) stays text only, and the seal marks the one in use.</li>
+<li><b>Key actions</b>: icons only where they help find the row fast (Copy, Translate, Write again, Edit, Branch, Pin, Move to trash). The column is always reserved, so every label starts at 36 px whether it has an icon or not.</li>
+<li><b>Every item</b> is the macOS 26 approach; on a 13-row menu the icons stop helping and start to look alike (Copy, Copy as Markdown; Write again, Write again with a note).</li>
+<li>Icons muted at rest, ink with the row. Pin turns sage when pinned (it is yours); Move to trash is red, label and icon. Nothing else is coloured.</li>
+<li>This amends the tree round’s “Menus: text only”, which stays true for the tree’s menus of choices.</li></ul>
+<h3>Measures</h3>
+<table>
+<tr><td>Menu</td><td>4 px padding, 10 px radius, 220–320 px wide</td></tr>
+<tr><td>Rows</td><td>26 px, 6 px radius (10 − 4), 13 px text</td></tr>
+<tr><td>With icons</td><td>Icon 16 px at 12 px from the edge, 8 px, label at 36 px</td></tr>
+<tr><td>Without</td><td>Seal gutter, label at 22 px (the tree’s menus)</td></tr>
+<tr><td>Right column</td><td>Shortcuts 12 px muted, tabular; the chevron 12 px; both end 12 px from the edge, as the icon starts 12 px from the other; 24 px clear of the label</td></tr>
+<tr><td>Dividers</td><td>1 px, 8% ink (11% on glass), 4 px above and below, 8 px in from each side. Only between groups, never a group of one</td></tr>
+<tr><td>Labels</td><td>12 px muted on a 24 px line, on the label edge (“Translate to”)</td></tr>
+<tr><td>Submenu</td><td>2 px from the parent; its first row level with the row that opened it; flips left at the window edge</td></tr></table>
+<h3>Groups in the message menu</h3>
+<p>Take it (Copy, Copy as Markdown, Translate) · Change it (Write again, with a note, Edit) · Keep it (Branch, Pin, Open as a note, Details) · Move to trash, alone and last. The first group is what people do most, so it is closest to the pointer.</p>
+<h3>Translate</h3>
+<ul><li>A submenu: “Translate to”, then your languages from Settings with 1–3, then Other language…, which turns the submenu into a filter and the full list in place (no third level).</li>
+<li>The seal marks the language the message is shown in. Show original appears only when it is translated.</li>
+<li>Translate the whole chat; Your languages… opens Settings › Translation (languages, the model used, translate automatically).</li>
+<li>The reply is translated in place with one muted line above it: “Polish, translated from English · Show original”. Nothing is replaced; the original is one click away. On a selection, the translation opens beside the text instead.</li></ul>`,
+    motion: `<h2>Motion and behaviour</h2>
+<h3>Decided: Soft, tuned</h3>
+<table>
+<tr><td>Open</td><td>170 ms, opacity 0 → 1 and scale 0.95 → 1 from the corner at the pointer</td></tr>
+<tr><td>Keyboard</td><td>No animation when Shift F10, the menu key or → opens a menu</td></tr>
+<tr><td>Again</td><td>No animation when a menu opens within 300 ms of one closing (right-clicking from message to message)</td></tr>
+<tr><td>Submenu</td><td>80 ms, opacity only. Movement next to a menu you are reading pulls the eye</td></tr>
+<tr><td>Close</td><td>110 ms fade. The action has already run; the fade only hides the menu</td></tr>
+<tr><td>Picked row</td><td>One quick blink (140 ms) so you see what you chose</td></tr>
+<tr><td>Reduced motion</td><td>All of it off</td></tr></table>
+<ul><li><b>Never blocking.</b> The menu takes the pointer and the keys from its first frame. A closing menu takes neither, so a second right-click opens a new menu at once.</li>
+<li>Only opacity and transform are animated, never blur or size, so the frost costs one compositing pass.</li>
+<li>Quick (90 ms, 0.98) is the faster alternative that was considered: Soft’s first open feels calmer, and the guards above keep the hundredth one fast. Slow ×8 shows the curves.</li></ul>
+<h3>Pointer</h3>
+<ul><li>Right-click opens at the pointer, the top-left corner 1 px from it; it flips to stay 8 px inside the window.</li>
+<li>Hover highlights, like the keyboard: one highlight in a menu, never two.</li>
+<li>A submenu opens after 100 ms of rest on its row, or at once on click or →.</li>
+<li><b>Safe triangle</b>: while the pointer heads for an open submenu, rows it crosses on the way don’t close it (Measures shows the triangle).</li>
+<li>The opener keeps its 10% ground while its submenu is open.</li>
+<li>Right-click on selected text gives the selection menu; anywhere else on a reply, the reply menu. The reply keeps its bar while its menu is open.</li></ul>
+<h3>Keyboard</h3>
+<ul><li>Shift F10 or the menu key opens it with the first row highlighted; the More button opens it below the button.</li>
+<li>↑ ↓, Home, End; → opens a submenu, ← and Esc close one level; Tab closes everything. Letters jump to a row. 1–3 pick a language.</li>
+<li>Focus goes back to where it was.</li></ul>`,
+    research: `<h2>Research, briefly</h2>
+<ul><li><b>Apple HIG, menus</b>: group related items with separators, put the most used first, keep labels short verbs, show shortcuts, an ellipsis when more input follows, and keep submenus to one level where possible.</li>
+<li><b>macOS 26 (Tahoe)</b> added icons to almost every menu item. Critique from designers (e.g. Nikita Prokopov’s essay on Tahoe’s menu icons) is that icons on every row stop being scannable: near-identical glyphs, icons for abstract actions, and labels no longer aligned. Hence key actions only, column reserved.</li>
+<li><b>WAI-ARIA menu pattern</b>: menuitem, menuitemradio for choices with aria-checked, arrow keys, → and ← for submenus, Esc closes one level, type-ahead.</li>
+<li><b>Submenu aim</b>: the safe-triangle technique (Amazon’s mega menu, Radix and others) avoids a submenu closing as the pointer crosses a sibling row.</li>
+<li><b>Motion for frequent UI</b> (Emil Kowalski and others): things used many times a day should open in well under 200 ms or not animate; never animate from scale 0; keyboard-opened menus can skip the animation. macOS opens context menus with no animation and fades them out.</li>
+<li><b>Glass</b>: translucency needs enough blur and tint that the content behind can’t be read through it; honour Reduce transparency (<code>prefers-reduced-transparency</code>).</li>
+<li><b>Electron</b>: native menus (Menu.popup) give the system look but no icons of our own, no seal, no filter. Hanoki draws its own in the top layer; it cannot go past the window’s edge, which is why it flips.</li></ul>`,
+  };
+  n.innerHTML = tabs + body[S.tab];
+}
+
+render();
+</script>
+</body>
+</html>

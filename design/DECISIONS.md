@@ -235,6 +235,35 @@ Activity's round dropped the seal because it marked only an item's first line; t
 
 This amends the library tree (the twig's last step and the open item) and activity (the open item): both sidebars now follow one rule, and the seal means the same thing in menus, the picker and the sidebars.
 
+## Context menus · round 1
+
+Menus for acting on things, drawn on the message menu, the busiest one (`exploration/context-menu-round1.html`), with a working Translate submenu. Research (Notes, Research tab): Apple's menu guidance (group with separators, most used first, shortcuts, an ellipsis when more input follows, one level of submenu), the critique of macOS 26 putting an icon on every item, the WAI-ARIA menu pattern, the safe triangle for submenus, and motion guidance for UI used many times a day. Three materials (Solid, Frost, Clear), three icon rules (None, Key actions, Every item) and three motions (None, Quick, Soft) were compared in both themes, with a photo and a quoted letter behind the menu.
+
+|                | Decision                                                                                                                                                                                                                                |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| One menu       | Right-click, the More button and Shift F10 open the same list. Right-click on selected text gives the selection menu (Copy, Quote in reply, Ask in a side chat, Translate selection, Add to scratch note)                               |
+| Material       | **Frost**: the menu's ground (`--pop`) at 68%, blur 24 px, saturation 1.5; a 1 px light hairline inside, a 0.5 px dark edge outside, one soft shadow. Reduce transparency falls back to solid                                           |
+| Icons          | **Actions get icons; choices get the seal.** Action menus have an icon column; menus of things to pick (languages, sort, thinking) stay text only and the seal marks the one in use                                                     |
+| Which icons    | **Key actions** only: Copy, Translate, Write again, Edit, Branch, Pin, Move to trash. The column is always reserved, so every label starts on one edge                                                                                  |
+| Icon colour    | Muted at rest, ink with the row. Pin is sage when pinned (the label says Unpin); Move to trash is red, label and icon. Nothing else is coloured                                                                                         |
+| Box            | 4 px padding, 10 px radius, 220–320 px wide. Rows 26 px, 6 px radius (10 − 4), 13 px text                                                                                                                                               |
+| Columns        | Icon 16 px at 12 px from the edge, 8 px, label at 36 px. Without icons, the seal's gutter and the label at 22 px. Shortcuts (12 px, muted, tabular) and the submenu chevron end 12 px from the edge, 24 px clear                        |
+| Grounds        | Highlight 10% ink, 12% on glass; the row that opened a submenu keeps it while the submenu is open. Move to trash highlights in red at 14%                                                                                               |
+| Dividers       | 1 px, 8% ink (11% on glass), 4 px above and below, 8 px in from each side. Only between groups, never around a group of one                                                                                                             |
+| Labels         | 12 px muted on a 24 px line, on the label edge (“Translate to”)                                                                                                                                                                         |
+| Message menu   | Copy, Copy as Markdown, Translate · Write again, Write again with a note…, Edit · Branch from here, Pin, Open as a note, Details · Move to trash, alone and last. Your message: Copy, Edit, Translate · Branch, Details · Move to trash |
+| Submenus       | One level. 2 px from the parent, its first row level with the row that opened it; flips left at the window's edge. Opens after 100 ms of rest, at once on click or →. A safe triangle keeps it open while the pointer heads for it      |
+| Translate      | “Translate to”, your languages from Settings (1–3), Other language… (the submenu becomes a filter and the full list in place), then Show original (only when translated), Translate the whole chat, Your languages…                     |
+| Translated     | In place, with one muted line above the reply: “Polish, translated from English · Show original”. The seal marks the language shown. A selection's translation opens beside the text                                                    |
+| Motion         | **Soft, tuned**: open 170 ms, opacity and scale 0.95 → 1 from the corner at the pointer; submenus 80 ms, opacity only; close 110 ms fade; the picked row blinks once (140 ms). Opacity and transform only, never blur                   |
+| Fast paths     | No animation when the keyboard opens a menu or submenu, or when a menu opens within 300 ms of one closing. Reduced motion: none                                                                                                         |
+| Never blocking | A menu takes the pointer and keys from its first frame; a closing one takes neither, and its action has already run                                                                                                                     |
+| Keyboard       | The WAI-ARIA menu pattern: ↑ ↓, Home, End, → and ← for submenus, Esc closes one level, Tab closes all, type-ahead; focus returns where it was                                                                                           |
+
+Clear (42%, 14 px) let the letter behind read as a second layer of text. Every item (the macOS 26 approach) made a 13-row menu noisy, with near-identical icons for Copy and Copy as Markdown, Write again and Write again with a note. None was calm but slower to scan in the longest menus. Quick (90 ms, 0.98) was close; Soft's first open felt calmer, and the fast paths keep repeated use quick. Animating blur was ruled out, and in Chromium the open animation must fill `backwards`, not `both`, or the blur is lost.
+
+This amends the layout round's material for menus only: they are small, short-lived and above everything, where translucency helps most and costs least; grounds and cards stay solid. It amends the library tree's “Menus: text only, no icons”, which stays true for its menus of choices (sort).
+
 ## Open
 
 - Activity: light mode, all workspaces at once, system notifications and the dock badge, snooze (until a time or until something new happens).
@@ -246,3 +275,4 @@ This amends the library tree (the twig's last step and the open item) and activi
 - Spacing tokens for the rules in `SYSTEM.md` (Spacing and alignment), the radius scale; components and UI patterns.
 - The open item when it is scrolled out of the list: a seal at the list's edge that scrolls to it is a candidate.
 - This chat: Chat settings (temperature, length and the rest), the saved prompts library, the map while a reply is being written, light mode.
+- Context menus: Settings › Translation (your languages, the model used, translating automatically), the popover for a translated selection, and the icon set for key actions in Hugeicons.
