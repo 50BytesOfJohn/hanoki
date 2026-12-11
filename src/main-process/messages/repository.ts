@@ -2,6 +2,7 @@ import { asc, desc, eq, inArray, sql } from "drizzle-orm";
 
 import { getAppDatabase } from "../db/database";
 import { messages } from "../db/schema";
+import type { MessageTranslation } from "@shared/chat/message-metadata";
 
 export type MessageTableRow = typeof messages.$inferSelect;
 export type MessageRole = "system" | "user" | "assistant";
@@ -132,6 +133,35 @@ export function setMessagePinned(id: string, pinned: boolean): MessageRow {
 
   const saved = db.select().from(messages).where(eq(messages.id, id)).get();
   return toMessageRow(saved!);
+}
+
+/**
+ * Stores or removes one translation in the message's metadata. It leaves
+ * `updatedAt` alone: a translation is for reading and doesn't change the
+ * message (pinned branches also read `updatedAt` as the pin time).
+ */
+export function setMessageTranslation(
+  id: string,
+  language: string,
+  translation: MessageTranslation | null,
+): void {
+  const db = getAppDatabase();
+  const existing = db.select().from(messages).where(eq(messages.id, id)).get();
+  if (!existing) {
+    throw new Error(`Message "${id}" does not exist.`);
+  }
+
+  const existingMetadata = normalizeJsonObject(existing.metadata);
+  const existingTranslations = normalizeJsonObject(existingMetadata.translations);
+  const { [language]: _replaced, ...otherTranslations } = existingTranslations;
+  const translations = translation
+    ? { ...otherTranslations, [language]: translation }
+    : otherTranslations;
+
+  db.update(messages)
+    .set({ metadata: { ...existingMetadata, translations } })
+    .where(eq(messages.id, id))
+    .run();
 }
 
 export function listPinnedMessages(): MessageRow[] {

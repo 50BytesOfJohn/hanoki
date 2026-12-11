@@ -44,6 +44,10 @@ import {
 } from "@/features/workflow/workflow-model-availability";
 import { useChatStore } from "@/stores/chat-store";
 import { useOptionalChatPane } from "./chat-pane-context";
+import {
+  TranslateContextSubmenu,
+  type MessageTranslationController,
+} from "./translation/message-translation";
 
 export function usePinMessage(chatId: string) {
   const queryClient = useQueryClient();
@@ -270,11 +274,14 @@ export function MessageContextMenu({
   chatId,
   isInteractionLocked,
   message,
+  translation,
 }: {
   children: React.ReactElement;
   chatId: string;
   isInteractionLocked: boolean;
   message: HanokiUiMessage;
+  /** Absent where a message can't be translated. */
+  translation?: MessageTranslationController;
 }) {
   const navigate = useNavigate();
   const pane = useOptionalChatPane();
@@ -371,6 +378,7 @@ export function MessageContextMenu({
               >
                 Edit
               </ContextMenuItem>
+              {translation ? <TranslateContextSubmenu translation={translation} /> : null}
               <ContextMenuItem
                 onClick={() =>
                   pinMutation.mutate({

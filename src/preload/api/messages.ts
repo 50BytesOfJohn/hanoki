@@ -14,6 +14,7 @@ type MessagesApi = Pick<
   | "editMessage"
   | "deleteMessage"
   | "setMessagePinned"
+  | "setMessageTranslation"
   | "listPinnedBranches"
   | "applyWorkflowStepAsMessage"
 >;
@@ -31,6 +32,8 @@ export function createMessagesApi(): MessagesApi {
       invokeIpc(IPC_CHANNELS.messages.delete, messageId, scope),
     setMessagePinned: (messageId, pinned) =>
       invokeIpc(IPC_CHANNELS.messages.setPinned, messageId, pinned),
+    setMessageTranslation: (messageId, language, translation) =>
+      invokeIpc(IPC_CHANNELS.messages.setTranslation, messageId, language, translation),
     listPinnedBranches: () => invokeIpc(IPC_CHANNELS.messages.listPinned),
     applyWorkflowStepAsMessage: (messageId, nodeId, iteration) =>
       iteration === undefined

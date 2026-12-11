@@ -6,6 +6,11 @@ import {
   type GrammarFixRequest,
   type GrammarFixSegments,
 } from "@shared/sumi/grammar-fix";
+import {
+  TRANSLATION_MAX_CHARS,
+  buildTranslationInstructions,
+  getTranslationLanguage,
+} from "@shared/sumi/translation";
 import { getModelById } from "../../models/repository";
 import { readSumiSettings } from "../../services/settings-service";
 import {
@@ -122,6 +127,60 @@ export function createSumiRoute() {
       const message = error instanceof Error ? error.message : "Sumi could not fix this text.";
       return c.text(message, 502);
     }
+  });
+
+  app.post("/api/sumi/translate", async (c) => {
+    const body = await c.req.json().catch(() => null);
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return c.text("Request body must be an object.", 400);
+    }
+
+    const input = body as Record<string, unknown>;
+    if (typeof input.text !== "string" || input.text.trim().length === 0) {
+      return c.text("text is required.", 400);
+    }
+    if (input.text.length > TRANSLATION_MAX_CHARS) {
+      return c.text("This message is too long to translate at once.", 413);
+    }
+    const language =
+      typeof input.language === "string" ? getTranslationLanguage(input.language) : null;
+    if (!language) {
+      return c.text("language must be a supported language code.", 400);
+    }
+    if (
+      input.modelId !== undefined &&
+      (typeof input.modelId !== "string" || input.modelId.trim().length === 0)
+    ) {
+      return c.text("modelId must be a non-empty string.", 400);
+    }
+
+    const settings = readSumiSettings();
+    // A model picked for this one translation works even with no default set.
+    if (!settings.translation.enabled && input.modelId === undefined) {
+      return c.text("Sumi translation is turned off. Turn it on in Settings › Sumi.", 403);
+    }
+
+    const modelTarget = resolveSumiModel(input.modelId, settings.translation.model);
+    if (!modelTarget) {
+      return c.text("The translation model is unavailable.", 400);
+    }
+
+    const languageModel = await createSumiLanguageModel(modelTarget);
+    if (!languageModel) {
+      return c.text("The translation model could not be started.", 400);
+    }
+
+    const result = streamText({
+      abortSignal: c.req.raw.signal,
+      model: languageModel,
+      experimental_transform: smoothStream({ chunking: "word" }),
+      instructions: buildTranslationInstructions(language),
+      prompt: input.text,
+      temperature: sumiModelAcceptsTemperature(modelTarget) ? 0.3 : undefined,
+      maxOutputTokens: Math.max(2048, Math.ceil(input.text.length * 1.5)),
+    });
+
+    return result.toTextStreamResponse();
   });
 
   app.post("/api/sumi/title", async (c) => {

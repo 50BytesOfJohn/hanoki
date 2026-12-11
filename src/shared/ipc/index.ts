@@ -1,6 +1,6 @@
 import type { ProviderId } from "../providers/catalog";
 import type { ReasoningEffort } from "../models/reasoning";
-import type { HanokiUiMessage } from "../chat/message-metadata";
+import type { HanokiUiMessage, MessageTranslation } from "../chat/message-metadata";
 import type { ChatCost } from "../chat/chat-cost";
 import type { ChatExportFormat, ChatExportResult } from "../chat/chat-export";
 import type { NotesFolderExportResult, NotesFolderImportResult } from "../markdown/folder-io";
@@ -92,6 +92,7 @@ export const IPC_CHANNELS = {
     edit: "messages:edit",
     delete: "messages:delete",
     setPinned: "messages:setPinned",
+    setTranslation: "messages:setTranslation",
     listPinned: "messages:listPinned",
     applyWorkflowStep: "messages:applyWorkflowStep",
   },
@@ -201,9 +202,17 @@ export interface SumiTitleGenerationSettings {
   model: SumiModelReference | null;
 }
 
+export interface SumiTranslationSettings {
+  enabled: boolean;
+  model: SumiModelReference | null;
+  /** Language codes offered in the translate menus, in this order. */
+  languages: string[];
+}
+
 export interface SumiSettings {
   promptActions: SumiPromptActionsSettings;
   titleGeneration: SumiTitleGenerationSettings;
+  translation: SumiTranslationSettings;
 }
 
 export interface SumiPromptActionsSettingsUpdateInput {
@@ -217,9 +226,16 @@ export interface SumiTitleGenerationSettingsUpdateInput {
   model?: SumiModelReference;
 }
 
+export interface SumiTranslationSettingsUpdateInput {
+  enabled?: boolean;
+  model?: SumiModelReference;
+  languages?: string[];
+}
+
 export interface SumiSettingsUpdateInput {
   promptActions?: SumiPromptActionsSettingsUpdateInput;
   titleGeneration?: SumiTitleGenerationSettingsUpdateInput;
+  translation?: SumiTranslationSettingsUpdateInput;
 }
 
 /**
@@ -745,6 +761,12 @@ export interface IpcApi {
   ) => Promise<HanokiUiMessage[]>;
   deleteMessage: (messageId: string, scope: DeleteMessageScope) => Promise<HanokiUiMessage[]>;
   setMessagePinned: (messageId: string, pinned: boolean) => Promise<void>;
+  /** Stores a translation for reading, or removes it with `null`. Never changes the chat context. */
+  setMessageTranslation: (
+    messageId: string,
+    language: string,
+    translation: MessageTranslation | null,
+  ) => Promise<void>;
   listPinnedBranches: () => Promise<PinnedBranchSummary[]>;
   /** Adds a new version of a workflow message that uses `nodeId`'s output as its text. */
   /** `iteration` picks an earlier pass of a step a loop ran again; absent is its latest. */

@@ -50,7 +50,8 @@ export function useUpdateSumiSettings() {
       const previous = queryClient.getQueryData<SumiSettings>(queryKeys.settings.sumi());
       const promptActionsInput = input.promptActions;
       const titleGenerationInput = input.titleGeneration;
-      if (previous && (promptActionsInput || titleGenerationInput)) {
+      const translationInput = input.translation;
+      if (previous && (promptActionsInput || titleGenerationInput || translationInput)) {
         queryClient.setQueryData<SumiSettings>(queryKeys.settings.sumi(), {
           promptActions: {
             enabled: promptActionsInput?.enabled ?? previous.promptActions.enabled,
@@ -61,6 +62,11 @@ export function useUpdateSumiSettings() {
             autoGenerate:
               titleGenerationInput?.autoGenerate ?? previous.titleGeneration.autoGenerate,
             model: titleGenerationInput?.model ?? previous.titleGeneration.model,
+          },
+          translation: {
+            enabled: translationInput?.enabled ?? previous.translation.enabled,
+            model: translationInput?.model ?? previous.translation.model,
+            languages: translationInput?.languages ?? previous.translation.languages,
           },
         });
       }

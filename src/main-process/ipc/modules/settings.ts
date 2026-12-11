@@ -1,3 +1,4 @@
+import { isTranslationLanguageCode } from "@shared/sumi/translation";
 import { BrowserWindow, dialog } from "electron";
 import {
   IPC_CHANNELS,
@@ -135,7 +136,7 @@ function parseSumiSettingsUpdateInput(args: unknown[]): [SumiSettingsUpdateInput
   expectArgCount(args, 1);
 
   const rawInput = expectRecord(args[0], "Sumi settings update payload");
-  expectAllowedKeys(rawInput, ["promptActions", "titleGeneration"]);
+  expectAllowedKeys(rawInput, ["promptActions", "titleGeneration", "translation"]);
   const parsedInput: SumiSettingsUpdateInput = {};
 
   if (rawInput.promptActions !== undefined) {
@@ -192,6 +193,36 @@ function parseSumiSettingsUpdateInput(args: unknown[]): [SumiSettingsUpdateInput
     }
 
     parsedInput.titleGeneration = titleGenerationInput;
+  }
+
+  if (rawInput.translation !== undefined) {
+    const rawTranslation = expectRecord(rawInput.translation, "translation settings update");
+    expectAllowedKeys(rawTranslation, ["enabled", "model", "languages"]);
+
+    const translationInput: NonNullable<SumiSettingsUpdateInput["translation"]> = {};
+
+    if (rawTranslation.enabled !== undefined) {
+      if (typeof rawTranslation.enabled !== "boolean") {
+        throw AppError.badRequest("translation.enabled must be a boolean.");
+      }
+      translationInput.enabled = rawTranslation.enabled;
+    }
+
+    if (rawTranslation.model !== undefined) {
+      translationInput.model = parseSumiModelReference(rawTranslation.model, "translation.model");
+    }
+
+    if (rawTranslation.languages !== undefined) {
+      if (
+        !Array.isArray(rawTranslation.languages) ||
+        !rawTranslation.languages.every(isTranslationLanguageCode)
+      ) {
+        throw AppError.badRequest("translation.languages must be a list of supported languages.");
+      }
+      translationInput.languages = [...new Set(rawTranslation.languages)];
+    }
+
+    parsedInput.translation = translationInput;
   }
 
   return [parsedInput];

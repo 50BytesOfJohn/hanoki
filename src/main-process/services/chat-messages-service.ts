@@ -1,4 +1,8 @@
-import { normalizeChatMessageMetadata, type HanokiUiMessage } from "@shared/chat/message-metadata";
+import {
+  normalizeChatMessageMetadata,
+  type HanokiUiMessage,
+  type MessageTranslation,
+} from "@shared/chat/message-metadata";
 import type { PinnedBranchSummary } from "@shared/chat/pinned-branch";
 import { type DeleteMessageScope, type EditMessageBehavior } from "@shared/ipc";
 import {
@@ -24,6 +28,7 @@ import {
   listMessagesByChatId,
   listPinnedMessages,
   setMessagePinned,
+  setMessageTranslation,
   type MessageRow,
   upsertMessage,
 } from "../messages/repository";
@@ -39,6 +44,11 @@ export interface ChatMessagesService {
   ): HanokiUiMessage[];
   deleteMessage(messageId: string, scope: DeleteMessageScope): HanokiUiMessage[];
   setMessagePinned(messageId: string, pinned: boolean): void;
+  setMessageTranslation(
+    messageId: string,
+    language: string,
+    translation: MessageTranslation | null,
+  ): void;
   listPinnedBranches(): PinnedBranchSummary[];
   applyWorkflowStepAsMessage(
     messageId: string,
@@ -177,6 +187,14 @@ export function createChatMessagesService(): ChatMessagesService {
         throw new Error(`Message "${messageId}" does not exist.`);
       }
       setMessagePinned(messageId, pinned);
+    },
+
+    setMessageTranslation(
+      messageId: string,
+      language: string,
+      translation: MessageTranslation | null,
+    ): void {
+      setMessageTranslation(messageId, language, translation);
     },
 
     listPinnedBranches(): PinnedBranchSummary[] {

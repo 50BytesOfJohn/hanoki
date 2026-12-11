@@ -1,4 +1,8 @@
 import { statSync } from "node:fs";
+import {
+  DEFAULT_TRANSLATION_LANGUAGE_CODES,
+  normalizeTranslationLanguageCodes,
+} from "@shared/sumi/translation";
 import { DEFAULT_CONFIG } from "../config/defaults";
 import { getConfig, updateConfig } from "../config";
 import {
@@ -153,6 +157,21 @@ export function createSettingsService(): SettingsService {
       const autoGenerate =
         titleGenerationInput?.autoGenerate ?? current.titleGeneration.autoGenerate;
 
+      const translationInput = input.translation;
+      const translationModel = translationInput?.model ?? current.translation.model;
+      if (translationInput?.model) {
+        validateSumiModelReference(translationInput.model);
+      }
+
+      const translationEnabled = translationInput?.enabled ?? current.translation.enabled;
+      if (translationEnabled && !translationModel) {
+        throw AppError.badRequest("Select a model before enabling Sumi translation.");
+      }
+
+      const translationLanguages = translationInput?.languages
+        ? normalizeTranslationLanguageCodes(translationInput.languages)
+        : current.translation.languages;
+
       updateConfig({
         sumi: {
           promptActions: {
@@ -176,6 +195,17 @@ export function createSettingsService(): SettingsService {
                 }
               : {}),
           },
+          translation: {
+            initialized: true,
+            enabled: translationEnabled,
+            languages: translationLanguages,
+            ...(translationModel
+              ? {
+                  providerId: translationModel.providerId,
+                  providerModelId: translationModel.providerModelId,
+                }
+              : {}),
+          },
         },
       });
 
@@ -188,6 +218,11 @@ export function createSettingsService(): SettingsService {
           enabled: titleGenerationEnabled,
           autoGenerate,
           model: titleGenerationModel,
+        },
+        translation: {
+          enabled: translationEnabled,
+          model: translationModel,
+          languages: translationLanguages,
         },
       };
     },
@@ -225,6 +260,7 @@ export function readTerminalToolSettings(): TerminalToolSettings {
 export function readSumiSettings(): SumiSettings {
   let promptActionsConfig = getConfig().sumi.promptActions;
   let titleGenerationConfig = getConfig().sumi.titleGeneration;
+  let translationConfig = getConfig().sumi.translation;
   const openRouterProvider = listProviders().find(
     (provider) => provider.catalogId === "openrouter",
   );
@@ -273,6 +309,27 @@ export function readSumiSettings(): SumiSettings {
     titleGenerationConfig = getConfig().sumi.titleGeneration;
   }
 
+  if (!translationConfig?.initialized) {
+    const initialFeatureConfig = openRouterProvider
+      ? {
+          initialized: true,
+          enabled: true,
+          providerId: openRouterProvider.id,
+          providerModelId: DEFAULT_SUMI_OPENROUTER_MODEL_ID,
+        }
+      : {
+          initialized: true,
+          enabled: false,
+        };
+
+    updateConfig({
+      sumi: {
+        translation: initialFeatureConfig,
+      },
+    });
+    translationConfig = getConfig().sumi.translation;
+  }
+
   const promptActionsModel = readSumiModelReference(
     promptActionsConfig.providerId,
     promptActionsConfig.providerModelId,
@@ -281,6 +338,14 @@ export function readSumiSettings(): SumiSettings {
     titleGenerationConfig.providerId,
     titleGenerationConfig.providerModelId,
   );
+
+  const translationModel = readSumiModelReference(
+    translationConfig.providerId,
+    translationConfig.providerModelId,
+  );
+  const translationLanguages = Array.isArray(translationConfig.languages)
+    ? normalizeTranslationLanguageCodes(translationConfig.languages)
+    : [...DEFAULT_TRANSLATION_LANGUAGE_CODES];
 
   return {
     promptActions: {
@@ -291,6 +356,11 @@ export function readSumiSettings(): SumiSettings {
       enabled: titleGenerationConfig.enabled && titleGenerationModel !== null,
       autoGenerate: titleGenerationConfig.autoGenerate,
       model: titleGenerationModel,
+    },
+    translation: {
+      enabled: translationConfig.enabled && translationModel !== null,
+      model: translationModel,
+      languages: translationLanguages,
     },
   };
 }

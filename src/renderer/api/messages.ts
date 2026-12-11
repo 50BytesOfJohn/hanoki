@@ -1,5 +1,5 @@
 import "../lib/electron-api";
-import type { HanokiUiMessage } from "@shared/chat/message-metadata";
+import type { HanokiUiMessage, MessageTranslation } from "@shared/chat/message-metadata";
 import type { PinnedBranchSummary } from "@shared/chat/pinned-branch";
 import type { DeleteMessageScope, EditMessageBehavior } from "@shared/ipc";
 import type { TiptapDocument } from "@shared/tiptap/document";
@@ -31,6 +31,14 @@ export const messagesApi = {
 
   setMessagePinned(messageId: string, pinned: boolean): Promise<void> {
     return window.electronAPI.setMessagePinned(messageId, pinned);
+  },
+
+  setMessageTranslation(
+    messageId: string,
+    language: string,
+    translation: MessageTranslation | null,
+  ): Promise<void> {
+    return window.electronAPI.setMessageTranslation(messageId, language, translation);
   },
 
   listPinnedBranches(): Promise<PinnedBranchSummary[]> {

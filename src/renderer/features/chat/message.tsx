@@ -73,6 +73,13 @@ import { MessageTiptapEditor } from "./tiptap-editor";
 import { TiptapMessageContent } from "./tiptap-message-content";
 import { DeleteMessageDialog, MessageContextMenu, usePinMessage } from "./message-context-menu";
 import { MessageRevisionBadge, RegenerateWithNotePopover } from "./message-revision";
+import {
+  MessageTranslationBar,
+  TranslateMessageButton,
+  TranslationModelPicker,
+  useMessageTranslation,
+  type MessageTranslationController,
+} from "./translation/message-translation";
 import { getStreamingWorkflowText, WorkflowRunTrace } from "../workflow/workflow-run-view";
 
 // Hanoki is dark-only, so one theme fills both the light and dark slots.
@@ -103,6 +110,16 @@ const UserMessagePlainTextPart = React.memo(function UserMessagePlainTextPart({
   text: string;
 }) {
   const document = React.useMemo(() => createTiptapDocumentFromText(text), [text]);
+  return <UserMessageTextPart document={document} />;
+});
+
+/** A translated user message: Markdown from the model, shown like the user's own text. */
+const UserMessageMarkdownPart = React.memo(function UserMessageMarkdownPart({
+  text,
+}: {
+  text: string;
+}) {
+  const document = React.useMemo(() => parseMarkdownToTiptap(text), [text]);
   return <UserMessageTextPart document={document} />;
 });
 
@@ -542,6 +559,7 @@ function BranchSwitcherButtonGroup({
 }
 
 interface AssistantMessageToolsProps {
+  translation: MessageTranslationController;
   chatId: string;
   draft: TiptapDocument | null;
   isEditing: boolean;
@@ -571,6 +589,7 @@ const AssistantMessageTools = React.memo(function AssistantMessageTools({
   startEditingMessage,
   stopEditingMessage,
   submitEditedMessage,
+  translation,
 }: AssistantMessageToolsProps) {
   const continueMessage = useChatContinueMessage();
   const regenerate = useChatRegenerateMessage();
@@ -656,7 +675,9 @@ const AssistantMessageTools = React.memo(function AssistantMessageTools({
           <HugeiconsIcon icon={Edit01Icon} />
         </Button>
 
-        <CopyMessageButton text={messageText} />
+        <CopyMessageButton text={getCopyText(messageText, translation)} />
+
+        <TranslateMessageButton className={TOOLBAR_BUTTON_CLASS} translation={translation} />
 
         <Button
           size="icon-sm"
@@ -756,6 +777,7 @@ const EditableMessageTools = React.memo(function EditableMessageTools({
 });
 
 interface UserMessageToolsProps {
+  translation: MessageTranslationController;
   chatId: string;
   draft: TiptapDocument | null;
   isEditing: boolean;
@@ -787,6 +809,7 @@ const UserMessageTools = React.memo(function UserMessageTools({
   startEditingMessage,
   stopEditingMessage,
   submitEditedMessage,
+  translation,
 }: UserMessageToolsProps) {
   const pinMutation = usePinMessage(chatId);
 
@@ -834,7 +857,9 @@ const UserMessageTools = React.memo(function UserMessageTools({
           <HugeiconsIcon icon={Edit01Icon} />
         </Button>
 
-        <CopyMessageButton text={messageText} />
+        <CopyMessageButton text={getCopyText(messageText, translation)} />
+
+        <TranslateMessageButton className={TOOLBAR_BUTTON_CLASS} translation={translation} />
 
         <Button
           size="icon-sm"
@@ -856,6 +881,13 @@ const UserMessageTools = React.memo(function UserMessageTools({
     </MessageTools>
   );
 });
+
+/** Copy what's on screen: the translation while one is shown. */
+function getCopyText(messageText: string, translation: MessageTranslationController): string {
+  return translation.displayText !== null && !translation.isStreaming
+    ? translation.displayText
+    : messageText;
+}
 
 // --- Editing state ---
 
@@ -905,6 +937,7 @@ const UserMessage = React.memo(function UserMessage({
   const submitEditedMessage = useChatSubmitEditedMessage();
   const messageText = React.useMemo(() => getTiptapMessageDisplayText(message), [message]);
   const { draft, messageDocument, setDraft } = useMessageDraft(message, isEditing);
+  const translation = useMessageTranslation(chatId, message, false);
 
   return (
     <div className="group/message flex flex-col items-end gap-2" data-chat-message-id={message.id}>
@@ -912,6 +945,7 @@ const UserMessage = React.memo(function UserMessage({
         chatId={chatId}
         isInteractionLocked={isInteractionLocked}
         message={message}
+        translation={translation}
       >
         <div className={USER_MESSAGE_CARD_CLASS_NAME}>
           {isEditing && draft ? (
@@ -921,13 +955,14 @@ const UserMessage = React.memo(function UserMessage({
               onChange={setDraft}
             />
           ) : (
-            message.parts.map((part, i) =>
-              part.type === "text" ? (
-                <UserMessagePlainTextPart key={i} text={part.text} />
-              ) : part.type === "data-tiptap" ? (
-                <UserMessageTextPart key={i} document={part.data} />
-              ) : null,
-            )
+            <>
+              <MessageTranslationBar translation={translation} />
+              {translation.displayText !== null ? (
+                <UserMessageMarkdownPart text={translation.displayText} />
+              ) : (
+                <UserMessageOriginalParts message={message} />
+              )}
+            </>
           )}
         </div>
       </MessageContextMenu>
@@ -945,10 +980,22 @@ const UserMessage = React.memo(function UserMessage({
         startEditingMessage={startEditingMessage}
         stopEditingMessage={stopEditingMessage}
         submitEditedMessage={submitEditedMessage}
+        translation={translation}
       />
+      <TranslationModelPicker translation={translation} />
     </div>
   );
 });
+
+function UserMessageOriginalParts({ message }: { message: HanokiUiMessage }) {
+  return message.parts.map((part, i) =>
+    part.type === "text" ? (
+      <UserMessagePlainTextPart key={i} text={part.text} />
+    ) : part.type === "data-tiptap" ? (
+      <UserMessageTextPart key={i} document={part.data} />
+    ) : null,
+  );
+}
 
 interface AssistantMessageProps {
   chatId: string;
@@ -983,6 +1030,10 @@ const AssistantMessage = React.memo(function AssistantMessage({
     hasWorkflowRun && isAnimating && runs.length === 0 ? getStreamingWorkflowText(message) : null;
   const isThinking = isAnimating && runs.length === 0 && !hasWorkflowRun;
   const { draft, messageDocument, setDraft } = useMessageDraft(message, isEditing);
+  const translation = useMessageTranslation(chatId, message, isAnimating);
+  const translatedText = isEditing ? null : translation.displayText;
+  // A translation covers all of the reply's text, so it takes the place of the first text run.
+  const firstReplyRunIndex = runs.findIndex((run) => run.kind !== "trace");
 
   return (
     <div
@@ -993,6 +1044,7 @@ const AssistantMessage = React.memo(function AssistantMessage({
         chatId={chatId}
         isInteractionLocked={isInteractionLocked}
         message={message}
+        translation={translation}
       >
         <div className={ASSISTANT_MESSAGE_CARD_CLASS_NAME}>
           {message.metadata?.revision && !isEditing ? (
@@ -1000,6 +1052,7 @@ const AssistantMessage = React.memo(function AssistantMessage({
               <MessageRevisionBadge isInteractionLocked={isInteractionLocked} message={message} />
             </div>
           ) : null}
+          {!isEditing && !isAnimating ? <MessageTranslationBar translation={translation} /> : null}
           {isEditing && draft ? (
             <MessageTiptapEditor
               className="text-[0.9375rem] leading-[1.7] text-foreground/90"
@@ -1014,7 +1067,7 @@ const AssistantMessage = React.memo(function AssistantMessage({
               {streamingWorkflowText ? (
                 <AssistantMessageTextPart text={streamingWorkflowText} isAnimating />
               ) : null}
-              {runs.map((run) =>
+              {runs.map((run, runIndex) =>
                 run.kind === "trace" ? (
                   <Trace key={run.startIndex} className="my-2 first:mt-0 last:mb-0">
                     {groupTraceParts(run.parts, isAnimating).map((entry) =>
@@ -1030,6 +1083,14 @@ const AssistantMessage = React.memo(function AssistantMessage({
                       ),
                     )}
                   </Trace>
+                ) : translatedText !== null ? (
+                  runIndex === firstReplyRunIndex ? (
+                    <AssistantMessageTextPart
+                      key={run.startIndex}
+                      text={translatedText}
+                      isAnimating={translation.isStreaming}
+                    />
+                  ) : null
                 ) : (
                   run.parts.map((part, i) => {
                     const key = run.startIndex + i;
@@ -1075,8 +1136,10 @@ const AssistantMessage = React.memo(function AssistantMessage({
           startEditingMessage={startEditingMessage}
           stopEditingMessage={stopEditingMessage}
           submitEditedMessage={submitEditedMessage}
+          translation={translation}
         />
       ) : null}
+      <TranslationModelPicker translation={translation} />
     </div>
   );
 });

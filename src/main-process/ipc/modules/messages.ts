@@ -1,4 +1,5 @@
-import { type HanokiUiMessage } from "@shared/chat/message-metadata";
+import { type HanokiUiMessage, type MessageTranslation } from "@shared/chat/message-metadata";
+import { TRANSLATION_MAX_CHARS, isTranslationLanguageCode } from "@shared/sumi/translation";
 import type { PinnedBranchSummary } from "@shared/chat/pinned-branch";
 import { parseChatId } from "@shared/chat/chat-id";
 import { IPC_CHANNELS, type DeleteMessageScope, type EditMessageBehavior } from "@shared/ipc";
@@ -105,6 +106,47 @@ function parseBoolean(input: unknown, label: string): boolean {
   return input;
 }
 
+function parseTranslationLanguage(input: unknown): string {
+  if (!isTranslationLanguageCode(input)) {
+    throw AppError.badRequest("language must be a supported language code.");
+  }
+  return input;
+}
+
+function parseMessageTranslation(input: unknown): MessageTranslation | null {
+  if (input === null) {
+    return null;
+  }
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    throw AppError.badRequest("translation must be an object or null.");
+  }
+
+  const record = input as Record<string, unknown>;
+  if (
+    typeof record.text !== "string" ||
+    record.text.length === 0 ||
+    record.text.length > TRANSLATION_MAX_CHARS * 4
+  ) {
+    throw AppError.badRequest("translation.text must be a non-empty string.");
+  }
+  if (typeof record.sourceHash !== "string" || record.sourceHash.length === 0) {
+    throw AppError.badRequest("translation.sourceHash must be a non-empty string.");
+  }
+  if (record.model !== undefined && typeof record.model !== "string") {
+    throw AppError.badRequest("translation.model must be a string.");
+  }
+  if (typeof record.createdAt !== "number" || !Number.isFinite(record.createdAt)) {
+    throw AppError.badRequest("translation.createdAt must be a number.");
+  }
+
+  return {
+    text: record.text,
+    sourceHash: record.sourceHash,
+    ...(typeof record.model === "string" ? { model: record.model } : {}),
+    createdAt: record.createdAt,
+  };
+}
+
 export function registerMessagesIpcModule(
   context: IpcHandlerContext,
   registeredChannels: Set<string>,
@@ -175,6 +217,24 @@ export function registerMessagesIpcModule(
     handler: ({ services }, _event, messageId, pinned) =>
       services.chatMessages.setMessagePinned(messageId, pinned),
   });
+
+  registerInvokeHandler<[string, string, MessageTranslation | null], void>(
+    context,
+    registeredChannels,
+    {
+      channel: IPC_CHANNELS.messages.setTranslation,
+      parseArgs: (args): [string, string, MessageTranslation | null] => {
+        expectArgCount(args, 3);
+        return [
+          parseValidMessageId(args[0]),
+          parseTranslationLanguage(args[1]),
+          parseMessageTranslation(args[2]),
+        ];
+      },
+      handler: ({ services }, _event, messageId, language, translation) =>
+        services.chatMessages.setMessageTranslation(messageId, language, translation),
+    },
+  );
 
   registerInvokeHandler<[string, string, number | undefined], HanokiUiMessage[]>(
     context,

@@ -61,5 +61,13 @@ export interface AppConfig {
       providerId?: string;
       providerModelId?: string;
     };
+    translation: {
+      initialized: boolean;
+      enabled: boolean;
+      providerId?: string;
+      providerModelId?: string;
+      /** Language codes offered in the translate menus, in this order. */
+      languages: string[];
+    };
   };
 }

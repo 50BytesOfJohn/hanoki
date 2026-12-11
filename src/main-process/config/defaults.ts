@@ -1,4 +1,5 @@
 import type { AppConfig } from "./types";
+import { DEFAULT_TRANSLATION_LANGUAGE_CODES } from "@shared/sumi/translation";
 
 export const DEFAULT_CONFIG: AppConfig = {
   app: {
@@ -43,6 +44,11 @@ export const DEFAULT_CONFIG: AppConfig = {
       initialized: false,
       enabled: false,
       autoGenerate: false,
+    },
+    translation: {
+      initialized: false,
+      enabled: false,
+      languages: [...DEFAULT_TRANSLATION_LANGUAGE_CODES],
     },
   },
 };

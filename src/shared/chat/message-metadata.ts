@@ -65,7 +65,20 @@ export const chatMessageMetadataSchema = type({
     note: "string",
     sourceText: "string",
   },
+  // Translations for reading, keyed by language code. Never sent to a model:
+  // the chat context is always the original text. `sourceHash` fingerprints
+  // the text each one was made from, so an edited message hides stale ones.
+  "translations?": {
+    "[string]": {
+      text: "string",
+      sourceHash: "string",
+      "model?": "string",
+      createdAt: "number",
+    },
+  },
 });
+
+export type MessageTranslation = NonNullable<ChatMessageMetadata["translations"]>[string];
 
 export type ChatMessageMetadata = typeof chatMessageMetadataSchema.infer;
 
