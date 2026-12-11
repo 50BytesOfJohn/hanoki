@@ -1,0 +1,996 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hanoki · buttons and fields, round 1</title>
+<style>
+/* Grounds and text as decided. Buttons and fields are what this round designs. */
+:root, [data-th="dark"] {
+  --panel: #1A1917; --surface: #252321; --line: #34312D;
+  --ink: #ECE9E3; --muted: #A29D95; --accent: #A3C3A6; --success: #A3C3A6; --danger: #E8796C;
+  --on-primary: #0E0D0C; --on-danger: #0E0D0C;
+  --pop: #2C2A27;
+  --pop-edge: 0 0 0 .5px rgba(0,0,0,.6); --pop-hi: inset 0 0 0 1px rgba(255,255,255,.07);
+  --pop-shadow: 0 14px 36px rgba(0,0,0,.45), 0 2px 6px rgba(0,0,0,.25);
+  /* Bezel: light from above. */
+  --hi: rgba(255,255,255,.07); --lo: rgba(0,0,0,.45); --drop: rgba(0,0,0,.35); --well: rgba(0,0,0,.28);
+  --shade: #050505;
+}
+[data-th="light"] {
+  --panel: #F9F8F5; --surface: #FDFCFA; --line: #E0DDD6;
+  --ink: #1D1C1A; --muted: #605D57; --accent: #5E7F62; --success: #4F6E53; --danger: #B0352B;
+  --on-primary: #F6F5F1; --on-danger: #FDFCFA;
+  --pop: #FFFFFF;
+  --pop-edge: 0 0 0 .5px rgba(0,0,0,.14); --pop-hi: inset 0 0 0 1px rgba(255,255,255,.5);
+  --pop-shadow: 0 14px 36px rgba(29,28,26,.16), 0 2px 6px rgba(29,28,26,.08);
+  --hi: rgba(255,255,255,.7); --lo: rgba(29,28,26,.16); --drop: rgba(29,28,26,.10); --well: rgba(29,28,26,.07);
+  --shade: #D9D6CF;
+}
+:root, [data-th] {
+  /* The decided grounds: 6% rest, 9% hover, 10% on or open. 12% is new: pressed. */
+  --fill: color-mix(in oklab, var(--ink) 6%, transparent);
+  --fill-h: color-mix(in oklab, var(--ink) 9%, transparent);
+  --fill-p: color-mix(in oklab, var(--ink) 12%, transparent);
+  --on: color-mix(in oklab, var(--ink) 10%, transparent);
+  --soft: color-mix(in oklab, var(--ink) 84%, var(--muted));
+  --hair: color-mix(in oklab, var(--ink) 8%, transparent);
+  /* Edges. 14% is a hairline you feel; --edge3 is the lowest that reaches 3:1 on both grounds. */
+  --edge: color-mix(in oklab, var(--ink) 14%, transparent);
+  --edge-h: color-mix(in oklab, var(--ink) 22%, transparent);
+  --edge3: color-mix(in oklab, var(--ink) 40%, transparent);
+  --ring: color-mix(in oklab, var(--ink) 55%, transparent);
+  --halo: color-mix(in oklab, var(--ink) 16%, transparent);
+  --ease: cubic-bezier(.22, 1, .36, 1);
+  --ui: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", "Inter Variable", sans-serif;
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+  --slow: 1;
+  --t: calc(120ms * var(--slow));
+}
+[data-th="light"] { --edge3: color-mix(in oklab, var(--ink) 50%, transparent); }
+
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body { font: 13px/1.45 var(--ui); color: var(--ink); background: var(--shade); overflow: hidden; -webkit-font-smoothing: antialiased; }
+button, input, textarea { font: inherit; color: inherit; background: none; border: 0; padding: 0; }
+svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+::selection { background: color-mix(in oklab, var(--ink) 22%, transparent); }
+
+/* ── Exploration strip (not part of the design) ───────────────────── */
+#ctl { position: fixed; inset: 0 0 auto 0; height: 48px; display: flex; align-items: center; gap: 16px; white-space: nowrap; overflow-x: auto; scrollbar-width: none; padding: 0 20px; z-index: 50; font-size: 12px; background: #0a0a09; color: #ECE9E3; }
+#ctl .g { display: flex; align-items: center; gap: 2px; }
+#ctl .g > span { color: rgba(236,233,227,.5); margin-right: 6px; }
+#ctl button { height: 28px; padding: 0 9px; border-radius: 7px; color: rgba(236,233,227,.62); outline: none; }
+#ctl button:hover { color: #ECE9E3; }
+#ctl button:focus-visible { outline: 1.5px solid rgba(236,233,227,.6); }
+#ctl button[aria-pressed="true"] { color: #ECE9E3; background: rgba(236,233,227,.11); }
+#ctl button small { opacity: .55; margin-right: 4px; }
+#ctl .r { margin-left: auto; display: flex; gap: 2px; }
+#notes { position: fixed; top: 54px; right: 16px; width: 560px; max-height: calc(100vh - 76px); overflow: auto; z-index: 80; background: #262421; color: #ECE9E3; border-radius: 14px;
+  box-shadow: 0 0 0 1px #34312D, 0 20px 60px rgba(0,0,0,.55); padding: 16px 20px 12px; display: none; scrollbar-width: thin; }
+#notes.open { display: block; }
+#notes h2 { font-size: 15px; font-weight: 600; margin: 0 0 4px; }
+#notes h3 { font-size: 12.5px; font-weight: 600; margin: 14px 0 4px; }
+#notes p, #notes li, #notes td { color: #A29D95; font-size: 12.5px; line-height: 1.55; }
+#notes p { margin: 4px 0; }
+#notes ul { padding-left: 16px; margin: 2px 0 8px; } #notes li { margin: 3px 0; }
+#notes b { color: #ECE9E3; font-weight: 500; }
+#notes code, #notes pre { font: 11.5px/1.5 var(--mono); color: #D8D3CB; }
+#notes pre { background: #1A1917; border-radius: 8px; padding: 10px 12px; margin: 6px 0 10px; white-space: pre-wrap; word-break: break-word; }
+#notes table { border-collapse: collapse; width: 100%; margin: 4px 0 8px; }
+#notes td { padding: 2px 10px 2px 0; vertical-align: top; font-variant-numeric: tabular-nums; }
+#notes td:first-child { color: #ECE9E3; white-space: nowrap; }
+#notes .ok { color: #A3C3A6; } #notes .no { color: #E8796C; }
+#notes .tabsw { display: flex; gap: 2px; margin: 0 0 12px; flex-wrap: wrap; }
+#notes .tabsw button { height: 26px; padding: 0 10px; border-radius: 7px; color: #A29D95; font-size: 12px; }
+#notes .tabsw button[aria-pressed="true"] { background: rgba(236,233,227,.1); color: #ECE9E3; }
+
+/* ── Stage ────────────────────────────────────────────────────────── */
+#stage { position: fixed; top: 48px; left: 0; right: 0; bottom: 0; overflow: auto; background: var(--g); color: var(--ink); scrollbar-width: thin; }
+#stage[data-ground="panel"] { --g: var(--panel); }
+#stage[data-ground="surface"] { --g: var(--surface); }
+.wrap { max-width: 1200px; margin: 0 auto; padding: 28px 40px 80px; }
+.sec { margin: 0 0 40px; }
+.sec > h2 { font-size: 13px; font-weight: 600; margin: 0 0 2px; }
+.sec > h2 + :not(.lead) { margin-top: 14px; }
+.sec > p.lead { color: var(--muted); font-size: 12.5px; margin: 0 0 16px; max-width: 760px; }
+.mx { display: grid; grid-template-columns: 132px repeat(7, minmax(0, 1fr)); align-items: center; row-gap: 14px; column-gap: 8px; }
+.mx .h { font-size: 12px; color: var(--muted); padding-bottom: 2px; }
+.mx .rl { font-size: 12.5px; color: var(--soft); }
+.mx .rl small { display: block; color: var(--muted); font-size: 11.5px; }
+.mx .c { display: flex; align-items: center; min-height: 36px; }
+.mx { grid-template-columns: 132px repeat(7, minmax(112px, 1fr)); }
+.mx.f { grid-template-columns: 132px repeat(7, minmax(150px, 1fr)); }
+.sizes > .row { flex-wrap: nowrap; }
+.sizes > .row > * { flex: none; }
+[data-th="dark"] { color-scheme: dark; } [data-th="light"] { color-scheme: light; }
+.sec:has(> .mx, > .sizes) { overflow-x: auto; padding: 4px; margin-left: -4px; margin-right: -4px; scrollbar-width: thin; }
+.mx.f .c .fld { width: 100%; }
+.row.tools { gap: 4px; flex-wrap: nowrap; }
+.mx.bf { grid-template-columns: 150px repeat(4, minmax(132px, 1fr)) repeat(2, minmax(196px, 1.4fr)); }
+.mx.bf .c > .fld, .mx.bf .c > .row { width: 100%; }
+.mx.cmp { grid-template-columns: 120px repeat(4, minmax(168px, 1fr)); row-gap: 12px; column-gap: 20px; }
+.mx.cmp .h b { display: block; color: var(--ink); font-weight: 600; font-size: 12.5px; }
+.mx.cmp .h small { font-size: 11.5px; }
+.cap { font-size: 12px; color: var(--muted); margin-top: 6px; }
+.row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 48px; }
+.card { min-width: 0; }
+.card > h3 { font-size: 12.5px; font-weight: 600; margin: 0 0 2px; }
+.card > p { color: var(--muted); font-size: 12px; margin: 0 0 12px; }
+.lbl { display: block; font-size: 12px; color: var(--muted); line-height: 18px; margin: 0 0 6px; }
+.msg { font-size: 12px; line-height: 16px; margin-top: 6px; color: var(--muted); display: flex; gap: 6px; align-items: center; min-height: 16px; }
+.msg:empty { margin: 0; min-height: 0; }
+.msg.err { color: var(--danger); } .msg.ok { color: var(--success); }
+.msg svg { width: 14px; height: 14px; }
+.msg.in { animation: msg-in calc(160ms * var(--slow)) var(--ease) backwards; }
+@keyframes msg-in { from { opacity: 0; translate: 0 -2px; } }
+.stack { display: flex; flex-direction: column; gap: 16px; }
+.split2 { display: grid; grid-template-columns: 96px 1fr; align-items: center; gap: 8px 12px; }
+.split2 > span { font-size: 12px; color: var(--muted); }
+
+/* ═════ Buttons: what this round designs ═══════════════════════════════
+   Sizes:  S 24 · 8 px sides · 12.5 px · icon 14 · r 6
+           M 28 · 12 px sides · 13 px · icon 16 · r 7   (compact: the window frame)
+           L 36 · 16 px sides · 14 px · icon 16 · r 9   (comfortable: pages, dialogs)
+   With a leading icon the side shrinks by 2 px: an icon is optically wider than its box.
+   Icon only: square, the same height. Every state is a ground or an edge, never a size change. */
+.btn {
+  --h: 28px; --px: 12px; --fs: 13px; --ic: 16px; --r: 7px; --gap: 6px;
+  --bg: transparent; --bg-h: var(--bg); --bg-p: var(--bg-h); --fg: var(--ink); --fg-h: var(--fg);
+  --img: none; --img-p: var(--img); --sh: 0 0 #0000; --sh-h: var(--sh); --sh-p: var(--sh-h);
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: var(--gap); flex: none;
+  height: var(--h); min-width: var(--h); padding: 0 var(--px); border-radius: var(--r);
+  font-size: var(--fs); font-weight: 500; line-height: 1; white-space: nowrap; letter-spacing: -.003em;
+  color: var(--fg); background-color: var(--bg); background-image: var(--img);
+  box-shadow: var(--fx, 0 0 #0000), var(--sh);
+  outline: 2px solid transparent; outline-offset: 2px;
+  cursor: default; user-select: none; -webkit-user-select: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  transition-property: background-color, color, box-shadow, outline-color, opacity, scale, translate;
+  transition-duration: var(--t); transition-timing-function: var(--ease);
+}
+.btn svg.i { width: var(--ic); height: var(--ic); }
+/* Optical padding only when an icon sits next to a label; never on icon-only buttons. */
+.btn:has(> svg.i:first-child + .lb) { padding-left: calc(var(--px) - 2px); }
+.btn:has(> .lb + svg.i) { padding-right: calc(var(--px) - 4px); }
+.btn.icon { width: var(--h); padding: 0; }
+.btn[data-s="s"] { --h: 24px; --px: 8px; --fs: 12.5px; --ic: 14px; --r: 6px; --gap: 4px; }
+.btn[data-s="l"] { --h: 36px; --px: 16px; --fs: 14px; --ic: 16px; --r: 9px; --gap: 8px; }
+.btn kbd { font: inherit; font-weight: 400; font-size: 12px; opacity: .6; font-variant-numeric: tabular-nums; margin-left: 2px; }
+
+/* Variants. Five, by how loud they are, not by colour. */
+.btn[data-v="primary"]   { --bg: var(--ink); --bg-h: color-mix(in oklab, var(--ink) 91%, var(--g)); --bg-p: color-mix(in oklab, var(--ink) 83%, var(--g)); --fg: var(--on-primary); }
+.btn[data-v="secondary"] { --bg: var(--fill); --bg-h: var(--fill-h); --bg-p: var(--fill-p); }
+.btn[data-v="ghost"]     { --fg: var(--soft); --fg-h: var(--ink); --bg-h: var(--fill); --bg-p: var(--on); }
+.btn[data-v="ghost"].icon { --fg: var(--muted); }
+.btn[data-v="danger"]    { --bg: color-mix(in oklab, var(--danger) 12%, transparent); --bg-h: color-mix(in oklab, var(--danger) 17%, transparent); --bg-p: color-mix(in oklab, var(--danger) 23%, transparent); --fg: var(--danger); }
+.btn[data-v="confirm"]   { --bg: var(--danger); --bg-h: color-mix(in oklab, var(--danger) 88%, var(--g)); --bg-p: color-mix(in oklab, var(--danger) 78%, var(--g)); --fg: var(--on-danger); }
+.btn[data-v="toggle"]    { --fg: var(--muted); --fg-h: var(--ink); --bg-h: var(--fill); --bg-p: var(--on); }
+.btn[data-v="toggle"][aria-pressed="true"] { --bg: var(--on); --bg-h: var(--fill-p); --fg: var(--ink); }
+.btn[data-v="toggle"]:not(.icon) { --fg: var(--soft); }
+
+@media (hover: hover) {
+  .btn:is(:hover, .st-hover):not([aria-disabled="true"], [aria-busy="true"]) { background-color: var(--bg-h); color: var(--fg-h); box-shadow: var(--fx, 0 0 #0000), var(--sh-h); }
+}
+.btn:is(:active, .st-press):not([aria-disabled="true"], [aria-busy="true"]) {
+  background-color: var(--bg-p); background-image: var(--img-p); color: var(--fg-h); box-shadow: var(--fx, 0 0 #0000), var(--sh-p);
+  transition-duration: calc(40ms * var(--slow));
+}
+/* Press motion, compared in the strip. */
+[data-press="sink"] .btn:is(:active, .st-press):not([aria-disabled="true"], [aria-busy="true"]) { translate: 0 1px; }
+[data-press="scale"] .btn:is(:active, .st-press):not([aria-disabled="true"], [aria-busy="true"]) { scale: .97; }
+[data-press="scale"] .btn.icon:is(:active, .st-press):not([aria-disabled="true"], [aria-busy="true"]) { scale: .92; }
+
+/* Focus, compared in the strip. Ring: a 2 px outline 2 px out (passes WCAG 2.4.13 by area).
+   Halo: a 1 px edge on the control plus a soft 4 px glow; the edge is an outline, so forced colours keep it. */
+[data-focus="ring"] .btn:is(:focus-visible, .st-focus) { outline-color: var(--ring); transition-duration: 0ms; }
+[data-focus="halo"] .btn { outline-width: 1px; outline-offset: 0; }
+[data-focus="halo"] .btn:is(:focus-visible, .st-focus) { outline-color: var(--ring); --fx: 0 0 0 4px var(--halo); }
+
+.btn[aria-disabled="true"]:not([aria-busy="true"]) { opacity: .42; }
+/* Pending: the label stays (and keeps the width); a spinner takes its place after 150 ms. */
+.btn .spin { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; transition: opacity var(--t); }
+.btn .spin svg { width: 14px; height: 14px; animation: spin calc(700ms * var(--slow)) linear infinite; }
+.btn[data-pending] > :not(.spin) { opacity: 0; transition: opacity var(--t); }
+.btn[data-pending] .spin { opacity: 1; }
+.btn > :not(.spin) { transition: opacity var(--t); }
+@keyframes spin { to { rotate: 1turn; } }
+/* Copied: the icon swaps with a short blur, then swaps back. */
+.btn .swap { display: grid; } .btn .swap > * { grid-area: 1 / 1; transition: opacity calc(160ms * var(--slow)) var(--ease), filter calc(160ms * var(--slow)) var(--ease), scale calc(160ms * var(--slow)) var(--ease); }
+.btn .swap > :last-child { opacity: 0; filter: blur(2px); scale: .8; }
+.btn[data-done] .swap > :first-child { opacity: 0; filter: blur(2px); scale: .8; }
+.btn[data-done] .swap > :last-child { opacity: 1; filter: none; scale: 1; }
+
+/* Split: one action plus its menu, joined by a hairline in the ground's colour. */
+.split { display: inline-flex; flex: none; }
+.split > .btn:first-child { border-start-end-radius: 0; border-end-end-radius: 0; }
+.split > .btn:last-child { border-start-start-radius: 0; border-end-start-radius: 0; width: calc(var(--h) - 6px); min-width: 0; padding: 0; margin-left: 1px; }
+.split > .btn:last-child svg.i { width: 12px; height: 12px; stroke-width: 1.8; }
+
+/* ═════ Fields ═══════════════════════════════════════════════════════════
+   The same heights and radii as buttons, so a field and its button always line up.
+   M is the decided frame field: 28 px, 7 px radius, value 14 px in. */
+.fld {
+  --h: 28px; --px: 14px; --fs: 13px; --r: 7px; --ic: 16px;
+  --bg: var(--fill); --bg-h: var(--fill-h); --bg-f: var(--fill); --sh: 0 0 #0000; --sh-h: var(--sh); --sh-f: var(--sh);
+  position: relative; display: flex; align-items: center; gap: 8px; min-width: 0;
+  height: var(--h); padding: 0 var(--px); border-radius: var(--r);
+  background-color: var(--bg); box-shadow: var(--fx, 0 0 #0000), var(--sh);
+  outline: 2px solid transparent; outline-offset: 2px; cursor: text;
+  transition-property: background-color, box-shadow, outline-color, opacity; transition-duration: var(--t); transition-timing-function: var(--ease);
+}
+.fld[data-s="s"] { --h: 24px; --px: 8px; --fs: 12.5px; --r: 6px; --ic: 14px; }
+.fld[data-s="l"] { --h: 36px; --px: 12px; --fs: 14px; --r: 9px; }
+.fld > svg.i { width: var(--ic); height: var(--ic); color: var(--muted); margin-left: -2px; }
+.fld:has(> svg.i:first-child) { padding-left: 10px; }
+.fld[data-s="s"]:has(> svg.i:first-child) { padding-left: 7px; }
+.fld input, .fld textarea {
+  flex: 1; min-width: 0; height: 100%; outline: none; font-size: var(--fs); color: var(--ink);
+  caret-color: var(--caret, var(--ink)); text-overflow: ellipsis;
+}
+.fld input::placeholder, .fld textarea::placeholder { color: var(--muted); opacity: 1; }
+.fld input[type="password"]:not(:placeholder-shown) { letter-spacing: .12em; }
+.fld input.mono { font-family: var(--mono); font-size: calc(var(--fs) - .5px); }
+.fld .unit { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; flex: none; }
+.fld .kb { color: var(--muted); font-size: 12px; flex: none; letter-spacing: .02em; transition: opacity var(--t); }
+.fld:focus-within .kb, .fld:has(input:not(:placeholder-shown)) .kb { opacity: 0; }
+/* Buttons inside a field sit an even inset from its top, bottom and end: 4 px in S and M, 6 px in L.
+   They are smaller than the field's own size (16 in S, 20 in M, 24 in L) and their radius steps down with them.
+   Text at the end (a unit, a shortcut) keeps the field's own side padding. */
+.fld { --in: 4px; --eh: 20px; --er: 5px; }
+.fld[data-s="s"] { --eh: 16px; --er: 4px; }
+.fld[data-s="l"] { --in: 6px; --eh: 24px; --er: 6px; }
+.fld .end { display: flex; align-items: center; gap: 2px; flex: none; }
+.fld .end:has(> .btn:last-child) { margin-right: calc(var(--in) - var(--px)); }
+.fld .end .btn { --h: var(--eh); --r: var(--er); --ic: 14px; --px: 6px; --fs: 12px; --fg: var(--muted); }
+.fld[data-s="s"] .end .btn { --ic: 12px; }
+/* A shortcut hint and the clear button are never shown together, so they share one slot. */
+.fld .end:has(> .kb) { display: grid; }
+.fld .end:has(> .kb) > * { grid-area: 1 / 1; justify-self: end; }
+.fld .end:has(> .kb + .btn:last-child) > .kb { margin-right: calc(var(--px) - var(--in)); }
+.fld .end .btn:not(.icon) { --px: 8px; --fg: var(--ink); }
+.fld .end .btn[data-v="ghost"]:not(.icon) { --fg: var(--soft); }
+.fld .clear { transition: opacity var(--t), scale var(--t); }
+.fld:has(input:placeholder-shown) .clear { opacity: 0; scale: .8; pointer-events: none; visibility: hidden; }
+.fld:is([data-disabled], [data-readonly]) .clear { display: none; }
+.fld .chev { color: var(--muted); display: grid; margin-right: -4px; }
+.fld .chev svg { width: 12px; height: 12px; stroke-width: 1.8; }
+.fld.select { cursor: default; user-select: none; }
+.fld.select .val { flex: 1; font-size: var(--fs); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fld.ta { height: auto; align-items: flex-start; padding-top: 6px; padding-bottom: 6px; }
+.fld.ta textarea { resize: none; line-height: 18px; field-sizing: content; min-height: calc(18px * 3); max-height: calc(18px * 8); padding: 0; scrollbar-width: thin; }
+.fld[data-s="l"].ta { padding-top: 8px; padding-bottom: 8px; }
+.fld[data-s="l"].ta textarea { line-height: 20px; min-height: 60px; max-height: 160px; }
+
+@media (hover: hover) {
+  .fld:is(:hover, .st-hover):not(:focus-within, .st-focus, [data-disabled], [data-readonly]) { background-color: var(--bg-h); box-shadow: var(--fx, 0 0 #0000), var(--sh-h); }
+}
+.fld:is(:focus-within, .st-focus) { background-color: var(--bg-f); box-shadow: var(--fx, 0 0 #0000), var(--sh-f); }
+.fld:has(.btn:focus-visible) { --fx: 0 0 #0000 !important; outline-color: transparent !important; }
+[data-focus="ring"] .fld:is(:focus-within, .st-focus) { outline-color: var(--ring); transition-duration: 0ms; }
+[data-focus="halo"] .fld { outline-width: 1px; outline-offset: 0; }
+[data-focus="halo"] .fld:is(:focus-within, .st-focus) { outline-color: var(--ring); --fx: 0 0 0 4px var(--halo); }
+.fld[data-invalid] { --sh: inset 0 0 0 1px color-mix(in oklab, var(--danger) 70%, transparent); --sh-h: var(--sh); --sh-f: var(--sh); }
+.fld[data-invalid]:is(:focus-within, .st-focus) { outline-color: color-mix(in oklab, var(--danger) 80%, transparent) !important; --halo: color-mix(in oklab, var(--danger) 18%, transparent); }
+.fld[data-disabled] { opacity: .42; cursor: default; }
+.fld[data-readonly] { --bg: transparent; --sh: inset 0 0 0 1px var(--hair); --bg-f: transparent; --sh-f: var(--sh); }
+.fld[data-pending] .end::before { content: ""; width: 14px; height: 14px; margin-right: 7px; border-radius: 50%; border: 1.5px solid var(--edge); border-top-color: var(--muted); animation: spin calc(700ms * var(--slow)) linear infinite; }
+[data-caret="sage"] .fld { --caret: var(--accent); }
+input:-webkit-autofill { -webkit-text-fill-color: var(--ink); transition: background-color 600000s 0s; }
+
+/* Attached: a field and its button share one block. */
+.joined { display: flex; min-width: 0; }
+.joined > .fld { flex: 1; border-start-end-radius: 0; border-end-end-radius: 0; }
+.joined > .btn { border-start-start-radius: 0; border-end-start-radius: 0; margin-left: 1px; }
+
+/* ═════ Concepts ════════════════════════════════════════════════════════ */
+/* 1 · Soft. Grounds only, no edges anywhere: the decided frame field, carried to every control. */
+
+/* 2 · Paper. Fields are paper set into the frame: the page's colour and a hairline. Secondary buttons
+   get the same hairline, so field and button read as one family. Focus darkens the edge. */
+@scope ([data-concept="paper"]) to ([data-concept]) {
+  .fld:not([data-readonly]) { --bg: var(--surface); --bg-h: var(--surface); --bg-f: var(--surface); --sh: inset 0 0 0 1px var(--edge); --sh-h: inset 0 0 0 1px var(--edge-h); --sh-f: inset 0 0 0 1px var(--ring); }
+  [data-th="dark"] :scope .fld:not([data-readonly]) { --bg: color-mix(in oklab, var(--surface) 70%, #000); --bg-h: var(--bg); --bg-f: var(--bg); }
+  .fld[data-invalid] { --sh: inset 0 0 0 1px var(--danger); --sh-h: var(--sh); --sh-f: var(--sh); }
+  .btn[data-v="secondary"] { --bg: transparent; --bg-h: var(--fill); --bg-p: var(--fill-h); --sh: inset 0 0 0 1px var(--edge); --sh-h: inset 0 0 0 1px var(--edge-h); }
+  .btn[data-v="danger"] { --bg: transparent; --sh: inset 0 0 0 1px color-mix(in oklab, var(--danger) 40%, transparent); }
+}
+
+/* 4 · Paper fields (decided). Soft buttons; fields you type into are Paper. Selects keep the 6% ground:
+   they are pressed to open a menu, like buttons. */
+@scope ([data-concept="mixed"]) to ([data-concept]) {
+  .fld:not([data-readonly], .select) { --bg: var(--surface); --bg-h: var(--surface); --bg-f: var(--surface); --sh: inset 0 0 0 1px var(--edge); --sh-h: inset 0 0 0 1px var(--edge-h); --sh-f: inset 0 0 0 1px var(--ring); }
+  [data-th="dark"] :scope .fld:not([data-readonly], .select) { --bg: color-mix(in oklab, var(--surface) 70%, #000); --bg-h: var(--bg); --bg-f: var(--bg); }
+  .fld[data-invalid] { --sh: inset 0 0 0 1px var(--danger); --sh-h: var(--sh); --sh-f: var(--sh); }
+}
+
+/* 3 · Bezel. Light from above: raised buttons with a top highlight and a drop; fields sunk as wells.
+   Pressing drops the highlight, so the button sits down. */
+@scope ([data-concept="bezel"]) to ([data-concept]) {
+  .btn[data-v="primary"], .btn[data-v="confirm"] {
+    --img: linear-gradient(rgb(255 255 255 / .12), rgb(255 255 255 / 0)); --img-p: none;
+    --sh: inset 0 1px 0 rgb(255 255 255 / .18), 0 0 0 .5px var(--lo), 0 1px 2px var(--drop); --sh-p: 0 0 0 .5px var(--lo); }
+  .btn[data-v="secondary"] {
+    --bg: color-mix(in oklab, var(--ink) 7%, var(--g)); --bg-h: color-mix(in oklab, var(--ink) 10%, var(--g)); --bg-p: color-mix(in oklab, var(--ink) 13%, var(--g));
+    --img: linear-gradient(var(--hi), transparent 60%); --img-p: none;
+    --sh: inset 0 .5px 0 var(--hi), 0 0 0 .5px var(--lo), 0 1px 1.5px var(--drop); --sh-p: 0 0 0 .5px var(--lo); }
+  [data-th="light"] :scope .btn[data-v="secondary"] { --bg: #FFFFFF; --bg-h: color-mix(in oklab, var(--ink) 3%, #fff); --bg-p: color-mix(in oklab, var(--ink) 7%, #fff); }
+  .fld:not([data-readonly]) {
+    --bg: color-mix(in oklab, #000 18%, var(--g)); --bg-h: var(--bg); --bg-f: var(--bg);
+    --sh: inset 0 1px 2px var(--well), inset 0 0 0 .5px var(--lo); --sh-h: var(--sh); --sh-f: var(--sh); }
+  [data-th="light"] :scope .fld:not([data-readonly]) { --bg: #FFFFFF; }
+  .fld[data-invalid] { --sh: inset 0 1px 2px var(--well), inset 0 0 0 1px var(--danger); --sh-f: var(--sh); }
+  /* Raised buttons carry an edge and a drop, so at 4 px their focus ring would land on the next one. */
+  .row.tools { gap: 6px; }
+}
+
+/* Bezel fields, five treatments. data-bf sits beside data-concept (the stage, the dialog, each comparison cell);
+   the nearest one wins. Well is the default and has no rules of its own. */
+@scope ([data-bf="lit"]) to ([data-bf]) {
+  /* Lit well: a shallower recess whose lower lip catches the light, as a cut into a lit surface does. */
+  :scope[data-concept="bezel"] .fld:not([data-readonly]) {
+    --bg: color-mix(in oklab, #000 10%, var(--g)); --bg-h: var(--bg); --bg-f: var(--bg);
+    --sh: inset 0 1px 1.5px var(--well), inset 0 0 0 .5px var(--lo), 0 1px 0 var(--hi); --sh-h: var(--sh); --sh-f: var(--sh); }
+  [data-th="light"] :scope[data-concept="bezel"] .fld:not([data-readonly]) { --bg: color-mix(in oklab, var(--ink) 4%, var(--g)); }
+  :scope[data-concept="bezel"] .fld[data-invalid] { --sh: inset 0 1px 1.5px var(--well), inset 0 0 0 1px var(--danger), 0 1px 0 var(--hi); --sh-f: var(--sh); }
+}
+@scope ([data-bf="inset"]) to ([data-bf]) {
+  /* Inset: the AppKit text field. A face lighter than the ground (white in light), a full edge and a shade along the top. */
+  :scope[data-concept="bezel"] .fld:not([data-readonly]) {
+    --bg: color-mix(in oklab, var(--ink) 5%, var(--g)); --bg-h: var(--bg); --bg-f: var(--bg);
+    --sh: inset 0 1px 0 rgb(0 0 0 / .45), inset 0 0 0 1px color-mix(in oklab, var(--ink) 11%, transparent); --sh-h: var(--sh); --sh-f: var(--sh); }
+  [data-th="light"] :scope[data-concept="bezel"] .fld:not([data-readonly]) {
+    --bg: #FFFFFF; --sh: inset 0 1px 1px rgb(29 28 26 / .07), inset 0 0 0 1px color-mix(in oklab, var(--ink) 15%, transparent); }
+  :scope[data-concept="bezel"] .fld[data-invalid] { --sh: inset 0 1px 0 rgb(0 0 0 / .45), inset 0 0 0 1px var(--danger); --sh-f: var(--sh); }
+  [data-th="light"] :scope[data-concept="bezel"] .fld[data-invalid] { --sh: inset 0 1px 1px rgb(29 28 26 / .07), inset 0 0 0 1px var(--danger); --sh-f: var(--sh); }
+}
+@scope ([data-bf="flat"]) to ([data-bf]) {
+  /* Flat: the secondary button's face and edge, without its highlight and drop. Field and button read as one family;
+     only the button stands up. */
+  :scope[data-concept="bezel"] .fld:not([data-readonly]) {
+    --bg: color-mix(in oklab, var(--ink) 7%, var(--g)); --bg-h: color-mix(in oklab, var(--ink) 9%, var(--g)); --bg-f: var(--bg);
+    --sh: 0 0 0 .5px var(--lo); --sh-h: var(--sh); --sh-f: var(--sh); }
+  [data-th="light"] :scope[data-concept="bezel"] .fld:not([data-readonly]) { --bg: #FFFFFF; --bg-h: var(--bg); }
+  :scope[data-concept="bezel"] .fld[data-invalid] { --sh: 0 0 0 1px var(--danger); --sh-f: var(--sh); }
+}
+@scope ([data-bf="soft"]) to ([data-bf]) {
+  /* Soft: the decided frame field, a 6% ground with no edge, beside raised buttons. */
+  :scope[data-concept="bezel"] .fld:not([data-readonly]) { --bg: var(--fill); --bg-h: var(--fill-h); --bg-f: var(--fill); --sh: 0 0 #0000; --sh-h: var(--sh); --sh-f: var(--sh); }
+  [data-th="light"] :scope[data-concept="bezel"] .fld:not([data-readonly]) { --bg: var(--fill); }
+  :scope[data-concept="bezel"] .fld[data-invalid] { --sh: inset 0 0 0 1px color-mix(in oklab, var(--danger) 70%, transparent); --sh-f: var(--sh); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --t: 0ms; }
+  .btn, .btn *, .fld, .msg.in, dialog, dialog::backdrop { transition-duration: 0ms !important; animation-duration: 0ms !important; }
+  .btn .spin svg, .fld[data-pending] .end::before { animation-duration: 1.6s !important; }
+}
+@media (forced-colors: active) {
+  .btn, .fld { border: 1px solid ButtonText; }
+  .btn:focus-visible, .fld:focus-within { outline: 2px solid Highlight; }
+}
+
+/* Rename in place: the field sits exactly where the text was, so nothing moves. */
+.rename { display: inline-flex; height: 28px; align-items: center; }
+.rename .t { font-size: 13px; padding: 0 0 0 0; border-radius: 7px; white-space: nowrap; cursor: default; outline: none; }
+.rename .t:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.rename .fld { margin-left: -8px; --px: 8px; width: 280px; }
+
+/* List of added items (languages). */
+.items { display: flex; flex-direction: column; margin-top: 8px; }
+.items .it { height: 26px; display: flex; align-items: center; padding: 0 2px 0 0; color: var(--soft); border-radius: 7px; }
+.items .it span { flex: 1; }
+.items .it .btn { opacity: 0; }
+.items .it:hover .btn, .items .it .btn:focus-visible { opacity: 1; }
+.items .it.new { animation: msg-in calc(180ms * var(--slow)) var(--ease) backwards; }
+
+/* Dialog: the native top layer, Esc and focus trap for free. */
+dialog { margin: auto; border: 0; padding: 20px 20px 16px; width: 400px; border-radius: 14px; color: var(--ink); background: var(--pop);
+  box-shadow: var(--pop-edge), var(--pop-hi), var(--pop-shadow); }
+dialog[open] { animation: d-in calc(170ms * var(--slow)) var(--ease) backwards; }
+dialog::backdrop { background: rgb(0 0 0 / .4); animation: fade calc(170ms * var(--slow)) ease-out backwards; }
+@keyframes d-in { from { opacity: 0; scale: .96; } }
+@keyframes fade { from { opacity: 0; } }
+dialog h3 { font-size: 14px; font-weight: 600; margin: 0 0 6px; }
+dialog p { font-size: 13px; color: var(--soft); margin: 0 0 14px; line-height: 1.5; }
+dialog .foot { display: flex; gap: 8px; justify-content: flex-end; margin-top: 18px; }
+dialog { --g: var(--pop); }
+
+/* In context: a sidebar (compact) beside a settings page (comfortable). */
+.ctx { display: grid; grid-template-columns: 248px 1fr; height: 640px; border-radius: 12px; overflow: hidden; background: var(--panel);
+  box-shadow: 0 0 0 .5px rgba(0,0,0,.85), inset 0 0 0 1px rgba(255,255,255,.06), 0 30px 80px rgba(0,0,0,.35); }
+[data-th="light"] .ctx { box-shadow: 0 0 0 .5px rgba(0,0,0,.14), 0 20px 60px rgba(29,28,26,.12); }
+.ctx .side { --g: var(--panel); display: flex; flex-direction: column; min-width: 0; }
+.ctx .shead { height: 38px; display: flex; align-items: center; padding: 0 8px 0 20px; font-weight: 600; gap: 2px; }
+.ctx .shead .sp { flex: 1; }
+.ctx .side .fld { margin: 0 6px 6px; --px: 14px; }
+.ctx .side .fld:has(> svg.i:first-child) { padding-left: 14px; }
+.ctx .side .fld > svg.i { margin-left: 0; width: 15px; height: 15px; }
+.ctx .side .fld input { margin-left: 1px; }
+.ctx .nav { height: 26px; display: flex; align-items: center; margin: 0 6px; padding: 0 8px 0 14px; border-radius: 7px; color: var(--soft); gap: 8px; }
+.ctx .nav svg { width: 15px; height: 15px; color: var(--muted); }
+.ctx .nav.on { background: var(--on); color: var(--ink); }
+.ctx .nav:hover:not(.on) { background: var(--fill); }
+.ctx .page { --g: var(--surface); background: var(--surface); margin: 6px 6px 6px 0; border-radius: 12px; overflow: auto; scrollbar-width: thin; }
+.ctx .form { max-width: 480px; margin: 0 auto; padding: 32px 28px 28px; }
+.ctx .form h1 { font-size: 18px; font-weight: 600; letter-spacing: -.01em; margin: 0 0 4px; }
+.ctx .form > p { color: var(--muted); font-size: 13px; margin: 0 0 24px; }
+.ctx .grp { margin-bottom: 16px; }
+.ctx .foot { display: flex; align-items: center; gap: 8px; margin-top: 28px; }
+.ctx .foot .sp { flex: 1; }
+
+/* Measures (exploration only). */
+#mz { position: fixed; inset: 48px 0 0 0; pointer-events: none; z-index: 40; overflow: hidden; }
+#mz .b { position: absolute; outline: 1px dashed rgba(90,169,255,.8); }
+#mz .lab { position: absolute; font: 10px/1 ui-monospace, monospace; color: #fff; background: #2F7FD6; padding: 2px 3px; border-radius: 3px; white-space: nowrap; transform: translateY(-100%); }
+#probe { position: absolute; width: 1px; height: 1px; left: -10px; top: -10px; }
+</style>
+</head>
+<body>
+<div id="ctl"></div>
+<div id="stage"></div>
+<div id="mz"></div>
+<div id="notes"></div>
+<dialog id="dlg" aria-labelledby="dlg-t"></dialog>
+<script>
+const P = {
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>',
+  x: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+  xs: '<path d="M8 8l8 8M16 8l-8 8"/>',
+  plus: '<path d="M12 5.5v13M5.5 12h13"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  copy: '<rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/>',
+  eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>',
+  eyeOff: '<path d="M4 4l16 16M10 5.7a9.6 9.6 0 0 1 2-.2c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.4 3.2M6.6 6.7C3.9 8.4 2.5 12 2.5 12S6 18.5 12 18.5c1.6 0 3-.4 4.2-1M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+  chevD: '<path d="M6 9.5l6 6 6-6"/>',
+  chevUD: '<path d="M8 9.5l4-4 4 4M8 14.5l4 4 4-4"/>',
+  up: '<path d="M12 19V5.5M6 11.5l6-6 6 6"/>',
+  trash: '<path d="M4.5 7h15M9.5 7V5h5v2M6.5 7l.8 12h9.4l.8-12"/>',
+  more: '<circle cx="6" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18" cy="12" r="1.2"/>',
+  pin: '<path d="M14.5 4.5l5 5-3 1.5-3.5 3.5.5 4-2 1-4-4-4 4M8 12.5l-1-1 1.5-2 3.5-3.5 1.5-3"/>',
+  bold: '<path d="M7.5 5h6a3.5 3.5 0 0 1 0 7h-6zM7.5 12h7a3.5 3.5 0 0 1 0 7h-7z"/>',
+  italic: '<path d="M10.5 5H18M6 19h7.5M14.5 5l-5 14"/>',
+  edit: '<path d="M4.5 19.5l1-4L15.5 5.5l3 3-10 10z"/>',
+  key: '<circle cx="8" cy="15" r="3.5"/><path d="M10.5 12.5L19 4M16 7l2.5 2.5M14 9l2 2"/>',
+  alert: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5.5M12 16.3v.2"/>',
+  ok: '<circle cx="12" cy="12" r="8.5"/><path d="M8.3 12.3l2.6 2.6 4.8-5.2"/>',
+  note: '<path d="M6.5 3.5h8l3 3v14h-11z"/><path d="M9 11h6M9 14.5h6"/>',
+  chat: '<path d="M4.5 6.5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H11l-4.5 3.5v-3.5h0a2 2 0 0 1-2-2z"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4L18 18M6 18l1.6-1.6M16.4 7.6L18 6"/>',
+  spin: '<circle cx="12" cy="12" r="8" stroke-opacity=".25"/><path d="M20 12a8 8 0 0 0-8-8"/>',
+  filter: '<path d="M4.5 6.5h15M7.5 12h9M10.5 17.5h3"/>',
+  reset: '<path d="M5 12a7 7 0 1 0 2.1-5M5 4.5V8h3.5"/>',
+};
+const I = (n, c = '') => `<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+const S = { view: 'specimen', concept: 'mixed', focus: 'ring', press: 'sink', ground: 'panel', th: 'dark', caret: 'ink', bf: 'well',
+  slow: false, measure: false, notes: false, tab: 'proposal', reveal: false, langs: ['Polish', 'Japanese'] };
+
+/* ── Builders ──────────────────────────────────────────────────────── */
+function B(v, label, o = {}) {
+  const icon = o.icon ? I(o.icon) : '';
+  const cls = ['btn', o.label === false || !label ? 'icon' : '', o.st ? 'st-' + o.st : '', o.cls || ''].join(' ');
+  const attrs = [
+    `data-v="${v}"`, o.s ? `data-s="${o.s}"` : '', o.act ? `data-act="${o.act}"` : '',
+    o.pressed != null ? `aria-pressed="${o.pressed}"` : '', o.disabled ? 'aria-disabled="true"' : '',
+    o.pending ? 'aria-busy="true" data-pending' : '', (!label || o.label === false) ? `aria-label="${esc(o.aria || label || o.icon)}" title="${esc(o.aria || label || o.icon)}"` : '',
+    o.type ? `type="${o.type}"` : 'type="button"', o.attrs || ''].join(' ');
+  const inner = o.swap ? `<span class="swap">${I(o.icon)}${I('check')}</span>` : icon;
+  const lb = label && o.label !== false ? `<span class="lb">${esc(label)}</span>` : '';
+  const after = o.trail ? I(o.trail) : '';
+  const kbd = o.kbd ? `<kbd>${o.kbd}</kbd>` : '';
+  return `<button class="${cls}" ${attrs}>${inner}${lb}${kbd}${after}<span class="spin" aria-hidden="true">${I('spin')}</span></button>`;
+}
+function F(o = {}) {
+  const st = [o.s ? `data-s="${o.s}"` : '', o.invalid ? 'data-invalid' : '', o.disabled ? 'data-disabled' : '', o.readonly ? 'data-readonly' : '', o.pending ? 'data-pending' : ''].join(' ');
+  const cls = ['fld', o.st ? 'st-' + o.st : '', o.cls || ''].join(' ');
+  if (o.select) return `<div class="${cls} select" ${st} role="button" tabindex="0" aria-haspopup="listbox" aria-label="${esc(o.aria || o.value)}"><span class="val">${esc(o.value)}</span><span class="chev">${I('chevUD')}</span></div>`;
+  const lead = o.lead ? I(o.lead) : '';
+  const id = o.id ? `id="${o.id}"` : '';
+  const ph = o.ph ? `placeholder="${esc(o.ph)}"` : 'placeholder=" "';
+  const aria = o.aria ? `aria-label="${esc(o.aria)}"` : '';
+  const desc = o.desc ? `aria-describedby="${o.desc}"` : '';
+  const dis = o.disabled ? 'disabled' : '';
+  const ro = o.readonly ? 'readonly' : '';
+  const inv = o.invalid ? 'aria-invalid="true"' : '';
+  const ext = o.attrs || '';
+  if (o.ta) return `<div class="${cls} ta" ${st}><textarea ${id} ${ph} ${aria} ${dis} ${ro} ${ext} spellcheck="true">${esc(o.value || '')}</textarea></div>`;
+  const end = [o.unit ? `<span class="unit">${o.unit}</span>` : '', o.kb ? `<span class="kb">${o.kb}</span>` : '', o.end || ''].join('');
+  return `<div class="${cls}" ${st}>${lead}<input ${id} type="${o.type || 'text'}" ${ph} ${aria} ${desc} ${dis} ${ro} ${inv} ${ext} value="${esc(o.value || '')}" class="${o.mono ? 'mono' : ''}" autocomplete="off" spellcheck="false">${end ? `<span class="end">${end}</span>` : ''}</div>`;
+}
+const clearBtn = (s = 's') => B('ghost', '', { icon: 'xs', s, aria: 'Clear', cls: 'clear', act: 'clear', attrs: 'tabindex="-1"' });
+
+/* ── Views ─────────────────────────────────────────────────────────── */
+function specimen() {
+  const cols = ['Rest', 'Hover', 'Pressed', 'Focus', 'Disabled', 'Pending', 'Try it'];
+  const rows = [
+    ['primary', 'Primary', 'One per view; Return', 'Save', {}],
+    ['secondary', 'Secondary', 'The everyday button', 'Check', {}],
+    ['ghost', 'Ghost', 'Bars, rows, quiet actions', 'Reset', { icon: 'reset' }],
+    ['toggle', 'Toggle, off', 'Ghost until it is on', 'Pin', { icon: 'pin', pressed: false }],
+    ['toggle', 'Toggle, on', '10% and ink, aria-pressed', 'Pinned', { icon: 'pin', pressed: true }],
+    ['danger', 'Danger', 'Move to trash, Remove', 'Remove', {}],
+    ['confirm', 'Danger, confirm', 'Only inside a confirmation', 'Delete', {}],
+  ];
+  const head = `<span></span>${cols.map(c => `<span class="h">${c}</span>`).join('')}`;
+  const body = rows.map(([v, name, sub, label, o]) => {
+    const cell = st => `<div class="c">${B(v, label, { ...o, st: ['hover', 'press', 'focus'].includes(st) ? st : '', disabled: st === 'disabled', pending: st === 'pending', act: st === 'live' ? 'pending' : '' })}</div>`;
+    return `<div class="rl">${name}<small>${sub}</small></div>${['rest', 'hover', 'press', 'focus', 'disabled', 'pending', 'live'].map(cell).join('')}`;
+  }).join('');
+  const icons = ['rest', 'hover', 'press', 'focus', 'disabled', 'pending', 'live'].map(st => `<div class="c row tools">${
+    B('ghost', '', { icon: 'copy', aria: 'Copy', st: ['hover', 'press', 'focus'].includes(st) ? st : '', disabled: st === 'disabled', pending: st === 'pending', swap: st === 'live', act: st === 'live' ? 'copy' : '' })}${
+    B('secondary', '', { icon: 'plus', aria: 'Add', st: ['hover', 'press'].includes(st) ? st : '', disabled: st === 'disabled', pending: st === 'pending', act: st === 'live' ? 'pending' : '' })}</div>`).join('');
+
+  const fcols = ['Empty', 'Filled', 'Hover', 'Focus', 'Invalid', 'Disabled', 'Read only'];
+  const fhead = `<span></span>${fcols.map(c => `<span class="h">${c}</span>`).join('')}`;
+  const frow = (name, sub, base) => `<div class="rl">${name}<small>${sub}</small></div>` + [
+    F({ ...base, value: '' }), F({ ...base }), F({ ...base, st: 'hover' }), F({ ...base, st: 'focus' }),
+    F({ ...base, invalid: true }), F({ ...base, disabled: true }), F({ ...base, readonly: true })].map(x => `<div class="c">${x}</div>`).join('');
+
+  const sizes = ['s', 'm', 'l'].map(s => `<div class="row" style="gap:8px; align-items:center">
+      <span class="rl" style="width:120px">${{ s: 'S · 24', m: 'M · 28 (frame)', l: 'L · 36 (page)' }[s]}</span>
+      <div style="width:220px">${F({ s, ph: 'Search notes', lead: 'search' })}</div>
+      ${B('secondary', 'Check', { s })}${B('primary', 'Save', { s })}${B('ghost', 'Add', { s, icon: 'plus' })}
+      ${B('secondary', '', { s, icon: 'more', aria: 'More' })}${B('ghost', '', { s, icon: 'copy', aria: 'Copy' })}
+      <span class="split">${B('primary', '', { s, icon: 'up', aria: 'Send' })}${B('primary', '', { s, icon: 'chevD', aria: 'More ways to send' })}</span>
+      ${B('toggle', '', { s, icon: 'bold', aria: 'Bold', pressed: true })}${B('toggle', '', { s, icon: 'italic', aria: 'Italic', pressed: false })}
+    </div>`).join('');
+
+  return `<div class="wrap">
+    <section class="sec"><h2>Buttons</h2><p class="lead">Every state at once, at M (28 px, the window frame). The last column is live: press it, tab to it, Space or Enter. Pending keeps the label and its width and shows a spinner only after 150 ms.</p>
+      <div class="mx">${head}${body}<div class="rl">Icon only<small>Square, same height</small></div>${icons}</div></section>
+    <section class="sec"><h2>Fields</h2><p class="lead">The same heights, radii and focus as buttons. Hover and focus on the live fields in “Pairs” and “In context”.</p>
+      <div class="mx f">${fhead}
+        ${frow('Text', 'Value 14 px in', { value: 'Ms Arai, Kyoto', ph: 'Name' })}
+        ${frow('Search', 'Icon, then 8 px', { value: 'lanterns', ph: 'Search', lead: 'search', end: clearBtn() })}
+        ${frow('With unit', 'Unit muted, tabular', { value: '128 000', ph: '0', unit: 'tokens' })}
+        <div class="rl">Select<small>The decided field</small></div>${['', '', 'hover', 'focus', 'inv', 'dis', 'ro'].map((st, i) => `<div class="c">${F({ select: true, value: i === 0 ? 'Choose a model' : 'Sonnet 5.5', st: ['hover', 'focus'].includes(st) ? st : '', invalid: st === 'inv', disabled: st === 'dis', readonly: st === 'ro' })}</div>`).join('')}
+      </div></section>
+    <section class="sec"><h2>Sizes and alignment</h2><p class="lead">A field, its buttons and icon buttons of one size share one height, so they line up in any row. Turn on Measures to see the boxes.</p>
+      <div class="stack sizes">${sizes}</div></section>
+    ${compare()}
+    ${bezelFields()}
+  </div>`;
+}
+
+/* Every button at rest, one column per concept. Each cell carries its own data-concept, so the
+   concept chosen in the strip doesn't leak in (the concept rules are @scope'd, nearest wins). */
+function compare() {
+  const C = [['soft', 'Soft', 'Grounds only'], ['paper', 'Paper', 'Hairlines'], ['bezel', 'Bezel', 'Raised, lit from above'], ['mixed', 'Paper fields', 'Decided: Soft buttons']];
+  const rows = [
+    ['Primary', () => B('primary', 'Save')],
+    ['Secondary', () => B('secondary', 'Check')],
+    ['Ghost', () => B('ghost', 'Reset', { icon: 'reset' })],
+    ['Toggle, off', () => B('toggle', 'Pin', { icon: 'pin', pressed: false })],
+    ['Toggle, on', () => B('toggle', 'Pinned', { icon: 'pin', pressed: true })],
+    ['Danger', () => B('danger', 'Remove')],
+    ['Danger, confirm', () => B('confirm', 'Delete')],
+    ['Icon only', () => `<div class="row tools">${B('ghost', '', { icon: 'copy', aria: 'Copy' })}${B('secondary', '', { icon: 'plus', aria: 'Add' })}${B('secondary', '', { icon: 'more', aria: 'More' })}${B('toggle', '', { icon: 'bold', aria: 'Bold', pressed: true })}</div>`],
+    ['Split', () => `<span class="split">${B('primary', '', { icon: 'up', aria: 'Send' })}${B('primary', '', { icon: 'chevD', aria: 'More ways to send' })}</span>`],
+    ['Together', () => `<div class="row" style="gap:8px">${B('secondary', 'Cancel')}${B('primary', 'Save')}</div>`],
+    ['With a field', () => `<div class="row" style="gap:4px; flex-wrap:nowrap; width:100%"><div style="flex:1; min-width:0">${F({ ph: 'Language', aria: 'Add a language' })}</div>${B('secondary', 'Add', { icon: 'plus' })}</div>`],
+  ];
+  const head = `<span></span>${C.map(([, n, d]) => `<span class="h"><b>${n}</b><small>${d}</small></span>`).join('')}`;
+  const body = rows.map(([name, make]) => `<div class="rl">${name}</div>${C.map(([c]) => `<div class="c" data-concept="${c}" data-bf="${S.bf}">${make()}</div>`).join('')}`).join('');
+  return `<section class="sec"><h2>All concepts at rest</h2><p class="lead">Every button in its rest state, the three concepts and the decided mix side by side, on the ground chosen in the strip. This section ignores the Concept switch. Hover, press and Tab work here too.</p>
+    <div class="mx cmp">${head}${body}</div></section>`;
+}
+
+const BF = [
+  ['well', 'Well', 'Sunk, darker than the ground. Now'],
+  ['lit', 'Lit well', 'Shallower; the lower lip catches light'],
+  ['inset', 'Inset', 'The AppKit field: lighter face, edge, top shade'],
+  ['flat', 'Flat', 'The button’s face and edge, not raised'],
+  ['soft', 'Soft', 'The decided 6% ground, no edge'],
+];
+/* Bezel's field, five ways, each next to a raised button. */
+function bezelFields() {
+  const cols = ['Empty', 'Filled', 'Focus', 'Invalid', 'Beside a button', 'Button inside'];
+  const cells = [
+    () => F({ ph: 'Name', aria: 'Name' }),
+    () => F({ value: 'Ms Arai, Kyoto', aria: 'Name' }),
+    () => F({ value: 'Ms Arai, Kyoto', aria: 'Name', st: 'focus' }),
+    () => F({ value: 'ms arai@kyoto', aria: 'Email', invalid: true }),
+    () => `<div class="row" style="gap:4px; flex-wrap:nowrap"><div style="flex:1; min-width:0">${F({ ph: 'Language', aria: 'Add a language' })}</div>${B('secondary', 'Add', { icon: 'plus' })}</div>`,
+    () => F({ value: 'sk-or-v1-8f2c', mono: true, aria: 'API key', end: B('secondary', 'Check') }),
+  ];
+  const head = `<span></span>${cols.map(c => `<span class="h">${c}</span>`).join('')}`;
+  const body = BF.map(([v, n, d]) => `<div class="rl">${n}<small>${d}</small></div>${cells.map(make => `<div class="c" data-concept="bezel" data-bf="${v}">${make()}</div>`).join('')}`).join('');
+  return `<section class="sec"><h2>Bezel fields</h2><p class="lead">Bezel’s buttons stand up; its field can go several ways. Five treatments, each beside and around a raised button. The strip’s Field switch (shown when the concept is Bezel) applies one to the rest of the page.</p>
+    <div class="mx bf">${head}${body}</div></section>`;
+}
+
+function pairs() {
+  const apiVal = 'sk-or-v1-8f2c…d41a';
+  const keyField = (id, extra = {}) => F({ id, type: S.reveal ? 'text' : 'password', value: 'sk-or-v1-8f2c94e7b1d41a', ph: 'Paste your key', mono: true, aria: 'API key', desc: id + '-m', s: 'l',
+    end: B('ghost', '', { icon: S.reveal ? 'eyeOff' : 'eye', s: 's', aria: S.reveal ? 'Hide key' : 'Show key', act: 'reveal' }) + (extra.end || ''), ...extra });
+  return `<div class="wrap">
+    <section class="sec"><h2>A field and its button</h2><p class="lead">Three ways to put an action next to a field, on the API key: <b>Beside</b> (4 px, two shapes), <b>Inside</b> (the button lives in the field’s end), <b>Joined</b> (one block, a 1 px seam). Check runs for about a second; type “bad” to see the error.</p>
+      <div class="grid2">
+        <div class="card"><h3>Beside · 4 px</h3><p>Two controls, one setting (the 4 px rule). Works in every concept.</p>
+          <label class="lbl" for="k1">API key</label>
+          <div class="row" style="gap:4px; flex-wrap:nowrap"><div style="flex:1; min-width:0">${keyField('k1')}</div>${B('secondary', 'Check', { s: 'l', act: 'check', attrs: 'data-for="k1"' })}</div>
+          <div class="msg" id="k1-m">Stored in your keychain, never in the chat.</div></div>
+        <div class="card"><h3>Inside</h3><p>The action sits in the field’s end, at S. One shape; good when space is tight.</p>
+          <label class="lbl" for="k2">API key</label>
+          ${keyField('k2', { end: B('secondary', 'Check', { s: 's', act: 'check', attrs: 'data-for="k2"' }) })}
+          <div class="msg" id="k2-m">Stored in your keychain, never in the chat.</div></div>
+        <div class="card"><h3>Joined</h3><p>One block, a 1 px seam. Reads as a single control; loud in Soft, natural in Paper and Bezel.</p>
+          <label class="lbl" for="k3">API key</label>
+          <div class="joined">${keyField('k3')}${B('secondary', 'Check', { s: 'l', act: 'check', attrs: 'data-for="k3"' })}</div>
+          <div class="msg" id="k3-m">Stored in your keychain, never in the chat.</div></div>
+        <div class="card"><h3>Search</h3><p>⌘K focuses it. Esc clears, a second Esc leaves. The clear button appears with text and is skipped by Tab (Esc does the same).</p>
+          ${F({ id: 'q', ph: 'Search notes and chats', lead: 'search', kb: '⌘K', aria: 'Search', end: clearBtn() })}
+          <div class="msg" id="q-m"></div></div>
+      </div></section>
+
+    <section class="sec"><h2>Small tasks</h2>
+      <div class="grid2">
+        <div class="card"><h3>Add to a list</h3><p>Enter adds. Add stays enabled: pressed while empty it returns focus to the field and says why, instead of being greyed out.</p>
+          <label class="lbl" for="lang">Your languages</label>
+          <form class="row" style="gap:4px; flex-wrap:nowrap" data-form="lang"><div style="flex:1">${F({ id: 'lang', ph: 'Add a language', desc: 'lang-m' })}</div>${B('secondary', 'Add', { type: 'submit', icon: 'plus' })}</form>
+          <div class="msg" id="lang-m" aria-live="polite"></div>
+          <div class="items" id="langs">${S.langs.map(l => `<div class="it"><span>${l}</span>${B('ghost', '', { icon: 'xs', s: 's', aria: 'Remove ' + l, act: 'rmlang', attrs: `data-l="${l}"` })}</div>`).join('')}</div></div>
+        <div class="card"><h3>Rename in place</h3><p>Double-click, Enter or F2. The field opens exactly where the text was. Enter or clicking away keeps it, Esc undoes.</p>
+          <div class="rename" id="rn"><span class="t" tabindex="0" role="button" aria-label="Rename: Letter to Ms Arai">Letter to Ms Arai</span></div>
+          <div class="msg" id="rn-m"></div></div>
+        <div class="card"><h3>Write a note</h3><p>The field grows with the text (<code>field-sizing: content</code>), from 3 to 8 lines, then scrolls. ⌘↵ saves.</p>
+          <label class="lbl" for="ta">Note for the next chapter</label>
+          ${F({ id: 'ta', ta: true, ph: 'What should the next chapter keep in mind?', s: 'l' })}
+          <div class="row" style="justify-content:flex-end; margin-top:8px">${B('ghost', 'Discard', { s: 'l' })}${B('primary', 'Save', { s: 'l', kbd: '⌘↵', act: 'pending', attrs: 'id="ta-save"' })}</div></div>
+        <div class="card"><h3>Confirm a deletion</h3><p>The only place for the solid red button. Cancel has focus, so Return never deletes; Delete waits for the name and says why.</p>
+          <div class="row">${B('danger', 'Delete workspace…', { s: 'l', icon: 'trash', act: 'dialog' })}</div></div>
+      </div></section>
+  </div>`;
+}
+
+function context() {
+  return `<div class="wrap"><div class="ctx">
+    <aside class="side" data-hk-density="compact">
+      <div class="shead">Library<span class="sp"></span>${B('ghost', '', { icon: 'filter', aria: 'View options' })}${B('ghost', '', { icon: 'plus', aria: 'New note' })}</div>
+      ${F({ ph: 'Filter', lead: 'search', aria: 'Filter', end: clearBtn() })}
+      <div class="nav">${I('chat')}Kyoto trip</div><div class="nav">${I('note')}Chapter 4 notes</div><div class="nav">${I('chat')}Meal plan</div>
+      <div style="flex:1"></div>
+      <div class="nav on" style="margin-bottom:6px">${I('gear')}Settings</div>
+    </aside>
+    <main class="page">
+      <form class="form" data-form="prov" novalidate>
+        <h1>OpenRouter</h1><p>Models from many providers through one key.</p>
+        <div class="grp"><label class="lbl" for="p-name">Name</label>${F({ id: 'p-name', value: 'OpenRouter', s: 'l', attrs: 'required' })}</div>
+        <div class="grp"><label class="lbl" for="p-key">API key</label>
+          <div class="row" style="gap:4px; flex-wrap:nowrap"><div style="flex:1; min-width:0">${F({ id: 'p-key', type: S.reveal ? 'text' : 'password', value: 'sk-or-v1-8f2c94e7b1d41a', mono: true, s: 'l', desc: 'p-key-m', end: B('ghost', '', { icon: S.reveal ? 'eyeOff' : 'eye', s: 's', aria: S.reveal ? 'Hide key' : 'Show key', act: 'reveal' }) })}</div>${B('secondary', 'Check', { s: 'l', act: 'check', attrs: 'data-for="p-key"' })}</div>
+          <div class="msg" id="p-key-m">Stored in your keychain.</div></div>
+        <div class="grp"><label class="lbl" for="p-url">Address</label>
+          ${F({ id: 'p-url', value: 'https://openrouter.ai/api/v1', s: 'l', mono: true, attrs: 'type="url" required', desc: 'p-url-m', end: B('ghost', 'Reset', { s: 's' }) })}
+          <div class="msg" id="p-url-m"></div></div>
+        <div class="grp"><label class="lbl" for="p-ctx">Longest context</label><div style="width:200px">${F({ id: 'p-ctx', value: '128 000', unit: 'tokens', s: 'l' })}</div></div>
+        <div class="grp"><label class="lbl">Default model</label>${F({ select: true, value: 'Sonnet 5.5', s: 'l' })}</div>
+        <div class="foot">${B('danger', 'Remove provider', { s: 'l' })}<span class="sp"></span>${B('secondary', 'Cancel', { s: 'l' })}${B('primary', 'Save', { s: 'l', type: 'submit' })}</div>
+      </form>
+    </main>
+  </div><p class="cap" style="margin-top:12px">The sidebar is compact (M, 28 px, on the frame), the page comfortable (L, 36 px, on the page’s ground). Clear the address and press Save to see validation; Return in any field saves.</p></div>`;
+}
+
+/* ── Render ────────────────────────────────────────────────────────── */
+function render() {
+  document.documentElement.dataset.th = S.th;
+  const st = $('#stage');
+  Object.assign(st.dataset, { concept: S.concept, bf: S.bf, focus: S.focus, press: S.press, ground: S.ground, caret: S.caret });
+  const dl = $('#dlg'); Object.assign(dl.dataset, { concept: S.concept, bf: S.bf, focus: S.focus, press: S.press });
+  st.innerHTML = (S.view === 'specimen' ? specimen() : S.view === 'pairs' ? pairs() : context()) + '<div id="probe"></div>';
+  renderCtl(); renderNotes(); requestAnimationFrame(drawMeasures);
+}
+function renderCtl() {
+  const g = (label, key, opts) => `<div class="g"><span>${label}</span>${opts.map(([v, t, n]) => `<button data-ctl="${key}" data-v="${v}" aria-pressed="${S[key] === v}">${n ? `<small>${n}</small>` : ''}${t}</button>`).join('')}</div>`;
+  $('#ctl').innerHTML =
+    g('View', 'view', [['specimen', 'Specimen'], ['pairs', 'Pairs'], ['context', 'In context']])
+    + g('Concept', 'concept', [['soft', 'Soft', 1], ['paper', 'Paper', 2], ['bezel', 'Bezel', 3], ['mixed', 'Paper fields', '✓']])
+    + (S.concept === 'bezel' ? g('Field', 'bf', BF.map(([v, t]) => [v, t])) : '')
+    + g('Focus', 'focus', [['ring', 'Ring'], ['halo', 'Halo']])
+    + g('Press', 'press', [['none', 'Colour'], ['sink', 'Sink'], ['scale', 'Scale']])
+    + g('Ground', 'ground', [['panel', 'Frame'], ['surface', 'Page']])
+    + g('Caret', 'caret', [['ink', 'Ink'], ['sage', 'Sage']])
+    + `<div class="g"><button data-tg="slow" aria-pressed="${S.slow}">Slow ×8</button></div>`
+    + g('Theme', 'th', [['dark', 'Dark'], ['light', 'Light']])
+    + `<div class="r"><button data-tg="measure" aria-pressed="${S.measure}">Measures</button><button data-tg="notes" aria-pressed="${S.notes}">Notes</button></div>`;
+}
+
+/* ── Measures: every button and field, its height and radius ───────── */
+function drawMeasures() {
+  const mz = $('#mz'); mz.innerHTML = ''; if (!S.measure) return;
+  const top = 48;
+  document.querySelectorAll('#stage .btn, #stage .fld').forEach(el => {
+    const r = el.getBoundingClientRect(); if (r.bottom < top || r.top > innerHeight || !r.width) return;
+    const cs = getComputedStyle(el);
+    const b = document.createElement('div'); b.className = 'b';
+    Object.assign(b.style, { left: r.left + 'px', top: r.top - top + 'px', width: r.width + 'px', height: r.height + 'px', borderRadius: cs.borderTopLeftRadius });
+    mz.append(b);
+    if (el.closest('.mx') && !el.closest('.c:nth-child(8n+2)')) return;
+    const l = document.createElement('div'); l.className = 'lab';
+    l.textContent = `${Math.round(r.height)} · r${parseFloat(cs.borderTopLeftRadius)}`;
+    Object.assign(l.style, { left: r.left + 'px', top: r.top - top - 2 + 'px' }); mz.append(l);
+  });
+}
+$('#stage').addEventListener('scroll', () => S.measure && requestAnimationFrame(drawMeasures), { passive: true });
+addEventListener('resize', () => S.measure && drawMeasures());
+
+/* ── Behaviour ─────────────────────────────────────────────────────── */
+const wait = ms => new Promise(r => setTimeout(r, ms * (S.slow ? 8 : 1)));
+async function pend(btn, ms = 1100) {
+  if (btn.getAttribute('aria-busy') === 'true') return;
+  btn.setAttribute('aria-busy', 'true'); btn.setAttribute('aria-disabled', 'true');
+  const t0 = performance.now(); let shown = 0;
+  const show = setTimeout(() => { btn.setAttribute('data-pending', ''); shown = performance.now(); }, 150 * (S.slow ? 8 : 1));
+  await wait(ms);
+  clearTimeout(show);
+  if (shown) { const left = 400 * (S.slow ? 8 : 1) - (performance.now() - shown); if (left > 0) await new Promise(r => setTimeout(r, left)); }
+  btn.removeAttribute('data-pending'); btn.removeAttribute('aria-busy'); btn.removeAttribute('aria-disabled');
+}
+function say(id, text, kind = '') {
+  const m = document.getElementById(id); if (!m) return;
+  m.className = 'msg ' + kind + ' in'; m.innerHTML = (kind === 'err' ? I('alert') : kind === 'ok' ? I('ok') : '') + `<span>${esc(text)}</span>`;
+  void m.offsetWidth;
+}
+async function check(btn) {
+  const id = btn.dataset.for, inp = document.getElementById(id), fld = inp.closest('.fld');
+  fld.removeAttribute('data-invalid'); inp.removeAttribute('aria-invalid');
+  say(id + '-m', 'Checking…');
+  await pend(btn, 1000);
+  if (!inp.value.trim() || /bad/i.test(inp.value)) {
+    fld.setAttribute('data-invalid', ''); inp.setAttribute('aria-invalid', 'true');
+    say(id + '-m', inp.value.trim() ? 'OpenRouter didn’t accept this key. Check that it was copied in full.' : 'Paste a key to check it.', 'err');
+  } else say(id + '-m', 'Works · 214 models', 'ok');
+}
+
+document.addEventListener('click', e => {
+  const c = e.target.closest('[data-ctl]');
+  if (c) { S[c.dataset.ctl] = c.dataset.v; render(); return; }
+  const t = e.target.closest('[data-tg]');
+  if (t) { S[t.dataset.tg] = !S[t.dataset.tg]; renderCtl(); renderNotes(); drawMeasures(); return; }
+  const n = e.target.closest('[data-tab]');
+  if (n) { S.tab = n.dataset.tab; renderNotes(); return; }
+  const f = e.target.closest('.fld');
+  if (f && !e.target.closest('.btn, input, textarea')) { const i = f.querySelector('input, textarea'); if (i && !i.disabled) i.focus(); }
+  const b = e.target.closest('.btn'); if (!b) return;
+  if (b.getAttribute('aria-disabled') === 'true') { e.preventDefault(); return; }
+  if (b.dataset.v === 'toggle') b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true');
+  const a = b.dataset.act;
+  if (a === 'pending') pend(b);
+  if (a === 'check') check(b);
+  if (a === 'copy') { b.setAttribute('data-done', ''); b.setAttribute('aria-label', 'Copied'); setTimeout(() => { b.removeAttribute('data-done'); b.setAttribute('aria-label', 'Copy'); }, 1400 * (S.slow ? 8 : 1)); }
+  if (a === 'clear') { const i = b.closest('.fld').querySelector('input'); i.value = ''; i.focus(); i.dispatchEvent(new Event('input', { bubbles: true })); }
+  if (a === 'reveal') { const i = b.closest('.fld').querySelector('input'); S.reveal = !S.reveal; i.type = S.reveal ? 'text' : 'password';
+    document.querySelectorAll('[data-act="reveal"]').forEach(x => { x.innerHTML = I(S.reveal ? 'eyeOff' : 'eye') + '<span class="spin" aria-hidden="true">' + I('spin') + '</span>'; const l = S.reveal ? 'Hide key' : 'Show key'; x.setAttribute('aria-label', l); x.title = l; });
+    document.querySelectorAll('input.mono[id^="k"], #p-key').forEach(x => x.type = S.reveal ? 'text' : 'password'); }
+  if (a === 'rmlang') { S.langs = S.langs.filter(l => l !== b.dataset.l); b.closest('.it').remove(); say('lang-m', `Removed ${b.dataset.l}.`); $('#lang').focus(); }
+  if (a === 'dialog') openDialog(b);
+});
+
+document.addEventListener('submit', async e => {
+  e.preventDefault();
+  const form = e.target;
+  if (form.dataset.form === 'lang') {
+    const i = $('#lang'), v = i.value.trim();
+    if (!v) { say('lang-m', 'Type a language first, then press Enter or Add.'); i.focus(); return; }
+    if (S.langs.some(l => l.toLowerCase() === v.toLowerCase())) { say('lang-m', `${v} is already in your languages.`); i.select(); return; }
+    S.langs.push(v); i.value = '';
+    $('#langs').insertAdjacentHTML('beforeend', `<div class="it new"><span>${esc(v)}</span>${B('ghost', '', { icon: 'xs', s: 's', aria: 'Remove ' + v, act: 'rmlang', attrs: `data-l="${esc(v)}"` })}</div>`);
+    say('lang-m', `Added ${v}.`); return;
+  }
+  if (form.dataset.form === 'prov') {
+    const u = $('#p-url'), fld = u.closest('.fld'), ok = u.value.trim() && u.checkValidity();
+    fld.toggleAttribute('data-invalid', !ok); u.setAttribute('aria-invalid', String(!ok));
+    if (!ok) { say('p-url-m', u.value.trim() ? 'This doesn’t look like a web address. It should start with https://' : 'Add the address the provider gave you.', 'err'); u.focus(); return; }
+    say('p-url-m', '');
+    const btn = form.querySelector('[type="submit"]'); await pend(btn, 700); say('p-url-m', 'Saved', 'ok');
+  }
+});
+
+document.addEventListener('input', e => {
+  const fld = e.target.closest('.fld'); if (!fld) return;
+  if (fld.hasAttribute('data-invalid') && e.target.id !== 'p-url') { fld.removeAttribute('data-invalid'); e.target.removeAttribute('aria-invalid'); }
+  if (e.target.id === 'p-url' && fld.hasAttribute('data-invalid') && e.target.checkValidity() && e.target.value.trim()) { fld.removeAttribute('data-invalid'); say('p-url-m', ''); }
+  if (e.target.id === 'q') say('q-m', e.target.value ? `Searching for “${e.target.value}”` : '');
+});
+
+document.addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { const q = $('#q'); if (q) { e.preventDefault(); q.focus(); q.select(); } }
+  const t = e.target;
+  if (t.id === 'q' && e.key === 'Escape') { e.preventDefault(); if (t.value) { t.value = ''; say('q-m', ''); } else t.blur(); }
+  if (t.id === 'ta' && e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); pend($('#ta-save'), 700); }
+  if (t.closest && t.closest('#rn') && t.classList.contains('t') && (e.key === 'Enter' || e.key === 'F2')) { e.preventDefault(); startRename(); }
+  if ((e.key === ' ' || e.key === 'Enter') && t.classList.contains('select')) { e.preventDefault(); }
+});
+document.addEventListener('dblclick', e => { if (e.target.closest('#rn .t')) startRename(); });
+
+function startRename() {
+  const rn = $('#rn'), t = rn.querySelector('.t'), old = t.textContent;
+  rn.innerHTML = F({ value: old, aria: 'Name', attrs: 'id="rn-i"' });
+  const i = $('#rn-i'); i.focus(); i.select();
+  let done = false;
+  const finish = keep => {
+    if (done) return; done = true;
+    const v = keep && i.value.trim() ? i.value.trim() : old;
+    rn.innerHTML = `<span class="t" tabindex="0" role="button" aria-label="Rename: ${esc(v)}">${esc(v)}</span>`;
+    rn.querySelector('.t').focus();
+    say('rn-m', keep && v !== old ? 'Renamed. ⌘Z undoes.' : keep ? '' : 'Unchanged.');
+  };
+  i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); finish(true); } if (e.key === 'Escape') { e.preventDefault(); finish(false); } });
+  i.addEventListener('blur', () => finish(true));
+}
+
+function openDialog(opener) {
+  const d = $('#dlg'); const name = 'Novel';
+  d.innerHTML = `<form method="dialog" data-form="del"><h3 id="dlg-t">Delete the workspace “${name}”?</h3>
+    <p>Its 42 chats and 118 notes move to the trash for 30 days. To confirm, type the workspace’s name.</p>
+    <label class="lbl" for="del-i">Workspace name</label>${F({ id: 'del-i', ph: name, s: 'l', desc: 'del-m' })}
+    <div class="msg" id="del-m">Delete stays off until the name matches.</div>
+    <div class="foot">${B('secondary', 'Cancel', { s: 'l', attrs: 'value="cancel" autofocus', type: 'submit' })}${B('confirm', 'Delete', { s: 'l', disabled: true, attrs: 'value="delete" id="del-b" aria-describedby="del-m"', type: 'submit' })}</div></form>`;
+  d.dataset.th = S.th;
+  d.showModal();
+  const i = $('#del-i'), btn = $('#del-b');
+  i.addEventListener('input', () => { const ok = i.value.trim() === name; btn.toggleAttribute('aria-disabled', !ok); if (ok) btn.removeAttribute('aria-disabled'); else btn.setAttribute('aria-disabled', 'true'); say('del-m', ok ? 'Ready. This can be undone from the trash.' : 'Delete stays off until the name matches.'); });
+  i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (i.value.trim() === name) btn.click(); } });
+  d.querySelector('form').addEventListener('submit', e => { if (e.submitter && e.submitter.getAttribute('aria-disabled') === 'true') { e.preventDefault(); i.focus(); } });
+  d.addEventListener('close', () => opener.focus(), { once: true });
+}
+
+/* ── Contrast, measured from the rendered colours (canvas), not computed by hand ── */
+function rgbOf(css, over) {
+  const c = document.createElement('canvas'); c.width = c.height = 1; const x = c.getContext('2d', { willReadFrequently: true });
+  x.fillStyle = over; x.fillRect(0, 0, 1, 1); x.fillStyle = css; x.fillRect(0, 0, 1, 1);
+  return [...x.getImageData(0, 0, 1, 1).data].slice(0, 3).map(v => v / 255);
+}
+const lum = c => { const [r, g, b] = c.map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
+const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+function resolve(v) { const p = $('#probe'); p.style.background = `var(${v})`; return getComputedStyle(p).backgroundColor; }
+function contrastTable() {
+  const g = getComputedStyle($('#stage')).backgroundColor;
+  const G = rgbOf(g, '#000');
+  const at = (v, base = g) => rgbOf(resolve(v), base);
+  const field = getComputedStyle($('#stage .fld:not([data-readonly]):not(.st-hover):not(.st-focus)') || $('#stage')).backgroundColor;
+  const F0 = rgbOf(field, g);
+  const dangerBg = rgbOf(`color-mix(in oklab, ${resolve('--danger')} 12%, transparent)`, g);
+  const rows = [
+    ['Field ground vs ground', ratio(F0, G), 3, 'WCAG 1.4.11 fig. 34 asks 3:1 when the ground is the only edge'],
+    ['Hairline (14%) vs ground', ratio(at('--edge'), G), 3, 'Paper’s edge'],
+    ['Ring (55%) vs ground', ratio(at('--ring'), G), 3, 'Focus indicator, 1.4.11'],
+    ['Ring vs field ground', ratio(rgbOf(resolve('--ring'), rgbToCss(F0)), F0), 3, ''],
+    ['Placeholder (muted) on field', ratio(rgbOf(resolve('--muted'), rgbToCss(F0)), F0), 4.5, 'Text'],
+    ['Value (ink) on field', ratio(rgbOf(resolve('--ink'), rgbToCss(F0)), F0), 4.5, 'Text'],
+    ['Primary label on primary', ratio(at('--on-primary'), at('--ink')), 4.5, 'Text'],
+    ['Danger label on danger 12%', ratio(at('--danger'), dangerBg), 4.5, 'Text'],
+    ['Confirm label on red', ratio(at('--on-danger'), at('--danger')), 4.5, 'Text'],
+  ];
+  return `<table>${rows.map(([n, r, need, note]) => `<tr><td>${n}</td><td class="${r >= need ? 'ok' : 'no'}">${r.toFixed(2)}:1</td><td>${note}</td></tr>`).join('')}</table>`;
+}
+const rgbToCss = c => `rgb(${c.map(v => Math.round(v * 255)).join(' ')})`;
+
+/* ── Notes ─────────────────────────────────────────────────────────── */
+function renderNotes() {
+  const n = $('#notes'); n.classList.toggle('open', S.notes); if (!S.notes) return;
+  const tabs = `<div class="tabsw">${[['proposal', 'Proposal'], ['concepts', 'Concepts'], ['behaviour', 'States and keys'], ['build', 'Build notes'], ['contrast', 'Contrast'], ['research', 'Research']].map(([v, t]) => `<button data-tab="${v}" aria-pressed="${S.tab === v}">${t}</button>`).join('')}</div>`;
+  const body = {
+    proposal: NOTES.proposal,
+    concepts: NOTES.concepts,
+    behaviour: NOTES.behaviour,
+    build: NOTES.build,
+    contrast: `<h2>Contrast, measured</h2><p>Read from the rendered colours for the current concept, theme and ground (${S.concept}, ${S.th}, ${S.ground === 'panel' ? 'frame' : 'page'}). Switch them in the strip and reopen this tab.</p>${contrastTable()}
+      <p>Grounds at 6% sit at about 1.15–1.2:1. The decided rule (SYSTEM.md, “Grounds are not edges”) lets the value, icon or chevron identify a control. That holds for selects, search and filled fields; it is weakest for an <b>empty text field in a form</b>, where only the placeholder and the label say it is there. Paper and Bezel answer it with a full edge that does not reach 3:1 on its own; the placeholder and the label carry the rest.</p>`,
+    research: NOTES.research,
+  };
+  n.innerHTML = tabs + body[S.tab];
+}
+
+const NOTES = {
+proposal: `<h2>Buttons and fields · round 1</h2>
+<p>Buttons and fields are designed together: one size scale, one radius scale, one focus treatment, so a field and its button always line up. Four concepts differ only in <b>material</b> (how a control is told apart from the ground); sizes, states, motion and keys are shared.</p>
+<h3>Sizes</h3>
+<table>
+<tr><td>S · 24</td><td>8 px sides, 12.5 px, icon 14, radius 6. Inside fields, bars and rows (reply bar, clear, show key)</td></tr>
+<tr><td>M · 28</td><td>12 px sides (fields 14), 13 px, icon 16, radius 7. Compact: the window frame. The decided field</td></tr>
+<tr><td>L · 36</td><td>16 px sides (fields 12), 14 px, icon 16, radius 9. Comfortable: settings pages, dialogs, forms</td></tr>
+<tr><td>Icon only</td><td>Square at the same height; S stays at 24 so it passes WCAG 2.5.8 (24 × 24) on its own</td></tr>
+<tr><td>Leading icon</td><td>Side padding − 2 px, gap 6 (S 4, L 8): an icon looks wider than its box</td></tr>
+<tr><td>Label</td><td>Weight 500, one line, no wrapping, sentence case, a verb (“Check”, “Add”, “Delete workspace…”); an ellipsis when more input follows</td></tr></table>
+<h3>Variants: by how loud, not by colour</h3>
+<table>
+<tr><td>Primary</td><td>Ink fill. One per view, the Return action. Never sage: sage marks what is yours, not what to press</td></tr>
+<tr><td>Secondary</td><td>The everyday button: the field’s ground (6%, 9% hover, 12% pressed)</td></tr>
+<tr><td>Ghost</td><td>No ground until hover. Bars, rows, inside fields, “Reset”</td></tr>
+<tr><td>Toggle</td><td>Ghost at rest, 10% and ink when on (<code>aria-pressed</code>), as the rails and tabs already do</td></tr>
+<tr><td>Danger</td><td>Red text on 12% red. Move to trash, Remove. Never the default</td></tr>
+<tr><td>Confirm</td><td>Solid red, only inside a confirmation, beside a focused Cancel</td></tr></table>
+<h3>Decided</h3>
+<ul><li><b>Paper fields, Soft buttons</b> (concept ✓ in the strip). Buttons stay grounds, as the rails, islands and the composer already are; fields you type into are a piece of the page with a 14% hairline, so an empty field reads as “write here”. Selects keep the 6% ground: they are pressed to open a menu. Bezel was liked but dropped: raised buttons compete with the text in an app used for hours a day.</li>
+<li><b>Focus: Ring</b>. Crisp, 2 px at 2 px, the same on buttons and fields, survives forced colours. Halo is softer and more macOS, but at 16% the glow is decoration and the 1 px edge alone is thin.</li>
+<li><b>Press: Sink</b> (1 px down, 40 ms in, 120 ms back). Scale 0.97 is livelier but on a 28 px button a 1 px shrink of each side reads as a flinch; macOS buttons darken, they don’t shrink.</li>
+<li><b>Beside, 4 px</b> for a field and its button; <b>Inside</b> when width is tight. Joined only for steppers and segmented controls.</li>
+<li>Caret: <b>Ink</b>. Sage is tempting (it is your place in the text) but it competes with the seal.</li></ul>
+<p>Recorded in DECISIONS.md (Buttons and fields · round 1). The strip still shows every alternative.</p>`,
+concepts: `<h2>The concepts</h2>
+<h3>1 · Soft</h3><p>Grounds only. The frame’s decided field (6% ink, 7 px radius) carried to every control; buttons and fields are the same material. Calmest; empty fields are the weakest point (about 1.2:1).</p>
+<h3>2 · Paper</h3><p>Fields are a piece of the page set into the frame: the page’s colour (darker than the page in dark mode, so it reads as a well) with a 14% hairline. Secondary buttons share the hairline and lose their ground. Familiar from forms on the web; the most boxes on screen.</p>
+<h3>✓ · Paper fields</h3><p>The decision: Soft’s buttons with Paper’s fields. Paper’s outlined secondary buttons are dropped, so there are no more boxes on screen than there are fields.</p>
+<h3>3 · Bezel</h3><p>Light from above: buttons raised with a top highlight, a 0.5 px edge and a 1–2 px drop; fields sunk as wells. Pressing removes the highlight so the button sits down. The most tactile and the most macOS-before-26; in dark mode the effect is subtle by design.</p>
+<h3>What stays the same in all of them</h3>
+<ul><li>Sizes, radii, gaps, label type and weight.</li><li>Focus (Ring or Halo), press motion, pending, disabled.</li><li>Invalid: a 1 px red edge plus the message under the field with an icon; never colour alone.</li><li>Read only: no ground, a faint hairline, text still selectable.</li></ul>`,
+behaviour: `<h2>States and keys</h2>
+<table>
+<tr><td>Hover</td><td>One step of ground (6 → 9%; ghost 0 → 6%). Only on devices that hover (<code>@media (hover: hover)</code>, Tailwind v4’s default). 120 ms</td></tr>
+<tr><td>Pressed</td><td>One more step (12%), in 40 ms, back in 120 ms. Plus Sink (1 px) or Scale (0.97, icons 0.92) in the strip</td></tr>
+<tr><td>Focus</td><td>Keyboard only (<code>:focus-visible</code>). Appears at once, no fade: a keyboard user should never wait for it. Fields show it whenever they hold the caret</td></tr>
+<tr><td>Disabled</td><td>42% opacity, no hover, no press. Prefer <code>aria-disabled</code> (still focusable, can explain why) over <code>disabled</code>. Don’t pre-disable Save or Add: let it be pressed and say what’s missing</td></tr>
+<tr><td>Pending</td><td>Press handled at once; the label hides and a spinner shows after 150 ms, then stays at least 400 ms, so quick actions never flash. Width never changes. <code>aria-busy</code>; UI SDK announces after 1 s</td></tr>
+<tr><td>Done</td><td>Icon buttons confirm in place (Copy → check, 160 ms with a 2 px blur, back after 1.4 s). Text buttons confirm in the message line under the field, not by renaming themselves</td></tr>
+<tr><td>Invalid</td><td>Checked on submit or on leaving the field (<code>:user-invalid</code>), never while typing the first time. Cleared as soon as you type. Message: what’s wrong and how to fix it, in one sentence</td></tr></table>
+<h3>Keys</h3>
+<ul><li>Space and Enter press a button (native). Return in a single-field form submits it; ⌘↵ in a multi-line field.</li>
+<li>Esc in search clears, a second Esc leaves. Esc in rename undoes. Esc in a dialog is Cancel.</li>
+<li>⌘K focuses search. F2 or Enter starts a rename.</li>
+<li>Buttons inside a field (clear) are skipped by Tab when a key already does the same; show-key stays in the Tab order.</li>
+<li>A destructive confirmation never has Delete as the default: Cancel has focus.</li>
+<li>Cursor stays the arrow on buttons, as in native apps (Tailwind v4 preflight does this); the I-beam over the whole field, not only the text.</li></ul>
+<h3>Motion</h3>
+<ul><li>Transition named properties only: background-color, color, box-shadow, outline-color, opacity, scale, translate. Never <code>all</code>, never size or padding.</li>
+<li>Messages under a field fade in with a 2 px drop (160 ms). Dialogs: 170 ms opacity and 0.96 → 1. Nothing shakes.</li>
+<li>Reduced motion: no movement; the spinner slows instead of stopping, so pending is still visible.</li></ul>`,
+build: `<h2>Build notes for @hanoki/ui</h2>
+<p>Wrap UI SDK’s <code>Button</code> (pending, focusableWhenDisabled, links), <code>Toggle</code>, <code>Input</code>, <code>Textarea</code>, <code>Field</code> (label, description, error), <code>PasswordInput</code>, <code>NumberInput</code>. Styles hook onto <code>data-slot</code> and <code>data-pending</code>, <code>data-disabled</code>, <code>data-pressed</code>, <code>data-invalid</code>.</p>
+<h3>Tokens to add (semantic.css)</h3>
+<pre>--hk-fill: 6%   --hk-fill-hover: 9%   --hk-fill-press: 12%   (ink over transparent)
+--hk-edge: 14%
+--hk-control-h-sm: 1.5rem  --hk-control-h: 1.75rem (compact) / 2.25rem
+--hk-radius-control: 7px at 28, 9px at 36, 6px at 24   (≈ height / 4)
+--hk-on-danger</pre>
+<h3>Button, base classes</h3>
+<pre>inline-flex shrink-0 items-center justify-center gap-1.5
+h-(--h) min-w-(--h) px-(--px) rounded-(--r)
+text-[13px] leading-none font-medium whitespace-nowrap select-none
+bg-(--bg) text-(--fg) shadow-(--sh)
+outline-2 outline-offset-2 outline-transparent
+focus-visible:outline-hk-ring focus-visible:duration-0
+hover:bg-(--bg-h) active:bg-(--bg-p) active:duration-[40ms] active:translate-y-px
+transition-[background-color,color,box-shadow,outline-color,opacity,translate]
+duration-(--hk-motion-fast) ease-hk
+data-disabled:opacity-42 data-disabled:pointer-events-none
+has-[&gt;svg:first-child:not(:only-child)]:ps-[calc(var(--px)-2px)]
+[&amp;_svg]:size-(--ic) [&amp;_svg]:shrink-0 touch-manipulation</pre>
+<ul><li>Variant and size are <code>data-variant</code> / <code>data-size</code> setting <code>--bg --fg --h --px --r --ic</code>; no cva needed for 6 × 3.</li>
+<li><code>outline-transparent</code> at rest, so v4’s transitions (which include outline-color) don’t fade the ring in, and forced colours still draw it. Never <code>outline-none</code>; use <code>outline-hidden</code> only where another indicator exists.</li>
+<li>Rings as outlines, not box-shadow: shadows vanish in forced colours. Box-shadow is free for the material.</li>
+<li><code>hover:</code> is already <code>@media (hover: hover)</code> in v4.</li>
+<li>Icons: Hugeicons at 16 (14 at S), stroke 1.5, <code>aria-hidden</code>; icon-only buttons require <code>aria-label</code> and get a tooltip with the same words.</li></ul>
+<h3>Field</h3>
+<pre>flex items-center gap-2 h-(--h) px-3.5 rounded-(--r) cursor-text
+bg-hk-fill shadow-[inset_0_-1px_0_var(--hk-edge-strong)]
+focus-within:bg-hk-surface focus-within:shadow-[inset_0_-2px_0_var(--hk-ink)]
+focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-hk-ring
+has-[:user-invalid]:shadow-[inset_0_-1px_0_var(--hk-danger)]
+[&amp;_input]:flex-1 [&amp;_input]:min-w-0 [&amp;_input]:outline-hidden
+[&amp;_input]:placeholder:text-hk-muted [&amp;_input]:caret-hk-ink
+[&amp;_textarea]:field-sizing-content [&amp;_textarea]:resize-none</pre>
+<ul><li>The field is the wrapper (<code>InputGroup</code>): clicks anywhere focus the input; leading icon, unit, clear and actions live inside it.</li>
+<li>Font size 13 px at M, 14 px at L. Electron has no iOS zoom, so the 16 px web rule doesn’t apply.</li>
+<li>Autofill: <code>-webkit-text-fill-color</code> and a very long background transition keep Chromium’s yellow away without hiding the value.</li>
+<li><code>spellcheck</code> on in prose fields, off in keys, addresses and names; <code>autocomplete</code> and <code>name</code> set; never block paste.</li>
+<li>Password fields: monospace, 0.12em tracking when filled; show-key toggles <code>type</code> and keeps the caret.</li></ul>`,
+research: `<h2>Research, briefly</h2>
+<ul><li><b>Apple HIG, buttons</b> (updated Dec 2025 for Liquid Glass): roles Normal, Primary (default, Return), Cancel, Destructive; never make a destructive button the default; at most one or two prominent buttons per view; mark the preferred one by style, not size; an ellipsis when a button opens more input; a press state on every custom button.</li>
+<li><b>macOS 26 / AppKit</b> (WWDC25 “Build an AppKit app with the new design”): a new extra large size; mini to medium got slightly taller; mini–medium stay rounded rectangles while large and extra large become capsules; <code>prefersCompactControlSizeMetrics</code> keeps the old, denser sizes for inspectors and popovers. Hanoki stays rounded rectangles: its frame is dense, and capsules are reserved for glass.</li>
+<li><b>Apple HIG, text and search fields</b>: placeholder is a hint, always with a label; width matches the expected text; validate on leaving the field; search starts as you type, has a built-in clear, and its placeholder names the scope (“Search notes and chats”).</li>
+<li><b>WCAG 2.2</b>: 2.5.8 target size 24 × 24 (or 24 px circles that don’t overlap); 2.4.13 focus appearance, an indicator at least as large as a 2 px perimeter with 3:1 change (a 2 px outline passes; a 2 px inset ring fails); 1.4.11 non-text contrast, 3:1 for what identifies a control, and <i>fields differentiated only by a background colour need 3:1 to the adjacent background</i> (fig. 34), a bottom border alone may carry it (fig. 31). Disabled controls are exempt.</li>
+<li><b>NN/g</b>: placeholders as labels hurt memory, review and errors; five core button states (enabled, disabled, hover, focus, pressed) plus loading; press and focus feedback within 100–150 ms; a focus state should be a stroke, not colour alone.</li>
+<li><b>Vercel interface guidelines</b>: <code>:focus-visible</code> over <code>:focus</code>, <code>:focus-within</code> for groups; never <code>transition: all</code>; keep the label while loading; spinner show-delay 150–300 ms and minimum 300–500 ms; don’t pre-disable submit; Enter submits a single-field form; never block paste; nested radii concentric.</li>
+<li><b>Fluent 2, Primer, Atlassian</b>: one primary per view or group; neutral buttons when several are equal; avoid disabled buttons (Primer: unreachable by keyboard; Atlassian: validate instead); loading keeps focus and replaces only the visual; icon-only buttons need a tooltip with the same words; trailing actions in fields need a label (Primer); “Cancel” stops a task, “Close” only closes.</li>
+<li><b>Radix Themes</b>: ghost buttons use negative margins to align their text with surrounding text while keeping hover padding (used here for rename); small fields shouldn’t host buttons (not enough height), so S fields carry only S icon buttons.</li>
+<li><b>Motion</b> (Emil Kowalski and others): animate only transform and opacity, under 300 ms, ease-out; a press scale of 0.97 is the common value; keyboard actions shouldn’t animate; transitions (not keyframes) for press so they can reverse mid-way; a small blur hides an icon crossfade.</li>
+<li><b>CSS today</b>: <code>:user-invalid</code> (widely available since 2023) for errors after interaction; <code>field-sizing: content</code> (Baseline 2026) for growing textareas with min and max height; Tailwind v4: ring is 1 px currentColor, <code>outline-hidden</code> replaces <code>outline-none</code>, buttons get the arrow cursor, transitions include outline-color.</li></ul>`,
+};
+
+render();
+</script>
+</body>
+</html>
