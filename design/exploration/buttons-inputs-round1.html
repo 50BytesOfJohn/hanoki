@@ -296,7 +296,7 @@ input:-webkit-autofill { -webkit-text-fill-color: var(--ink); transition: backgr
   .btn[data-v="danger"] { --bg: transparent; --sh: inset 0 0 0 1px color-mix(in oklab, var(--danger) 40%, transparent); }
 }
 
-/* 4 · Paper fields (decided). Soft buttons; fields you type into are Paper. Selects keep the 6% ground:
+/* 4 · Paper fields (recorded, then dropped for Soft). Soft buttons; fields you type into are Paper. Selects keep the 6% ground:
    they are pressed to open a menu, like buttons. */
 @scope ([data-concept="mixed"]) to ([data-concept]) {
   .fld:not([data-readonly], .select) { --bg: var(--surface); --bg-h: var(--surface); --bg-f: var(--surface); --sh: inset 0 0 0 1px var(--edge); --sh-h: inset 0 0 0 1px var(--edge-h); --sh-f: inset 0 0 0 1px var(--ring); }
@@ -465,7 +465,7 @@ const I = (n, c = '') => `<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="t
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
-const S = { view: 'specimen', concept: 'mixed', focus: 'ring', press: 'sink', ground: 'panel', th: 'dark', caret: 'ink', bf: 'well',
+const S = { view: 'specimen', concept: 'soft', focus: 'ring', press: 'sink', ground: 'panel', th: 'dark', caret: 'ink', bf: 'well',
   slow: false, measure: false, notes: false, tab: 'proposal', reveal: false, langs: ['Polish', 'Japanese'] };
 
 /* ── Builders ──────────────────────────────────────────────────────── */
@@ -558,7 +558,7 @@ function specimen() {
 /* Every button at rest, one column per concept. Each cell carries its own data-concept, so the
    concept chosen in the strip doesn't leak in (the concept rules are @scope'd, nearest wins). */
 function compare() {
-  const C = [['soft', 'Soft', 'Grounds only'], ['paper', 'Paper', 'Hairlines'], ['bezel', 'Bezel', 'Raised, lit from above'], ['mixed', 'Paper fields', 'Decided: Soft buttons']];
+  const C = [['soft', 'Soft', 'Decided: grounds only'], ['paper', 'Paper', 'Hairlines'], ['bezel', 'Bezel', 'Raised, lit from above'], ['mixed', 'Paper fields', 'Soft buttons; dropped']];
   const rows = [
     ['Primary', () => B('primary', 'Save')],
     ['Secondary', () => B('secondary', 'Check')],
@@ -686,7 +686,7 @@ function renderCtl() {
   const g = (label, key, opts) => `<div class="g"><span>${label}</span>${opts.map(([v, t, n]) => `<button data-ctl="${key}" data-v="${v}" aria-pressed="${S[key] === v}">${n ? `<small>${n}</small>` : ''}${t}</button>`).join('')}</div>`;
   $('#ctl').innerHTML =
     g('View', 'view', [['specimen', 'Specimen'], ['pairs', 'Pairs'], ['context', 'In context']])
-    + g('Concept', 'concept', [['soft', 'Soft', 1], ['paper', 'Paper', 2], ['bezel', 'Bezel', 3], ['mixed', 'Paper fields', '✓']])
+    + g('Concept', 'concept', [['soft', 'Soft', '✓'], ['paper', 'Paper', 2], ['bezel', 'Bezel', 3], ['mixed', 'Paper fields', 4]])
     + (S.concept === 'bezel' ? g('Field', 'bf', BF.map(([v, t]) => [v, t])) : '')
     + g('Focus', 'focus', [['ring', 'Ring'], ['halo', 'Halo']])
     + g('Press', 'press', [['none', 'Colour'], ['sink', 'Sink'], ['scale', 'Scale']])
@@ -904,16 +904,16 @@ proposal: `<h2>Buttons and fields · round 1</h2>
 <tr><td>Danger</td><td>Red text on 12% red. Move to trash, Remove. Never the default</td></tr>
 <tr><td>Confirm</td><td>Solid red, only inside a confirmation, beside a focused Cancel</td></tr></table>
 <h3>Decided</h3>
-<ul><li><b>Paper fields, Soft buttons</b> (concept ✓ in the strip). Buttons stay grounds, as the rails, islands and the composer already are; fields you type into are a piece of the page with a 14% hairline, so an empty field reads as “write here”. Selects keep the 6% ground: they are pressed to open a menu. Bezel was liked but dropped: raised buttons compete with the text in an app used for hours a day.</li>
+<ul><li><b>Soft</b>, buttons and fields alike (✓ in the strip): grounds only, as the rails, islands, the composer and This chat’s fields already are. A field and a button are told apart by shape. Paper fields with Soft buttons were recorded first and dropped: no field ground sat right in dark mode, and they would have been the only boxes in the app. Bezel was liked but dropped: raised buttons compete with the text in an app used for hours a day.</li>
 <li><b>Focus: Ring</b>. Crisp, 2 px at 2 px, the same on buttons and fields, survives forced colours. Halo is softer and more macOS, but at 16% the glow is decoration and the 1 px edge alone is thin.</li>
 <li><b>Press: Sink</b> (1 px down, 40 ms in, 120 ms back). Scale 0.97 is livelier but on a 28 px button a 1 px shrink of each side reads as a flinch; macOS buttons darken, they don’t shrink.</li>
 <li><b>Beside, 4 px</b> for a field and its button; <b>Inside</b> when width is tight. Joined only for steppers and segmented controls.</li>
 <li>Caret: <b>Ink</b>. Sage is tempting (it is your place in the text) but it competes with the seal.</li></ul>
 <p>Recorded in DECISIONS.md (Buttons and fields · round 1). The strip still shows every alternative.</p>`,
 concepts: `<h2>The concepts</h2>
-<h3>1 · Soft</h3><p>Grounds only. The frame’s decided field (6% ink, 7 px radius) carried to every control; buttons and fields are the same material. Calmest; empty fields are the weakest point (about 1.2:1).</p>
+<h3>✓ · Soft</h3><p>Grounds only. The frame’s decided field (6% ink, 7 px radius) carried to every control; buttons and fields are the same material. Calmest; empty fields are the weakest point (about 1.2:1).</p>
 <h3>2 · Paper</h3><p>Fields are a piece of the page set into the frame: the page’s colour (darker than the page in dark mode, so it reads as a well) with a 14% hairline. Secondary buttons share the hairline and lose their ground. Familiar from forms on the web; the most boxes on screen.</p>
-<h3>✓ · Paper fields</h3><p>The decision: Soft’s buttons with Paper’s fields. Paper’s outlined secondary buttons are dropped, so there are no more boxes on screen than there are fields.</p>
+<h3>4 · Paper fields</h3><p>Soft’s buttons with Paper’s fields. Recorded, then dropped for Soft: dark fields read as holes, or as a hairline alone on pages.</p>
 <h3>3 · Bezel</h3><p>Light from above: buttons raised with a top highlight, a 0.5 px edge and a 1–2 px drop; fields sunk as wells. Pressing removes the highlight so the button sits down. The most tactile and the most macOS-before-26; in dark mode the effect is subtle by design.</p>
 <h3>What stays the same in all of them</h3>
 <ul><li>Sizes, radii, gaps, label type and weight.</li><li>Focus (Ring or Halo), press motion, pending, disabled.</li><li>Invalid: a 1 px red edge plus the message under the field with an icon; never colour alone.</li><li>Read only: no ground, a faint hairline, text still selectable.</li></ul>`,

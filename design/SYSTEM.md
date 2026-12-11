@@ -51,7 +51,7 @@ Rules:
 - Components use `hk-*` utilities or `var(--hk-*)`. No hex, rgb or oklch values, and no arbitrary colour brackets like `bg-[#fff]`, outside the token files.
 - `accent` is for shapes and markers, never running text (it's 4.1:1 on light paper). Sage-coloured text uses `success`.
 - Text needs 4.5:1 against its background. Icons and chevrons that identify a control, and focus rings, need 3:1 (the 55% ring is about 5:1 on dark `panel`). Check in a real browser; jsdom can't see colour.
-- Grounds are not edges. Hover, resting selects and the on or open ground (6–10% ink, about 1.15–1.3:1 on dark `panel`) stay soft on purpose; the text, icon or chevron on them identifies the control. Fields you type into are the exception: the page's colour and a 14% hairline (DECISIONS.md, Buttons and fields). A state that matters (on, open, selected, checked) never relies on its ground alone: pair it with a second signal, the seal or the text going to full ink, and set `aria-current`, `aria-selected` or `aria-checked`.
+- Grounds are not edges. Hover, resting fields and the on or open ground (6–10% ink, about 1.15–1.3:1 on dark `panel`) stay soft on purpose; the text, icon or chevron on them identifies the control. A state that matters (on, open, selected, checked) never relies on its ground alone: pair it with a second signal, the seal or the text going to full ink, and set `aria-current`, `aria-selected` or `aria-checked`.
 - Semantic tokens are declared on every scope, not just `:root`, because a custom property resolves where it's declared. That's what lets a light island inside a dark window derive its own hover and ring colours.
 
 ## Theming and density
@@ -84,7 +84,7 @@ The standard for sidebars, panels, menus and anything else built from fields and
 | Rows and headers | Rows 26 px, 7 px radius. Panel header 38 px, its title on the text edge. List text 12.5 px on 18 px lines                                                                        |
 | Grid             | Every measure on 4 px, except the 6 px ground edge                                                                                                                               |
 | Type             | Hierarchy by size and colour only: 12 px muted labels, 12.5–13 px values in ink. No bold labels, no dividers between groups; the gap separates                                   |
-| Grounds          | Ink over the panel: 4.5% island, 6% resting select and row hover, 9% select hover, 10% on or open, 15% strong. A resting control never takes 10%, which means “this one is on”   |
+| Grounds          | Ink over the panel: 4.5% island, 6% resting field and row hover, 9% field hover, 10% on or open, 15% strong. A resting control never takes 10%, which means “this one is on”     |
 
 Check alignment by measuring in a real browser (`getBoundingClientRect` against the panel's left edge), not by eye: thin glyphs such as chevrons look inset even when they're on the edge, and they stay in their column.
 
