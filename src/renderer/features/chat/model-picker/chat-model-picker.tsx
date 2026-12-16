@@ -6,7 +6,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import type { ProviderModelInfo } from "@shared/ipc";
 import {
   getEffortForBarCount,
-  REASONING_EFFORT_LABELS,
+  formatReasoningEffort,
   type ReasoningEffort,
 } from "@shared/models/reasoning";
 
@@ -170,8 +170,9 @@ export function ChatModelPicker() {
                     {/* Model and thinking read as one word: “Sonnet 5.5 High”. */}
                     <span className="truncate">
                       {getModelLabel(model)}
-                      {effort ? (
-                        <span className="text-hk-muted"> {REASONING_EFFORT_LABELS[effort]}</span>
+                      {/* A model that can't think shows only its name; one left on its default says so. */}
+                      {offered.length > 0 ? (
+                        <span className="text-hk-muted"> {formatReasoningEffort(effort)}</span>
                       ) : null}
                     </span>
                   </>

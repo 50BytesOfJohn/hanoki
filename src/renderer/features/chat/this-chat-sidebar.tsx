@@ -108,14 +108,18 @@ function ThinkingField() {
   const selection = useChatModelSelection();
   const offered = selection.model?.reasoningEfforts ?? [];
 
+  // No level stored means the model's own default, which is a choice too.
   return (
     <Select
-      value={offered.length > 0 ? selection.effort : null}
-      onValueChange={(value) => selection.setEffort(value as ReasoningEffort | null)}
+      value={offered.length > 0 ? (selection.effort ?? "default") : null}
+      onValueChange={(value) =>
+        selection.setEffort(value === "default" ? null : (value as ReasoningEffort))
+      }
       disabled={offered.length === 0}
     >
       <SelectTrigger aria-label="Thinking" placeholder="No thinking" />
       <SelectContent>
+        <SelectItem value="default">Default</SelectItem>
         {offered.map((effort) => (
           <SelectItem key={effort} value={effort}>
             {REASONING_EFFORT_LABELS[effort]}
