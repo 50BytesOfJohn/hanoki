@@ -133,6 +133,18 @@ The renderer sets no CSP today, so UI SDK adds its small runtime stylesheet free
 4. Product state (drafts, branches, scroll position, IME composition) stays in feature code, so swapping the view can't lose it.
 5. Legacy code is deleted only when an import search finds no remaining consumers. That includes `components/ui`, the legacy block of `index.css`, `@base-ui/react`, `cmdk`, `lucide-react`, `tailwind.config.js`, `components.json` and the root `DESIGN.md`.
 
+### Applied early (December 2026)
+
+The decided designs went in ahead of the phase order, so the app can be judged as a whole while the rest is designed. What changed from the plan above, and why:
+
+- **No flag.** The window frame, library, activity, This chat, the page card and the composer's look replaced the old ones directly. Two paths would have doubled every fix while the design still moves.
+- **Partly migrated surfaces.** Inside the page, legacy parts still run: messages' toolbars and context menus, the model picker, the composer's editor and + menu, markdown, terminal, workflow panes, settings, search and toasts. They sit inside the new `data-hk-scope` until each gets its design round.
+- **The shell** lives in `src/renderer/features/shell/`: `AppShell` (the grid: rails, sidebars, page, status bar), `LeftRail`, `RightRail` and `shell-store` (sidebars open, search open; ⌘B, ⌥⌘B, ⌘K).
+- **Slots, not lifted state.** The This chat sidebar and the status bar read the focused chat pane's live chat context, so the pane renders them and `ShellPortal` puts them in the window's slots (`shell-slots.tsx`). Only the focused pane does.
+- **Twig, simplified.** The open item gets the seal at its parent's column (`Row level`); the grey path through its ancestors is not drawn yet. Activity shows Today and Earlier with the age or "Writing" at the right edge; leaves under a stem are not drawn yet.
+- **Tailwind sources.** `@hanoki/ui/styles.css` scans `components/`, `primitives/` and `lib/` (shared class strings live in `lib/`).
+- **Hugeicons** resolve from the root `node_modules`; adding them to `packages/ui/package.json` made pnpm re-resolve unrelated `latest` ranges, so it waits for a lockfile clean-up.
+
 ## Definition of done for a component
 
 - Wraps a UI SDK component or primitive; no hand-written `role=` for anything UI SDK ships.

@@ -80,4 +80,37 @@ function PanelNote({ className, ...props }: ComponentProps<"p">) {
   );
 }
 
-export { Panel, PanelHeader, PanelLabel, PanelNote, PanelScroll, PanelSection };
+// Page: the surface card in the middle of the window (12 px radius), with its head: what is
+// open on the left, its own views and close on the right.
+function Page({ className, ...props }: ComponentProps<"section">) {
+  return (
+    <section
+      data-slot="page"
+      className={cn(
+        "relative flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-hk-page bg-hk-surface",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+function PageHeader({
+  actions,
+  className,
+  children,
+  ...props
+}: ComponentProps<"header"> & { actions?: ReactNode }) {
+  return (
+    <header
+      data-slot="page-header"
+      className={cn("flex h-9.5 shrink-0 items-center gap-0.5 ps-2.5 pe-1.5", className)}
+      {...props}
+    >
+      <div className="flex min-w-0 flex-1 items-center">{children}</div>
+      {actions ? <div className="flex shrink-0 items-center gap-0.5">{actions}</div> : null}
+    </header>
+  );
+}
+
+export { Page, PageHeader, Panel, PanelHeader, PanelLabel, PanelNote, PanelScroll, PanelSection };

@@ -1,0 +1,108 @@
+import type * as React from "react";
+import { useHotkey } from "@tanstack/react-hotkeys";
+
+import { ChatTabsBar, useChatTabsPosition } from "@/features/chat/chat-tabs";
+import { WINDOW_TRAFFIC_LIGHTS_SPACER } from "@shared/window-chrome";
+import { LeftRail } from "./left-rail";
+import { RightRail } from "./right-rail";
+import { ShellSlotsProvider, useShellSlotRef } from "./shell-slots";
+import { useShellPreferences } from "./shell-store";
+
+const LEFT_WIDTH = 248;
+const RIGHT_WIDTH = 288;
+
+/**
+ * The window (DECISIONS.md, Layout and Composer): two rails, two flat sidebars on the frame,
+ * the page in the middle, the status bar under the page only. Dark is the decided frame; light
+ * mode has not had its round yet, so the window stays dark.
+ */
+export function AppShell({
+  leftSidebar,
+  children,
+}: {
+  leftSidebar: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <ShellSlotsProvider>
+      <ShellFrame leftSidebar={leftSidebar}>{children}</ShellFrame>
+    </ShellSlotsProvider>
+  );
+}
+
+function ShellFrame({
+  leftSidebar,
+  children,
+}: {
+  leftSidebar: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  const leftOpen = useShellPreferences((s) => s.leftOpen);
+  const rightOpen = useShellPreferences((s) => s.rightOpen);
+  const toggleLeft = useShellPreferences((s) => s.toggleLeft);
+  const toggleRight = useShellPreferences((s) => s.toggleRight);
+  const setSearchOpen = useShellPreferences((s) => s.setSearchOpen);
+  const tabsOnTop = useChatTabsPosition() !== "sidebar" || !leftOpen;
+  const rightSlot = useShellSlotRef("right-sidebar");
+  const statusSlot = useShellSlotRef("status-bar");
+
+  useHotkey("Mod+B", toggleLeft, { ignoreInputs: false });
+  useHotkey("Mod+Alt+B", toggleRight, { ignoreInputs: false });
+  useHotkey("Mod+K", () => setSearchOpen(true), { ignoreInputs: false });
+
+  const style = {
+    gridTemplateColumns: `40px ${leftOpen ? LEFT_WIDTH : 0}px minmax(0, 1fr) ${rightOpen ? RIGHT_WIDTH : 0}px 40px`,
+    gridTemplateRows: "38px minmax(0, 1fr) 36px",
+  } satisfies React.CSSProperties;
+
+  return (
+    <div
+      data-hk-scope=""
+      data-hk-theme="dark"
+      data-hk-density="compact"
+      className="grid h-full w-full overflow-hidden bg-hk-panel"
+      style={style}
+    >
+      <header className="col-span-full flex min-w-0 items-center pe-2 [-webkit-app-region:drag]">
+        <div
+          aria-hidden
+          className="shrink-0"
+          style={{
+            width: window.electronAPI.platform === "darwin" ? WINDOW_TRAFFIC_LIGHTS_SPACER + 6 : 8,
+          }}
+        />
+        <div className="flex h-full min-w-0 flex-1 ps-3 [&_[role=tablist]]:[-webkit-app-region:no-drag]">
+          {tabsOnTop ? <ChatTabsBar /> : null}
+        </div>
+      </header>
+
+      <div className="row-span-2">
+        <LeftRail />
+      </div>
+      <aside
+        aria-label="Library"
+        hidden={!leftOpen}
+        className="row-span-2 min-h-0 min-w-0 overflow-hidden"
+      >
+        {leftOpen ? leftSidebar : null}
+      </aside>
+
+      <main className="min-h-0 min-w-0 px-1.5">{children}</main>
+
+      <aside
+        ref={rightSlot}
+        aria-label="This chat"
+        hidden={!rightOpen}
+        className="col-start-4 row-span-2 row-start-2 min-h-0 min-w-0 overflow-hidden"
+      />
+      <div className="col-start-5 row-span-2 row-start-2">
+        <RightRail />
+      </div>
+
+      <footer
+        ref={statusSlot}
+        className="col-start-3 row-start-3 mx-1.5 flex min-w-0 items-center justify-end gap-3.5 px-2.5 text-hk-label whitespace-nowrap text-hk-muted"
+      />
+    </div>
+  );
+}

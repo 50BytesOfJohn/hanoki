@@ -10,6 +10,7 @@ import {
 } from "@ui-sdk/react/popover";
 import type { ComponentProps } from "react";
 
+import { cn } from "../lib/cn";
 import { withClassName } from "../lib/class-name";
 import { popupClassName } from "../lib/popup";
 
@@ -36,8 +37,20 @@ function PopoverTitle({ className, ...props }: ComponentProps<typeof PopoverTitl
   );
 }
 
+// Words in a popover, on the menu's item edge.
+function PopoverBody({ className, ...props }: ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="popover-body"
+      className={cn("px-2 py-1.5 text-hk-list text-hk-soft", className)}
+      {...props}
+    />
+  );
+}
+
 export {
   Popover,
+  PopoverBody,
   PopoverClose,
   PopoverContent,
   PopoverDescription,

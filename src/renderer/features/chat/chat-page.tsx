@@ -1,4 +1,6 @@
 import * as React from "react";
+import { Button as HkButton } from "@hanoki/ui/components/button";
+import { ThisChatSlots } from "./this-chat-sidebar";
 import type { Editor } from "@tiptap/core";
 import { useQuery } from "@tanstack/react-query";
 import { useHotkey } from "@tanstack/react-hotkeys";
@@ -6,11 +8,11 @@ import { useDebouncedCallback } from "@tanstack/react-pacer";
 import {
   Add01Icon,
   AiWebBrowsingIcon,
-  Cancel01Icon,
   ComputerTerminal01Icon,
   Database02Icon,
   FlashIcon,
   SentIcon,
+  StopIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@/components/ui/button";
@@ -78,7 +80,6 @@ import {
   parseTiptapDocument,
   type TiptapDocument,
 } from "@shared/tiptap/document";
-import { ChatContextUsage } from "./chat-context-usage";
 import { ChatMessageQueue } from "./chat-message-queue";
 import { ChatMessageHotkeys } from "./chat-message-hotkeys";
 import { useWorkspaceStore } from "../workspace/store";
@@ -93,7 +94,7 @@ import { ChatWorkflowMenu, ChatWorkflowSidebar } from "../workflow/chat-workflow
 import { useChatWorkflowStatus } from "../workflow/workflow-model-availability";
 
 const STOP_GENERATION_HOTKEY = { key: ".", mod: true } as const;
-const STOP_GENERATION_SHORTCUT_LABEL = "Cmd/Ctrl + .";
+const STOP_GENERATION_SHORTCUT = "mod+.";
 const MESSAGE_NAVIGATION_TOP_OFFSET = 24;
 const MESSAGE_NAVIGATION_VISIBILITY_PADDING = 8;
 
@@ -186,8 +187,14 @@ export function ActiveChatView({ chatId }: { chatId: string }) {
       enabledModelIds={enabledModelIds}
     >
       <ActiveChatContent />
+      <FocusedChatSlots />
     </ChatContextProvider>
   );
+}
+
+// Only the focused pane fills the window's This chat sidebar and status bar.
+function FocusedChatSlots() {
+  return useIsActiveChatPane() ? <ThisChatSlots /> : null;
 }
 
 function ActiveChatContent() {
@@ -640,7 +647,7 @@ function ActiveChatContent() {
                 {/* has-disabled overrides: InputGroup dims itself when ANY child is
                   disabled, and the Send button is disabled whenever the prompt is
                   empty — which made the sticky composer translucent over messages. */}
-                <InputGroup className="flex-col gap-1.5 rounded-xl border-border bg-surface-secondary dark:bg-surface-secondary has-disabled:opacity-100 has-disabled:bg-surface-secondary dark:has-disabled:bg-surface-secondary py-2 shadow-lg shadow-black/20 transition-colors duration-100 has-[[data-slot=input-group-control]:focus-visible]:border-focus/50 has-[[data-slot=input-group-control]:focus-visible]:ring-0">
+                <InputGroup className="flex-col gap-1.5 rounded-hk-sheet border-0 bg-hk-raise py-2 has-disabled:bg-hk-raise has-disabled:opacity-100 has-[[data-slot=input-group-control]:focus-visible]:ring-0 dark:bg-hk-raise dark:has-disabled:bg-hk-raise">
                   {queueEdit ? (
                     <div className="flex h-6 items-center gap-2 px-3 text-xs text-muted-foreground">
                       <span className="min-w-0 flex-1 truncate">Editing queued message</span>
@@ -675,7 +682,6 @@ function ActiveChatContent() {
                     <ChatWorkflowMenu />
                     <ChatModelPicker />
                     <div className="ml-auto flex shrink-0 items-center gap-1.5">
-                      <ChatContextUsage />
                       <SumiPromptAction
                         prompt={inputText}
                         isDisabled={isInteractionLocked}
@@ -689,75 +695,39 @@ function ActiveChatContent() {
                         </Button>
                       ) : canStop ? (
                         inputText.trim() ? (
-                          <Tooltip>
-                            <TooltipTrigger
-                              render={
-                                <Button
-                                  type="submit"
-                                  aria-label="Queue"
-                                  size="sm"
-                                  variant="ghost"
-                                  className="@max-lg/composer-tools:w-7 @max-lg/composer-tools:px-0 @max-lg/composer-tools:[&>svg]:mx-0!"
-                                  disabled={!modelId || isEditingSentMessage || isWorkflowBlocked}
-                                />
-                              }
-                            >
-                              <HugeiconsIcon icon={SentIcon} data-icon="inline-start" />
-                              <span className="@max-lg/composer-tools:hidden">Queue</span>
-                            </TooltipTrigger>
-                            <TooltipContent>Sends when the reply finishes</TooltipContent>
-                          </Tooltip>
+                          <HkButton
+                            type="submit"
+                            variant="ghost"
+                            icon={SentIcon}
+                            disabled={!modelId || isEditingSentMessage || isWorkflowBlocked}
+                          >
+                            Queue
+                          </HkButton>
                         ) : null
                       ) : (
-                        <Tooltip>
-                          {/* A disabled button gets no pointer events, so the wrapper
-                            carries the tooltip that says why Send is off. */}
-                          <TooltipTrigger
-                            render={
-                              <span
-                                className="inline-flex rounded-md"
-                                tabIndex={isWorkflowBlocked ? 0 : undefined}
-                                aria-label={workflowBlockReason ?? undefined}
-                              />
-                            }
-                          >
-                            <Button
-                              type="submit"
-                              aria-label="Send"
-                              size="sm"
-                              className="@max-lg/composer-tools:w-7 @max-lg/composer-tools:px-0 @max-lg/composer-tools:[&>svg]:mx-0!"
-                              disabled={
-                                !modelId ||
-                                !inputText.trim() ||
-                                isEditingSentMessage ||
-                                isWorkflowBlocked
-                              }
-                            >
-                              <HugeiconsIcon icon={SentIcon} data-icon="inline-start" />
-                              <span className="@max-lg/composer-tools:hidden">Send</span>
-                            </Button>
-                          </TooltipTrigger>
-                          <TooltipContent className="max-w-72">
-                            {workflowBlockReason ?? "Send"}
-                          </TooltipContent>
-                        </Tooltip>
+                        <HkButton
+                          type="submit"
+                          variant="primary"
+                          icon={SentIcon}
+                          label={workflowBlockReason ?? "Send"}
+                          focusableWhenDisabled
+                          disabled={
+                            !modelId ||
+                            !inputText.trim() ||
+                            isEditingSentMessage ||
+                            isWorkflowBlocked
+                          }
+                        />
                       )}
                       {canStop ? (
-                        <Tooltip>
-                          <TooltipTrigger
-                            render={
-                              <Button
-                                aria-label="Stop"
-                                size="icon-sm"
-                                type="button"
-                                onClick={stopGeneration}
-                              />
-                            }
-                          >
-                            <HugeiconsIcon icon={Cancel01Icon} />
-                          </TooltipTrigger>
-                          <TooltipContent>Stop {STOP_GENERATION_SHORTCUT_LABEL}</TooltipContent>
-                        </Tooltip>
+                        <HkButton
+                          type="button"
+                          variant="primary"
+                          icon={StopIcon}
+                          label="Stop"
+                          shortcut={STOP_GENERATION_SHORTCUT}
+                          onClick={stopGeneration}
+                        />
                       ) : null}
                     </div>
                   </InputGroupAddon>

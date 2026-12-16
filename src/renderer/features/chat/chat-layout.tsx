@@ -12,16 +12,15 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
-import { HugeiconsIcon } from "@hugeicons/react";
 import type { IconSvgElement } from "@hugeicons/react";
 import {
   AiBeautifyIcon,
+  ArrowDown01Icon,
   ArrowDown03Icon,
   ArrowUp03Icon,
   Cancel01Icon,
   Chatting01Icon,
   Edit02Icon,
-  Menu01Icon,
   PencilEdit01Icon,
   PinIcon,
   SlidersHorizontalIcon,
@@ -30,29 +29,21 @@ import {
   WorkflowSquare03Icon,
 } from "@hugeicons/core-free-icons";
 
-import { WindowChrome } from "@/components/app/window-chrome";
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/menu";
+import { Button } from "@hanoki/ui/components/button";
+import { Input } from "@hanoki/ui/components/input";
+import { Menu, MenuContent, MenuItem, MenuTrigger } from "@hanoki/ui/components/menu";
+import { Page, PageHeader } from "@hanoki/ui/components/panel";
+import { Toggle } from "@hanoki/ui/components/toggle";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
-import { Separator } from "@/components/ui/separator";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { Input } from "@/components/ui/input";
 import { toastManager } from "@/components/ui/toast";
 import { markdownApi } from "@/api/markdown";
 import { useRenameChatTreeItem } from "@/mutations/chat-tree";
-import { ChatSidebarProvider } from "@/features/chat/chat-sidebar";
 import { ChatSidebarTree } from "@/features/chat/chat-sidebar-tree";
 import {
   ChatScrollActionsProvider,
   useChatScrollActions,
 } from "@/features/chat/chat-scroll-actions-context";
-import { ChatToolbar } from "@/features/chat/chat-toolbar";
+import { AppShell } from "@/features/shell/app-shell";
 import { ChatViewHotkeys } from "@/features/chat/chat-view-hotkeys";
 import { getItemQueryOptions } from "@/queries/items";
 import {
@@ -140,13 +131,7 @@ function readChatDrag(event: DragEvent): NativeChatDrag | null {
 }
 
 export function ChatLayout() {
-  return (
-    <ChatSidebarProvider className="h-full min-h-0 w-full">
-      <WindowChrome contentClassName="overflow-hidden" toolbar={<ChatToolbar />}>
-        <ChatLayoutFrame />
-      </WindowChrome>
-    </ChatSidebarProvider>
-  );
+  return <ChatLayoutFrame />;
 }
 
 function ChatLayoutFrame() {
@@ -234,33 +219,30 @@ function ChatLayoutFrame() {
       onDragCancel={() => setDraggedPaneId(null)}
       onDragEnd={finishPaneDrag}
     >
-      <div className="flex h-full w-full">
+      <AppShell leftSidebar={<ChatSidebarTree />}>
         <ChatViewHotkeys />
-        <ChatSidebarTree />
-        <main className="min-w-0 flex-1 p-1.5 pt-0">
-          {tabs.length > 0 ? (
-            <div className="relative h-full min-h-0 w-full min-w-0">
-              {tabs.map((tab) => {
-                const isActive = tab.id === activeTabId;
-                if (!isActive && !visitedTabIds.has(tab.id)) {
-                  return null;
-                }
-                return (
-                  <TabPanel
-                    key={tab.id}
-                    tab={tab}
-                    isActive={isActive}
-                    draggedPaneId={isActive ? draggedPaneId : null}
-                    nativeDrag={isActive ? nativeDrag : null}
-                  />
-                );
-              })}
-            </div>
-          ) : isHydrated ? (
-            <ChatNewTabPage drag={nativeDrag} />
-          ) : null}
-        </main>
-      </div>
+        {tabs.length > 0 ? (
+          <div className="relative h-full min-h-0 w-full min-w-0">
+            {tabs.map((tab) => {
+              const isActive = tab.id === activeTabId;
+              if (!isActive && !visitedTabIds.has(tab.id)) {
+                return null;
+              }
+              return (
+                <TabPanel
+                  key={tab.id}
+                  tab={tab}
+                  isActive={isActive}
+                  draggedPaneId={isActive ? draggedPaneId : null}
+                  nativeDrag={isActive ? nativeDrag : null}
+                />
+              );
+            })}
+          </div>
+        ) : isHydrated ? (
+          <ChatNewTabPage drag={nativeDrag} />
+        ) : null}
+      </AppShell>
       <DragOverlay dropAnimation={null}>
         {draggedPaneId ? (
           <div className="flex cursor-grabbing items-center gap-2 rounded-lg bg-surface-secondary/90 px-2.5 py-1.5 text-[11px] font-medium shadow-2xl ring-1 ring-border backdrop-blur-md">
@@ -419,13 +401,10 @@ function ItemPane({
 
   const panel = (
     <ChatScrollActionsProvider>
-      <section
+      <Page
         data-pane-id={pane.id}
         data-focused={isFocused || undefined}
-        className={cn(
-          "relative flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-lg border border-border bg-surface",
-          isDragging && "opacity-50",
-        )}
+        className={isDragging ? "opacity-50" : undefined}
         onPointerDownCapture={() => focusPane(tab.id, pane.id)}
         onFocusCapture={() => {
           // A late autofocus from a tab just left must not pull the user back to it.
@@ -446,7 +425,7 @@ function ItemPane({
           isFocused={isFocused}
           onDropChat={handleChatDrop}
         />
-      </section>
+      </Page>
     </ChatScrollActionsProvider>
   );
   return pane.itemType === "chat" ? (
@@ -524,6 +503,7 @@ const MARKDOWN_MODE_ICONS: Record<MarkdownMode, IconSvgElement> = {
   source: SourceCodeIcon,
 };
 
+// The page's head: the title (its menu: rename, generate a title), the item's own views, close.
 function ItemPanelHeader({
   pane,
   isFocused,
@@ -542,127 +522,85 @@ function ItemPanelHeader({
   const renaming = renamingItemId === pane.itemId;
 
   return (
-    <header className="flex h-9 shrink-0 items-center gap-1 border-b border-separator px-2">
+    <PageHeader
+      actions={
+        <>
+          {pane.itemType === "chat" ? <ChatHeaderActions pane={pane} /> : null}
+          {pane.itemType === "markdown" ? <MarkdownHeaderActions /> : null}
+          <Button icon={Cancel01Icon} label="Close pane" onClick={onClose} />
+        </>
+      }
+    >
       <div
         ref={renaming ? undefined : dragHandleRef}
         data-window-no-drag
-        tabIndex={renaming ? undefined : 0}
         aria-label={renaming ? undefined : `Move ${item?.title ?? "item"} pane`}
-        className={cn(
-          "flex min-w-0 flex-1 items-center gap-0.5 outline-hidden",
-          !renaming &&
-            "cursor-grab active:cursor-grabbing focus-visible:ring-1 focus-visible:ring-focus/60",
-        )}
+        className={cn("flex min-w-0 flex-1 items-center", !isFocused && "opacity-60")}
         {...(renaming ? {} : dragHandleProps)}
+        tabIndex={-1}
       >
-        {pane.itemType !== "terminal" ? (
-          <ItemTitleMenu itemId={pane.itemId} onRename={() => setRenamingItemId(pane.itemId)} />
-        ) : null}
         {renaming && item && item.type !== "terminal" ? (
           <ItemTitleRenameInput item={item} onDone={() => setRenamingItemId(null)} />
+        ) : item && item.type !== "terminal" ? (
+          <ItemTitleMenu item={item} onRename={() => setRenamingItemId(pane.itemId)} />
         ) : (
-          <span
-            className={cn(
-              "min-w-0 truncate px-1 text-[13px] font-medium transition-colors duration-150",
-              isFocused ? "text-foreground/90" : "text-muted-foreground/60",
-            )}
-            onDoubleClick={
-              pane.itemType === "terminal"
-                ? undefined
-                : () => {
-                    setRenamingItemId(pane.itemId);
-                  }
-            }
-          >
-            {item?.title ?? ""}
-          </span>
+          <span className="truncate ps-2.5 font-medium">{item?.title ?? ""}</span>
         )}
         {isFocused ? <span className="sr-only">Focused pane</span> : null}
       </div>
-
-      <div className="flex shrink-0 items-center gap-0.5" data-window-no-drag>
-        {pane.itemType === "chat" ? (
-          <>
-            <ChatHeaderActions pane={pane} />
-            <Separator orientation="vertical" className="mx-1 h-4!" />
-          </>
-        ) : null}
-        {pane.itemType === "markdown" ? (
-          <>
-            <MarkdownHeaderActions />
-            <Separator orientation="vertical" className="mx-1 h-4!" />
-          </>
-        ) : null}
-        <HeaderIconButton label="Close pane" icon={Cancel01Icon} onClick={onClose} />
-      </div>
-    </header>
+    </PageHeader>
   );
 }
 
-function ItemTitleMenu({ itemId, onRename }: { itemId: string; onRename: () => void }) {
+function ItemTitleMenu({ item, onRename }: { item: ItemInfo; onRename: () => void }) {
   const port = useSystemStore(selectAiServerPort);
-  const { data: item } = useQuery(getItemQueryOptions(itemId));
   const { data: sumiSettings } = useQuery(sumiSettingsQueryOptions);
-  const [generatingItemId, setGeneratingItemId] = React.useState<string | null>(null);
   const titleGeneration = sumiSettings?.titleGeneration;
   const canGenerateTitle = Boolean(
-    titleGeneration?.enabled && titleGeneration.model && port && item?.type !== "workflow",
+    titleGeneration?.enabled && titleGeneration.model && port && item.type !== "workflow",
   );
-  const isGeneratingTitle = Boolean(item && generatingItemId === item.id);
-  if (!item) return null;
 
-  function generateTitle() {
-    if (!port || !item || isGeneratingTitle) return;
-    setGeneratingItemId(itemId);
-    void (async () => {
+  async function generateTitle() {
+    if (!port) return;
+    try {
       if (item.type === "markdown") await markdownApi.flushContent(item.id);
-      await generateSumiItemTitle({ apiUrl: `http://127.0.0.1:${port}/api/sumi`, itemId });
-    })()
-      .catch((error) => {
-        toastManager.add({
-          type: "error",
-          title: "Title generation failed",
-          description:
-            error instanceof Error ? error.message : "Sumi could not generate an item title.",
-        });
-      })
-      .finally(() => setGeneratingItemId((current) => (current === itemId ? null : current)));
+      await generateSumiItemTitle({ apiUrl: `http://127.0.0.1:${port}/api/sumi`, itemId: item.id });
+    } catch (error) {
+      toastManager.add({
+        type: "error",
+        title: "Title generation failed",
+        description:
+          error instanceof Error ? error.message : "Sumi could not generate an item title.",
+      });
+    }
   }
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
+    <Menu>
+      <MenuTrigger
         render={
           <Button
             variant="ghost"
-            size="icon-xs"
-            aria-label="Title actions"
-            className="text-muted-foreground"
+            iconEnd={ArrowDown01Icon}
+            className="min-w-0"
+            onDoubleClick={onRename}
             onPointerDown={(event) => event.stopPropagation()}
-            onKeyDown={(event) => event.stopPropagation()}
           />
         }
       >
-        <HugeiconsIcon
-          icon={Menu01Icon}
-          className={cn("size-3.5!", isGeneratingTitle && "animate-pulse")}
-        />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent side="bottom" align="start">
-        <DropdownMenuGroup>
-          <DropdownMenuItem onClick={onRename}>
-            <HugeiconsIcon icon={PencilEdit01Icon} />
-            Rename
-          </DropdownMenuItem>
-          {canGenerateTitle ? (
-            <DropdownMenuItem disabled={isGeneratingTitle} onClick={generateTitle}>
-              <HugeiconsIcon icon={AiBeautifyIcon} />
-              {isReplaceableItemTitle(item.title) ? "Generate title" : "Regenerate title"}
-            </DropdownMenuItem>
-          ) : null}
-        </DropdownMenuGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+        <span className="truncate">{item.title}</span>
+      </MenuTrigger>
+      <MenuContent align="start">
+        <MenuItem icon={PencilEdit01Icon} onSelect={onRename}>
+          Rename
+        </MenuItem>
+        {canGenerateTitle ? (
+          <MenuItem icon={AiBeautifyIcon} onSelect={generateTitle}>
+            {isReplaceableItemTitle(item.title) ? "Generate title" : "Regenerate title"}
+          </MenuItem>
+        ) : null}
+      </MenuContent>
+    </Menu>
   );
 }
 
@@ -684,7 +622,7 @@ function ItemTitleRenameInput({ item, onDone }: { item: ItemInfo; onDone: () => 
     <Input
       autoFocus
       aria-label="Item title"
-      className="h-7 min-w-0 flex-1 px-2 text-[13px]"
+      className="max-w-80 min-w-0 flex-1"
       value={value}
       onChange={(event) => setValue(event.target.value)}
       onPointerDown={(event) => event.stopPropagation()}
@@ -705,12 +643,12 @@ function MarkdownHeaderActions() {
       {MARKDOWN_MODE_IDS.map((value) => {
         const option = MARKDOWN_MODES[value];
         return (
-          <HeaderIconButton
+          <Toggle
             key={value}
             label={`${option.label}: ${option.description}`}
             icon={MARKDOWN_MODE_ICONS[value]}
-            isActive={mode === value}
-            onClick={() => setMode(value)}
+            pressed={mode === value}
+            onPressedChange={() => setMode(value)}
           />
         );
       })}
@@ -725,63 +663,23 @@ function ChatHeaderActions({ pane }: { pane: Extract<ItemPaneState, { itemType: 
     <>
       {pane.view === "/chat" && scrollActions ? (
         <>
-          <HeaderIconButton
-            label="Scroll to top"
-            icon={ArrowUp03Icon}
-            onClick={scrollActions.scrollToTop}
-          />
-          <HeaderIconButton
-            label="Scroll to bottom"
+          <Button icon={ArrowUp03Icon} label="Scroll to top" onClick={scrollActions.scrollToTop} />
+          <Button
             icon={ArrowDown03Icon}
+            label="Scroll to bottom"
             onClick={scrollActions.scrollToBottom}
           />
-          <Separator orientation="vertical" className="mx-1 h-4!" />
         </>
       ) : null}
       {CHAT_VIEWS.map((view) => (
-        <HeaderIconButton
+        <Toggle
           key={view.to}
           label={view.label}
           icon={view.icon}
-          isActive={pane.view === view.to}
-          onClick={() => openChatView(view.to)}
+          pressed={pane.view === view.to}
+          onPressedChange={() => openChatView(view.to)}
         />
       ))}
     </>
-  );
-}
-
-function HeaderIconButton({
-  label,
-  icon,
-  isActive = false,
-  onClick,
-}: {
-  label: string;
-  icon: IconSvgElement;
-  isActive?: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <Button
-            variant="ghost"
-            size="icon-xs"
-            aria-label={label}
-            aria-pressed={isActive}
-            className={cn(
-              "text-muted-foreground",
-              isActive && "bg-surface-tertiary text-foreground",
-            )}
-            onClick={onClick}
-          >
-            <HugeiconsIcon icon={icon} className="size-3.5!" />
-          </Button>
-        }
-      />
-      <TooltipContent side="bottom">{label}</TooltipContent>
-    </Tooltip>
   );
 }

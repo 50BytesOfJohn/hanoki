@@ -126,11 +126,11 @@ describe("ChatSidebarTree reloads", () => {
     getChildren.mockResolvedValue(slice(chat("a", "First chat"), chat("b", "Second chat")));
     await renderSidebar();
     const row = (title: string) => screen.getByText(title).closest("[role=treeitem]");
-    expect(row("First chat")?.getAttribute("data-active")).toBeNull();
+    expect(row("First chat")?.getAttribute("aria-current")).toBeNull();
 
     act(() => useWorkspaceStore.getState().openItem("a", "chat"));
 
-    expect(row("First chat")?.getAttribute("data-active")).toBe("true");
-    expect(row("Second chat")?.getAttribute("data-active")).toBeNull();
+    expect(row("First chat")?.getAttribute("aria-current")).toBe("page");
+    expect(row("Second chat")?.getAttribute("aria-current")).toBeNull();
   });
 });

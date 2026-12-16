@@ -46,6 +46,8 @@ type ButtonLookProps = {
   // Names an icon-only button and shows as its tooltip.
   label?: string;
   shortcut?: string;
+  // Square without an icon, for a short word or letter (a workspace's initial).
+  square?: boolean;
 };
 
 type ButtonProps = ComponentProps<typeof ButtonRoot> & ButtonLookProps;
@@ -55,9 +57,10 @@ function buttonLook({
   size,
   icon,
   label,
+  square: squareProp,
   children,
 }: ButtonLookProps & { children?: unknown }) {
-  const square = Boolean(icon && !children);
+  const square = squareProp ?? Boolean(icon && !children);
   return {
     "data-variant": variant ?? (square ? "ghost" : "secondary"),
     "data-size": size ?? "m",
@@ -99,11 +102,12 @@ function Button({
   iconEnd,
   label,
   shortcut,
+  square,
   className,
   children,
   ...props
 }: ButtonProps) {
-  const look = buttonLook({ variant, size, icon, label, children });
+  const look = buttonLook({ variant, size, icon, label, square, children });
   const button = (
     <ButtonRoot
       {...look}
@@ -116,7 +120,7 @@ function Button({
       </ButtonContent>
     </ButtonRoot>
   );
-  return children ? (
+  return !look["data-square"] ? (
     button
   ) : (
     <Hint label={label} shortcut={shortcut}>

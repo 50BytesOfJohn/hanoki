@@ -87,8 +87,8 @@ const STREAMDOWN_PLUGINS = {
   code: createCodePlugin({ themes: [hanokiCodeTheme, hanokiCodeTheme] }),
 };
 const USER_MESSAGE_CARD_CLASS_NAME =
-  "max-w-[85%] rounded-xl bg-surface-secondary px-4 py-3 text-sm";
-const ASSISTANT_MESSAGE_CARD_CLASS_NAME = "w-full max-w-full text-sm";
+  "max-w-[85%] rounded-hk-sheet bg-hk-raise px-4 py-2.5 text-hk-message text-hk-ink";
+const ASSISTANT_MESSAGE_CARD_CLASS_NAME = "w-full max-w-full text-hk-prose text-hk-ink";
 /* Quiet toolbar buttons: ghost variant with muted text until hovered */
 const TOOLBAR_BUTTON_CLASS = "text-muted-foreground";
 
@@ -101,7 +101,7 @@ interface UserMessageTextPartProps {
 const UserMessageTextPart = React.memo(function UserMessageTextPart({
   document,
 }: UserMessageTextPartProps) {
-  return <TiptapMessageContent document={document} className="leading-[1.65]" />;
+  return <TiptapMessageContent document={document} className="text-hk-message" />;
 });
 
 const UserMessagePlainTextPart = React.memo(function UserMessagePlainTextPart({
@@ -137,7 +137,7 @@ const AssistantMessageTextPart = React.memo(function AssistantMessageTextPart({
       mode={isAnimating ? "streaming" : "static"}
       plugins={STREAMDOWN_PLUGINS}
       isAnimating={isAnimating}
-      className="text-[0.9375rem] leading-[1.7] text-foreground/90"
+      className="text-hk-prose"
     >
       {text}
     </Streamdown>
@@ -949,11 +949,7 @@ const UserMessage = React.memo(function UserMessage({
       >
         <div className={USER_MESSAGE_CARD_CLASS_NAME}>
           {isEditing && draft ? (
-            <MessageTiptapEditor
-              className="text-[0.9375rem] leading-[1.6]"
-              document={draft}
-              onChange={setDraft}
-            />
+            <MessageTiptapEditor className="text-hk-message" document={draft} onChange={setDraft} />
           ) : (
             <>
               <MessageTranslationBar translation={translation} />
@@ -1054,11 +1050,7 @@ const AssistantMessage = React.memo(function AssistantMessage({
           ) : null}
           {!isEditing && !isAnimating ? <MessageTranslationBar translation={translation} /> : null}
           {isEditing && draft ? (
-            <MessageTiptapEditor
-              className="text-[0.9375rem] leading-[1.7] text-foreground/90"
-              document={draft}
-              onChange={setDraft}
-            />
+            <MessageTiptapEditor className="text-hk-prose" document={draft} onChange={setDraft} />
           ) : (
             <>
               {hasWorkflowRun ? (

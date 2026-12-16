@@ -23,4 +23,15 @@ function Island({
   );
 }
 
-export { Island };
+// Rail: a 40 px column of islands down a window edge; a Spacer pushes the rest to the bottom.
+function Rail({ className, ...props }: ComponentProps<"nav">) {
+  return (
+    <nav
+      data-slot="rail"
+      className={cn("flex h-full flex-col items-center gap-1.5 pb-1.5", className)}
+      {...props}
+    />
+  );
+}
+
+export { Island, Rail };

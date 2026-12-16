@@ -15,11 +15,12 @@ function Toggle({
   iconEnd,
   label,
   shortcut,
+  square,
   className,
   children,
   ...props
 }: ToggleProps) {
-  const look = buttonLook({ variant: "toggle", size, icon, label, children });
+  const look = buttonLook({ variant: "toggle", size, icon, label, square, children });
   const toggle = (
     <ToggleRoot
       {...look}
@@ -32,7 +33,7 @@ function Toggle({
       </ButtonContent>
     </ToggleRoot>
   );
-  return children ? (
+  return !look["data-square"] ? (
     toggle
   ) : (
     <Hint label={label} shortcut={shortcut}>
