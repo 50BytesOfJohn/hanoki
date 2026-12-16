@@ -1,5 +1,7 @@
 import * as React from "react";
 import { Button as HkButton } from "@hanoki/ui/components/button";
+import { Sheet, SheetBar } from "@hanoki/ui/components/sheet";
+import { Spacer } from "@hanoki/ui/components/stack";
 import type { HanokiUiMessage } from "@shared/chat/message-metadata";
 import {
   Menu,
@@ -20,10 +22,7 @@ import type { Editor } from "@tiptap/core";
 import { useQuery } from "@tanstack/react-query";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { useDebouncedCallback } from "@tanstack/react-pacer";
-import { Add01Icon, ArrowDown01Icon, SentIcon, StopIcon } from "@hugeicons/core-free-icons";
-import { Button } from "@/components/ui/button";
-import { Kbd } from "@/components/ui/kbd";
-import { InputGroup, InputGroupAddon } from "@/components/ui/input-group";
+import { Add01Icon, ArrowDown01Icon, ArrowUp02Icon, StopIcon } from "@hugeicons/core-free-icons";
 import { toastManager } from "@/components/ui/toast";
 import {
   useChatCanStop,
@@ -360,6 +359,14 @@ function ActiveChatContent() {
     onReplace: (text) => updateInput(createTiptapDocumentFromText(text)),
   });
 
+  const continueLastReply = React.useCallback(
+    (messageId: string) => {
+      scrollToBottom();
+      void continueMessage(messageId);
+    },
+    [continueMessage, scrollToBottom],
+  );
+
   const stopGeneration = React.useCallback(() => {
     if (!canStop) {
       return;
@@ -556,6 +563,24 @@ function ActiveChatContent() {
     },
   );
 
+  // ⌥↵: Continue the last reply, the chevron menu's shortcut.
+  useHotkey(
+    "Alt+Enter",
+    (event) => {
+      if (lastMessage?.role !== "assistant") return;
+      event.preventDefault();
+      continueLastReply(lastMessage.id);
+    },
+    {
+      enabled: isActivePane && !canStop && !queueEdit && !isInteractionLocked,
+      conflictBehavior: "allow",
+      ignoreInputs: false,
+      preventDefault: false,
+      stopPropagation: false,
+      requireReset: true,
+    },
+  );
+
   useHotkey(
     "Alt+ArrowUp",
     (event) => {
@@ -613,35 +638,22 @@ function ActiveChatContent() {
                 promptStickyPosition ? "sticky bottom-3" : null,
               )}
             >
-              <ChatMessageQueue
-                queue={queue}
-                isBusy={canStop}
-                blockReason={workflowBlockReason}
-                onSendNow={sendQueuedNow}
-                onEdit={startQueueEdit}
-                onRemove={removeQueued}
-                onResume={() => resumeChatQueue(chatId)}
-              />
-
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
                   submitMessage();
                 }}
               >
-                {/* has-disabled overrides: InputGroup dims itself when ANY child is
-                  disabled, and the Send button is disabled whenever the prompt is
-                  empty — which made the sticky composer translucent over messages. */}
-                <InputGroup className="flex-col gap-1.5 rounded-hk-sheet border-0 bg-hk-raise py-2 has-disabled:bg-hk-raise has-disabled:opacity-100 has-[[data-slot=input-group-control]:focus-visible]:ring-0 dark:bg-hk-raise dark:has-disabled:bg-hk-raise">
-                  {queueEdit ? (
-                    <div className="flex h-6 items-center gap-2 px-3 text-xs text-muted-foreground">
-                      <span className="min-w-0 flex-1 truncate">Editing queued message</span>
-                      <Button type="button" size="xs" variant="ghost" onClick={endQueueEdit}>
-                        Cancel
-                        <Kbd>Esc</Kbd>
-                      </Button>
-                    </div>
-                  ) : null}
+                <Sheet>
+                  <ChatMessageQueue
+                    queue={queue}
+                    isBusy={canStop}
+                    blockReason={workflowBlockReason}
+                    onSendNow={sendQueuedNow}
+                    onEdit={startQueueEdit}
+                    onRemove={removeQueued}
+                    onResume={() => resumeChatQueue(chatId)}
+                  />
                   <ChatComposerEditor
                     ref={composerEditorRef}
                     document={input}
@@ -652,54 +664,62 @@ function ActiveChatContent() {
                       queueEdit
                         ? "Save it empty to remove it from the queue"
                         : canStop
-                          ? "Queue a follow-up…"
-                          : undefined
+                          ? "Write the next message. It waits for this reply"
+                          : "Write a message"
                     }
                     onChange={updateInput}
                     onSubmit={submitMessage}
                     onKeyDown={handleComposerKeyDown}
                   />
-                  <InputGroupAddon
-                    align="block-end"
-                    className="@container/composer-tools flex w-full min-w-0 items-center gap-1.5 px-2 py-0"
-                  >
+                  <SheetBar>
                     <ChatPlusMenu sumi={sumi} />
                     <ChatModelPicker />
-                    <div className="ml-auto flex shrink-0 items-center gap-1">
-                      {!canStop && !queueEdit ? (
+                    <Spacer />
+                    {queueEdit ? (
+                      <>
+                        <HkButton type="button" variant="ghost" size="s" onClick={endQueueEdit}>
+                          Cancel
+                        </HkButton>
+                        <HkButton type="submit" variant="primary" size="s">
+                          Save
+                        </HkButton>
+                      </>
+                    ) : canStop ? (
+                      <>
+                        {inputText.trim() ? (
+                          <HkButton
+                            type="submit"
+                            size="s"
+                            disabled={!modelId || isEditingSentMessage || isWorkflowBlocked}
+                          >
+                            Queue
+                          </HkButton>
+                        ) : null}
+                        <HkButton
+                          type="button"
+                          size="s"
+                          icon={StopIcon}
+                          shortcut={STOP_GENERATION_SHORTCUT}
+                          onClick={stopGeneration}
+                        >
+                          Stop
+                        </HkButton>
+                      </>
+                    ) : (
+                      <>
                         <ChatSendMenu
                           lastMessage={lastMessage}
                           disabled={!modelId || isInteractionLocked || isWorkflowBlocked}
-                          onContinue={(messageId) => {
-                            scrollToBottom();
-                            void continueMessage(messageId);
-                          }}
+                          onContinue={continueLastReply}
                           onReply={(messageId) => {
                             scrollToBottom();
                             void regenerateMessage({ messageId });
                           }}
                         />
-                      ) : null}
-                      {queueEdit ? (
-                        <Button type="submit" size="sm">
-                          Save
-                        </Button>
-                      ) : canStop ? (
-                        inputText.trim() ? (
-                          <HkButton
-                            type="submit"
-                            variant="ghost"
-                            icon={SentIcon}
-                            disabled={!modelId || isEditingSentMessage || isWorkflowBlocked}
-                          >
-                            Queue
-                          </HkButton>
-                        ) : null
-                      ) : (
                         <HkButton
                           type="submit"
                           variant="primary"
-                          icon={SentIcon}
+                          icon={ArrowUp02Icon}
                           label={workflowBlockReason ?? "Send"}
                           focusableWhenDisabled
                           disabled={
@@ -709,20 +729,10 @@ function ActiveChatContent() {
                             isWorkflowBlocked
                           }
                         />
-                      )}
-                      {canStop ? (
-                        <HkButton
-                          type="button"
-                          variant="primary"
-                          icon={StopIcon}
-                          label="Stop"
-                          shortcut={STOP_GENERATION_SHORTCUT}
-                          onClick={stopGeneration}
-                        />
-                      ) : null}
-                    </div>
-                  </InputGroupAddon>
-                </InputGroup>
+                      </>
+                    )}
+                  </SheetBar>
+                </Sheet>
               </form>
             </div>
 
@@ -894,7 +904,11 @@ function ChatSendMenu({
       />
       <MenuContent side="top" align="end">
         {lastMessage.role === "assistant" ? (
-          <MenuItem disabled={disabled} onSelect={() => onContinue(lastMessage.id)}>
+          <MenuItem
+            disabled={disabled}
+            shortcut="alt+enter"
+            onSelect={() => onContinue(lastMessage.id)}
+          >
             Continue the last reply
           </MenuItem>
         ) : (

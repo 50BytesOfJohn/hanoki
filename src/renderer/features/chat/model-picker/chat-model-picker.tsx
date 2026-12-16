@@ -1,7 +1,7 @@
 import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useFormatForDisplay, useHotkey, useHotkeys } from "@tanstack/react-hotkeys";
-import { ArrowDown01Icon, DashboardSquare01Icon } from "@hugeicons/core-free-icons";
+import { DashboardSquare01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { ProviderModelInfo } from "@shared/ipc";
 import {
@@ -54,7 +54,6 @@ const COMPOSER_INPUT_SELECTOR = '[data-chat-composer-input="true"] [contentedita
 export function ChatModelPicker() {
   const selection = useChatModelSelection();
   const formatForDisplay = useFormatForDisplay();
-  const { data: providers = [] } = useQuery(listProvidersQueryOptions);
   const isActivePane = useIsActiveChatPane();
   const chatId = useChatId();
   // Open from the composer or from This chat's Model field; only the focused pane's picker opens.
@@ -71,7 +70,6 @@ export function ChatModelPicker() {
 
   const { model, effort } = selection;
   const offered = model?.reasoningEfforts ?? [];
-  const provider = providers.find((candidate) => candidate.id === model?.providerId);
 
   const getComposerInput = () =>
     triggerRef.current
@@ -161,7 +159,6 @@ export function ChatModelPicker() {
                     ref={triggerRef}
                     variant="ghost"
                     size="s"
-                    iconEnd={ArrowDown01Icon}
                     aria-label="Model"
                     title={`Switch model (${formatForDisplay(MODEL_PICKER_HOTKEYS.open)})`}
                     className="max-w-64 min-w-0 shrink"
@@ -170,7 +167,6 @@ export function ChatModelPicker() {
               >
                 {model ? (
                   <>
-                    <ModelIcon model={model} provider={provider} />
                     {/* Model and thinking read as one word: “Sonnet 5.5 High”. */}
                     <span className="truncate">
                       {getModelLabel(model)}
