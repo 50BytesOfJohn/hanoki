@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/context-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@hanoki/ui/components/popover";
 import { Button as HkButton } from "@hanoki/ui/components/button";
+import { Menu, MenuTrigger } from "@hanoki/ui/components/menu";
 import { useIsActiveChatPane } from "@/features/chat/chat-pane-context";
 import { useChatId } from "@/features/chat/chat-context";
 import { useModelPickerOpen } from "./model-picker-store";
@@ -38,6 +39,7 @@ import { EffortMenuItems } from "./effort-control";
 import { EFFORT_LEVEL_HOTKEYS, MODEL_PICKER_HOTKEYS } from "./model-picker-hotkeys";
 import { CURRENT_ITEM_CLASS, EffortBars, EffortLabel, ModelIcon } from "./model-picker-parts";
 import { ModelLibraryDialog } from "./model-library-dialog";
+import { ThinkingMenuContent } from "./thinking-menu";
 import { useChatModelSelection, type ChatModelSelection } from "./use-chat-model-selection";
 
 const COMPOSER_INPUT_SELECTOR = '[data-chat-composer-input="true"] [contenteditable="true"]';
@@ -61,6 +63,7 @@ export function ChatModelPicker() {
   const setIsOpen = (open: boolean) =>
     useModelPickerOpen.getState().setOpenChatId(open ? chatId : null);
   const [isLibraryOpen, setIsLibraryOpen] = React.useState(false);
+  const [isThinkingOpen, setIsThinkingOpen] = React.useState(false);
   const triggerRef = React.useRef<HTMLButtonElement>(null);
   const returnFocusToEditorRef = React.useRef(false);
   // The editor typed in when a control opened: the composer or a message being edited.
@@ -126,6 +129,23 @@ export function ChatModelPicker() {
     },
   );
 
+  useHotkey(
+    MODEL_PICKER_HOTKEYS.openEffort,
+    (event) => {
+      event.preventDefault();
+      setIsThinkingOpen((open) => !open);
+    },
+    {
+      enabled: isActivePane && offered.length > 0,
+      conflictBehavior: "allow",
+      ignoreInputs: false,
+      preventDefault: false,
+      stopPropagation: false,
+      requireReset: true,
+      meta: { name: "Thinking", description: "Open the thinking levels" },
+    },
+  );
+
   useHotkeys(
     EFFORT_LEVEL_HOTKEYS.map((hotkey, count) => ({
       hotkey,
@@ -166,16 +186,7 @@ export function ChatModelPicker() {
                 }
               >
                 {model ? (
-                  <>
-                    {/* Model and thinking read as one word: “Sonnet 5.5 High”. */}
-                    <span className="truncate">
-                      {getModelLabel(model)}
-                      {/* A model that can't think shows only its name; one left on its default says so. */}
-                      {offered.length > 0 ? (
-                        <span className="text-hk-muted"> {formatReasoningEffort(effort)}</span>
-                      ) : null}
-                    </span>
-                  </>
+                  <span className="truncate">{getModelLabel(model)}</span>
                 ) : (
                   <span>Select model</span>
                 )}
@@ -201,6 +212,36 @@ export function ChatModelPicker() {
           </ContextMenuTrigger>
           <ModelQuickMenu selection={selection} onOpenLibrary={openLibrary} />
         </ContextMenu>
+        {/* Model and level read as one word, “Sonnet 5.5 High”, but the level is its own button. */}
+        {offered.length > 0 ? (
+          <Menu open={isThinkingOpen} onOpenChange={setIsThinkingOpen}>
+            <MenuTrigger
+              render={
+                <HkButton
+                  variant="toggle"
+                  size="s"
+                  aria-label={`Thinking: ${formatReasoningEffort(effort)}`}
+                  title={`Thinking (${formatForDisplay(MODEL_PICKER_HOTKEYS.openEffort)})`}
+                  className="-ms-1.5 shrink-0"
+                />
+              }
+            >
+              {formatReasoningEffort(effort)}
+            </MenuTrigger>
+            <ThinkingMenuContent
+              offered={offered}
+              value={effort}
+              onChoose={(next) => {
+                selection.setEffort(next);
+                setIsThinkingOpen(false);
+              }}
+              side="top"
+              align="start"
+              className="min-w-48"
+              aria-label="Thinking"
+            />
+          </Menu>
+        ) : null}
       </div>
 
       <ModelLibraryDialog

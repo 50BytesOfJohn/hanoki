@@ -4,9 +4,9 @@ import type { Hotkey } from "@tanstack/react-hotkeys";
 export const MODEL_PICKER_HOTKEYS = {
   /** Composer: open the picker. */
   open: "Mod+/",
-  /** Composer: open the effort slider. */
+  /** Composer: open the thinking levels. */
   openEffort: "Mod+Shift+E",
-  /** Picker: open the effort slider for the highlighted model. */
+  /** Picker: open the thinking levels for the highlighted model. */
   editRowEffort: "Mod+E",
   /** Picker and library: pin or unpin the highlighted model. */
   togglePin: "Mod+P",

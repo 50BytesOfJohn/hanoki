@@ -15,11 +15,7 @@ import {
   SidebarLeftIcon,
   ViewOffIcon,
 } from "@hugeicons/core-free-icons";
-import {
-  formatReasoningEffort,
-  getEffortBarLevels,
-  type ReasoningEffort,
-} from "@shared/models/reasoning";
+import { formatReasoningEffort, type ReasoningEffort } from "@shared/models/reasoning";
 
 import { Button } from "@hanoki/ui/components/button";
 import {
@@ -38,8 +34,6 @@ import {
   MenuContent,
   MenuContextTrigger,
   MenuItem,
-  MenuRadioGroup,
-  MenuRadioItem,
   MenuSeparator,
 } from "@hanoki/ui/components/menu";
 import { Row, RowEnd, RowIcon, RowLabel } from "@hanoki/ui/components/row";
@@ -65,6 +59,7 @@ import {
 import { MODEL_PICKER_HOTKEYS, PINNED_SLOT_HOTKEYS } from "./model-picker-hotkeys";
 import { ModelIcon } from "./model-picker-parts";
 import { useModelPickerPreferences, type ModelPickerView } from "./model-picker-store";
+import { ThinkingMenuContent } from "./thinking-menu";
 import { useModelActions } from "./use-model-actions";
 import type { ChatModelSelection } from "./use-chat-model-selection";
 
@@ -604,12 +599,6 @@ function ThinkingMenu({
   onChoose: (effort: ReasoningEffort | null) => void;
   finalFocus: () => HTMLElement | null | undefined;
 }) {
-  const offered = thinking?.row.model.reasoningEfforts ?? [];
-  const levels: (ReasoningEffort | null)[] = [null, ...offered];
-  const steps = getEffortBarLevels(offered);
-  const digitOf = (level: ReasoningEffort | null) =>
-    level === null ? "⌫" : level === "none" ? "0" : String(steps.indexOf(level) + 1);
-
   return (
     <Menu
       open={thinking !== null}
@@ -617,7 +606,10 @@ function ThinkingMenu({
         if (!open) onClose();
       }}
     >
-      <MenuContent
+      <ThinkingMenuContent
+        offered={thinking?.row.model.reasoningEfforts ?? []}
+        value={effort}
+        onChoose={onChoose}
         anchor={thinking?.anchor ?? null}
         side="right"
         align="start"
@@ -625,31 +617,7 @@ function ThinkingMenu({
         finalFocus={finalFocus}
         className="min-w-48"
         aria-label={thinking ? `Thinking for ${getModelLabel(thinking.row.model)}` : undefined}
-        onKeyDown={(event) => {
-          const key = event.key === "Backspace" ? "⌫" : event.key;
-          const level = levels.find((candidate) => digitOf(candidate) === key);
-          if (level === undefined) return;
-          event.preventDefault();
-          onChoose(level);
-        }}
-      >
-        <MenuRadioGroup
-          value={effort ?? "default"}
-          onValueChange={(value) =>
-            onChoose(value === "default" ? null : (value as ReasoningEffort))
-          }
-        >
-          {levels.map((level) => (
-            <MenuRadioItem
-              key={level ?? "default"}
-              value={level ?? "default"}
-              shortcut={digitOf(level)}
-            >
-              {formatReasoningEffort(level)}
-            </MenuRadioItem>
-          ))}
-        </MenuRadioGroup>
-      </MenuContent>
+      />
     </Menu>
   );
 }
