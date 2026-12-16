@@ -1,9 +1,16 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
+export type ModelPickerView = "list" | "details" | "grid";
+
 interface ModelPickerPreferences {
   /** Rail section the picker reopens on; null until one is chosen. */
   pickerSectionId: string | null;
+  view: ModelPickerView;
+  /** Logos only: the section column folded to its icons. */
+  isFolded: boolean;
+  setView: (view: ModelPickerView) => void;
+  setIsFolded: (isFolded: boolean) => void;
   /** Rail section the model library reopens on. */
   librarySectionId: string | null;
   setPickerSectionId: (sectionId: string) => void;
@@ -16,15 +23,21 @@ export const useModelPickerPreferences = create<ModelPickerPreferences>()(
     (set) => ({
       pickerSectionId: null,
       librarySectionId: null,
+      view: "list",
+      isFolded: false,
+      setView: (view) => set({ view }),
+      setIsFolded: (isFolded) => set({ isFolded }),
       setPickerSectionId: (pickerSectionId) => set({ pickerSectionId }),
       setLibrarySectionId: (librarySectionId) => set({ librarySectionId }),
     }),
     {
       name: "model-picker-preferences",
       version: 1,
-      partialize: ({ pickerSectionId, librarySectionId }) => ({
+      partialize: ({ pickerSectionId, librarySectionId, view, isFolded }) => ({
         pickerSectionId,
         librarySectionId,
+        view,
+        isFolded,
       }),
     },
   ),

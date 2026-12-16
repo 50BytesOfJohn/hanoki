@@ -1,6 +1,6 @@
 import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useHotkey, useHotkeys } from "@tanstack/react-hotkeys";
+import { useFormatForDisplay, useHotkey, useHotkeys } from "@tanstack/react-hotkeys";
 import { ArrowDown01Icon, DashboardSquare01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { ProviderModelInfo } from "@shared/ipc";
@@ -10,7 +10,6 @@ import {
   type ReasoningEffort,
 } from "@shared/models/reasoning";
 
-import { Button } from "@/components/ui/button";
 import {
   ContextMenu,
   ContextMenuContent,
@@ -24,8 +23,8 @@ import {
   ContextMenuSubTrigger,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Popover, PopoverContent, PopoverTrigger } from "@hanoki/ui/components/popover";
+import { Button as HkButton } from "@hanoki/ui/components/button";
 import { useIsActiveChatPane } from "@/features/chat/chat-pane-context";
 import { useChatId } from "@/features/chat/chat-context";
 import { useModelPickerOpen } from "./model-picker-store";
@@ -37,13 +36,7 @@ import { getModelLabel, getPinnedModels, getRecentRows } from "./model-picker-da
 import { ModelPickerCommand } from "./model-picker-command";
 import { EffortMenuItems } from "./effort-control";
 import { EFFORT_LEVEL_HOTKEYS, MODEL_PICKER_HOTKEYS } from "./model-picker-hotkeys";
-import {
-  CURRENT_ITEM_CLASS,
-  EffortBars,
-  EffortLabel,
-  HotkeyKbd,
-  ModelIcon,
-} from "./model-picker-parts";
+import { CURRENT_ITEM_CLASS, EffortBars, EffortLabel, ModelIcon } from "./model-picker-parts";
 import { ModelLibraryDialog } from "./model-library-dialog";
 import { useChatModelSelection, type ChatModelSelection } from "./use-chat-model-selection";
 
@@ -60,6 +53,7 @@ const COMPOSER_INPUT_SELECTOR = '[data-chat-composer-input="true"] [contentedita
  */
 export function ChatModelPicker() {
   const selection = useChatModelSelection();
+  const formatForDisplay = useFormatForDisplay();
   const { data: providers = [] } = useQuery(listProvidersQueryOptions);
   const isActivePane = useIsActiveChatPane();
   const chatId = useChatId();
@@ -111,10 +105,10 @@ export function ChatModelPicker() {
   const getPickerFinalFocus = () => {
     if (isHandingOffToLibraryRef.current) {
       isHandingOffToLibraryRef.current = false;
-      return false;
+      return null;
     }
 
-    return returnFocusToEditorRef.current ? getEditorToRefocus() : true;
+    return returnFocusToEditorRef.current ? getEditorToRefocus() : triggerRef.current;
   };
 
   useHotkey(
@@ -161,53 +155,40 @@ export function ChatModelPicker() {
         <ContextMenu>
           <ContextMenuTrigger render={<div className="flex min-w-0" />}>
             <Popover open={isOpen} onOpenChange={setOpen}>
-              <Tooltip>
-                <PopoverTrigger
-                  render={
-                    <TooltipTrigger
-                      render={
-                        <Button
-                          ref={triggerRef}
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          aria-label="Model"
-                          className="max-w-64 min-w-0 shrink gap-2 px-2 text-[13px] font-normal text-foreground data-popup-open:bg-hover"
-                        />
-                      }
-                    />
-                  }
-                >
-                  {model ? (
-                    <>
-                      <ModelIcon model={model} provider={provider} />
-                      {/* Model and thinking read as one word: “Sonnet 5.5 High”. */}
-                      <span className="truncate">
-                        {getModelLabel(model)}
-                        {effort ? (
-                          <span className="text-hk-muted"> {REASONING_EFFORT_LABELS[effort]}</span>
-                        ) : null}
-                      </span>
-                    </>
-                  ) : (
-                    <span>Select model</span>
-                  )}
-                  <HugeiconsIcon
-                    icon={ArrowDown01Icon}
-                    data-icon="inline-end"
-                    className="text-muted-foreground"
+              <PopoverTrigger
+                render={
+                  <HkButton
+                    ref={triggerRef}
+                    variant="ghost"
+                    size="s"
+                    iconEnd={ArrowDown01Icon}
+                    aria-label="Model"
+                    title={`Switch model (${formatForDisplay(MODEL_PICKER_HOTKEYS.open)})`}
+                    className="max-w-64 min-w-0 shrink"
                   />
-                </PopoverTrigger>
-                <TooltipContent className="flex items-center gap-2">
-                  Switch model
-                  <HotkeyKbd hotkey={MODEL_PICKER_HOTKEYS.open} />
-                </TooltipContent>
-              </Tooltip>
+                }
+              >
+                {model ? (
+                  <>
+                    <ModelIcon model={model} provider={provider} />
+                    {/* Model and thinking read as one word: “Sonnet 5.5 High”. */}
+                    <span className="truncate">
+                      {getModelLabel(model)}
+                      {effort ? (
+                        <span className="text-hk-muted"> {REASONING_EFFORT_LABELS[effort]}</span>
+                      ) : null}
+                    </span>
+                  </>
+                ) : (
+                  <span>Select model</span>
+                )}
+              </PopoverTrigger>
               <PopoverContent
+                frame
+                initialFocus="[data-picker-search]"
                 side="top"
                 align="start"
                 sideOffset={8}
-                className="w-3xl max-w-[calc(100vw-2rem)] gap-0 overflow-hidden p-0"
                 finalFocus={getPickerFinalFocus}
               >
                 <ModelPickerCommand

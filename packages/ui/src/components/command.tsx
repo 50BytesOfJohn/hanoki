@@ -1,0 +1,148 @@
+// Command: a search field over a list, as in the model picker (DECISIONS.md, Model picker).
+// The field and the list are one page (--pop): the field is its first row, the list the rest.
+// Focus stays in the field; arrows move the highlight, Enter runs it.
+// <Command filter={false} onAction={use}>
+//   <CommandInput aria-label="Search models" placeholder="Search models" end={<Island … />} />
+//   <CommandList aria-label="Pinned">
+//     <CommandItem value={id} current={id === inUse}>…</CommandItem>
+//   </CommandList>
+//   <CommandEmpty>No models match “x”</CommandEmpty>
+// </Command>
+// Items: `size` "m" (32 px), "l" (48 px, a second line), "tile" (a block in a grid).
+// `current` puts the seal in the item's gutter; the ground is only for the pointer and keyboard.
+import { Search01Icon } from "@hugeicons/core-free-icons";
+import {
+  Command as CommandRoot,
+  CommandEmpty as CommandEmptyRoot,
+  CommandInput as CommandInputRoot,
+  CommandItem as CommandItemRoot,
+  CommandList as CommandListRoot,
+} from "@ui-sdk/react/command";
+import type { ComponentProps, ReactNode } from "react";
+
+import { cn } from "../lib/cn";
+import { withClassName } from "../lib/class-name";
+import { Icon, type IconSvgElement } from "./icon";
+import { Seal } from "./seal";
+
+function Command({ className, ...props }: ComponentProps<typeof CommandRoot>) {
+  return (
+    <CommandRoot
+      className={withClassName("flex min-h-0 min-w-0 flex-col outline-none", className)}
+      {...props}
+    />
+  );
+}
+
+type CommandInputProps = Omit<ComponentProps<typeof CommandInputRoot>, "className"> & {
+  className?: string;
+  icon?: IconSvgElement;
+  // Controls at the row's end, such as a view switch.
+  end?: ReactNode;
+};
+
+function CommandInput({ icon = Search01Icon, end, className, ...props }: CommandInputProps) {
+  return (
+    <div
+      data-slot="command-field"
+      className={cn(
+        "flex h-11 shrink-0 items-center gap-2.5 rounded-t-hk-xl bg-hk-pop ps-3.5 pe-2",
+        className,
+      )}
+    >
+      <Icon icon={icon} className="text-hk-muted" />
+      <CommandInputRoot
+        className="h-full min-w-0 flex-1 bg-transparent text-[14px] text-hk-ink outline-none placeholder:text-hk-muted"
+        {...props}
+      />
+      {end}
+    </div>
+  );
+}
+
+function CommandList({ className, ...props }: ComponentProps<typeof CommandListRoot>) {
+  return (
+    <CommandListRoot
+      className={withClassName(
+        "min-h-0 flex-1 scroll-py-1.5 overflow-y-auto [&:has(~[data-empty])]:hidden rounded-b-hk-xl bg-hk-pop px-1.5 pt-1.25 pb-2 outline-none",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+type CommandItemSize = "m" | "l" | "tile";
+
+type CommandItemProps = Omit<ComponentProps<typeof CommandItemRoot>, "children"> & {
+  size?: CommandItemSize;
+  current?: boolean;
+  children?: ReactNode;
+};
+
+function CommandItem({ size = "m", current, className, children, ...props }: CommandItemProps) {
+  return (
+    <CommandItemRoot
+      data-current={current || undefined}
+      className={withClassName(
+        cn(
+          "relative flex min-w-0 cursor-default rounded-hk-lg text-hk-ui whitespace-nowrap text-hk-soft outline-none select-none",
+          "hover:bg-hk-hover data-highlighted:bg-hk-active data-highlighted:text-hk-ink data-disabled:opacity-40",
+          size === "tile"
+            ? "h-21 flex-col gap-0.5 rounded-hk-xl px-3 py-2.75"
+            : cn("items-center gap-2.5 ps-5.5 pe-2", size === "l" ? "h-12" : "h-8"),
+        ),
+        className,
+      )}
+      {...props}
+    >
+      {current ? (
+        <Seal
+          className={cn(
+            "absolute",
+            size === "tile" ? "start-1.5 top-10.25" : "start-2.25 top-[calc(50%-3px)]",
+          )}
+        />
+      ) : null}
+      {children}
+    </CommandItemRoot>
+  );
+}
+
+function CommandEmpty({ className, ...props }: ComponentProps<typeof CommandEmptyRoot>) {
+  return (
+    <CommandEmptyRoot
+      className={withClassName(
+        "flex-1 rounded-b-hk-xl bg-hk-pop px-4 py-10 text-center text-hk-ui text-hk-muted not-data-empty:hidden",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+// A row of key hints under a list, as plain text: “↑↓ Choose  ⌘E Thinking”.
+function KeyHints({ className, ...props }: ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="key-hints"
+      className={cn(
+        "flex min-w-0 items-center gap-4 overflow-hidden text-[11.5px] whitespace-nowrap text-hk-muted",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+function KeyHint({ keys, children }: { keys: string; children: ReactNode }) {
+  return (
+    <span data-slot="key-hint" className="last:ms-auto">
+      <b className="me-1.25 font-normal text-hk-soft">{keys}</b>
+      {children}
+    </span>
+  );
+}
+
+export { Command, CommandEmpty, CommandInput, CommandItem, CommandList, KeyHint, KeyHints };
+export type { CommandInputProps, CommandItemProps, CommandItemSize };

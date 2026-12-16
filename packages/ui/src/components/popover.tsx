@@ -14,15 +14,26 @@ import { cn } from "../lib/cn";
 import { withClassName } from "../lib/class-name";
 import { popupClassName } from "../lib/popup";
 
+// `frame`: a small window, as the model picker. Its page (`--pop`) sits on a darker frame with one
+// 6 px gutter; sections and the footer sit flat on the frame.
 function PopoverContent({
   className,
   sideOffset = 6,
+  frame,
   ...props
-}: ComponentProps<typeof PopoverContentRoot>) {
+}: ComponentProps<typeof PopoverContentRoot> & { frame?: boolean }) {
   return (
     <PopoverContentRoot
       sideOffset={sideOffset}
-      className={withClassName(`${popupClassName} select-auto`, className)}
+      className={withClassName(
+        cn(
+          popupClassName,
+          "select-auto",
+          frame &&
+            "max-w-[calc(100vw-2rem)] rounded-[14px] bg-hk-panel p-1.5 pb-0 backdrop-blur-none",
+        ),
+        className,
+      )}
       {...props}
     />
   );

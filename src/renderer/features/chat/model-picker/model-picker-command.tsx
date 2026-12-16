@@ -1,53 +1,57 @@
 import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
-import { matchesKeyboardEvent } from "@tanstack/react-hotkeys";
+import { matchesKeyboardEvent, useFormatForDisplay } from "@tanstack/react-hotkeys";
 import {
+  ArrowRight01Icon,
+  Clock01Icon,
   Copy01Icon,
   DashboardSquare01Icon,
+  GridViewIcon,
+  LibraryIcon,
+  ListViewIcon,
+  Menu01Icon,
   PinIcon,
   PinOffIcon,
+  SidebarLeftIcon,
   ViewOffIcon,
 } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
-import type { ProviderInfo } from "@shared/ipc";
 import {
   formatReasoningEffort,
   getEffortBarLevels,
-  getEffortForBarCount,
-  stepReasoningEffort,
   type ReasoningEffort,
 } from "@shared/models/reasoning";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@hanoki/ui/components/button";
 import {
   Command,
   CommandEmpty,
-  CommandGroup,
   CommandInput,
   CommandItem,
   CommandList,
-} from "@/components/ui/command";
+  KeyHint,
+  KeyHints,
+} from "@hanoki/ui/components/command";
+import { Icon } from "@hanoki/ui/components/icon";
+import { Island } from "@hanoki/ui/components/island";
 import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuGroup,
-  ContextMenuItem,
-  ContextMenuSeparator,
-  ContextMenuShortcut,
-  ContextMenuSub,
-  ContextMenuSubContent,
-  ContextMenuSubTrigger,
-  ContextMenuTrigger,
-} from "@/components/ui/context-menu";
-import { Kbd, KbdGroup } from "@/components/ui/kbd";
-import { Popover } from "@/components/ui/popover";
+  Menu,
+  MenuContent,
+  MenuContextTrigger,
+  MenuItem,
+  MenuRadioGroup,
+  MenuRadioItem,
+  MenuSeparator,
+} from "@hanoki/ui/components/menu";
+import { Row, RowEnd, RowIcon, RowLabel } from "@hanoki/ui/components/row";
+import { Spacer } from "@hanoki/ui/components/stack";
+import { Toggle } from "@hanoki/ui/components/toggle";
 import { useStableCallback } from "@/hooks/use-stable-callback";
-import { cn } from "cn";
+import { getProviderIconById } from "@/lib/provider-icons";
 import { listEnabledModelsQueryOptions, listRecentModelsQueryOptions } from "@/queries/models";
 import { listProvidersQueryOptions } from "@/queries/providers";
+import { cn } from "cn";
 
 import {
-  ALL_SECTION,
   buildModelPickerSections,
   createModelSearchIndex,
   getModelLabel,
@@ -56,27 +60,26 @@ import {
   resolveModelPickerSection,
   searchModelPickerRows,
   type ModelPickerRow,
+  type ModelPickerSection,
 } from "./model-picker-data";
-import {
-  MODEL_PICKER_HOTKEYS,
-  PINNED_SLOT_HOTKEYS,
-  ROW_EFFORT_HOTKEYS,
-} from "./model-picker-hotkeys";
-import {
-  CURRENT_ITEM_CLASS,
-  EffortBars,
-  EffortLabel,
-  HotkeyKbd,
-  HotkeyRangeKbd,
-  ModelIcon,
-} from "./model-picker-parts";
-import { useModelPickerPreferences } from "./model-picker-store";
-import { ModelSectionRail, type ModelSectionRailItem } from "./model-section-rail";
-import { EffortPopoverContent } from "./effort-control";
+import { MODEL_PICKER_HOTKEYS, PINNED_SLOT_HOTKEYS } from "./model-picker-hotkeys";
+import { ModelIcon } from "./model-picker-parts";
+import { useModelPickerPreferences, type ModelPickerView } from "./model-picker-store";
 import { useModelActions } from "./use-model-actions";
 import type { ChatModelSelection } from "./use-chat-model-selection";
 
 const EMPTY_RECENTS: never[] = [];
+
+/** Rows rendered for a search; the sections still count every match. */
+const MAX_SEARCH_ROWS = 200;
+
+const VIEWS: { view: ModelPickerView; label: string; icon: typeof Menu01Icon }[] = [
+  { view: "list", label: "List", icon: Menu01Icon },
+  { view: "details", label: "Details", icon: ListViewIcon },
+  { view: "grid", label: "Grid", icon: GridViewIcon },
+];
+
+const SECTION_ICONS = { all: DashboardSquare01Icon, pinned: PinIcon, recent: Clock01Icon };
 
 interface ModelPickerCommandProps {
   selection: ChatModelSelection;
@@ -84,35 +87,33 @@ interface ModelPickerCommandProps {
   onOpenLibrary: () => void;
 }
 
-/** Rows rendered for a search; the rail still counts every match. */
-const MAX_SEARCH_ROWS = 200;
-
+/**
+ * The model picker (DECISIONS.md, Model picker and thinking): sections on the frame, the list as
+ * the page with its search as the first row, the shortcuts under it. The seal marks the model in
+ * use; a row's thinking word (or ⌘E) opens every level beside the picker.
+ */
 export function ModelPickerCommand({ selection, onDone, onOpenLibrary }: ModelPickerCommandProps) {
   const { data: models = [] } = useQuery(listEnabledModelsQueryOptions);
   const { data: providers = [] } = useQuery(listProvidersQueryOptions);
   const { data: recents = EMPTY_RECENTS } = useQuery(listRecentModelsQueryOptions);
   const actions = useModelActions();
-  const rememberedSectionId = useModelPickerPreferences((state) => state.pickerSectionId);
-  const setRememberedSectionId = useModelPickerPreferences((state) => state.setPickerSectionId);
+  const preferences = useModelPickerPreferences();
+  const formatHotkey = useFormatForDisplay();
+  const formatForDisplay = (hotkey: Parameters<typeof formatHotkey>[0]) =>
+    formatHotkey(hotkey).replaceAll(" ", "");
   const [search, setSearch] = React.useState("");
-  // Where a search is narrowed to; every new search starts across all sections.
-  const [searchSectionId, setSearchSectionId] = React.useState(ALL_SECTION.id);
-  // Levels picked with ←/→ before choosing; cleared when the query changes.
-  const [effortOverrides, setEffortOverrides] = React.useState<
-    ReadonlyMap<string, ReasoningEffort | null>
-  >(() => new Map());
+  // Where a search is narrowed to; every new search starts across all models.
+  const [searchSectionId, setSearchSectionId] = React.useState("all");
   const [contextRowKey, setContextRowKey] = React.useState<string | null>(null);
-  const [effortEdit, setEffortEdit] = React.useState<{
+  const [thinking, setThinking] = React.useState<{
     row: ModelPickerRow;
     anchor: HTMLElement;
   } | null>(null);
-  const effortEditValueRef = React.useRef<ReasoningEffort | null>(null);
-  const pickerRootRef = React.useRef<HTMLDivElement>(null);
+  const rootRef = React.useRef<HTMLDivElement>(null);
 
+  const { view, isFolded } = preferences;
   const currentModelId = selection.model?.id ?? null;
-  // Typing stays responsive while results for a long list catch up.
   const deferredSearch = React.useDeferredValue(search);
-  const isSearchPending = deferredSearch !== search;
   const isSearching = deferredSearch.trim().length > 0;
   const searchIndex = React.useMemo(
     () => createModelSearchIndex(models, providers),
@@ -126,27 +127,27 @@ export function ModelPickerCommand({ selection, onDone, onOpenLibrary }: ModelPi
     () => (isSearching ? searchModelPickerRows({ index: searchIndex, query: deferredSearch }) : []),
     [deferredSearch, isSearching, searchIndex],
   );
-  const railSections = React.useMemo(
-    () => (isSearching ? [ALL_SECTION, ...sections] : sections),
-    [isSearching, sections],
-  );
-  const railItems = React.useMemo<ModelSectionRailItem[]>(
+  const counts = React.useMemo(
     () =>
-      railSections.map((section) => ({
-        section,
-        count: isSearching ? getSectionSearchRows(section, ranked).length : section.rows.length,
-      })),
-    [isSearching, railSections, ranked],
+      new Map(
+        sections.map((section) => [
+          section.id,
+          isSearching ? getSectionSearchRows(section, ranked).length : section.rows.length,
+        ]),
+      ),
+    [isSearching, ranked, sections],
   );
 
   const activeSection = isSearching
-    ? (railSections.find((section) => section.id === searchSectionId) ?? ALL_SECTION)
-    : resolveModelPickerSection(sections, rememberedSectionId, currentModelId);
+    ? (sections.find((section) => section.id === searchSectionId) ?? sections[0])
+    : resolveModelPickerSection(sections, preferences.pickerSectionId, currentModelId);
   const rows = React.useMemo(
     () =>
-      isSearching
-        ? getSectionSearchRows(activeSection, ranked).slice(0, MAX_SEARCH_ROWS)
-        : activeSection.rows,
+      !activeSection
+        ? []
+        : isSearching
+          ? getSectionSearchRows(activeSection, ranked).slice(0, MAX_SEARCH_ROWS)
+          : activeSection.rows,
     [activeSection, isSearching, ranked],
   );
   const rowsByKey = React.useMemo(() => new Map(rows.map((row) => [row.key, row])), [rows]);
@@ -157,127 +158,57 @@ export function ModelPickerCommand({ selection, onDone, onOpenLibrary }: ModelPi
   const pinnedRows = sections.find((section) => section.kind === "pinned")?.rows ?? [];
   // With a single provider account its name on every row is noise.
   const hasSeveralProviders = sections.filter((section) => section.kind === "provider").length > 1;
+  const isPinnedSlots = activeSection?.kind === "pinned" && !isSearching;
 
-  const [highlightedKey, setHighlightedKey] = React.useState(() =>
+  const [highlightedKey, setHighlightedKey] = React.useState<string | null>(() =>
     findPreferredRowKey(rows, currentModelId, selection.effort),
   );
-  const highlightedRow = rowsByKey.get(highlightedKey);
-
-  React.useEffect(() => {
-    if (effortEdit && !rowsByKey.has(effortEdit.row.key)) setEffortEdit(null);
-  }, [effortEdit, rowsByKey]);
+  const highlightedRow = highlightedKey ? rowsByKey.get(highlightedKey) : undefined;
   const contextRow = contextRowKey ? rowsByKey.get(contextRowKey) : undefined;
 
-  const showSection = (sectionId: string) => {
-    const section = railSections.find((candidate) => candidate.id === sectionId);
-    if (!section) return;
+  const getRowEffort = (row: ModelPickerRow): ReasoningEffort | null =>
+    row.effort !== undefined ? row.effort : selection.getEffortFor(row.model);
 
-    if (isSearching) {
-      setSearchSectionId(section.id);
-    } else {
-      setRememberedSectionId(section.id);
-    }
-    const sectionRows = isSearching ? getSectionSearchRows(section, ranked) : section.rows;
-    setHighlightedKey(findPreferredRowKey(sectionRows, currentModelId, selection.effort));
-  };
-
-  /** Overrides are per model, except recent pairs, which carry their own level. */
-  const overrideKey = (row: ModelPickerRow) => (row.isRecent ? row.key : row.model.id);
-  const getRowEffort = (row: ModelPickerRow): ReasoningEffort | null => {
-    const override = effortOverrides.get(overrideKey(row));
-    if (override !== undefined) return override;
-    if (row.effort !== undefined) return row.effort;
-    return selection.getEffortFor(row.model);
-  };
+  const isCurrent = (row: ModelPickerRow) =>
+    row.model.id === currentModelId && (!row.isRecent || (row.effort ?? null) === selection.effort);
 
   const choose = useStableCallback((row: ModelPickerRow, effort?: ReasoningEffort | null) => {
     selection.selectModel(row.model, effort === undefined ? getRowEffort(row) : effort);
     onDone();
   });
 
-  const stepEffort = useStableCallback((row: ModelPickerRow, direction: 1 | -1) => {
-    const offered = row.model.reasoningEfforts ?? [];
-    if (offered.length === 0) return;
-
-    setEffortOverrides((current) =>
-      new Map(current).set(
-        overrideKey(row),
-        stepReasoningEffort(getRowEffort(row), offered, direction),
-      ),
-    );
-  });
-
-  const hideRow = (row: ModelPickerRow) => {
-    if (row.isRecent) {
-      actions.forgetRecent(row.model, row.effort ?? null);
+  const showSection = (section: ModelPickerSection) => {
+    if (isSearching) {
+      setSearchSectionId(section.id);
     } else {
-      actions.hide(row.model);
+      preferences.setPickerSectionId(section.id);
     }
+    const sectionRows = isSearching ? getSectionSearchRows(section, ranked) : section.rows;
+    setHighlightedKey(findPreferredRowKey(sectionRows, currentModelId, selection.effort));
   };
 
-  const openEffortEditor = useStableCallback((row: ModelPickerRow, anchor: HTMLElement) => {
-    effortEditValueRef.current = getRowEffort(row);
-    setEffortEdit({ row, anchor });
-  });
-
-  const changeEffortEdit = useStableCallback((effort: ReasoningEffort | null) => {
-    if (!effortEdit) return;
-    const { row } = effortEdit;
-    effortEditValueRef.current = effort;
-    setEffortOverrides((current) => new Map(current).set(overrideKey(row), effort));
-    if (row.model.id === currentModelId) {
-      // Applies to the chat, and selectModel remembers it for the model.
-      selection.setEffort(effort);
-    } else {
-      actions.rememberEffort(row.model, effort);
-    }
-  });
-
-  const finishEffortEdit = useStableCallback(() => {
-    if (!effortEdit) return;
-    const { row } = effortEdit;
-    const effort = effortEditValueRef.current;
-    setEffortEdit(null);
-    choose(row, effort);
-  });
+  const openThinking = (row: ModelPickerRow) => {
+    const anchor = rootRef.current?.querySelector<HTMLElement>(
+      `[data-thinking="${CSS.escape(row.key)}"]`,
+    );
+    if (anchor) setThinking({ row, anchor });
+  };
 
   const handleKeyDown = (event: React.KeyboardEvent) => {
-    // The effort popover is portaled outside this DOM but its keys still
-    // bubble here through React; they are not picker keys.
-    if (!(event.target instanceof Node) || !event.currentTarget.contains(event.target)) return;
     const nativeEvent = event.nativeEvent;
-
-    if (event.key === "Escape" && search) {
-      // First Escape clears the query; the next one closes the picker.
-      event.preventDefault();
-      event.stopPropagation();
-      setSearch("");
-      return;
-    }
 
     if (event.key === "Tab" && !event.metaKey && !event.ctrlKey && !event.altKey) {
       event.preventDefault();
-      const index = railSections.findIndex((section) => section.id === activeSection.id);
+      const index = sections.findIndex((section) => section.id === activeSection?.id);
       const step = event.shiftKey ? -1 : 1;
-      const next = railSections[(index + step + railSections.length) % railSections.length];
-      if (next) showSection(next.id);
+      const next = sections[(index + step + sections.length) % sections.length];
+      if (next) showSection(next);
       return;
     }
 
     if (matchesKeyboardEvent(nativeEvent, MODEL_PICKER_HOTKEYS.openLibrary)) {
       event.preventDefault();
       onOpenLibrary();
-      return;
-    }
-
-    if (matchesKeyboardEvent(nativeEvent, MODEL_PICKER_HOTKEYS.editRowEffort)) {
-      if (highlightedRow && (highlightedRow.model.reasoningEfforts?.length ?? 0) > 0) {
-        event.preventDefault();
-        const anchor = pickerRootRef.current?.querySelector<HTMLElement>(
-          `[data-row-key="${CSS.escape(highlightedRow.key)}"] [data-effort-trigger]`,
-        );
-        if (anchor) openEffortEditor(highlightedRow, anchor);
-      }
       return;
     }
 
@@ -295,170 +226,242 @@ export function ModelPickerCommand({ selection, onDone, onOpenLibrary }: ModelPi
 
     if (!highlightedRow) return;
 
-    const barCount = ROW_EFFORT_HOTKEYS.findIndex((hotkey) =>
-      matchesKeyboardEvent(nativeEvent, hotkey),
-    );
-    if (barCount !== -1) {
-      const level = getEffortForBarCount(barCount, highlightedRow.model.reasoningEfforts ?? []);
-      if (level !== undefined) {
-        event.preventDefault();
-        setEffortOverrides((current) => new Map(current).set(overrideKey(highlightedRow), level));
-      }
-      return;
-    }
-
-    if (
-      (event.key === "ArrowLeft" || event.key === "ArrowRight") &&
-      !event.metaKey &&
-      !event.altKey &&
-      !event.shiftKey &&
-      (highlightedRow.model.reasoningEfforts?.length ?? 0) > 0
-    ) {
+    if (matchesKeyboardEvent(nativeEvent, MODEL_PICKER_HOTKEYS.editRowEffort)) {
       event.preventDefault();
-      stepEffort(highlightedRow, event.key === "ArrowRight" ? 1 : -1);
+      openThinking(highlightedRow);
     } else if (matchesKeyboardEvent(nativeEvent, MODEL_PICKER_HOTKEYS.togglePin)) {
       event.preventDefault();
       actions.togglePinned(highlightedRow.model);
     } else if (matchesKeyboardEvent(nativeEvent, MODEL_PICKER_HOTKEYS.hide)) {
       event.preventDefault();
-      hideRow(highlightedRow);
+      if (highlightedRow.isRecent) {
+        actions.forgetRecent(highlightedRow.model, highlightedRow.effort ?? null);
+      } else {
+        actions.hide(highlightedRow.model);
+      }
     }
   };
 
-  return (
-    <div ref={pickerRootRef} className="contents">
-      <Command
-        label="Models"
-        shouldFilter={false}
-        vimBindings={false}
-        loop
-        value={highlightedKey}
-        onValueChange={setHighlightedKey}
-        onKeyDown={handleKeyDown}
-        // A fixed height keeps the panes still while switching sections.
-        className="h-[min(30rem,60vh)] rounded-none! bg-transparent p-0"
+  const renderRow = (row: ModelPickerRow, index: number) => {
+    const provider = providersById.get(row.model.providerId);
+    const providerName =
+      row.showProvider && hasSeveralProviders && provider ? provider.displayName : null;
+    const thinkingWord = (
+      <ThinkingWord row={row} effort={getRowEffort(row)} onOpen={() => openThinking(row)} />
+    );
+    const end = isPinnedSlots ? (
+      index < PINNED_SLOT_HOTKEYS.length ? (
+        <span className="w-6 text-end text-hk-label text-hk-muted">
+          {formatForDisplay(PINNED_SLOT_HOTKEYS[index])}
+        </span>
+      ) : null
+    ) : isModelPinned(row.model) && activeSection?.kind !== "pinned" ? (
+      <Icon icon={PinIcon} size={14} className="text-hk-accent" label="Pinned" />
+    ) : (
+      <span className="w-3.5" />
+    );
+
+    if (view === "grid") {
+      return (
+        <CommandItem
+          key={row.key}
+          value={row.key}
+          size="tile"
+          current={isCurrent(row)}
+          data-row-key={row.key}
+        >
+          <span className="mb-1.5 flex h-4.5 items-center justify-between">
+            <ModelIcon model={row.model} provider={provider} />
+            {end}
+          </span>
+          <span className="truncate">{getModelLabel(row.model)}</span>
+          <span className="flex min-w-0 items-center gap-1.5 text-hk-label text-hk-muted">
+            <span className="truncate">
+              {providerName ?? formatContext(row.model.contextLength)}
+            </span>
+            {thinkingWord}
+          </span>
+        </CommandItem>
+      );
+    }
+
+    const details = view === "details" ? formatContext(row.model.contextLength) : null;
+    return (
+      <CommandItem
+        key={row.key}
+        value={row.key}
+        size={view === "details" ? "l" : "m"}
+        current={isCurrent(row)}
+        data-row-key={row.key}
       >
-        <div className="border-b border-separator p-1">
-          <CommandInput
-            autoFocus
-            value={search}
-            placeholder="Search models…"
-            isPending={isSearchPending}
-            onValueChange={(value) => {
-              if (!search.trim() && value.trim()) {
-                setSearchSectionId(ALL_SECTION.id);
-              }
-              setSearch(value);
-              setEffortOverrides(new Map());
-            }}
-          />
-        </div>
+        <ModelIcon model={row.model} provider={provider} />
+        <span className="flex min-w-0 flex-col">
+          <span className="flex min-w-0 items-baseline gap-2.5">
+            <span className="truncate">{getModelLabel(row.model)}</span>
+            {providerName ? (
+              <span className="truncate text-hk-label text-hk-muted">{providerName}</span>
+            ) : null}
+          </span>
+          {details ? <span className="truncate text-hk-label text-hk-muted">{details}</span> : null}
+        </span>
+        <Spacer />
+        {thinkingWord}
+        {end}
+      </CommandItem>
+    );
+  };
 
-        <div className="flex min-h-0 flex-1">
-          <ModelSectionRail
-            items={railItems}
-            value={activeSection.id}
-            onValueChange={showSection}
-            className="w-48 shrink-0 border-r border-separator"
-          />
-
-          <ContextMenu
-            onOpenChange={(open) => {
-              if (!open) setContextRowKey(null);
-            }}
-          >
-            <ContextMenuTrigger
-              render={
-                <CommandList
-                  aria-label={activeSection.label}
-                  className="max-h-none min-w-0 flex-1 scroll-py-1.5 p-1.5"
-                />
-              }
-              onContextMenu={(event) => {
-                const key =
-                  event.target instanceof Element
-                    ? event.target.closest("[data-row-key]")?.getAttribute("data-row-key")
-                    : null;
-                if (!key) {
-                  event.preventDefault();
-                  return;
-                }
-                setContextRowKey(key);
-                setHighlightedKey(key);
-              }}
-            >
-              <CommandEmpty>No models found</CommandEmpty>
-              <CommandGroup className="p-0">
-                {rows.map((row, index) => (
-                  <ModelPickerItem
-                    key={row.key}
-                    row={row}
-                    showProvider={row.showProvider && hasSeveralProviders}
-                    provider={providersById.get(row.model.providerId)}
-                    effort={getRowEffort(row)}
-                    isEffortOwn={
-                      row.effort !== undefined ||
-                      row.model.rememberedEffort !== undefined ||
-                      effortOverrides.has(overrideKey(row)) ||
-                      row.model.id === currentModelId
-                    }
-                    isCurrent={
-                      row.model.id === currentModelId &&
-                      (!row.isRecent || (row.effort ?? null) === selection.effort)
-                    }
-                    pinHotkey={
-                      activeSection.kind === "pinned" && !isSearching
-                        ? PINNED_SLOT_HOTKEYS[index]
-                        : undefined
-                    }
-                    onChoose={choose}
-                    onEditEffort={openEffortEditor}
+  return (
+    <div
+      ref={rootRef}
+      className={cn(
+        "grid h-113 w-190 max-w-full gap-x-1.5",
+        isFolded
+          ? "grid-cols-[34px_minmax(0,1fr)] grid-rows-[minmax(0,1fr)_38px]"
+          : "grid-cols-[172px_minmax(0,1fr)] grid-rows-[minmax(0,1fr)_38px]",
+      )}
+    >
+      <nav
+        aria-label="Sections"
+        className={cn("flex min-h-0 flex-col pb-1.5", isFolded && "row-span-2")}
+      >
+        <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto">
+          {[
+            sections.filter((section) => section.kind !== "provider"),
+            sections.filter((section) => section.kind === "provider"),
+          ].map((group, groupIndex) =>
+            group.length === 0 ? null : (
+              <div key={groupIndex} className="flex flex-col gap-px">
+                {group.map((section) => (
+                  <SectionRow
+                    key={section.id}
+                    section={section}
+                    count={counts.get(section.id) ?? 0}
+                    isActive={section.id === activeSection?.id}
+                    isDimmed={isSearching && counts.get(section.id) === 0}
+                    isFolded={isFolded}
+                    onShow={() => showSection(section)}
                   />
                 ))}
-              </CommandGroup>
-            </ContextMenuTrigger>
-            {contextRow ? (
-              <ModelRowContextMenu
-                row={contextRow}
-                effort={getRowEffort(contextRow)}
-                onChoose={choose}
-                onTogglePin={() => actions.togglePinned(contextRow.model)}
-                onHide={() => actions.hide(contextRow.model)}
-                onForgetRecent={
-                  contextRow.isRecent
-                    ? () => actions.forgetRecent(contextRow.model, contextRow.effort ?? null)
-                    : undefined
-                }
-              />
-            ) : null}
-          </ContextMenu>
+              </div>
+            ),
+          )}
         </div>
+        {isFolded ? (
+          <div className="flex flex-col items-center gap-0.5 pt-1.5">
+            <FoldToggle />
+            <Button icon={LibraryIcon} label="Manage models" onClick={onOpenLibrary} />
+          </div>
+        ) : null}
+      </nav>
 
-        <PickerFooter row={highlightedRow} onOpenLibrary={onOpenLibrary} />
-      </Command>
-
-      <Popover
-        open={effortEdit !== null}
+      <Menu
         onOpenChange={(open) => {
-          if (!open) setEffortEdit(null);
+          if (!open) setContextRowKey(null);
         }}
       >
-        {effortEdit ? (
-          <EffortPopoverContent
-            anchor={effortEdit.anchor}
-            side="top"
-            align="end"
-            offered={effortEdit.row.model.reasoningEfforts ?? []}
-            value={getRowEffort(effortEdit.row)}
-            onValueChange={changeEffortEdit}
-            onDone={finishEffortEdit}
-            finalFocus={() =>
-              pickerRootRef.current?.querySelector<HTMLElement>('[data-slot="command-input"]') ??
-              true
+        <MenuContextTrigger
+          render={<div className="flex min-h-0 min-w-0 flex-col pb-0" />}
+          onContextMenu={(event) => {
+            const key =
+              event.target instanceof Element
+                ? event.target.closest("[data-row-key]")?.getAttribute("data-row-key")
+                : null;
+            if (!key) {
+              event.preventDefault();
+              return;
+            }
+            setContextRowKey(key);
+            setHighlightedKey(key);
+          }}
+        >
+          <Command
+            filter={false}
+            loop
+            query={search}
+            onQueryChange={(value) => {
+              if (!search.trim() && value.trim()) setSearchSectionId("all");
+              setSearch(value);
+            }}
+            value={highlightedKey}
+            onValueChange={setHighlightedKey}
+            onAction={(key) => {
+              const row = rowsByKey.get(key);
+              if (row) choose(row);
+            }}
+            onKeyDown={handleKeyDown}
+            className="h-full"
+          >
+            <CommandInput
+              data-picker-search
+              aria-label="Search models"
+              placeholder="Search models"
+              end={
+                <Island orientation="horizontal">
+                  {VIEWS.map((option) => (
+                    <Toggle
+                      key={option.view}
+                      icon={option.icon}
+                      label={option.label}
+                      pressed={view === option.view}
+                      onPressedChange={() => preferences.setView(option.view)}
+                      // Keep the caret in the search field.
+                      onMouseDown={(event) => event.preventDefault()}
+                    />
+                  ))}
+                </Island>
+              }
+            />
+            <CommandList
+              aria-label={activeSection?.label ?? "Models"}
+              className={cn(view === "grid" && "grid auto-rows-min grid-cols-3 gap-0.5")}
+            >
+              {rows.map(renderRow)}
+            </CommandList>
+            <CommandEmpty>
+              {isSearching ? `No models match “${deferredSearch.trim()}”` : "No models here yet"}
+            </CommandEmpty>
+          </Command>
+        </MenuContextTrigger>
+        {contextRow ? (
+          <ModelRowMenu
+            row={contextRow}
+            onTogglePin={() => actions.togglePinned(contextRow.model)}
+            onHide={() => actions.hide(contextRow.model)}
+            onForgetRecent={
+              contextRow.isRecent
+                ? () => actions.forgetRecent(contextRow.model, contextRow.effort ?? null)
+                : undefined
             }
           />
         ) : null}
-      </Popover>
+      </Menu>
+
+      {isFolded ? null : (
+        <div className="flex items-center gap-0.5">
+          <FoldToggle />
+          <Button variant="ghost" size="s" icon={LibraryIcon} onClick={onOpenLibrary}>
+            Manage models
+          </Button>
+        </div>
+      )}
+      <KeyHints className="ps-3 pe-3.5">
+        <KeyHint keys="↑↓">Choose</KeyHint>
+        <KeyHint keys={formatForDisplay(MODEL_PICKER_HOTKEYS.editRowEffort)}>Thinking</KeyHint>
+        <KeyHint keys={formatForDisplay(MODEL_PICKER_HOTKEYS.togglePin)}>Pin</KeyHint>
+        <KeyHint keys="⇥">Sections</KeyHint>
+        <KeyHint keys="↵">Use</KeyHint>
+      </KeyHints>
+
+      <ThinkingMenu
+        thinking={thinking}
+        effort={thinking ? getRowEffort(thinking.row) : null}
+        onClose={() => setThinking(null)}
+        onChoose={(effort) => {
+          if (thinking) choose(thinking.row, effort);
+        }}
+        finalFocus={() => rootRef.current?.querySelector<HTMLElement>("[data-picker-search]")}
+      />
     </div>
   );
 }
@@ -474,215 +477,220 @@ function findPreferredRowKey(
   return (
     matches.find((row) => !row.isRecent || (row.effort ?? null) === effort)?.key ??
     rows[0]?.key ??
-    ""
+    null
   );
 }
 
-interface ModelPickerItemProps {
-  row: ModelPickerRow;
-  showProvider: boolean;
-  provider: ProviderInfo | undefined;
-  effort: ReasoningEffort | null;
-  /** False when the level is only carried over, so it shows on the highlighted row alone. */
-  isEffortOwn: boolean;
-  isCurrent: boolean;
-  pinHotkey: (typeof PINNED_SLOT_HOTKEYS)[number] | undefined;
-  onChoose: (row: ModelPickerRow, effort?: ReasoningEffort | null) => void;
-  onEditEffort: (row: ModelPickerRow, anchor: HTMLElement) => void;
+function formatContext(tokens: number | null | undefined) {
+  if (!tokens) return null;
+  const size =
+    tokens >= 1_000_000
+      ? `${Number((tokens / 1_000_000).toFixed(1))}M`
+      : `${Math.round(tokens / 1000)}K`;
+  return `${size} context`;
 }
 
-const ModelPickerItem = React.memo(function ModelPickerItem({
-  row,
-  showProvider,
-  provider,
-  effort,
-  isEffortOwn,
-  isCurrent,
-  pinHotkey,
-  onChoose,
-  onEditEffort,
-}: ModelPickerItemProps) {
-  const { model } = row;
-  const offered = model.reasoningEfforts ?? [];
-
+function FoldToggle() {
+  const isFolded = useModelPickerPreferences((state) => state.isFolded);
+  const setIsFolded = useModelPickerPreferences((state) => state.setIsFolded);
   return (
-    <CommandItem
-      value={row.key}
-      data-row-key={row.key}
-      onSelect={() => onChoose(row)}
-      className={cn("h-9 gap-2.5 px-2", isCurrent && CURRENT_ITEM_CLASS)}
-    >
-      <ModelIcon model={model} provider={provider} />
-      <span className="flex min-w-0 flex-1 items-baseline gap-2">
-        <span className="truncate">{getModelLabel(model)}</span>
-        {showProvider && provider ? (
-          <span className="min-w-12 shrink-[4] truncate text-xs text-muted-foreground">
-            {provider.displayName}
-          </span>
-        ) : null}
-      </span>
+    <Toggle
+      icon={SidebarLeftIcon}
+      label={isFolded ? "Show names" : "Logos only"}
+      pressed={isFolded}
+      onPressedChange={setIsFolded}
+    />
+  );
+}
 
-      {offered.length > 0 ? (
+function SectionRow({
+  section,
+  count,
+  isActive,
+  isDimmed,
+  isFolded,
+  onShow,
+}: {
+  section: ModelPickerSection;
+  count: number;
+  isActive: boolean;
+  isDimmed: boolean;
+  isFolded: boolean;
+  onShow: () => void;
+}) {
+  return (
+    <Row
+      render={
         <button
           type="button"
-          tabIndex={-1}
-          data-effort-trigger
-          aria-label={`Effort: ${formatReasoningEffort(effort)}. Open effort slider`}
-          title="Set effort"
-          className={cn(
-            "-my-0.5 flex w-20 shrink-0 cursor-pointer items-center gap-1.5 rounded-sm px-1 py-0.5 text-left text-xs text-muted-foreground group-data-selected/command-item:text-foreground hover:bg-foreground/10 hover:text-foreground",
-            // Quiet levels (Default, or merely carried over) show on the highlighted row only.
-            (!isEffortOwn || effort === null) &&
-              "invisible group-data-selected/command-item:visible",
-          )}
-          onPointerDown={(event) => event.stopPropagation()}
-          onClick={(event) => {
-            event.preventDefault();
-            event.stopPropagation();
-            onEditEffort(row, event.currentTarget);
-          }}
-        >
-          <EffortBars effort={effort} offered={offered} />
-          <EffortLabel effort={effort} />
-        </button>
-      ) : null}
-      {pinHotkey ? <HotkeyKbd hotkey={pinHotkey} className="bg-transparent" /> : null}
-    </CommandItem>
+          aria-pressed={isActive}
+          title={isFolded ? section.label : undefined}
+          // Keep the caret in the search field.
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={onShow}
+        />
+      }
+      selected={isActive}
+      className={cn("mx-0 h-7 w-full", isDimmed && "opacity-45")}
+    >
+      <RowIcon>
+        <SectionIcon section={section} />
+      </RowIcon>
+      {isFolded ? null : (
+        <>
+          <RowLabel>{section.label}</RowLabel>
+          <RowEnd>{count}</RowEnd>
+        </>
+      )}
+    </Row>
   );
-});
+}
 
-function ModelRowContextMenu({
+function SectionIcon({ section }: { section: ModelPickerSection }) {
+  if (section.kind !== "provider") {
+    return <Icon icon={SECTION_ICONS[section.kind]} size={15} />;
+  }
+  if (!section.provider) return null;
+  const ProviderIcon = getProviderIconById(section.provider.catalogId);
+  return <ProviderIcon className="size-4" />;
+}
+
+/** The level at a row's end: a word that opens every level beside the picker. */
+function ThinkingWord({
   row,
   effort,
+  onOpen,
+}: {
+  row: ModelPickerRow;
+  effort: ReasoningEffort | null;
+  onOpen: () => void;
+}) {
+  if ((row.model.reasoningEfforts?.length ?? 0) === 0) return null;
+
+  return (
+    <Button
+      variant="ghost"
+      size="s"
+      iconEnd={ArrowRight01Icon}
+      data-thinking={row.key}
+      aria-haspopup="menu"
+      aria-label={`Thinking: ${formatReasoningEffort(effort)}`}
+      tabIndex={-1}
+      className={cn("-my-1 shrink-0", effort === null && "text-hk-muted")}
+      onPointerDown={(event) => event.stopPropagation()}
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        onOpen();
+      }}
+    >
+      {formatReasoningEffort(effort)}
+    </Button>
+  );
+}
+
+/** Every level for one model, as words with their digit; choosing one uses the model with it. */
+function ThinkingMenu({
+  thinking,
+  effort,
+  onClose,
   onChoose,
+  finalFocus,
+}: {
+  thinking: { row: ModelPickerRow; anchor: HTMLElement } | null;
+  effort: ReasoningEffort | null;
+  onClose: () => void;
+  onChoose: (effort: ReasoningEffort | null) => void;
+  finalFocus: () => HTMLElement | null | undefined;
+}) {
+  const offered = thinking?.row.model.reasoningEfforts ?? [];
+  const levels: (ReasoningEffort | null)[] = [null, ...offered];
+  const steps = getEffortBarLevels(offered);
+  const digitOf = (level: ReasoningEffort | null) =>
+    level === null ? "⌫" : level === "none" ? "0" : String(steps.indexOf(level) + 1);
+
+  return (
+    <Menu
+      open={thinking !== null}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      <MenuContent
+        anchor={thinking?.anchor ?? null}
+        side="right"
+        align="start"
+        sideOffset={14}
+        finalFocus={finalFocus}
+        className="min-w-48"
+        aria-label={thinking ? `Thinking for ${getModelLabel(thinking.row.model)}` : undefined}
+        onKeyDown={(event) => {
+          const key = event.key === "Backspace" ? "⌫" : event.key;
+          const level = levels.find((candidate) => digitOf(candidate) === key);
+          if (level === undefined) return;
+          event.preventDefault();
+          onChoose(level);
+        }}
+      >
+        <MenuRadioGroup
+          value={effort ?? "default"}
+          onValueChange={(value) =>
+            onChoose(value === "default" ? null : (value as ReasoningEffort))
+          }
+        >
+          {levels.map((level) => (
+            <MenuRadioItem
+              key={level ?? "default"}
+              value={level ?? "default"}
+              shortcut={digitOf(level)}
+            >
+              {formatReasoningEffort(level)}
+            </MenuRadioItem>
+          ))}
+        </MenuRadioGroup>
+      </MenuContent>
+    </Menu>
+  );
+}
+
+function ModelRowMenu({
+  row,
   onTogglePin,
   onHide,
   onForgetRecent,
 }: {
   row: ModelPickerRow;
-  effort: ReasoningEffort | null;
-  onChoose: (row: ModelPickerRow, effort?: ReasoningEffort | null) => void;
   onTogglePin: () => void;
   onHide: () => void;
   onForgetRecent: (() => void) | undefined;
 }) {
-  const offered = row.model.reasoningEfforts ?? [];
   const pinned = isModelPinned(row.model);
 
   return (
-    <ContextMenuContent className="min-w-52">
-      {offered.length > 0 ? (
-        <>
-          <ContextMenuGroup>
-            <ContextMenuSub>
-              <ContextMenuSubTrigger>Use with effort</ContextMenuSubTrigger>
-              <ContextMenuSubContent>
-                {/* Lit bars already say which level is set; no radio checks. */}
-                {[null, ...offered].map((level) => (
-                  <ContextMenuItem
-                    key={level ?? "default"}
-                    className={cn("gap-2", level === effort && CURRENT_ITEM_CLASS)}
-                    onClick={() => onChoose(row, level)}
-                  >
-                    <EffortBars effort={level} offered={offered} />
-                    {formatReasoningEffort(level)}
-                  </ContextMenuItem>
-                ))}
-              </ContextMenuSubContent>
-            </ContextMenuSub>
-          </ContextMenuGroup>
-          <ContextMenuSeparator />
-        </>
-      ) : null}
-      <ContextMenuGroup>
-        <ContextMenuItem onClick={onTogglePin}>
-          <HugeiconsIcon icon={pinned ? PinOffIcon : PinIcon} />
-          {pinned ? "Unpin" : "Pin"}
-          <ContextMenuShortcut>
-            <HotkeyKbd hotkey={MODEL_PICKER_HOTKEYS.togglePin} className="bg-transparent" />
-          </ContextMenuShortcut>
-        </ContextMenuItem>
-        {onForgetRecent ? (
-          <ContextMenuItem onClick={onForgetRecent}>
-            <HugeiconsIcon icon={ViewOffIcon} />
-            Remove from recent
-            <ContextMenuShortcut>
-              <HotkeyKbd hotkey={MODEL_PICKER_HOTKEYS.hide} className="bg-transparent" />
-            </ContextMenuShortcut>
-          </ContextMenuItem>
-        ) : null}
-        <ContextMenuItem onClick={onHide}>
-          <HugeiconsIcon icon={ViewOffIcon} />
-          Hide model
-          {onForgetRecent ? null : (
-            <ContextMenuShortcut>
-              <HotkeyKbd hotkey={MODEL_PICKER_HOTKEYS.hide} className="bg-transparent" />
-            </ContextMenuShortcut>
-          )}
-        </ContextMenuItem>
-      </ContextMenuGroup>
-      <ContextMenuSeparator />
-      <ContextMenuGroup>
-        <ContextMenuItem
-          onClick={() => void navigator.clipboard.writeText(row.model.providerModelId)}
-        >
-          <HugeiconsIcon icon={Copy01Icon} />
-          Copy model ID
-        </ContextMenuItem>
-      </ContextMenuGroup>
-    </ContextMenuContent>
-  );
-}
-
-function PickerFooter({
-  row,
-  onOpenLibrary,
-}: {
-  row: ModelPickerRow | undefined;
-  onOpenLibrary: () => void;
-}) {
-  const offersEffort = (row?.model.reasoningEfforts?.length ?? 0) > 0;
-
-  return (
-    <div className="flex h-9 items-center gap-3 border-t border-separator px-1.5 text-xs text-muted-foreground">
-      <Button
-        type="button"
-        variant="ghost"
-        size="xs"
-        className="text-muted-foreground"
-        onClick={onOpenLibrary}
+    <MenuContent>
+      <MenuItem
+        icon={pinned ? PinOffIcon : PinIcon}
+        shortcut={MODEL_PICKER_HOTKEYS.togglePin.toLowerCase()}
+        onClick={onTogglePin}
       >
-        <HugeiconsIcon icon={DashboardSquare01Icon} data-icon="inline-start" />
-        All models
-        <HotkeyKbd hotkey={MODEL_PICKER_HOTKEYS.openLibrary} className="bg-transparent" />
-      </Button>
-
-      <div className="ml-auto flex items-center gap-3 pr-1">
-        <span className="flex items-center gap-1.5">
-          <Kbd>⇥</Kbd>
-          Section
-        </span>
-        {offersEffort ? (
-          <span className="flex items-center gap-1.5">
-            <KbdGroup>
-              <Kbd>←</Kbd>
-              <Kbd>→</Kbd>
-            </KbdGroup>
-            <HotkeyRangeKbd
-              hotkey={ROW_EFFORT_HOTKEYS[0]}
-              to={getEffortBarLevels(row?.model.reasoningEfforts ?? []).length}
-            />
-            <HotkeyKbd hotkey={MODEL_PICKER_HOTKEYS.editRowEffort} />
-            Effort
-          </span>
-        ) : null}
-        {row ? (
-          <span className="flex items-center gap-1.5">
-            <HotkeyKbd hotkey={MODEL_PICKER_HOTKEYS.togglePin} />
-            {isModelPinned(row.model) ? "Unpin" : "Pin"}
-          </span>
-        ) : null}
-      </div>
-    </div>
+        {pinned ? "Unpin" : "Pin"}
+      </MenuItem>
+      {onForgetRecent ? (
+        <MenuItem icon={ViewOffIcon} onClick={onForgetRecent}>
+          Remove from recent
+        </MenuItem>
+      ) : null}
+      <MenuItem icon={ViewOffIcon} onClick={onHide}>
+        Hide model
+      </MenuItem>
+      <MenuSeparator />
+      <MenuItem
+        icon={Copy01Icon}
+        onClick={() => void navigator.clipboard.writeText(row.model.providerModelId)}
+      >
+        Copy model ID
+      </MenuItem>
+    </MenuContent>
   );
 }

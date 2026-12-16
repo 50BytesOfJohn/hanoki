@@ -42,7 +42,12 @@ export interface ModelPickerSection {
 }
 
 /** The search scope across every section; only offered while searching. */
-export const ALL_SECTION: ModelPickerSection = { id: "all", kind: "all", label: "All", rows: [] };
+export const ALL_SECTION: ModelPickerSection = {
+  id: "all",
+  kind: "all",
+  label: "All models",
+  rows: [],
+};
 
 /** The right-click menu stays short; the picker's own section has room for more. */
 export const RECENT_MODELS_SHOWN = 5;
@@ -128,6 +133,13 @@ export function buildModelPickerSections({
     sections.push({ id: "recent", kind: "recent", label: "Recent", rows: recentRows });
   }
 
+  sections.push({
+    ...ALL_SECTION,
+    rows: [...models]
+      .sort(compareModelsByLabel)
+      .map((model) => ({ key: `all:${model.id}`, model, showProvider: true })),
+  });
+
   const modelsByProviderId = new Map<string, ProviderModelInfo[]>();
   for (const model of models) {
     const providerModels = modelsByProviderId.get(model.providerId);
@@ -170,7 +182,11 @@ export function resolveModelPickerSection(
 ): ModelPickerSection {
   return (
     sections.find((section) => section.id === rememberedId) ??
-    sections.find((section) => section.rows.some((row) => row.model.id === currentModelId)) ??
+    // All models holds everything, so it is the fallback, not a match.
+    sections.find(
+      (section) =>
+        section.kind !== "all" && section.rows.some((row) => row.model.id === currentModelId),
+    ) ??
     sections[0] ??
     ALL_SECTION
   );

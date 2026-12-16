@@ -82,11 +82,11 @@ function ItemIcon({ icon }: { icon?: IconSvgElement }) {
   );
 }
 
+const shortcutClassName = "ms-auto ps-6 text-hk-label tracking-wide text-hk-muted tabular-nums";
+
 function ItemShortcut({ shortcut }: { shortcut?: string }) {
   if (!shortcut) return null;
-  return (
-    <MenuShortcut className="ms-auto ps-6 text-hk-label tracking-wide text-hk-muted tabular-nums" />
-  );
+  return <MenuShortcut className={shortcutClassName} />;
 }
 
 type MenuItemProps = ComponentProps<typeof MenuItemRoot> & { icon?: IconSvgElement };
@@ -118,17 +118,21 @@ function MenuSubTrigger({ className, icon, children, ...props }: MenuSubTriggerP
 }
 
 // A choice: the seal in the gutter marks the one in use.
+// `shortcut`: a key that picks it while the menu is open, shown as typed (“1”, “⌫”); the menu's
+// owner handles the key.
 function MenuRadioItem({
   className,
+  shortcut,
   children,
   ...props
-}: ComponentProps<typeof MenuRadioItemRoot>) {
+}: ComponentProps<typeof MenuRadioItemRoot> & { shortcut?: string }) {
   return (
     <MenuRadioItemRoot className={withClassName(popupItemClassName, className)} {...props}>
       <MenuItemIndicator className="absolute start-1.5 flex">
         <Seal />
       </MenuItemIndicator>
       <span className="min-w-0 flex-1 truncate">{children as ReactNode}</span>
+      {shortcut ? <span className={shortcutClassName}>{shortcut}</span> : null}
     </MenuRadioItemRoot>
   );
 }

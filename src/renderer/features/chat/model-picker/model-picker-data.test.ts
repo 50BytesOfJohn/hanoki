@@ -48,7 +48,7 @@ const legacy = model({
 });
 
 describe("buildModelPickerSections", () => {
-  it("orders pinned, recent, then providers in their configured order", () => {
+  it("orders pinned, recent, all models, then providers in their configured order", () => {
     const sections = buildModelPickerSections({
       models: [gpt, opus, sonnet, haiku],
       providers,
@@ -58,12 +58,13 @@ describe("buildModelPickerSections", () => {
     expect(sections.map((section) => section.id)).toEqual([
       "pinned",
       "recent",
+      "all",
       "provider:anthropic",
       "provider:openrouter",
     ]);
     // Oldest pin first, so pins stay where the user put them.
     expect(sections[0]?.rows.map((row) => row.model.id)).toEqual(["haiku", "sonnet"]);
-    expect(sections[2]?.rows.map((row) => row.model.id)).toEqual(["haiku", "opus", "sonnet"]);
+    expect(sections[3]?.rows.map((row) => row.model.id)).toEqual(["haiku", "opus", "sonnet"]);
   });
 
   it("gives every row a unique key even when a model shows up in several sections", () => {
