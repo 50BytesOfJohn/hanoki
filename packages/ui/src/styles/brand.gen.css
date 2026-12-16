@@ -5,6 +5,7 @@
   --hk-bg: #F6F5F1;
   --hk-panel: #F9F8F5;
   --hk-surface: #FDFCFA;
+  --hk-pop: #FFFFFF;
   --hk-line: #E0DDD6;
   --hk-ink: #1D1C1A;
   --hk-muted: #605D57;
@@ -21,6 +22,7 @@
     --hk-bg: #0E0D0C;
     --hk-panel: #1A1917;
     --hk-surface: #252321;
+    --hk-pop: #2C2A27;
     --hk-line: #34312D;
     --hk-ink: #ECE9E3;
     --hk-muted: #A29D95;
@@ -36,6 +38,7 @@
   --hk-bg: #0E0D0C;
   --hk-panel: #1A1917;
   --hk-surface: #252321;
+  --hk-pop: #2C2A27;
   --hk-line: #34312D;
   --hk-ink: #ECE9E3;
   --hk-muted: #A29D95;

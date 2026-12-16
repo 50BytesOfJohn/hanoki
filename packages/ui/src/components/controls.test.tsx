@@ -1,0 +1,163 @@
+// @vitest-environment jsdom
+
+import "../lib/jsdom.test-setup";
+
+import { Copy01Icon, Search01Icon } from "@hugeicons/core-free-icons";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { Button } from "./button";
+import { Input } from "./input";
+import { Menu, MenuContent, MenuItem, MenuRadioGroup, MenuRadioItem, MenuTrigger } from "./menu";
+import { Row, RowLabel } from "./row";
+import { Select, SelectContent, SelectItem, SelectTrigger } from "./select";
+import { Spacer, Stack } from "./stack";
+import { Toggle } from "./toggle";
+
+afterEach(cleanup);
+
+function Scope({ children }: { children: ReactNode }) {
+  return (
+    <div data-hk-scope="" data-hk-theme="light">
+      {children}
+    </div>
+  );
+}
+
+describe("Button", () => {
+  it("defaults to a secondary M button and keeps a caller's class", () => {
+    render(
+      <Scope>
+        <Button className="w-full">Save</Button>
+      </Scope>,
+    );
+    const button = screen.getByRole("button", { name: "Save" });
+    expect(button.dataset.variant).toBe("secondary");
+    expect(button.dataset.size).toBe("m");
+    expect(button.className).toContain("w-full");
+  });
+
+  it("names an icon-only button from its label and makes it square and ghost", () => {
+    render(
+      <Scope>
+        <Button icon={Search01Icon} label="Search" shortcut="mod+k" />
+      </Scope>,
+    );
+    const button = screen.getByRole("button", { name: "Search" });
+    expect(button.hasAttribute("data-square")).toBe(true);
+    expect(button.dataset.variant).toBe("ghost");
+  });
+
+  it("stays pending while its press returns a promise", async () => {
+    let finish = () => {};
+    const onClick = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)));
+    render(
+      <Scope>
+        <Button onClick={onClick}>Send</Button>
+      </Scope>,
+    );
+    const button = screen.getByRole("button", { name: "Send" });
+    fireEvent.click(button);
+    expect(button.hasAttribute("data-pending")).toBe(true);
+    fireEvent.click(button);
+    expect(onClick).toHaveBeenCalledTimes(1);
+    await act(async () => finish());
+    expect(button.hasAttribute("data-pending")).toBe(false);
+  });
+});
+
+describe("Toggle", () => {
+  it("reports its state with aria-pressed", () => {
+    render(
+      <Scope>
+        <Toggle>Library</Toggle>
+      </Scope>,
+    );
+    const toggle = screen.getByRole("button", { name: "Library" });
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+  });
+});
+
+describe("Menu", () => {
+  it("runs the chosen action and marks the choice in use with the seal", async () => {
+    const onAction = vi.fn();
+    render(
+      <Scope>
+        <Menu onAction={onAction}>
+          <MenuTrigger render={<Button>More</Button>} />
+          <MenuContent>
+            <MenuItem value="copy" icon={Copy01Icon}>
+              Copy
+            </MenuItem>
+            <MenuRadioGroup defaultValue="name">
+              <MenuRadioItem value="name">Name</MenuRadioItem>
+              <MenuRadioItem value="date">Date</MenuRadioItem>
+            </MenuRadioGroup>
+          </MenuContent>
+        </Menu>
+      </Scope>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "More" }));
+    const name = await screen.findByRole("menuitemradio", { name: "Name" });
+    expect(name.querySelector("[data-slot=seal]")).not.toBeNull();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Copy" }));
+    expect(onAction).toHaveBeenCalledWith("copy", expect.anything());
+  });
+});
+
+describe("Select", () => {
+  it("shows the chosen value in the field", async () => {
+    const onValueChange = vi.fn();
+    render(
+      <Scope>
+        <Select defaultValue="high" onValueChange={onValueChange}>
+          <SelectTrigger aria-label="Thinking" />
+          <SelectContent>
+            <SelectItem value="low">Low</SelectItem>
+            <SelectItem value="high">High</SelectItem>
+          </SelectContent>
+        </Select>
+      </Scope>,
+    );
+    const trigger = screen.getByRole("combobox", { name: "Thinking" });
+    expect(trigger.textContent).toContain("High");
+    fireEvent.click(trigger);
+    fireEvent.click(await screen.findByRole("option", { name: "Low" }));
+    expect(onValueChange).toHaveBeenCalledWith("low", expect.anything());
+  });
+});
+
+describe("Input", () => {
+  it("is a named text field", () => {
+    render(
+      <Scope>
+        <Input aria-label="Filter" icon={Search01Icon} placeholder="Filter" />
+      </Scope>,
+    );
+    expect(screen.getByRole("textbox", { name: "Filter" })).toBeTruthy();
+  });
+});
+
+describe("layout", () => {
+  it("spaces a stack with the system's gaps", () => {
+    render(
+      <Stack gap="section" data-testid="stack">
+        <span>a</span>
+        <Spacer />
+      </Stack>,
+    );
+    expect(screen.getByTestId("stack").style.gap).toBe("var(--hk-space-section)");
+  });
+
+  it("marks the open row as the current page and renders as the element given", () => {
+    render(
+      <Row current render={<button type="button" />}>
+        <RowLabel>Chapter 3</RowLabel>
+      </Row>,
+    );
+    const row = screen.getByRole("button", { name: "Chapter 3" });
+    expect(row.getAttribute("aria-current")).toBe("page");
+  });
+});

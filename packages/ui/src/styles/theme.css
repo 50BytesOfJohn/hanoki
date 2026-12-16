@@ -5,18 +5,34 @@
   --color-hk-bg: var(--hk-bg);
   --color-hk-panel: var(--hk-panel);
   --color-hk-surface: var(--hk-surface);
+  --color-hk-pop: var(--hk-pop);
+  --color-hk-glass: var(--hk-glass);
+  --color-hk-raise: var(--hk-raise);
   --color-hk-line: var(--hk-line);
   --color-hk-ink: var(--hk-ink);
+  --color-hk-soft: var(--hk-soft);
   --color-hk-muted: var(--hk-muted);
   --color-hk-primary: var(--hk-primary);
   --color-hk-on-primary: var(--hk-on-primary);
+  --color-hk-primary-hover: var(--hk-primary-hover);
+  --color-hk-primary-pressed: var(--hk-primary-pressed);
+  --color-hk-danger-pressed: var(--hk-danger-pressed);
   --color-hk-accent: var(--hk-accent);
   --color-hk-accent-soft: var(--hk-accent-soft);
   --color-hk-success: var(--hk-success);
   --color-hk-warn: var(--hk-warn);
   --color-hk-danger: var(--hk-danger);
+  --color-hk-danger-soft: var(--hk-danger-soft);
+  --color-hk-danger-hover: var(--hk-danger-hover);
+  --color-hk-island: var(--hk-island);
   --color-hk-hover: var(--hk-hover);
+  --color-hk-field: var(--hk-field);
+  --color-hk-field-hover: var(--hk-field-hover);
   --color-hk-active: var(--hk-active);
+  --color-hk-pressed: var(--hk-pressed);
+  --color-hk-strong: var(--hk-strong);
+  --color-hk-hair: var(--hk-hair);
+  --color-hk-twig: var(--hk-twig);
   --color-hk-ring: var(--hk-ring);
   --color-hk-scrim: var(--hk-scrim);
 
@@ -28,6 +44,23 @@
   --radius-hk-sm: var(--hk-radius-sm);
   --radius-hk-md: var(--hk-radius-md);
   --radius-hk-lg: var(--hk-radius-lg);
+  --radius-hk-xl: var(--hk-radius-xl);
+  --radius-hk-page: var(--hk-radius-page);
+  --radius-hk-sheet: var(--hk-radius-sheet);
+
+  /* Type: hierarchy by size and colour only. */
+  --text-hk-label: 12px;
+  --text-hk-label--line-height: 18px;
+  --text-hk-list: 12.5px;
+  --text-hk-list--line-height: 18px;
+  --text-hk-ui: 13px;
+  --text-hk-ui--line-height: 1.45;
+  --text-hk-message: 14.5px;
+  --text-hk-message--line-height: 1.55;
+  --text-hk-prose: 15px;
+  --text-hk-prose--line-height: 1.68;
+
+  --shadow-hk-pop: var(--hk-pop-shadow);
 
   --ease-hk: var(--hk-ease);
 }

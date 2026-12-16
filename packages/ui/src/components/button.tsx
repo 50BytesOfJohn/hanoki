@@ -1,0 +1,129 @@
+// Button (DECISIONS.md, Buttons and fields): Soft, grounds only. One primary per view.
+// <Button variant="primary">Save</Button>
+// <Button icon={Search01Icon} label="Search" shortcut="mod+k" />   icon-only, square, with a tooltip
+// Variants: primary, secondary, ghost, toggle (aria-pressed), danger, confirm (only in a confirmation).
+// Sizes: s 24 px, m 28 px (the frame), l 36 px (pages).
+import { Button as ButtonRoot } from "@ui-sdk/react/button";
+import type { ComponentProps, ReactNode } from "react";
+
+import { cn } from "../lib/cn";
+import { withClassName } from "../lib/class-name";
+import { Icon, type IconSvgElement } from "./icon";
+import { Spinner } from "./spinner";
+import { Hint } from "./tooltip";
+
+type ButtonVariant = "primary" | "secondary" | "ghost" | "toggle" | "danger" | "confirm";
+type ButtonSize = "s" | "m" | "l";
+
+// Shared by every control that looks like a button (Toggle, triggers rendered as buttons), keyed
+// on data-variant, data-size and data-square so the look lives in one place.
+const buttonClassName = cn(
+  "relative inline-flex h-(--h) min-w-(--h) shrink-0 select-none items-center justify-center gap-(--gap) rounded-(--r) px-(--px) text-(length:--fs) leading-none font-medium whitespace-nowrap",
+  "[--fs:13px] [--gap:6px] [--h:28px] [--px:12px] [--r:var(--hk-radius-md)]",
+  "data-[size=s]:[--fs:12.5px] data-[size=s]:[--gap:4px] data-[size=s]:[--h:24px] data-[size=s]:[--px:8px] data-[size=s]:[--r:var(--hk-radius-sm)]",
+  "data-[size=l]:[--fs:14px] data-[size=l]:[--gap:8px] data-[size=l]:[--h:36px] data-[size=l]:[--px:16px] data-[size=l]:[--r:var(--hk-radius-lg)]",
+  "data-square:w-(--h) data-square:px-0",
+  "outline-0 outline-offset-2 outline-hk-ring focus-visible:outline-2",
+  "transition-[background-color,color,translate,opacity] duration-(--hk-motion-fast) ease-hk active:translate-y-px active:duration-(--hk-motion-press) motion-reduce:transition-none",
+  "aria-disabled:opacity-42 data-disabled:opacity-42 aria-disabled:active:translate-y-0",
+  "data-[variant=primary]:bg-hk-primary data-[variant=primary]:text-hk-on-primary data-[variant=primary]:hover:bg-hk-primary-hover data-[variant=primary]:active:bg-hk-primary-pressed",
+  "data-[variant=secondary]:bg-hk-field data-[variant=secondary]:text-hk-ink data-[variant=secondary]:hover:bg-hk-field-hover data-[variant=secondary]:active:bg-hk-pressed",
+  "data-[variant=ghost]:text-hk-soft data-[variant=ghost]:hover:bg-hk-field data-[variant=ghost]:hover:text-hk-ink data-[variant=ghost]:active:bg-hk-active data-[variant=ghost]:data-square:text-hk-muted data-[variant=ghost]:data-square:hover:text-hk-ink",
+  "data-[variant=toggle]:text-hk-muted data-[variant=toggle]:hover:bg-hk-field data-[variant=toggle]:hover:text-hk-ink data-[variant=toggle]:active:bg-hk-active",
+  "data-[variant=toggle]:aria-pressed:bg-hk-active data-[variant=toggle]:aria-pressed:text-hk-ink data-[variant=toggle]:data-pressed:bg-hk-active data-[variant=toggle]:data-pressed:text-hk-ink data-[variant=toggle]:data-open:bg-hk-active data-[variant=toggle]:data-open:text-hk-ink",
+  "data-[variant=ghost]:data-open:bg-hk-active data-[variant=ghost]:data-open:text-hk-ink",
+  "data-[variant=danger]:bg-hk-danger-soft data-[variant=danger]:text-hk-danger data-[variant=danger]:hover:bg-hk-danger-hover data-[variant=danger]:active:bg-hk-danger-pressed",
+  "data-[variant=confirm]:bg-hk-danger data-[variant=confirm]:text-hk-on-primary",
+  // Pending: the label hides after 150 ms and a spinner takes its place; the width never changes.
+  "[&>[data-slot=button-label]]:transition-opacity [&>[data-slot=button-label]]:duration-(--hk-motion-fast) data-pending:[&>[data-slot=button-label]]:opacity-0 data-pending:[&>[data-slot=button-label]]:delay-150",
+);
+
+type ButtonLookProps = {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  icon?: IconSvgElement;
+  iconEnd?: IconSvgElement;
+  // Names an icon-only button and shows as its tooltip.
+  label?: string;
+  shortcut?: string;
+};
+
+type ButtonProps = ComponentProps<typeof ButtonRoot> & ButtonLookProps;
+
+function buttonLook({
+  variant,
+  size,
+  icon,
+  label,
+  children,
+}: ButtonLookProps & { children?: unknown }) {
+  const square = Boolean(icon && !children);
+  return {
+    "data-variant": variant ?? (square ? "ghost" : "secondary"),
+    "data-size": size ?? "m",
+    "data-square": square || undefined,
+    "aria-label": square ? label : undefined,
+  };
+}
+
+function ButtonContent({
+  icon,
+  iconEnd,
+  size,
+  children,
+}: Pick<ButtonLookProps, "icon" | "iconEnd" | "size"> & { children?: ReactNode }) {
+  const iconSize = size === "s" ? 14 : 16;
+  return (
+    <>
+      <span data-slot="button-label" className="contents">
+        {icon ? (
+          <Icon icon={icon} size={iconSize} className={children ? "-ms-0.5" : undefined} />
+        ) : null}
+        {children}
+        {iconEnd ? <Icon icon={iconEnd} size={12} className="-me-1 text-hk-muted" /> : null}
+      </span>
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-0 hidden place-items-center opacity-0 transition-opacity delay-150 duration-(--hk-motion-fast) in-data-pending:grid in-data-pending:opacity-100"
+      >
+        <Spinner />
+      </span>
+    </>
+  );
+}
+
+function Button({
+  variant,
+  size,
+  icon,
+  iconEnd,
+  label,
+  shortcut,
+  className,
+  children,
+  ...props
+}: ButtonProps) {
+  const look = buttonLook({ variant, size, icon, label, children });
+  const button = (
+    <ButtonRoot
+      {...look}
+      aria-label={props["aria-label"] ?? look["aria-label"]}
+      className={withClassName(buttonClassName, className)}
+      {...props}
+    >
+      <ButtonContent icon={icon} iconEnd={iconEnd} size={size}>
+        {children as ReactNode}
+      </ButtonContent>
+    </ButtonRoot>
+  );
+  return children ? (
+    button
+  ) : (
+    <Hint label={label} shortcut={shortcut}>
+      {button}
+    </Hint>
+  );
+}
+
+export { Button, ButtonContent, buttonClassName, buttonLook };
+export type { ButtonLookProps, ButtonProps, ButtonSize, ButtonVariant };
