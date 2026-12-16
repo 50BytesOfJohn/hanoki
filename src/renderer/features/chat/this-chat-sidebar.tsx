@@ -1,6 +1,6 @@
 import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowDown01Icon, LeafIcon, UserIcon } from "@hugeicons/core-free-icons";
+import { LeafIcon, PinIcon, SlidersHorizontalIcon, UserIcon } from "@hugeicons/core-free-icons";
 import type { UIMessage } from "ai";
 
 import { Button } from "@hanoki/ui/components/button";
@@ -20,16 +20,29 @@ import {
   PopoverTrigger,
 } from "@hanoki/ui/components/popover";
 import { Row, RowIcon, RowLabel } from "@hanoki/ui/components/row";
-import { Select, SelectContent, SelectItem, SelectTrigger } from "@hanoki/ui/components/select";
+import {
+  Select,
+  SelectButton,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+} from "@hanoki/ui/components/select";
 import { Stack } from "@hanoki/ui/components/stack";
 import { Textarea } from "@hanoki/ui/components/textarea";
-import { useChatContextUsage, useChatId, useChatMessages } from "@/features/chat/chat-context";
+import {
+  useChatContextUsage,
+  useChatId,
+  useChatMessages,
+  useChatSwitchBranch,
+} from "@/features/chat/chat-context";
+import { useOpenChatView } from "@/features/chat/use-chat-view";
 import { useUpdateChatSettings } from "@/mutations/chats";
-import { getChatQueryOptions } from "@/queries/chats";
+import { getChatQueryOptions, getPinnedBranchesQueryOptions } from "@/queries/chats";
 import { listProvidersQueryOptions } from "@/queries/providers";
 import { REASONING_EFFORT_LABELS, type ReasoningEffort } from "@shared/models/reasoning";
 import { ShellPortal } from "../shell/shell-slots";
 import { getModelLabel } from "./model-picker/model-picker-data";
+import { useModelPickerOpen } from "./model-picker/model-picker-store";
 import { useChatModelSelection } from "./model-picker/use-chat-model-selection";
 
 /**
@@ -51,13 +64,24 @@ export function ThisChatSlots() {
 }
 
 function ThisChatSidebar() {
+  const openChatView = useOpenChatView();
   return (
     <Panel>
-      <PanelHeader title="This chat" />
+      <PanelHeader title="This chat">
+        <Button
+          icon={SlidersHorizontalIcon}
+          label="Chat settings"
+          onClick={() => openChatView("/chat/settings")}
+        />
+      </PanelHeader>
       <PanelScroll>
         <Stack gap="section">
-          <ThinkingField />
+          <Stack gap="group" className="px-1.5">
+            <ModelField />
+            <ThinkingField />
+          </Stack>
           <SystemPromptField />
+          <PinnedList />
           <MessagesList />
         </Stack>
       </PanelScroll>
@@ -65,30 +89,40 @@ function ThisChatSidebar() {
   );
 }
 
+// Opens the full model picker, the same one the composer opens.
+function ModelField() {
+  const chatId = useChatId();
+  const { model } = useChatModelSelection();
+  return (
+    <SelectButton
+      aria-label="Model"
+      onClick={() => useModelPickerOpen.getState().setOpenChatId(chatId)}
+    >
+      {model ? getModelLabel(model) : "Choose a model"}
+    </SelectButton>
+  );
+}
+
+// Always under the model, without a label: the value says what it is.
 function ThinkingField() {
   const selection = useChatModelSelection();
   const offered = selection.model?.reasoningEfforts ?? [];
-  if (offered.length === 0) return null;
 
   return (
-    <div>
-      <PanelLabel>Thinking</PanelLabel>
-      <PanelSection>
-        <Select
-          value={selection.effort}
-          onValueChange={(value) => selection.setEffort(value as ReasoningEffort | null)}
-        >
-          <SelectTrigger aria-label="Thinking" placeholder="No thinking" />
-          <SelectContent>
-            {offered.map((effort) => (
-              <SelectItem key={effort} value={effort}>
-                {REASONING_EFFORT_LABELS[effort]}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </PanelSection>
-    </div>
+    <Select
+      value={offered.length > 0 ? selection.effort : null}
+      onValueChange={(value) => selection.setEffort(value as ReasoningEffort | null)}
+      disabled={offered.length === 0}
+    >
+      <SelectTrigger aria-label="Thinking" placeholder="No thinking" />
+      <SelectContent>
+        {offered.map((effort) => (
+          <SelectItem key={effort} value={effort}>
+            {REASONING_EFFORT_LABELS[effort]}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }
 
@@ -111,6 +145,11 @@ function SystemPromptField() {
           placeholder="How the model should answer in this chat"
           value={draft ?? saved}
           onChange={(event) => setDraft(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key !== "Escape" || draft === null) return;
+            event.preventDefault();
+            setDraft(null);
+          }}
           onBlur={() => {
             if (draft === null || draft === saved) return setDraft(null);
             void updateChatSettings
@@ -126,10 +165,46 @@ function SystemPromptField() {
   );
 }
 
+// Messages pinned on this chat, on any branch. A click switches to its branch and brings it in.
+function PinnedList() {
+  const chatId = useChatId();
+  const switchBranch = useChatSwitchBranch();
+  const { data: pinned = [] } = useQuery({
+    ...getPinnedBranchesQueryOptions(),
+    select: (all) => all.filter((summary) => summary.chatId === chatId),
+  });
+  if (pinned.length === 0) return null;
+
+  return (
+    <div>
+      <PanelLabel>Pinned</PanelLabel>
+      {pinned.map((summary) => (
+        <Row
+          key={summary.messageId}
+          render={
+            <button
+              type="button"
+              onClick={() => {
+                void switchBranch(summary.messageId).then(() =>
+                  requestAnimationFrame(() => jumpToMessage(summary.messageId)),
+                );
+              }}
+            />
+          }
+        >
+          <RowIcon icon={PinIcon} className="text-hk-accent" />
+          <RowLabel>{summary.textPreview.trim() || "Pinned message"}</RowLabel>
+        </Row>
+      ))}
+    </div>
+  );
+}
+
 // Every message on the branch: yours with a person, replies with a leaf. A click brings the
-// message onto the page and lights it for a moment.
+// message onto the page and lights it for a moment; "Back to where you are" returns.
 function MessagesList() {
   const messages = useChatMessages();
+  const [returnTo, setReturnTo] = React.useState<(() => void) | null>(null);
   const entries = messages
     .map((message) => ({ message, text: messageText(message) }))
     .filter((entry) => entry.text.length > 0);
@@ -144,7 +219,15 @@ function MessagesList() {
           <Row
             key={message.id}
             multiline
-            render={<button type="button" onClick={() => jumpToMessage(message.id)} />}
+            render={
+              <button
+                type="button"
+                onClick={() => {
+                  const back = jumpToMessage(message.id);
+                  setReturnTo((current) => current ?? (back ? () => back : null));
+                }}
+              />
+            }
           >
             <RowIcon icon={yours ? UserIcon : LeafIcon} />
             <RowLabel lines={yours ? 3 : 2} className={yours ? undefined : "text-hk-muted"}>
@@ -153,6 +236,20 @@ function MessagesList() {
           </Row>
         );
       })}
+      {returnTo ? (
+        <PanelSection className="sticky bottom-0 pt-1.5">
+          <Button
+            variant="secondary"
+            className="w-full"
+            onClick={() => {
+              returnTo();
+              setReturnTo(null);
+            }}
+          >
+            Back to where you are
+          </Button>
+        </PanelSection>
+      ) : null}
     </div>
   );
 }
@@ -165,16 +262,28 @@ function messageText(message: UIMessage): string {
     .trim();
 }
 
-function jumpToMessage(messageId: string) {
+/** Brings a message into view and lights it; returns a way back to where the reader was. */
+function jumpToMessage(messageId: string): (() => void) | null {
   const target = document.querySelector<HTMLElement>(
     `[data-chat-message-id="${CSS.escape(messageId)}"]`,
   );
-  if (!target) return;
+  if (!target) return null;
+  const scroller = scrollParent(target);
+  const top = scroller?.scrollTop ?? 0;
   target.scrollIntoView({ block: "center", behavior: "smooth" });
   target.animate(
     [{ backgroundColor: "var(--hk-accent-soft)" }, { backgroundColor: "transparent" }],
     { duration: 1400, easing: "ease-out" },
   );
+  return scroller ? () => scroller.scrollTo({ top, behavior: "smooth" }) : null;
+}
+
+function scrollParent(element: HTMLElement): HTMLElement | null {
+  for (let node = element.parentElement; node; node = node.parentElement) {
+    const { overflowY } = getComputedStyle(node);
+    if (overflowY === "auto" || overflowY === "scroll") return node;
+  }
+  return null;
 }
 
 // The status bar: which provider answers, and how full the context is.
@@ -193,7 +302,7 @@ function ChatStatus() {
       {provider ? <span className="truncate">{provider.displayName}</span> : null}
       {percent !== null ? (
         <Popover>
-          <PopoverTrigger render={<Button variant="ghost" size="s" iconEnd={ArrowDown01Icon} />}>
+          <PopoverTrigger render={<Button variant="ghost" size="s" />}>
             {percent}% of context
             <Meter value={percent} warnAt={90} aria-label="Context used" />
           </PopoverTrigger>

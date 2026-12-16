@@ -13,7 +13,10 @@ import {
   useChatMessages,
   useChatModelId,
   useChatEditingMessageId,
+  useChatRegenerateMessage,
 } from "@/features/chat/chat-context";
+import { Button } from "@hanoki/ui/components/button";
+import { Stack } from "@hanoki/ui/components/stack";
 
 import { ChatMessage } from "./message";
 
@@ -28,6 +31,7 @@ export function Conversation() {
   const isHistoryLoading = useChatIsHistoryLoading();
   const historyError = useChatHistoryError();
   const error = useChatError();
+  const [dismissedError, setDismissedError] = React.useState<Error | null>(null);
   const lastMessage = messages.at(-1) ?? null;
   const animatingMessageId =
     continuingMessageId ?? (isBusy && lastMessage?.role === "assistant" ? lastMessage.id : null);
@@ -45,21 +49,27 @@ export function Conversation() {
           <p className="text-sm text-muted-foreground">Send a message to start chatting.</p>
         )
       ) : (
-        messages.map((message) => (
-          <MessageErrorBoundary
-            key={message.id}
-            messageId={message.id}
-            resetKey={`${message.id}:${message.parts.length}`}
-          >
-            <ChatMessage
-              chatId={chatId}
-              isAnimating={animatingMessageId === message.id}
-              isEditing={editingMessageId === message.id}
-              isInteractionLocked={isInteractionLocked}
-              message={message}
-              modelId={modelId}
+        messages.map((message, index) => (
+          <React.Fragment key={message.id}>
+            <DayBreak
+              at={message.metadata?.createdAt}
+              previous={messages[index - 1]?.metadata?.createdAt}
             />
-          </MessageErrorBoundary>
+            <MessageErrorBoundary
+              key={message.id}
+              messageId={message.id}
+              resetKey={`${message.id}:${message.parts.length}`}
+            >
+              <ChatMessage
+                chatId={chatId}
+                isAnimating={animatingMessageId === message.id}
+                isEditing={editingMessageId === message.id}
+                isInteractionLocked={isInteractionLocked}
+                message={message}
+                modelId={modelId}
+              />
+            </MessageErrorBoundary>
+          </React.Fragment>
         ))
       )}
 
@@ -69,10 +79,12 @@ export function Conversation() {
         </div>
       ) : null}
 
-      {error ? (
-        <div className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-[13px] text-destructive">
-          {error.message}
-        </div>
+      {error && error !== dismissedError ? (
+        <ReplyError
+          error={error}
+          lastMessageId={lastMessage?.role === "assistant" ? lastMessage.id : null}
+          onKeep={() => setDismissedError(error)}
+        />
       ) : null}
     </div>
   );
@@ -118,5 +130,62 @@ function MessageRenderError({ error }: ErrorComponentProps) {
     <div className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-[13px] text-destructive">
       This message could not be displayed. {message}
     </div>
+  );
+}
+
+// A day break (“Today, 09:12”) before the first message of each day, instead of a time on every
+// message. The exact time is in Details.
+function DayBreak({ at, previous }: { at?: number; previous?: number }) {
+  if (!at || (previous && new Date(previous).toDateString() === new Date(at).toDateString())) {
+    return null;
+  }
+  return <p className="text-center text-hk-label text-hk-muted select-none">{formatDay(at)}</p>;
+}
+
+function formatDay(at: number): string {
+  const date = new Date(at);
+  const time = date.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+  const today = new Date();
+  const yesterday = new Date(today.getTime() - 86_400_000);
+  if (date.toDateString() === today.toDateString()) return `Today, ${time}`;
+  if (date.toDateString() === yesterday.toDateString()) return `Yesterday, ${time}`;
+  const day = date.toLocaleDateString(undefined, {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: date.getFullYear() === today.getFullYear() ? undefined : "numeric",
+  });
+  return `${day}, ${time}`;
+}
+
+// A failed reply says so plainly under what arrived, with the two ways on (DECISIONS.md, Chat
+// window). Red is for this only.
+function ReplyError({
+  error,
+  lastMessageId,
+  onKeep,
+}: {
+  error: Error;
+  lastMessageId: string | null;
+  onKeep: () => void;
+}) {
+  const regenerate = useChatRegenerateMessage();
+  return (
+    <Stack gap="label" align="start">
+      <p className="text-hk-message text-hk-danger">{error.message}</p>
+      <Stack direction="row" gap="group">
+        <Button
+          size="s"
+          onClick={() => void regenerate(lastMessageId ? { messageId: lastMessageId } : undefined)}
+        >
+          Try again
+        </Button>
+        {lastMessageId ? (
+          <Button variant="ghost" size="s" onClick={onKeep}>
+            Keep the partial reply
+          </Button>
+        ) : null}
+      </Stack>
+    </Stack>
   );
 }

@@ -8,9 +8,9 @@
 //   <RowEnd>3 h</RowEnd>
 // </Row>
 // States: hover 6%; `selected` (picked on purpose) 10%; `current` (the open one) has no ground,
-// its name goes to full ink and the seal says it. In a tree, `level` steps each depth in by the icon
-// column and its gap, so a child's icon sits under its parent's name, and the gutter (the seal)
-// moves to the parent's column. `multiline` lets the label wrap, for previews.
+// its name goes to full ink and the seal says it. In a tree, `level` steps each depth in 16 px, and
+// the gutter (the seal) moves onto the parent's column, 5 px before the icon. RowTwig draws the path
+// to the open item through the rows (DECISIONS.md, The open item). `multiline` lets the label wrap.
 import type { CSSProperties, ComponentProps, ReactElement, ReactNode } from "react";
 
 import { cn } from "../lib/cn";
@@ -18,7 +18,7 @@ import { renderWith } from "../lib/render";
 import { Icon, type IconSvgElement } from "./icon";
 import { Input, type InputProps } from "./input";
 
-const LEVEL_STEP = 24;
+const LEVEL_STEP = 16;
 
 type RowProps = ComponentProps<"div"> & {
   render?: ReactElement;
@@ -76,10 +76,32 @@ function RowGutter({ children }: { children?: ReactNode }) {
   return (
     <span
       aria-hidden
-      className="absolute start-[max(4px,calc(var(--row-level)*24px-5px))] top-1/2 flex -translate-y-1/2 in-data-multiline:top-3"
+      className="absolute start-[max(4px,calc(var(--row-level)*16px+3px))] top-1/2 flex -translate-y-1/2 in-data-multiline:top-3"
     >
       {children}
     </span>
+  );
+}
+
+type TwigPart = "start" | "through" | "curve" | "end";
+
+// One piece of the twig in a row, on the icon column of the ancestor at `column` (its depth).
+// start: leaves the folder's chevron downwards; through: crosses a row; curve: turns 5 px into the
+// next folder's chevron; end: stops at the seal. `accent` is the last step, in sage.
+function RowTwig({ column, part, accent }: { column: number; part: TwigPart; accent?: boolean }) {
+  return (
+    <span
+      aria-hidden
+      style={{ insetInlineStart: 14 + LEVEL_STEP * column + 7.5 }}
+      className={cn(
+        "pointer-events-none absolute w-0 border-s",
+        accent ? "border-hk-accent" : "border-hk-twig",
+        part === "start" && "top-[calc(50%+7px)] bottom-0",
+        part === "through" && "inset-y-0",
+        part === "curve" && "top-0 h-1/2 w-1.25 rounded-es-[5px] border-b",
+        part === "end" && "top-0 h-1/2",
+      )}
+    />
   );
 }
 
@@ -131,6 +153,27 @@ function RowInput(props: Omit<InputProps, "size">) {
   return <Input size="s" className="-ms-2 min-w-0 flex-1" {...props} />;
 }
 
+// A quiet line in a list, not a row you act on: “Empty” under an open empty folder. Its text sits on
+// the name column of `level`.
+function RowNote({
+  level = 0,
+  className,
+  style,
+  ...props
+}: ComponentProps<"div"> & { level?: number }) {
+  return (
+    <div
+      role="none"
+      style={{ paddingInlineStart: 14 + LEVEL_STEP * level + 24, ...style }}
+      className={cn(
+        "mx-1.5 flex h-6.5 items-center text-hk-ui text-hk-muted select-none",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
 // Where a dragged row will land between two others.
 function RowDropLine({ className, ...props }: ComponentProps<"div">) {
   return (
@@ -158,5 +201,5 @@ function RowEnd({ className, ...props }: ComponentProps<"span">) {
   );
 }
 
-export { Row, RowDropLine, RowEnd, RowGutter, RowIcon, RowInput, RowLabel };
-export type { RowProps };
+export { Row, RowDropLine, RowEnd, RowGutter, RowIcon, RowInput, RowLabel, RowNote, RowTwig };
+export type { RowProps, TwigPart };

@@ -29,3 +29,15 @@ export const useModelPickerPreferences = create<ModelPickerPreferences>()(
     },
   ),
 );
+
+interface ModelPickerOpenState {
+  /** The chat whose picker is open, wherever it was opened from (composer or This chat). */
+  openChatId: string | null;
+  setOpenChatId: (chatId: string | null) => void;
+}
+
+/** Not remembered: which picker is open right now. */
+export const useModelPickerOpen = create<ModelPickerOpenState>()((set) => ({
+  openChatId: null,
+  setOpenChatId: (openChatId) => set({ openChatId }),
+}));

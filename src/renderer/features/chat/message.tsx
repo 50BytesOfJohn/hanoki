@@ -3,7 +3,6 @@ import { createCodePlugin } from "@streamdown/code";
 import { useQuery } from "@tanstack/react-query";
 import { Streamdown } from "streamdown";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -14,13 +13,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { PreviewCard, PreviewCardPopup, PreviewCardTrigger } from "@/components/ui/preview-card";
 import { Separator } from "@/components/ui/separator";
 
 import type { ChatMessageMetadata, HanokiUiMessage } from "@shared/chat/message-metadata";
 import type { EditMessageBehavior } from "@shared/ipc";
 import {
-  useChatContinueMessage,
   useChatRegenerateMessage,
   useChatRevisionComposer,
   useChatStartEditingMessage,
@@ -39,10 +36,10 @@ import {
   Copy01Icon,
   Delete02Icon,
   Edit01Icon,
-  InformationCircleIcon,
   PinIcon,
-  PinOffIcon,
+  MoreHorizontalIcon,
   Refresh04Icon,
+  Tick02Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { cn } from "cn";
@@ -72,10 +69,18 @@ import { groupTraceParts } from "./group-trace-parts";
 import { MessageTiptapEditor } from "./tiptap-editor";
 import { TiptapMessageContent } from "./tiptap-message-content";
 import { DeleteMessageDialog, MessageContextMenu, usePinMessage } from "./message-context-menu";
+import { Button as HkButton } from "@hanoki/ui/components/button";
+import {
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuSeparator,
+  MenuTrigger,
+} from "@hanoki/ui/components/menu";
+import { Spacer } from "@hanoki/ui/components/stack";
 import { MessageRevisionBadge, RegenerateWithNotePopover } from "./message-revision";
 import {
   MessageTranslationBar,
-  TranslateMessageButton,
   TranslationModelPicker,
   useMessageTranslation,
   type MessageTranslationController,
@@ -90,7 +95,6 @@ const USER_MESSAGE_CARD_CLASS_NAME =
   "max-w-[85%] rounded-hk-sheet bg-hk-raise px-4 py-2.5 text-hk-message text-hk-ink";
 const ASSISTANT_MESSAGE_CARD_CLASS_NAME = "w-full max-w-full text-hk-prose text-hk-ink";
 /* Quiet toolbar buttons: ghost variant with muted text until hovered */
-const TOOLBAR_BUTTON_CLASS = "text-muted-foreground";
 
 // --- Text parts ---
 
@@ -234,7 +238,10 @@ const MessageTools = React.memo(function MessageTools({
     <div
       className={cn(
         "flex items-center gap-1 transition-opacity duration-150",
-        forceVisible ? "opacity-100" : "opacity-0 group-hover/message:opacity-100",
+        // On hover, and always on the last message (DECISIONS.md, Chat window).
+        forceVisible
+          ? "opacity-100"
+          : "opacity-0 group-hover/message:opacity-100 group-last/message:opacity-100 focus-within:opacity-100",
         className,
       )}
       {...props}
@@ -256,64 +263,23 @@ const CopyMessageButton = React.memo(function CopyMessageButton({ text }: CopyMe
   const [isCopied, setIsCopied] = React.useState(false);
 
   React.useEffect(() => {
-    if (!isCopied) {
-      return;
-    }
-
+    if (!isCopied) return;
     const timeoutId = window.setTimeout(() => setIsCopied(false), 1200);
     return () => window.clearTimeout(timeoutId);
   }, [isCopied]);
 
   return (
-    <Button
-      aria-label={isCopied ? "Copied message" : "Copy message"}
-      variant="ghost"
-      size="icon-sm"
-      className={TOOLBAR_BUTTON_CLASS}
+    <HkButton
+      size="s"
+      icon={isCopied ? Tick02Icon : Copy01Icon}
+      label={isCopied ? "Copied" : "Copy"}
       disabled={text.length === 0}
       onClick={() => {
         void navigator.clipboard.writeText(text).then(() => setIsCopied(true));
       }}
-    >
-      <HugeiconsIcon icon={Copy01Icon} />
-    </Button>
+    />
   );
 });
-
-interface DeleteMessageButtonProps {
-  isInteractionLocked: boolean;
-  message: HanokiUiMessage;
-}
-
-const DeleteMessageButton = React.memo(function DeleteMessageButton({
-  isInteractionLocked,
-  message,
-}: DeleteMessageButtonProps) {
-  const [isOpen, setIsOpen] = React.useState(false);
-
-  return (
-    <>
-      <Button
-        size="icon-sm"
-        variant="ghost"
-        className={cn(TOOLBAR_BUTTON_CLASS, "hover:text-destructive")}
-        aria-label="Delete message"
-        disabled={isInteractionLocked}
-        onClick={() => setIsOpen(true)}
-      >
-        <HugeiconsIcon icon={Delete02Icon} />
-      </Button>
-
-      {isOpen ? (
-        <DeleteMessageDialog message={message} open={isOpen} onOpenChange={setIsOpen} />
-      ) : null}
-    </>
-  );
-});
-
-interface AssistantMessageInfoButtonProps {
-  message: HanokiUiMessage;
-}
 
 function useMessageInfoNames(message: HanokiUiMessage): MessageInfoNames {
   const modelId = message.metadata?.model;
@@ -341,46 +307,6 @@ function useMessageInfoNames(message: HanokiUiMessage): MessageInfoNames {
     };
   }, [providerModels, modelId, providerRecord, providerId]);
 }
-
-// Keep queries, model lookups, Intl formatting, and JSON serialization out of the
-// closed message path — a long chat renders dozens of assistant rows at once.
-const AssistantMessageInfoButton = React.memo(function AssistantMessageInfoButton({
-  message,
-}: AssistantMessageInfoButtonProps) {
-  const [isPreviewOpen, setIsPreviewOpen] = React.useState(false);
-  const [isDialogOpen, setIsDialogOpen] = React.useState(false);
-
-  return (
-    <>
-      <PreviewCard open={isPreviewOpen} onOpenChange={setIsPreviewOpen}>
-        <PreviewCardTrigger
-          render={
-            <Button
-              aria-label="Show assistant message information"
-              size="icon-sm"
-              variant="ghost"
-              className={TOOLBAR_BUTTON_CLASS}
-              onClick={() => setIsDialogOpen(true)}
-            />
-          }
-        >
-          <HugeiconsIcon icon={InformationCircleIcon} />
-        </PreviewCardTrigger>
-        <PreviewCardPopup sideOffset={10} className="w-auto p-3">
-          {isPreviewOpen ? <AssistantMessageInfoTooltip message={message} /> : null}
-        </PreviewCardPopup>
-      </PreviewCard>
-
-      {isDialogOpen ? (
-        <AssistantMessageInfoDialog
-          message={message}
-          open={isDialogOpen}
-          onOpenChange={setIsDialogOpen}
-        />
-      ) : null}
-    </>
-  );
-});
 
 interface AssistantMessageInfoDialogProps {
   message: HanokiUiMessage;
@@ -443,39 +369,6 @@ function AssistantMessageInfoDialog({
   );
 }
 
-interface AssistantMessageInfoTooltipProps {
-  message: HanokiUiMessage;
-}
-
-function AssistantMessageInfoTooltip({ message }: AssistantMessageInfoTooltipProps) {
-  const names = useMessageInfoNames(message);
-  const summary = React.useMemo(() => getMessageInfoSummary(message, names), [message, names]);
-
-  return (
-    <div className="flex w-72 flex-col gap-3 p-1">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="truncate text-sm font-medium text-foreground">{summary.model}</p>
-          <p className="truncate text-xs text-muted-foreground">
-            {summary.provider} · {summary.modelApiId}
-          </p>
-        </div>
-        <Badge variant="secondary">{summary.totalTokens}</Badge>
-      </div>
-
-      <Separator />
-
-      <div className="grid grid-cols-2 gap-2">
-        <MessageInfoField label="Created" value={summary.createdAt} />
-        <MessageInfoField label="Generation" value={summary.generationTime} />
-        <MessageInfoField label="Input" value={summary.inputTokens} />
-        <MessageInfoField label="Output" value={summary.outputTokens} />
-        <MessageInfoField label="Cost" value={summary.cost} />
-      </div>
-    </div>
-  );
-}
-
 interface MessageInfoFieldProps {
   label: string;
   value: string;
@@ -520,6 +413,7 @@ interface BranchSwitcherButtonGroupProps {
   siblingTotal: number;
 }
 
+// Versions of a message: ‹ 2 of 3 ›.
 function BranchSwitcherButtonGroup({
   isInteractionLocked,
   nextSiblingId,
@@ -531,36 +425,119 @@ function BranchSwitcherButtonGroup({
 
   return (
     <MessageButtonGroup>
-      <Button
-        size="icon-sm"
-        variant="ghost"
-        className={TOOLBAR_BUTTON_CLASS}
-        aria-label="Previous branch"
+      <HkButton
+        size="s"
+        icon={ArrowLeft01Icon}
+        label="Previous version"
         disabled={isInteractionLocked || !prevSiblingId}
         onClick={() => prevSiblingId && void switchBranch(prevSiblingId)}
-      >
-        <HugeiconsIcon icon={ArrowLeft01Icon} />
-      </Button>
-      <span className="px-0.5 text-xs tabular-nums text-muted-foreground select-none">
-        {siblingIndex + 1}/{siblingTotal}
+      />
+      <span className="text-hk-label text-hk-muted tabular-nums select-none">
+        {siblingIndex + 1} of {siblingTotal}
       </span>
-      <Button
-        size="icon-sm"
-        variant="ghost"
-        className={TOOLBAR_BUTTON_CLASS}
-        aria-label="Next branch"
+      <HkButton
+        size="s"
+        icon={ArrowRight01Icon}
+        label="Next version"
         disabled={isInteractionLocked || !nextSiblingId}
         onClick={() => nextSiblingId && void switchBranch(nextSiblingId)}
-      >
-        <HugeiconsIcon icon={ArrowRight01Icon} />
-      </Button>
+      />
     </MessageButtonGroup>
   );
+}
+
+// More on a message: what is used less often. Key actions carry their icon.
+function MessageMoreMenu({
+  message,
+  messageText,
+  isInteractionLocked,
+  chatId,
+  onWriteAgainWithNote,
+}: {
+  message: HanokiUiMessage;
+  messageText: string;
+  isInteractionLocked: boolean;
+  chatId: string;
+  onWriteAgainWithNote?: () => void;
+}) {
+  const pinMutation = usePinMessage(chatId);
+  const [dialog, setDialog] = React.useState<"details" | "delete" | null>(null);
+  const isPinned = Boolean(message.metadata?.pinned);
+
+  return (
+    <>
+      <Menu>
+        <MenuTrigger render={<HkButton size="s" icon={MoreHorizontalIcon} label="More" />} />
+        <MenuContent align="start">
+          {onWriteAgainWithNote ? (
+            <MenuItem
+              disabled={isInteractionLocked || messageText.trim().length === 0}
+              onSelect={() => requestAnimationFrame(onWriteAgainWithNote)}
+            >
+              Write again with a note…
+            </MenuItem>
+          ) : null}
+          <MenuItem
+            disabled={messageText.length === 0}
+            onSelect={() => void navigator.clipboard.writeText(messageText)}
+          >
+            Copy as Markdown
+          </MenuItem>
+          <MenuItem
+            icon={PinIcon}
+            onSelect={() => pinMutation.mutate({ messageId: message.id, pinned: !isPinned })}
+          >
+            {isPinned ? "Unpin" : "Pin"}
+          </MenuItem>
+          {message.role === "assistant" ? (
+            <MenuItem onSelect={() => setDialog("details")}>Details</MenuItem>
+          ) : null}
+          <MenuSeparator />
+          <MenuItem
+            icon={Delete02Icon}
+            destructive
+            disabled={isInteractionLocked}
+            onSelect={() => setDialog("delete")}
+          >
+            Delete…
+          </MenuItem>
+        </MenuContent>
+      </Menu>
+      {dialog === "details" ? (
+        <AssistantMessageInfoDialog message={message} open onOpenChange={() => setDialog(null)} />
+      ) : null}
+      {dialog === "delete" ? (
+        <DeleteMessageDialog message={message} open onOpenChange={() => setDialog(null)} />
+      ) : null}
+    </>
+  );
+}
+
+// The sage pin: in a fixed slot at the bar's right end, once the message is pinned.
+function MessagePin({ chatId, message }: { chatId: string; message: HanokiUiMessage }) {
+  const pinMutation = usePinMessage(chatId);
+  if (!message.metadata?.pinned) return null;
+  return (
+    <HkButton
+      size="s"
+      icon={PinIcon}
+      label="Unpin"
+      className="text-hk-accent"
+      onClick={() => pinMutation.mutate({ messageId: message.id, pinned: false })}
+    />
+  );
+}
+
+// The reply's model, only when it isn't the chat's.
+function ReplyModelName({ message }: { message: HanokiUiMessage }) {
+  const { modelName } = useMessageInfoNames(message);
+  return <span className="truncate text-hk-label text-hk-muted">{modelName}</span>;
 }
 
 interface AssistantMessageToolsProps {
   translation: MessageTranslationController;
   chatId: string;
+  chatModelId: string | null;
   draft: TiptapDocument | null;
   isEditing: boolean;
   isInteractionLocked: boolean;
@@ -579,6 +556,7 @@ interface AssistantMessageToolsProps {
 
 const AssistantMessageTools = React.memo(function AssistantMessageTools({
   chatId,
+  chatModelId,
   draft,
   isEditing,
   isInteractionLocked,
@@ -591,19 +569,15 @@ const AssistantMessageTools = React.memo(function AssistantMessageTools({
   submitEditedMessage,
   translation,
 }: AssistantMessageToolsProps) {
-  const continueMessage = useChatContinueMessage();
   const regenerate = useChatRegenerateMessage();
   const revisionComposer = useChatRevisionComposer(message.id);
   const scrollToBottom = useChatScrollToBottom();
-  const pinMutation = usePinMessage(chatId);
   const regenerateButtonRef = React.useRef<HTMLButtonElement>(null);
   const canRevise = messageText.trim().length > 0;
 
   const siblings = message.metadata?.siblings ?? [];
   const siblingIndex = message.metadata?.siblingIndex ?? 0;
-  const prevSiblingId = siblings[siblingIndex - 1];
-  const nextSiblingId = siblings[siblingIndex + 1];
-  const hasSiblings = siblings.length > 1;
+  const replyModelId = message.metadata?.model ?? null;
 
   if (isEditing && draft && messageDocument) {
     return (
@@ -620,31 +594,15 @@ const AssistantMessageTools = React.memo(function AssistantMessageTools({
   }
 
   return (
-    // The toolbar only shows on hover; keep it up while its composer is open.
-    <MessageTools forceVisible={revisionComposer.isOpen}>
-      <AssistantMessageInfoButton message={message} />
-
+    // Left: Copy, Write again, Edit, More. Right: versions, the model if it differs, the pin.
+    <MessageTools forceVisible={revisionComposer.isOpen} className="w-full">
       <MessageButtonGroup>
-        <Button
-          size="sm"
-          variant="ghost"
-          className={TOOLBAR_BUTTON_CLASS}
-          disabled={isInteractionLocked}
-          onClick={() => {
-            scrollToBottom();
-            void continueMessage(message.id);
-          }}
-        >
-          Continue
-        </Button>
-
-        <Button
-          size="icon-sm"
-          variant="ghost"
-          className={TOOLBAR_BUTTON_CLASS}
+        <CopyMessageButton text={getCopyText(messageText, translation)} />
+        <HkButton
           ref={regenerateButtonRef}
-          aria-label="Regenerate message (Shift-click to regenerate with a note)"
-          title="Regenerate · Shift-click to add a note"
+          size="s"
+          icon={Refresh04Icon}
+          label="Write again · ⇧-click to add a note"
           disabled={isInteractionLocked}
           onClick={(event) => {
             if (event.shiftKey) {
@@ -654,58 +612,41 @@ const AssistantMessageTools = React.memo(function AssistantMessageTools({
             scrollToBottom();
             regenerate({ messageId: message.id });
           }}
-        >
-          <HugeiconsIcon icon={Refresh04Icon} />
-        </Button>
-
+        />
         <RegenerateWithNotePopover
           anchor={regenerateButtonRef}
           isInteractionLocked={isInteractionLocked}
           message={message}
         />
-
-        <Button
-          size="icon-sm"
-          variant="ghost"
-          className={TOOLBAR_BUTTON_CLASS}
-          aria-label="Edit message"
+        <HkButton
+          size="s"
+          icon={Edit01Icon}
+          label="Edit"
           disabled={isInteractionLocked}
           onClick={() => startEditingMessage(message.id)}
-        >
-          <HugeiconsIcon icon={Edit01Icon} />
-        </Button>
-
-        <CopyMessageButton text={getCopyText(messageText, translation)} />
-
-        <TranslateMessageButton className={TOOLBAR_BUTTON_CLASS} translation={translation} />
-
-        <Button
-          size="icon-sm"
-          variant="ghost"
-          className={TOOLBAR_BUTTON_CLASS}
-          aria-label={message.metadata?.pinned ? "Unpin message" : "Pin message"}
-          onClick={() =>
-            pinMutation.mutate({
-              messageId: message.id,
-              pinned: !message.metadata?.pinned,
-            })
-          }
-        >
-          <HugeiconsIcon icon={message.metadata?.pinned ? PinOffIcon : PinIcon} />
-        </Button>
-
-        <DeleteMessageButton isInteractionLocked={isInteractionLocked} message={message} />
+        />
+        <MessageMoreMenu
+          chatId={chatId}
+          message={message}
+          messageText={messageText}
+          isInteractionLocked={isInteractionLocked}
+          onWriteAgainWithNote={canRevise ? () => revisionComposer.open(message.id) : undefined}
+        />
       </MessageButtonGroup>
-
-      {hasSiblings && (
+      <Spacer />
+      {siblings.length > 1 ? (
         <BranchSwitcherButtonGroup
           isInteractionLocked={isInteractionLocked}
-          nextSiblingId={nextSiblingId}
-          prevSiblingId={prevSiblingId}
+          nextSiblingId={siblings[siblingIndex + 1]}
+          prevSiblingId={siblings[siblingIndex - 1]}
           siblingIndex={siblingIndex}
           siblingTotal={siblings.length}
         />
-      )}
+      ) : null}
+      {replyModelId && chatModelId && replyModelId !== chatModelId ? (
+        <ReplyModelName message={message} />
+      ) : null}
+      <MessagePin chatId={chatId} message={message} />
     </MessageTools>
   );
 });
@@ -738,19 +679,18 @@ const EditableMessageTools = React.memo(function EditableMessageTools({
   return (
     <MessageTools forceVisible>
       <MessageButtonGroup>
-        <Button
-          size="sm"
-          disabled={!canSave}
+        <HkButton
+          variant="ghost"
+          size="s"
           onClick={() => {
-            void submitEditedMessage(messageId, draft, "overwrite");
+            onDraftChange(originalDocument);
+            stopEditingMessage();
           }}
         >
-          Save
-        </Button>
-        <Button
-          size="sm"
-          variant="ghost"
-          className={TOOLBAR_BUTTON_CLASS}
+          Cancel
+        </HkButton>
+        <HkButton
+          size="s"
           disabled={!canSave}
           onClick={() => {
             // A branch regenerates the reply, so the reader follows it like any other send.
@@ -758,19 +698,16 @@ const EditableMessageTools = React.memo(function EditableMessageTools({
             void submitEditedMessage(messageId, draft, "branch");
           }}
         >
-          Save as new branch
-        </Button>
-        <Button
-          size="sm"
-          variant="ghost"
-          className={TOOLBAR_BUTTON_CLASS}
-          onClick={() => {
-            onDraftChange(originalDocument);
-            stopEditingMessage();
-          }}
+          Save as a new version
+        </HkButton>
+        <HkButton
+          variant="primary"
+          size="s"
+          disabled={!canSave}
+          onClick={() => void submitEditedMessage(messageId, draft, "overwrite")}
         >
-          Cancel
-        </Button>
+          Save
+        </HkButton>
       </MessageButtonGroup>
     </MessageTools>
   );
@@ -811,13 +748,8 @@ const UserMessageTools = React.memo(function UserMessageTools({
   submitEditedMessage,
   translation,
 }: UserMessageToolsProps) {
-  const pinMutation = usePinMessage(chatId);
-
   const siblings = message.metadata?.siblings ?? [];
   const siblingIndex = message.metadata?.siblingIndex ?? 0;
-  const prevSiblingId = siblings[siblingIndex - 1];
-  const nextSiblingId = siblings[siblingIndex + 1];
-  const hasSiblings = siblings.length > 1;
 
   if (isEditing && draft && messageDocument) {
     return (
@@ -834,49 +766,33 @@ const UserMessageTools = React.memo(function UserMessageTools({
   }
 
   return (
+    // Versions to the left, then Edit, Copy, More; the pin at the end once pinned.
     <MessageTools>
-      {hasSiblings && (
+      {siblings.length > 1 ? (
         <BranchSwitcherButtonGroup
           isInteractionLocked={isInteractionLocked}
-          nextSiblingId={nextSiblingId}
-          prevSiblingId={prevSiblingId}
+          nextSiblingId={siblings[siblingIndex + 1]}
+          prevSiblingId={siblings[siblingIndex - 1]}
           siblingIndex={siblingIndex}
           siblingTotal={siblings.length}
         />
-      )}
-
+      ) : null}
       <MessageButtonGroup>
-        <Button
-          size="icon-sm"
-          variant="ghost"
-          className={TOOLBAR_BUTTON_CLASS}
-          aria-label="Edit message"
+        <HkButton
+          size="s"
+          icon={Edit01Icon}
+          label="Edit"
           disabled={isInteractionLocked}
           onClick={() => startEditingMessage(message.id)}
-        >
-          <HugeiconsIcon icon={Edit01Icon} />
-        </Button>
-
+        />
         <CopyMessageButton text={getCopyText(messageText, translation)} />
-
-        <TranslateMessageButton className={TOOLBAR_BUTTON_CLASS} translation={translation} />
-
-        <Button
-          size="icon-sm"
-          variant="ghost"
-          className={TOOLBAR_BUTTON_CLASS}
-          aria-label={message.metadata?.pinned ? "Unpin message" : "Pin message"}
-          onClick={() =>
-            pinMutation.mutate({
-              messageId: message.id,
-              pinned: !message.metadata?.pinned,
-            })
-          }
-        >
-          <HugeiconsIcon icon={message.metadata?.pinned ? PinOffIcon : PinIcon} />
-        </Button>
-
-        <DeleteMessageButton isInteractionLocked={isInteractionLocked} message={message} />
+        <MessageMoreMenu
+          chatId={chatId}
+          message={message}
+          messageText={messageText}
+          isInteractionLocked={isInteractionLocked}
+        />
+        <MessagePin chatId={chatId} message={message} />
       </MessageButtonGroup>
     </MessageTools>
   );
@@ -953,11 +869,13 @@ const UserMessage = React.memo(function UserMessage({
           ) : (
             <>
               <MessageTranslationBar translation={translation} />
-              {translation.displayText !== null ? (
-                <UserMessageMarkdownPart text={translation.displayText} />
-              ) : (
-                <UserMessageOriginalParts message={message} />
-              )}
+              <FoldLongMessage text={translation.displayText ?? messageText}>
+                {translation.displayText !== null ? (
+                  <UserMessageMarkdownPart text={translation.displayText} />
+                ) : (
+                  <UserMessageOriginalParts message={message} />
+                )}
+              </FoldLongMessage>
             </>
           )}
         </div>
@@ -983,6 +901,30 @@ const UserMessage = React.memo(function UserMessage({
   );
 });
 
+// Your own long messages (pasted drafts) fold after about five lines, with their word count.
+// Replies never fold. Measured by characters, so a fold never waits for layout.
+const FOLD_AFTER_CHARACTERS = 420;
+
+function FoldLongMessage({ text, children }: { text: string; children: React.ReactNode }) {
+  const [open, setOpen] = React.useState(false);
+  const lines = text
+    .split("\n")
+    .reduce((sum, line) => sum + Math.max(1, Math.ceil(line.length / 70)), 0);
+  if (text.length < FOLD_AFTER_CHARACTERS && lines <= 6) return children;
+  const words = text.trim().split(/\s+/).length;
+
+  return (
+    <>
+      <div className={open ? undefined : "max-h-[5lh] overflow-hidden mask-b-from-55%"}>
+        {children}
+      </div>
+      <HkButton variant="ghost" size="s" className="-ms-2 mt-1" onClick={() => setOpen(!open)}>
+        {open ? "Show less" : `Show all · ${words.toLocaleString()} words`}
+      </HkButton>
+    </>
+  );
+}
+
 function UserMessageOriginalParts({ message }: { message: HanokiUiMessage }) {
   return message.parts.map((part, i) =>
     part.type === "text" ? (
@@ -995,6 +937,8 @@ function UserMessageOriginalParts({ message }: { message: HanokiUiMessage }) {
 
 interface AssistantMessageProps {
   chatId: string;
+  /** The chat's model: a reply names its own model only when it differs. */
+  modelId: string | null;
   isAnimating: boolean;
   isEditing: boolean;
   isInteractionLocked: boolean;
@@ -1003,6 +947,7 @@ interface AssistantMessageProps {
 
 const AssistantMessage = React.memo(function AssistantMessage({
   chatId,
+  modelId,
   isAnimating,
   isEditing,
   isInteractionLocked,
@@ -1118,6 +1063,7 @@ const AssistantMessage = React.memo(function AssistantMessage({
       {!isAnimating ? (
         <AssistantMessageTools
           chatId={chatId}
+          chatModelId={modelId}
           draft={draft}
           isEditing={isEditing}
           isInteractionLocked={isInteractionLocked}
@@ -1170,6 +1116,7 @@ export const ChatMessage = React.memo(function ChatMessage({
   return (
     <AssistantMessage
       chatId={chatId}
+      modelId={modelId}
       isAnimating={isAnimating}
       isEditing={isEditing}
       isInteractionLocked={isInteractionLocked}
@@ -1206,42 +1153,10 @@ interface MessageInfoNames {
   providerName: string;
 }
 
-interface MessageInfoSummary {
-  model: string;
-  modelApiId: string;
-  provider: string;
-  createdAt: string;
-  generationTime: string;
-  inputTokens: string;
-  outputTokens: string;
-  totalTokens: string;
-  cost: string;
-}
-
 interface MessageInfoDetails {
   primary: MessageInfoFieldProps[];
   tokens: MessageInfoFieldProps[];
   branch: MessageInfoFieldProps[];
-}
-
-function getMessageInfoSummary(
-  message: HanokiUiMessage,
-  names: MessageInfoNames,
-): MessageInfoSummary {
-  const metadata = message.metadata;
-  const tokens = metadata?.tokens;
-
-  return {
-    model: names.modelName,
-    modelApiId: names.modelApiId,
-    provider: names.providerName,
-    createdAt: formatTimestamp(metadata?.createdAt),
-    generationTime: formatDuration(metadata?.times?.generation),
-    inputTokens: formatNumber(tokens?.input),
-    outputTokens: formatNumber(tokens?.output),
-    totalTokens: formatTokenTotal(tokens),
-    cost: formatCost(metadata?.cost?.total, metadata?.cost?.currency),
-  };
 }
 
 function getMessageInfoDetails(

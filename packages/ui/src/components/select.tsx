@@ -60,6 +60,26 @@ function SelectTrigger({
   );
 }
 
+// A field that looks like a select but opens something larger, such as the model picker.
+function SelectButton({
+  size = "m",
+  className,
+  children,
+  ...props
+}: ComponentProps<"button"> & { size?: "s" | "m" | "l" }) {
+  return (
+    <button
+      type="button"
+      data-size={size}
+      className={cn(fieldClassName, "cursor-default select-none pe-2 text-start", className)}
+      {...props}
+    >
+      <span className="min-w-0 flex-1 truncate">{children}</span>
+      <Icon icon={UnfoldMoreIcon} size={12} className="text-hk-muted" />
+    </button>
+  );
+}
+
 function SelectContent({
   className,
   sideOffset = 4,
@@ -102,6 +122,7 @@ function SelectSeparator({ className, ...props }: ComponentProps<typeof SelectSe
 
 export {
   Select,
+  SelectButton,
   SelectContent,
   SelectGroup,
   SelectGroupLabel,

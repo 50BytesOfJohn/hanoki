@@ -4,7 +4,11 @@ import { useHotkey, useHotkeys } from "@tanstack/react-hotkeys";
 import { ArrowDown01Icon, DashboardSquare01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { ProviderModelInfo } from "@shared/ipc";
-import { getEffortForBarCount, type ReasoningEffort } from "@shared/models/reasoning";
+import {
+  getEffortForBarCount,
+  REASONING_EFFORT_LABELS,
+  type ReasoningEffort,
+} from "@shared/models/reasoning";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -23,13 +27,15 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useIsActiveChatPane } from "@/features/chat/chat-pane-context";
+import { useChatId } from "@/features/chat/chat-context";
+import { useModelPickerOpen } from "./model-picker-store";
 import { listEnabledModelsQueryOptions, listRecentModelsQueryOptions } from "@/queries/models";
 import { listProvidersQueryOptions } from "@/queries/providers";
 import { cn } from "cn";
 
 import { getModelLabel, getPinnedModels, getRecentRows } from "./model-picker-data";
 import { ModelPickerCommand } from "./model-picker-command";
-import { EffortControl, EffortMenuItems } from "./effort-control";
+import { EffortMenuItems } from "./effort-control";
 import { EFFORT_LEVEL_HOTKEYS, MODEL_PICKER_HOTKEYS } from "./model-picker-hotkeys";
 import {
   CURRENT_ITEM_CLASS,
@@ -56,9 +62,12 @@ export function ChatModelPicker() {
   const selection = useChatModelSelection();
   const { data: providers = [] } = useQuery(listProvidersQueryOptions);
   const isActivePane = useIsActiveChatPane();
-  const [isOpen, setIsOpen] = React.useState(false);
+  const chatId = useChatId();
+  // Open from the composer or from This chat's Model field; only the focused pane's picker opens.
+  const isOpen = useModelPickerOpen((state) => state.openChatId === chatId) && isActivePane;
+  const setIsOpen = (open: boolean) =>
+    useModelPickerOpen.getState().setOpenChatId(open ? chatId : null);
   const [isLibraryOpen, setIsLibraryOpen] = React.useState(false);
-  const [isEffortOpen, setIsEffortOpen] = React.useState(false);
   const triggerRef = React.useRef<HTMLButtonElement>(null);
   const returnFocusToEditorRef = React.useRef(false);
   // The editor typed in when a control opened: the composer or a message being edited.
@@ -91,11 +100,6 @@ export function ChatModelPicker() {
       returnFocusToEditorRef.current = focusedEditorRef.current !== null;
     }
     setIsOpen(open);
-  };
-
-  const setEffortOpen = (open: boolean) => {
-    if (open) rememberFocusedEditor();
-    setIsEffortOpen(open);
   };
 
   const openLibrary = () => {
@@ -151,24 +155,6 @@ export function ChatModelPicker() {
     },
   );
 
-  useHotkey(
-    MODEL_PICKER_HOTKEYS.openEffort,
-    (event) => {
-      event.preventDefault();
-      setIsOpen(false);
-      setEffortOpen(!isEffortOpen);
-    },
-    {
-      enabled: isActivePane && offered.length > 0,
-      conflictBehavior: "allow",
-      ignoreInputs: false,
-      preventDefault: false,
-      stopPropagation: false,
-      requireReset: true,
-      meta: { name: "Effort", description: "Open the effort slider" },
-    },
-  );
-
   return (
     <>
       <div className="flex min-w-0 items-center">
@@ -195,7 +181,13 @@ export function ChatModelPicker() {
                   {model ? (
                     <>
                       <ModelIcon model={model} provider={provider} />
-                      <span className="truncate">{getModelLabel(model)}</span>
+                      {/* Model and thinking read as one word: “Sonnet 5.5 High”. */}
+                      <span className="truncate">
+                        {getModelLabel(model)}
+                        {effort ? (
+                          <span className="text-hk-muted"> {REASONING_EFFORT_LABELS[effort]}</span>
+                        ) : null}
+                      </span>
                     </>
                   ) : (
                     <span>Select model</span>
@@ -231,17 +223,6 @@ export function ChatModelPicker() {
           </ContextMenuTrigger>
           <ModelQuickMenu selection={selection} onOpenLibrary={openLibrary} />
         </ContextMenu>
-
-        {offered.length > 0 ? (
-          <EffortControl
-            offered={offered}
-            value={effort}
-            onValueChange={selection.setEffort}
-            open={isEffortOpen}
-            onOpenChange={setEffortOpen}
-            finalFocus={() => getEditorToRefocus() ?? true}
-          />
-        ) : null}
       </div>
 
       <ModelLibraryDialog

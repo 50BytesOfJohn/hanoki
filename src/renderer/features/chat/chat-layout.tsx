@@ -14,35 +14,32 @@ import {
 } from "@dnd-kit/core";
 import type { IconSvgElement } from "@hugeicons/react";
 import {
-  AiBeautifyIcon,
   ArrowDown01Icon,
-  ArrowDown03Icon,
-  ArrowUp03Icon,
   Cancel01Icon,
-  Chatting01Icon,
   Edit02Icon,
-  PencilEdit01Icon,
-  PinIcon,
-  SlidersHorizontalIcon,
   SourceCodeIcon,
   ViewIcon,
-  WorkflowSquare03Icon,
 } from "@hugeicons/core-free-icons";
 
 import { Button } from "@hanoki/ui/components/button";
 import { Input } from "@hanoki/ui/components/input";
-import { Menu, MenuContent, MenuItem, MenuTrigger } from "@hanoki/ui/components/menu";
+import {
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuSeparator,
+  MenuTrigger,
+} from "@hanoki/ui/components/menu";
 import { Page, PageHeader } from "@hanoki/ui/components/panel";
 import { Toggle } from "@hanoki/ui/components/toggle";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { toastManager } from "@/components/ui/toast";
 import { markdownApi } from "@/api/markdown";
+import { chatTreeApi } from "@/api/chat-tree";
+import { queryKeys } from "@/queries/keys";
 import { useRenameChatTreeItem } from "@/mutations/chat-tree";
 import { ChatSidebarTree } from "@/features/chat/chat-sidebar-tree";
-import {
-  ChatScrollActionsProvider,
-  useChatScrollActions,
-} from "@/features/chat/chat-scroll-actions-context";
+import { ChatScrollActionsProvider } from "@/features/chat/chat-scroll-actions-context";
 import { AppShell } from "@/features/shell/app-shell";
 import { ChatViewHotkeys } from "@/features/chat/chat-view-hotkeys";
 import { getItemQueryOptions } from "@/queries/items";
@@ -60,14 +57,18 @@ import { cn } from "cn";
 import { selectAiServerPort, useSystemStore } from "@/stores/system-store";
 import {
   isItemType,
+  type ChatTreeFolderNode,
   type ItemInfo,
   type ItemLayoutNode,
   type ItemPaneState,
-  type ChatPaneView,
   type ItemType,
   type TabStateItem,
 } from "@shared/ipc";
-import { findPaneByItemId, type PaneDropPosition } from "@/features/workspace/store/layout-tree";
+import {
+  findPaneByItemId,
+  getPanes,
+  type PaneDropPosition,
+} from "@/features/workspace/store/layout-tree";
 import { CHAT_DRAG_FORMAT } from "./chat-tabs";
 import { PaneDropOverlay, type PaneDropIntent } from "./chat-pane-drop-overlay";
 import { ChatNewTabPage } from "./chat-new-tab-page";
@@ -416,7 +417,11 @@ function ItemPane({
           isFocused={isFocused}
           dragHandleRef={setDragHandleRef}
           dragHandleProps={{ ...attributes, ...listeners }}
-          onClose={() => useWorkspaceStore.getState().closePane(tab.id, pane.id)}
+          onClose={
+            getPanes(tab.layout).length > 1
+              ? () => useWorkspaceStore.getState().closePane(tab.id, pane.id)
+              : undefined
+          }
         />
         <PaneContent tabId={tab.id} pane={pane} />
         <PaneDropOverlay
@@ -490,20 +495,14 @@ function parseDropId(id: string): { paneId: string; position: PaneDropPosition }
   return match ? { paneId: match[1], position: match[2] as PaneDropPosition } : null;
 }
 
-const CHAT_VIEWS: ReadonlyArray<{ to: ChatPaneView; label: string; icon: IconSvgElement }> = [
-  { to: "/chat", label: "Conversation", icon: Chatting01Icon },
-  { to: "/chat/graph", label: "Graph", icon: WorkflowSquare03Icon },
-  { to: "/chat/pinned-branches", label: "Pinned branches", icon: PinIcon },
-  { to: "/chat/settings", label: "Chat settings", icon: SlidersHorizontalIcon },
-];
-
 const MARKDOWN_MODE_ICONS: Record<MarkdownMode, IconSvgElement> = {
   preview: ViewIcon,
   "rich-text": Edit02Icon,
   source: SourceCodeIcon,
 };
 
-// The page's head: the title (its menu: rename, generate a title), the item's own views, close.
+// The page's head (DECISIONS.md, Chat window): the folder path, the title and its menu. Views,
+// settings and the map live in the rails and This chat, not here. Close shows only for a split.
 function ItemPanelHeader({
   pane,
   isFocused,
@@ -515,7 +514,7 @@ function ItemPanelHeader({
   isFocused: boolean;
   dragHandleRef: (node: HTMLElement | null) => void;
   dragHandleProps: React.HTMLAttributes<HTMLElement>;
-  onClose: () => void;
+  onClose?: () => void;
 }) {
   const { data: item } = useQuery(getItemQueryOptions(pane.itemId));
   const [renamingItemId, setRenamingItemId] = React.useState<string | null>(null);
@@ -525,9 +524,8 @@ function ItemPanelHeader({
     <PageHeader
       actions={
         <>
-          {pane.itemType === "chat" ? <ChatHeaderActions pane={pane} /> : null}
           {pane.itemType === "markdown" ? <MarkdownHeaderActions /> : null}
-          <Button icon={Cancel01Icon} label="Close pane" onClick={onClose} />
+          {onClose ? <Button icon={Cancel01Icon} label="Close pane" onClick={onClose} /> : null}
         </>
       }
     >
@@ -539,25 +537,102 @@ function ItemPanelHeader({
         {...(renaming ? {} : dragHandleProps)}
         tabIndex={-1}
       >
+        {item ? <ItemPath item={item} /> : null}
         {renaming && item && item.type !== "terminal" ? (
           <ItemTitleRenameInput item={item} onDone={() => setRenamingItemId(null)} />
-        ) : item && item.type !== "terminal" ? (
-          <ItemTitleMenu item={item} onRename={() => setRenamingItemId(pane.itemId)} />
-        ) : (
-          <span className="truncate ps-2.5 font-medium">{item?.title ?? ""}</span>
-        )}
+        ) : item ? (
+          <ItemTitleMenu item={item} pane={pane} onRename={() => setRenamingItemId(pane.itemId)} />
+        ) : null}
         {isFocused ? <span className="sr-only">Focused pane</span> : null}
       </div>
     </PageHeader>
   );
 }
 
-function ItemTitleMenu({ item, onRename }: { item: ItemInfo; onRename: () => void }) {
+// Folders above the item. Deep paths keep the first and last folder; the middle becomes “…”,
+// which names the whole path on hover and lists the folders on click.
+function ItemPath({ item }: { item: ItemInfo }) {
+  const workspaceId = useWorkspaceStore((state) => state.workspace?.id ?? null);
+  const { data: folders = [] } = useQuery({
+    queryKey: queryKeys.chatTree.snapshot(workspaceId ?? ""),
+    queryFn: () => chatTreeApi.getTree(workspaceId ?? ""),
+    enabled: workspaceId !== null,
+    select: (snapshot) => findFolderPath(snapshot.rootFolders, item.id) ?? [],
+  });
+  if (folders.length === 0) return null;
+
+  const hidden = folders.length > 2 ? folders.slice(1, -1) : [];
+  const shown = folders.length > 2 ? [folders[0], null, folders.at(-1)] : folders;
+  return (
+    <span className="flex min-w-0 shrink items-center ps-2.5 text-hk-muted">
+      {shown.map((folder, index) => (
+        <React.Fragment key={folder?.id ?? "more"}>
+          {folder ? (
+            <span className="min-w-0 truncate">{folder.name}</span>
+          ) : (
+            <Menu>
+              <MenuTrigger
+                render={
+                  <Button
+                    variant="ghost"
+                    size="s"
+                    label={hidden.map((entry) => entry.name).join(" / ")}
+                    square
+                  />
+                }
+              >
+                …
+              </MenuTrigger>
+              <MenuContent align="start">
+                {hidden.map((entry) => (
+                  <MenuItem key={entry.id} disabled>
+                    {entry.name}
+                  </MenuItem>
+                ))}
+              </MenuContent>
+            </Menu>
+          )}
+          {index < shown.length - 1 ? <span className="px-1.5">/</span> : null}
+        </React.Fragment>
+      ))}
+      <span className="ps-1.5">/</span>
+    </span>
+  );
+}
+
+function findFolderPath(
+  folders: ChatTreeFolderNode[],
+  itemId: string,
+): ChatTreeFolderNode[] | null {
+  for (const folder of folders) {
+    if (folder.items.some((entry) => entry.id === itemId)) return [folder];
+    const below = findFolderPath(folder.folders, itemId);
+    if (below) return [folder, ...below];
+  }
+  return null;
+}
+
+// The chat menu: the title is its trigger. Double-click renames in place.
+function ItemTitleMenu({
+  item,
+  pane,
+  onRename,
+}: {
+  item: ItemInfo;
+  pane: ItemPaneState;
+  onRename: () => void;
+}) {
   const port = useSystemStore(selectAiServerPort);
+  const openChatView = useOpenChatView();
   const { data: sumiSettings } = useQuery(sumiSettingsQueryOptions);
   const titleGeneration = sumiSettings?.titleGeneration;
+  const canRename = item.type !== "terminal";
   const canGenerateTitle = Boolean(
-    titleGeneration?.enabled && titleGeneration.model && port && item.type !== "workflow",
+    titleGeneration?.enabled &&
+    titleGeneration.model &&
+    port &&
+    canRename &&
+    item.type !== "workflow",
   );
 
   async function generateTitle() {
@@ -582,8 +657,8 @@ function ItemTitleMenu({ item, onRename }: { item: ItemInfo; onRename: () => voi
           <Button
             variant="ghost"
             iconEnd={ArrowDown01Icon}
-            className="min-w-0"
-            onDoubleClick={onRename}
+            className="min-w-0 font-semibold"
+            onDoubleClick={canRename ? onRename : undefined}
             onPointerDown={(event) => event.stopPropagation()}
           />
         }
@@ -591,13 +666,23 @@ function ItemTitleMenu({ item, onRename }: { item: ItemInfo; onRename: () => voi
         <span className="truncate">{item.title}</span>
       </MenuTrigger>
       <MenuContent align="start">
-        <MenuItem icon={PencilEdit01Icon} onSelect={onRename}>
-          Rename
-        </MenuItem>
+        {canRename ? <MenuItem onSelect={onRename}>Rename</MenuItem> : null}
         {canGenerateTitle ? (
-          <MenuItem icon={AiBeautifyIcon} onSelect={generateTitle}>
-            {isReplaceableItemTitle(item.title) ? "Generate title" : "Regenerate title"}
+          <MenuItem onSelect={generateTitle}>
+            {isReplaceableItemTitle(item.title) ? "Generate a title" : "Generate a new title"}
           </MenuItem>
+        ) : null}
+        {pane.itemType === "chat" ? (
+          <>
+            <MenuSeparator />
+            <MenuItem
+              onSelect={() => openChatView(pane.view === "/chat" ? "/chat/graph" : "/chat")}
+            >
+              {pane.view === "/chat" ? "Open the map" : "Back to the chat"}
+            </MenuItem>
+            <MenuItem onSelect={() => openChatView("/chat/pinned-branches")}>Pinned</MenuItem>
+            <MenuItem onSelect={() => openChatView("/chat/settings")}>Chat settings</MenuItem>
+          </>
         ) : null}
       </MenuContent>
     </Menu>
@@ -652,34 +737,6 @@ function MarkdownHeaderActions() {
           />
         );
       })}
-    </>
-  );
-}
-
-function ChatHeaderActions({ pane }: { pane: Extract<ItemPaneState, { itemType: "chat" }> }) {
-  const openChatView = useOpenChatView();
-  const { scrollActions } = useChatScrollActions();
-  return (
-    <>
-      {pane.view === "/chat" && scrollActions ? (
-        <>
-          <Button icon={ArrowUp03Icon} label="Scroll to top" onClick={scrollActions.scrollToTop} />
-          <Button
-            icon={ArrowDown03Icon}
-            label="Scroll to bottom"
-            onClick={scrollActions.scrollToBottom}
-          />
-        </>
-      ) : null}
-      {CHAT_VIEWS.map((view) => (
-        <Toggle
-          key={view.to}
-          label={view.label}
-          icon={view.icon}
-          pressed={pane.view === view.to}
-          onPressedChange={() => openChatView(view.to)}
-        />
-      ))}
     </>
   );
 }

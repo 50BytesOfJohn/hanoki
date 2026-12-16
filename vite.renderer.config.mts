@@ -21,6 +21,15 @@ export default defineConfig({
     alias: {
       "@": path.resolve(import.meta.dirname, "src/renderer"),
       "@shared": path.resolve(import.meta.dirname, "src/shared"),
+      // The design system's source, by its real path. Through the workspace link Vite served a
+      // second copy under node_modules that edits to packages/ui never refreshed.
+      "@hanoki/ui/styles.css": path.resolve(
+        import.meta.dirname,
+        "packages/ui/src/styles/index.css",
+      ),
+      "@hanoki/ui/components": path.resolve(import.meta.dirname, "packages/ui/src/components"),
+      "@hanoki/ui/primitives": path.resolve(import.meta.dirname, "packages/ui/src/primitives"),
+      "@hanoki/ui/lib": path.resolve(import.meta.dirname, "packages/ui/src/lib"),
     },
   },
   build: {

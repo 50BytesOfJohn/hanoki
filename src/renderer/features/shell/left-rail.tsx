@@ -61,7 +61,7 @@ export function LeftRail() {
           pressed={leftOpen}
           onPressedChange={toggleLeft}
         />
-        <Button icon={PencilEdit02Icon} label="New chat" shortcut="mod+t" onClick={openNewChat} />
+        <Button icon={PencilEdit02Icon} label="New chat" shortcut="mod+n" onClick={openNewChat} />
         <Button
           icon={Search01Icon}
           label="Search"

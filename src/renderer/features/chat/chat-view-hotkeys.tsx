@@ -92,6 +92,7 @@ export function ChatViewHotkeys() {
     { ignoreInputs: false },
   );
 
+  useHotkey("Mod+N", openNewChat, { ignoreInputs: false });
   useHotkey("Mod+T", openNewChat, { ignoreInputs: false });
   useHotkey("Mod+Shift+T", reopenClosedTab, { ignoreInputs: false });
 

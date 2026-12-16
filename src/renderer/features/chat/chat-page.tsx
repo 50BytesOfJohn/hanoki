@@ -1,41 +1,35 @@
 import * as React from "react";
 import { Button as HkButton } from "@hanoki/ui/components/button";
+import type { HanokiUiMessage } from "@shared/chat/message-metadata";
+import {
+  Menu,
+  MenuCheckboxItem,
+  MenuContent,
+  MenuGroupLabel,
+  MenuItem,
+  MenuRadioGroup,
+  MenuRadioItem,
+  MenuSeparator,
+  MenuSub,
+  MenuSubContent,
+  MenuSubTrigger,
+  MenuTrigger,
+} from "@hanoki/ui/components/menu";
 import { ThisChatSlots } from "./this-chat-sidebar";
 import type { Editor } from "@tiptap/core";
 import { useQuery } from "@tanstack/react-query";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { useDebouncedCallback } from "@tanstack/react-pacer";
-import {
-  Add01Icon,
-  AiWebBrowsingIcon,
-  ComputerTerminal01Icon,
-  Database02Icon,
-  FlashIcon,
-  SentIcon,
-  StopIcon,
-} from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { Add01Icon, ArrowDown01Icon, SentIcon, StopIcon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
 import { InputGroup, InputGroupAddon } from "@/components/ui/input-group";
-import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/menu";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { toastManager } from "@/components/ui/toast";
 import {
   useChatCanStop,
   ChatContextProvider,
   useChatEditingMessageId,
+  useChatContinueMessage,
   useChatRegenerateMessage,
   useChatIsInteractionLocked,
   useChatIsStreaming,
@@ -84,13 +78,13 @@ import { ChatMessageQueue } from "./chat-message-queue";
 import { ChatMessageHotkeys } from "./chat-message-hotkeys";
 import { useWorkspaceStore } from "../workspace/store";
 import { Conversation } from "./conversation";
-import { SumiPromptAction } from "./sumi-prompt-action";
+import { useSumiPromptActions } from "./sumi-prompt-action";
+import { listWorkflowsQueryOptions } from "@/queries/workflows";
 import { MentionItemsMenu } from "./mention-context";
 import { ChatComposerEditor } from "./tiptap-editor";
 import { ChatModelPicker } from "./model-picker/chat-model-picker";
 import { useToolApprovalActions } from "./tool-approval-actions";
-import { APPROVAL_TOOLS } from "@shared/chat/tool-approval";
-import { ChatWorkflowMenu, ChatWorkflowSidebar } from "../workflow/chat-workflow";
+import { ChatWorkflowSidebar } from "../workflow/chat-workflow";
 import { useChatWorkflowStatus } from "../workflow/workflow-model-availability";
 
 const STOP_GENERATION_HOTKEY = { key: ".", mod: true } as const;
@@ -351,13 +345,20 @@ function ActiveChatContent() {
   }, [registerScrollActions, scrollToTop, scrollToBottom]);
   const { data: globalChatSettings } = useQuery(globalChatSettingsQueryOptions);
   const lastMessage = useChatLastMessage();
-  const lastUserMessageId = lastMessage?.role === "user" ? lastMessage.id : null;
+  const continueMessage = useChatContinueMessage();
 
   const promptStickyPosition = globalChatSettings?.promptStickyPosition ?? true;
   const submitBehavior = globalChatSettings?.formSubmitBehavior ?? "enter";
   const parsedInput = React.useMemo(() => parseTiptapDocument(input), [input]);
   const inputText = parsedInput.ok ? parsedInput.value.displayText : "";
   const inputIsTextOnly = parsedInput.ok && parsedInput.value.isTextOnly;
+  const sumi = useSumiPromptActions({
+    prompt: inputText,
+    isDisabled: isInteractionLocked,
+    canShorten: inputIsTextOnly,
+    editorRef: composerEditorRef,
+    onReplace: (text) => updateInput(createTiptapDocumentFromText(text)),
+  });
 
   const stopGeneration = React.useCallback(() => {
     if (!canStop) {
@@ -612,22 +613,6 @@ function ActiveChatContent() {
                 promptStickyPosition ? "sticky bottom-3" : null,
               )}
             >
-              {lastUserMessageId && !canStop ? (
-                <div className="mb-3 flex justify-center">
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    disabled={!modelId || isInteractionLocked || isWorkflowBlocked}
-                    onClick={() => {
-                      scrollToBottom();
-                      void regenerateMessage({ messageId: lastUserMessageId });
-                    }}
-                  >
-                    Generate
-                  </Button>
-                </div>
-              ) : null}
-
               <ChatMessageQueue
                 queue={queue}
                 isBusy={canStop}
@@ -678,17 +663,23 @@ function ActiveChatContent() {
                     align="block-end"
                     className="@container/composer-tools flex w-full min-w-0 items-center gap-1.5 px-2 py-0"
                   >
-                    <ChatToolsMenu />
-                    <ChatWorkflowMenu />
+                    <ChatPlusMenu sumi={sumi} />
                     <ChatModelPicker />
-                    <div className="ml-auto flex shrink-0 items-center gap-1.5">
-                      <SumiPromptAction
-                        prompt={inputText}
-                        isDisabled={isInteractionLocked}
-                        canShorten={inputIsTextOnly}
-                        editorRef={composerEditorRef}
-                        onReplace={(text) => updateInput(createTiptapDocumentFromText(text))}
-                      />
+                    <div className="ml-auto flex shrink-0 items-center gap-1">
+                      {!canStop && !queueEdit ? (
+                        <ChatSendMenu
+                          lastMessage={lastMessage}
+                          disabled={!modelId || isInteractionLocked || isWorkflowBlocked}
+                          onContinue={(messageId) => {
+                            scrollToBottom();
+                            void continueMessage(messageId);
+                          }}
+                          onReply={(messageId) => {
+                            scrollToBottom();
+                            void regenerateMessage({ messageId });
+                          }}
+                        />
+                      ) : null}
                       {queueEdit ? (
                         <Button type="submit" size="sm">
                           Save
@@ -735,6 +726,7 @@ function ActiveChatContent() {
               </form>
             </div>
 
+            {sumi.dialog}
             <div ref={anchorRef} aria-hidden="true" />
           </div>
         </div>
@@ -744,158 +736,173 @@ function ActiveChatContent() {
   );
 }
 
-function ChatToolsMenu() {
+// The + menu (DECISIONS.md, Composer): add a note, the chat's tools, a workflow, and Sumi's help
+// with your wording. Adding files or photos comes with attachments.
+function ChatPlusMenu({ sumi }: { sumi: ReturnType<typeof useSumiPromptActions> }) {
   const chatId = useChatId();
   const isInteractionLocked = useChatIsInteractionLocked();
+  const workspaceId = useWorkspaceStore((state) => state.workspace?.id ?? null);
   const { data: chat } = useQuery(getChatQueryOptions(chatId));
+  const { data: workflows = [] } = useQuery(listWorkflowsQueryOptions(workspaceId));
   const updateChatSettings = useUpdateChatSettings();
   const approvalActions = useToolApprovalActions();
-  const toolsButtonRef = React.useRef<HTMLButtonElement>(null);
+  const plusButtonRef = React.useRef<HTMLButtonElement>(null);
   const [mentionOpen, setMentionOpen] = React.useState(false);
-  const webEnabled = chat?.data.settings.webEnabled ?? false;
-  const hanokiEnabled = chat?.data.settings.hanokiEnabled ?? false;
-  const terminalEnabled = chat?.data.settings.terminalEnabled ?? false;
-  const approvalMode = chat?.data.settings.toolApprovalMode ?? "ask";
-  const allowedTools = chat?.data.settings.allowedTools ?? [];
+  const settings = chat?.data.settings;
+  const approvalMode = settings?.toolApprovalMode ?? "ask";
+  const allowedTools = settings?.allowedTools ?? [];
   const isSaving = updateChatSettings.isPending || approvalActions.isSaving;
+  const setSettings = (input: Parameters<typeof updateChatSettings.mutate>[0]["input"]) =>
+    updateChatSettings.mutate({ id: chatId, input });
 
   return (
     <>
-      <DropdownMenu>
-        <DropdownMenuTrigger
+      <Menu>
+        <MenuTrigger
           render={
-            <Button
-              ref={toolsButtonRef}
+            <HkButton
+              ref={plusButtonRef}
               type="button"
-              variant="ghost"
-              size="icon-sm"
-              className="text-foreground"
-              aria-label="Chat tools"
-              aria-pressed={webEnabled || hanokiEnabled || terminalEnabled}
+              icon={Add01Icon}
+              label="Add"
               disabled={isInteractionLocked}
             />
           }
-        >
-          <HugeiconsIcon icon={Add01Icon} />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent side="top" align="start" className="w-60">
-          <DropdownMenuGroup>
-            <DropdownMenuItem
-              disabled={isInteractionLocked}
-              onClick={() => {
-                window.setTimeout(() => setMentionOpen(true), 0);
-              }}
-            >
-              Mention item…
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuCheckboxItem
-              variant="switch"
-              checked={webEnabled}
-              disabled={isSaving}
-              onCheckedChange={(checked) => {
-                updateChatSettings.mutate({
-                  id: chatId,
-                  input: { webEnabled: checked },
-                });
-              }}
-            >
-              <span className="flex items-center gap-2">
-                <HugeiconsIcon icon={AiWebBrowsingIcon} />
-                Web
-              </span>
-            </DropdownMenuCheckboxItem>
-            <DropdownMenuCheckboxItem
-              variant="switch"
-              checked={hanokiEnabled}
-              disabled={isSaving}
-              onCheckedChange={(checked) => {
-                updateChatSettings.mutate({
-                  id: chatId,
-                  input: { hanokiEnabled: checked },
-                });
-              }}
-            >
-              <span className="flex items-center gap-2">
-                <HugeiconsIcon icon={Database02Icon} />
-                Hanoki
-              </span>
-            </DropdownMenuCheckboxItem>
-            <DropdownMenuCheckboxItem
-              variant="switch"
-              checked={terminalEnabled}
-              disabled={isSaving}
-              onCheckedChange={(checked) => {
-                updateChatSettings.mutate({
-                  id: chatId,
-                  input: { terminalEnabled: checked },
-                });
-              }}
-            >
-              <span className="flex items-center gap-2">
-                <HugeiconsIcon icon={ComputerTerminal01Icon} />
-                Terminal
-              </span>
-            </DropdownMenuCheckboxItem>
-          </DropdownMenuGroup>
-          <DropdownMenuSeparator />
-          <DropdownMenuGroup>
-            <DropdownMenuLabel>Approvals</DropdownMenuLabel>
-            <DropdownMenuRadioGroup
-              value={approvalMode}
-              onValueChange={(next) => {
-                if (next === "allow-all") approvalActions.allowAllForChat();
-                else approvalActions.askBeforeActions();
-              }}
-            >
-              <DropdownMenuRadioItem value="ask" disabled={isSaving}>
-                Ask before actions
-              </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="allow-all" disabled={isSaving}>
-                Allow all actions
-              </DropdownMenuRadioItem>
-            </DropdownMenuRadioGroup>
-            {approvalMode === "ask" && allowedTools.length > 0 ? (
-              <DropdownMenuItem disabled={isSaving} onClick={approvalActions.forgetAllowedTools}>
-                <span className="flex min-w-0 flex-col gap-0.5">
-                  <span>Ask again for everything</span>
-                  <span className="truncate text-xs text-muted-foreground">
-                    Allowed here:{" "}
-                    {allowedTools.map((name) => APPROVAL_TOOLS[name].label).join(", ")}
-                  </span>
-                </span>
-              </DropdownMenuItem>
-            ) : null}
-          </DropdownMenuGroup>
-        </DropdownMenuContent>
-      </DropdownMenu>
-      {approvalMode === "allow-all" ? (
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="text-warning hover:text-warning"
+        />
+        <MenuContent side="top" align="start">
+          <MenuItem onSelect={() => window.setTimeout(() => setMentionOpen(true), 0)}>
+            Add a note…
+          </MenuItem>
+          <MenuSub>
+            <MenuSubTrigger>Tools</MenuSubTrigger>
+            <MenuSubContent>
+              <MenuCheckboxItem
+                value="web"
+                checked={settings?.webEnabled ?? false}
                 disabled={isSaving}
-                onClick={approvalActions.askBeforeActions}
-              />
-            }
-          >
-            <HugeiconsIcon icon={FlashIcon} data-icon="inline-start" />
-            Auto-approve
-          </TooltipTrigger>
-          <TooltipContent>
-            Every action in this chat runs without asking. Click to ask again.
-          </TooltipContent>
-        </Tooltip>
+                onCheckedChange={(checked) => setSettings({ webEnabled: checked })}
+              >
+                Web
+              </MenuCheckboxItem>
+              <MenuCheckboxItem
+                value="hanoki"
+                checked={settings?.hanokiEnabled ?? false}
+                disabled={isSaving}
+                onCheckedChange={(checked) => setSettings({ hanokiEnabled: checked })}
+              >
+                Hanoki
+              </MenuCheckboxItem>
+              <MenuCheckboxItem
+                value="terminal"
+                checked={settings?.terminalEnabled ?? false}
+                disabled={isSaving}
+                onCheckedChange={(checked) => setSettings({ terminalEnabled: checked })}
+              >
+                Terminal
+              </MenuCheckboxItem>
+              <MenuSeparator />
+              <MenuRadioGroup
+                value={approvalMode}
+                onValueChange={(next) => {
+                  if (next === "allow-all") approvalActions.allowAllForChat();
+                  else approvalActions.askBeforeActions();
+                }}
+              >
+                <MenuGroupLabel>Approvals</MenuGroupLabel>
+                <MenuRadioItem value="ask" disabled={isSaving}>
+                  Ask before actions
+                </MenuRadioItem>
+                <MenuRadioItem value="allow-all" disabled={isSaving}>
+                  Allow all actions
+                </MenuRadioItem>
+              </MenuRadioGroup>
+              {approvalMode === "ask" && allowedTools.length > 0 ? (
+                <MenuItem disabled={isSaving} onSelect={approvalActions.forgetAllowedTools}>
+                  Ask again for everything
+                </MenuItem>
+              ) : null}
+            </MenuSubContent>
+          </MenuSub>
+          <MenuSub>
+            <MenuSubTrigger>Run a workflow</MenuSubTrigger>
+            <MenuSubContent>
+              <MenuRadioGroup
+                value={settings?.workflowId ?? ""}
+                onValueChange={(value) => setSettings({ workflowId: value || null })}
+              >
+                <MenuRadioItem value="">None</MenuRadioItem>
+                {workflows.map((workflow) => (
+                  <MenuRadioItem key={workflow.id} value={workflow.id}>
+                    {workflow.title}
+                  </MenuRadioItem>
+                ))}
+              </MenuRadioGroup>
+            </MenuSubContent>
+          </MenuSub>
+          {sumi.isAvailable ? (
+            <MenuSub>
+              <MenuSubTrigger disabled={!sumi.canRun}>Improve my wording</MenuSubTrigger>
+              <MenuSubContent>
+                <MenuItem onSelect={sumi.fixGrammar}>Fix language and grammar</MenuItem>
+                <MenuItem disabled={!sumi.canShorten} onSelect={sumi.shorten}>
+                  Shorten
+                </MenuItem>
+              </MenuSubContent>
+            </MenuSub>
+          ) : null}
+        </MenuContent>
+      </Menu>
+      {approvalMode === "allow-all" ? (
+        // Said in a word while it lasts: every action in this chat runs without asking.
+        <HkButton
+          type="button"
+          variant="ghost"
+          size="s"
+          className="text-hk-warn"
+          disabled={isSaving}
+          onClick={approvalActions.askBeforeActions}
+        >
+          Auto-approve
+        </HkButton>
       ) : null}
       <MentionItemsMenu
-        anchorRef={toolsButtonRef}
+        anchorRef={plusButtonRef}
         open={mentionOpen}
         onOpenChange={setMentionOpen}
       />
     </>
+  );
+}
+
+// Beside Send: the other ways to go on without typing.
+function ChatSendMenu({
+  lastMessage,
+  disabled,
+  onContinue,
+  onReply,
+}: {
+  lastMessage: Pick<HanokiUiMessage, "id" | "role"> | null;
+  disabled: boolean;
+  onContinue: (messageId: string) => void;
+  onReply: (messageId: string) => void;
+}) {
+  if (!lastMessage) return null;
+  return (
+    <Menu>
+      <MenuTrigger
+        render={<HkButton type="button" icon={ArrowDown01Icon} label="More ways to send" />}
+      />
+      <MenuContent side="top" align="end">
+        {lastMessage.role === "assistant" ? (
+          <MenuItem disabled={disabled} onSelect={() => onContinue(lastMessage.id)}>
+            Continue the last reply
+          </MenuItem>
+        ) : (
+          <MenuItem disabled={disabled} onSelect={() => onReply(lastMessage.id)}>
+            Write a reply
+          </MenuItem>
+        )}
+      </MenuContent>
+    </Menu>
   );
 }

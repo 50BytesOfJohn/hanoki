@@ -16,15 +16,8 @@ import {
   ArrowDown01Icon,
   ArrowRight01Icon,
   ChatAdd01Icon,
-  ComputerTerminal01Icon,
-  FlowConnectionIcon,
-  Copy01Icon,
-  Delete02Icon,
-  FolderAddIcon,
-  FileScriptIcon,
   MoreHorizontalIcon,
-  PencilEdit01Icon,
-  SplitIcon,
+  Search01Icon,
 } from "@hugeicons/core-free-icons";
 import {
   AlertDialog,
@@ -57,21 +50,24 @@ import {
   PanelLabel,
   PanelNote,
   PanelScroll,
+  PanelSection,
 } from "@hanoki/ui/components/panel";
+import { Input } from "@hanoki/ui/components/input";
 import {
   Row,
   RowDropLine,
   RowEnd,
   RowGutter,
+  RowTwig,
   RowIcon,
   RowInput,
   RowLabel,
+  RowNote,
 } from "@hanoki/ui/components/row";
 import { Seal } from "@hanoki/ui/components/seal";
 import { Stack } from "@hanoki/ui/components/stack";
 
-import { ChatActivityIndicator } from "./chat-activity-indicator";
-import { useShellPreferences } from "../shell/shell-store";
+import { useShellPreferences, type ActivityType } from "../shell/shell-store";
 
 import { chatTreeApi } from "@/api/chat-tree";
 import { useChatStatus } from "@/stores/chat-store";
@@ -120,6 +116,7 @@ import { DEFAULT_WORKFLOW_TITLE } from "@shared/workflow/graph";
 import { preloadChatHistory } from "./chat-messages-events";
 import { useChatTreeSort } from "./use-chat-tree-sort";
 import { ChatSearchDialog } from "./chat-search-dialog";
+import { getTwig, type Twig } from "./chat-tree-twig";
 import { CHAT_DRAG_FORMAT, ChatTabsSidebarList, useChatTabsPosition } from "./chat-tabs";
 import { subscribeToChatTreeChanges } from "../items/item-title-events";
 import { clearSidebarFolderReveal, subscribeSidebarFolderReveal } from "./sidebar-reveal";
@@ -163,6 +160,7 @@ function selectRenameInputText(event: React.FocusEvent<HTMLInputElement>) {
   event.currentTarget.select();
 }
 
+// Menus in the library are text only (DECISIONS.md, Library tree).
 function ChatTreeItemContextMenu({
   children,
   itemKind,
@@ -178,30 +176,18 @@ function ChatTreeItemContextMenu({
       <MenuContent>
         {itemKind === "folder" ? (
           <MenuGroup>
-            <MenuItem value="add-chat" icon={ChatAdd01Icon}>
-              New chat here
-            </MenuItem>
-            <MenuItem value="add-markdown" icon={FileScriptIcon}>
-              New note here
-            </MenuItem>
-            <MenuItem value="add-terminal" icon={ComputerTerminal01Icon}>
-              New terminal here
-            </MenuItem>
-            <MenuItem value="add-workflow" icon={FlowConnectionIcon}>
-              New workflow here
-            </MenuItem>
-            <MenuItem value="add-folder" icon={FolderAddIcon}>
-              New folder here
-            </MenuItem>
+            <MenuItem value="add-chat">New chat here</MenuItem>
+            <MenuItem value="add-markdown">New note here</MenuItem>
+            <MenuItem value="add-terminal">New terminal here</MenuItem>
+            <MenuItem value="add-workflow">New workflow here</MenuItem>
+            <MenuItem value="add-folder">New folder here</MenuItem>
           </MenuGroup>
         ) : (
           <MenuGroup>
-            <MenuItem value="open-in-new-tab" icon={Add01Icon}>
-              Open in new tab
-            </MenuItem>
+            <MenuItem value="open-in-new-tab">Open in new tab</MenuItem>
             <MenuItem value="open-in-focused-pane">Open here</MenuItem>
             <MenuSub>
-              <MenuSubTrigger icon={SplitIcon}>Open beside</MenuSubTrigger>
+              <MenuSubTrigger>Open beside</MenuSubTrigger>
               <MenuSubContent>
                 <MenuItem value="open-to-left">Left</MenuItem>
                 <MenuItem value="open-to-right">Right</MenuItem>
@@ -213,18 +199,13 @@ function ChatTreeItemContextMenu({
         )}
         <MenuSeparator />
         <MenuGroup>
-          {itemKind === "chat" ? (
-            <MenuItem value="clone" icon={Copy01Icon}>
-              Duplicate
-            </MenuItem>
-          ) : null}
-          <MenuItem value="rename" icon={PencilEdit01Icon}>
-            Rename
-          </MenuItem>
+          {itemKind === "chat" ? <MenuItem value="clone">Duplicate</MenuItem> : null}
+          <MenuItem value="rename">Rename</MenuItem>
         </MenuGroup>
         <MenuSeparator />
-        <MenuItem value="delete" icon={Delete02Icon} destructive>
-          Delete
+        {/* “Move to trash” once Hanoki has a trash; until then deleting is permanent and asks. */}
+        <MenuItem value="delete" destructive>
+          Delete…
         </MenuItem>
       </MenuContent>
     </Menu>
@@ -564,6 +545,20 @@ function ChatSidebarTreeInner({
 
   const items = tree.getItems();
   const visibleItems = items.filter((item) => item.getId() !== ROOT_ITEM_ID);
+  const openItemId = useWorkspaceStore(selectActiveItemId);
+  const [filter, setFilter] = React.useState("");
+  const queryClient = useQueryClient();
+  // Parents come from the whole library, so the path reaches into folders not loaded yet.
+  const { data: parents } = useQuery({
+    queryKey: queryKeys.chatTree.snapshot(workspaceId),
+    queryFn: () => chatTreeApi.getTree(workspaceId),
+    select: getTreeParents,
+  });
+  const twig = getTwig(
+    visibleItems.map((item) => item.getId()),
+    openItemId ? `item:${openItemId}` : null,
+    (id) => parents?.get(id) ?? null,
+  );
 
   /**
    * Refreshes every loaded level in place. The tree's own `invalidateChildrenIds` empties a level
@@ -571,6 +566,7 @@ function ChatSidebarTreeInner({
    * rows stay up and all levels swap in one rebuild, so a moved item is never in both places.
    */
   const reloadTree = React.useCallback(async () => {
+    void queryClient.invalidateQueries({ queryKey: queryKeys.chatTree.snapshot(workspaceId) });
     latestReloadRef.current += 1;
     const reload = latestReloadRef.current;
     const parents = [
@@ -788,6 +784,16 @@ function ChatSidebarTreeInner({
         <ChatTabsSection />
 
         <PanelHeader title="Library">
+          <ChatSidebarViewModeMenu
+            workspaceId={workspaceId}
+            viewMode="tree"
+            onExpandAll={() => {
+              void tree.expandAll();
+            }}
+            onCollapseAll={() => {
+              tree.collapseAll();
+            }}
+          />
           <Menu
             onAction={(value) => {
               if (value === "chat") void createChat(null);
@@ -799,37 +805,39 @@ function ChatSidebarTreeInner({
           >
             <MenuTrigger render={<Button icon={Add01Icon} label="New" />} />
             <MenuContent align="end">
-              <MenuItem value="chat" icon={ChatAdd01Icon}>
-                Chat
-              </MenuItem>
-              <MenuItem value="note" icon={FileScriptIcon}>
-                Note
-              </MenuItem>
-              <MenuItem value="terminal" icon={ComputerTerminal01Icon}>
-                Terminal
-              </MenuItem>
-              <MenuItem value="workflow" icon={FlowConnectionIcon}>
-                Workflow
-              </MenuItem>
+              <MenuItem value="chat">Chat</MenuItem>
+              <MenuItem value="note">Note</MenuItem>
+              <MenuItem value="terminal">Terminal</MenuItem>
+              <MenuItem value="workflow">Workflow</MenuItem>
               <MenuSeparator />
-              <MenuItem value="folder" icon={FolderAddIcon}>
-                Folder
-              </MenuItem>
+              <MenuItem value="folder">Folder</MenuItem>
             </MenuContent>
           </Menu>
-          <ChatSidebarViewModeMenu
-            workspaceId={workspaceId}
-            viewMode="tree"
-            onExpandAll={() => {
-              void tree.expandAll();
-            }}
-            onCollapseAll={() => {
-              tree.collapseAll();
+        </PanelHeader>
+        <PanelSection className="pb-1.5">
+          <Input
+            size="s"
+            icon={Search01Icon}
+            aria-label="Filter the library"
+            placeholder="Filter"
+            value={filter}
+            onValueChange={setFilter}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") setFilter("");
             }}
           />
-        </PanelHeader>
+        </PanelSection>
 
-        {visibleItems.length === 0 ? (
+        {filter.trim() ? (
+          <ChatTreeFilterResults
+            workspaceId={workspaceId}
+            query={filter.trim()}
+            openItemId={openItemId}
+            onOpen={navigateToItem}
+          />
+        ) : null}
+
+        {filter.trim() ? null : visibleItems.length === 0 ? (
           isRootLoaded ? (
             <PanelNote>Nothing here yet.</PanelNote>
           ) : null
@@ -916,7 +924,13 @@ function ChatSidebarTreeInner({
 
                 if (item.isRenaming()) {
                   return (
-                    <ChatTreeItemRow key={item.getKey()} level={depth} {...item.getProps()}>
+                    <ChatTreeItemRow
+                      key={item.getKey()}
+                      level={depth}
+                      twig={twig}
+                      treeId={item.getId()}
+                      {...item.getProps()}
+                    >
                       {data.kind === "item" ? <ChatTreeItemIcon item={data.item} /> : null}
                       <RowInput
                         aria-label="Name"
@@ -976,15 +990,22 @@ function ChatSidebarTreeInner({
                       itemKind={data.item.type}
                       onAction={handleContextMenuAction}
                     >
-                      <ChatTreeOpenableItemRow
-                        itemId={data.item.id}
+                      <ChatTreeItemRow
                         level={depth}
+                        twig={twig}
+                        treeId={item.getId()}
+                        current={data.item.id === openItemId}
+                        selected={item.isSelected() && selectedItems.length > 1}
+                        title={data.item.title}
                         {...chatItemProps}
                         data-drop-target={item.isDragTarget() || undefined}
                       >
                         <ChatTreeItemIcon item={data.item} />
                         <RowLabel>{data.item.title}</RowLabel>
-                      </ChatTreeOpenableItemRow>
+                        {data.item.type === "chat" ? (
+                          <ChatWritingWord chatId={data.item.id} />
+                        ) : null}
+                      </ChatTreeItemRow>
                     </ChatTreeItemContextMenu>
                   );
                 }
@@ -994,7 +1015,7 @@ function ChatSidebarTreeInner({
                   const hasChildren = data.folder.childFolderCount + data.folder.childItemCount > 0;
                   const folderItemProps = item.getProps();
 
-                  return (
+                  const folderRow = (
                     <ChatTreeItemContextMenu
                       key={item.getKey()}
                       itemKind="folder"
@@ -1002,8 +1023,11 @@ function ChatSidebarTreeInner({
                     >
                       <ChatTreeItemRow
                         level={depth}
+                        twig={twig}
+                        treeId={item.getId()}
+                        title={data.folder.name}
                         {...folderItemProps}
-                        selected={item.isSelected()}
+                        selected={item.isSelected() && selectedItems.length > 1}
                         strong
                         data-drop-target={item.isDragTarget() || undefined}
                       >
@@ -1022,6 +1046,16 @@ function ChatSidebarTreeInner({
                       </ChatTreeItemRow>
                     </ChatTreeItemContextMenu>
                   );
+                  // An open empty folder says so on one muted line.
+                  if (isExpanded && !hasChildren) {
+                    return (
+                      <React.Fragment key={item.getKey()}>
+                        {folderRow}
+                        <RowNote level={depth + 1}>Empty</RowNote>
+                      </React.Fragment>
+                    );
+                  }
+                  return folderRow;
                 }
 
                 return null;
@@ -1050,6 +1084,75 @@ function ChatSidebarTreeInner({
   );
 }
 
+// While the filter has text: every item whose name has it, flat, its folder at the right edge.
+function ChatTreeFilterResults({
+  workspaceId,
+  query,
+  openItemId,
+  onOpen,
+}: {
+  workspaceId: string;
+  query: string;
+  openItemId: string | null;
+  onOpen: (item: ItemInfo) => void;
+}) {
+  const { data: matches = [] } = useQuery({
+    queryKey: queryKeys.chatTree.snapshot(workspaceId),
+    queryFn: () => chatTreeApi.getTree(workspaceId),
+    select: (snapshot) => findItems(snapshot, query),
+  });
+
+  if (matches.length === 0) return <PanelNote>Nothing called “{query}”.</PanelNote>;
+  return (
+    <PanelScroll>
+      {matches.map(({ item, folder }) => (
+        <Row
+          key={item.id}
+          current={item.id === openItemId}
+          title={item.title}
+          render={<button type="button" onClick={() => onOpen(item)} />}
+        >
+          <RowGutter>{item.id === openItemId ? <Seal /> : null}</RowGutter>
+          <ChatTreeItemIcon item={item} />
+          <RowLabel>{item.title}</RowLabel>
+          <RowEnd>{folder ?? "Library"}</RowEnd>
+        </Row>
+      ))}
+    </PanelScroll>
+  );
+}
+
+function findItems(
+  snapshot: ChatTreeSnapshot,
+  query: string,
+): { item: ItemInfo; folder: string | null }[] {
+  const needle = query.toLocaleLowerCase();
+  const found: { item: ItemInfo; folder: string | null }[] = [];
+  const walk = (folders: ChatTreeFolderNode[], items: ItemInfo[], folder: string | null) => {
+    for (const item of items) {
+      if (item.title.toLocaleLowerCase().includes(needle)) found.push({ item, folder });
+    }
+    for (const child of folders) walk(child.folders, child.items, child.name);
+  };
+  walk(snapshot.rootFolders, snapshot.rootItems, null);
+  return found;
+}
+
+/** Tree ids to their folder's tree id, for every item and folder in the library. */
+function getTreeParents(snapshot: ChatTreeSnapshot): Map<string, string | null> {
+  const parents = new Map<string, string | null>();
+  const walk = (folders: ChatTreeFolderNode[], items: ItemInfo[], parent: string | null) => {
+    for (const item of items) parents.set(`item:${item.id}`, parent);
+    for (const folder of folders) {
+      const id = `folder:${folder.id}`;
+      parents.set(id, parent);
+      walk(folder.folders, folder.items, id);
+    }
+  };
+  walk(snapshot.rootFolders, snapshot.rootItems, null);
+  return parents;
+}
+
 /* ── Activity view ── */
 
 export function flattenSnapshotChats(snapshot: ChatTreeSnapshot): ChatInfo[] {
@@ -1066,14 +1169,56 @@ export function flattenSnapshotChats(snapshot: ChatTreeSnapshot): ChatInfo[] {
   return chats.sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
-interface ActivitySection {
-  label: string;
-  chats: ChatInfo[];
+/** Every item in the library, most recently changed first. */
+function flattenSnapshotItems(snapshot: ChatTreeSnapshot): ItemInfo[] {
+  const items: ItemInfo[] = [];
+  const walk = (folders: ChatTreeFolderNode[], folderItems: ItemInfo[]) => {
+    items.push(...folderItems);
+    for (const folder of folders) walk(folder.folders, folder.items);
+  };
+  walk(snapshot.rootFolders, snapshot.rootItems);
+  return items.sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
-function groupChatsByActivity(chats: ChatInfo[]): ActivitySection[] {
+const ACTIVITY_TYPES: { value: ActivityType; label: string }[] = [
+  { value: "all", label: "Everything" },
+  { value: "chat", label: "Chats" },
+  { value: "markdown", label: "Notes" },
+  { value: "workflow", label: "Workflows" },
+  { value: "terminal", label: "Terminals" },
+];
+
+// Activity's view options: one type at a time, remembered. Text only, the seal on the choice.
+function ActivityOptionsMenu() {
+  const activityType = useShellPreferences((s) => s.activityType);
+  const setActivityType = useShellPreferences((s) => s.setActivityType);
+  return (
+    <Menu>
+      <MenuTrigger render={<Button icon={MoreHorizontalIcon} label="Activity options" />} />
+      <MenuContent align="end">
+        <MenuRadioGroup
+          value={activityType}
+          onValueChange={(value) => setActivityType(value as ActivityType)}
+        >
+          {ACTIVITY_TYPES.map((option) => (
+            <MenuRadioItem key={option.value} value={option.value}>
+              {option.label}
+            </MenuRadioItem>
+          ))}
+        </MenuRadioGroup>
+      </MenuContent>
+    </Menu>
+  );
+}
+
+interface ActivitySection {
+  label: string;
+  chats: ItemInfo[];
+}
+
+function groupChatsByActivity(chats: ItemInfo[]): ActivitySection[] {
   const startOfToday = new Date().setHours(0, 0, 0, 0);
-  const buckets: { label: string; from: number; chats: ChatInfo[] }[] = [
+  const buckets: { label: string; from: number; chats: ItemInfo[] }[] = [
     { label: "Today", from: startOfToday, chats: [] },
     { label: "Earlier", from: Number.NEGATIVE_INFINITY, chats: [] },
   ];
@@ -1093,6 +1238,7 @@ function ChatSidebarActivity({ workspaceId }: { workspaceId: string }) {
   const openItemInFocusedPane = useWorkspaceStore((s) => s.openItemInFocusedPane);
   const splitPane = useWorkspaceStore((s) => s.splitPane);
   const currentChatId = useWorkspaceStore((s) => s.currentChatId);
+  const openItemId = useWorkspaceStore(selectActiveItemId);
 
   const createChatMutation = useCreateChat();
   const cloneChatMutation = useCloneChat();
@@ -1110,10 +1256,14 @@ function ChatSidebarActivity({ workspaceId }: { workspaceId: string }) {
   const renameSettledRef = React.useRef(false);
   const renameReadyRef = React.useRef(false);
 
+  const activityType = useShellPreferences((s) => s.activityType);
   const { data: chats = [], isPending: isChatsPending } = useQuery({
     queryKey: queryKeys.chatTree.snapshot(workspaceId),
     queryFn: () => chatTreeApi.getTree(workspaceId),
-    select: flattenSnapshotChats,
+    select: (snapshot) =>
+      flattenSnapshotItems(snapshot).filter(
+        (item) => activityType === "all" || item.type === activityType,
+      ),
   });
 
   const sections = React.useMemo(() => groupChatsByActivity(chats), [chats]);
@@ -1153,17 +1303,18 @@ function ChatSidebarActivity({ workspaceId }: { workspaceId: string }) {
   }, [invalidateSnapshot, renameChatTreeItem, renamingChat]);
 
   const handleContextMenuAction = React.useCallback(
-    (chat: ChatInfo) => (action: ChatTreeContextMenuAction) => {
+    (chat: ItemInfo) => (action: ChatTreeContextMenuAction) => {
       const { tabs, activeTabId } = useWorkspaceStore.getState();
       const activeTab = tabs.find((tab) => tab.id === activeTabId);
       const openBeside = (direction: "left" | "right" | "top" | "bottom") => {
-        if (activeTab) splitPane(activeTab.id, activeTab.focusedPaneId, chat.id, "chat", direction);
-        else openTab({ type: "chat", itemId: chat.id });
+        if (activeTab)
+          splitPane(activeTab.id, activeTab.focusedPaneId, chat.id, chat.type, direction);
+        else openTab({ type: chat.type, itemId: chat.id });
       };
       if (action === "open-in-focused-pane") {
-        openItemInFocusedPane(chat.id, "chat");
+        openItemInFocusedPane(chat.id, chat.type);
       } else if (action === "open-in-new-tab") {
-        openTab({ type: "chat", itemId: chat.id });
+        openTab({ type: chat.type, itemId: chat.id });
       } else if (action === "open-to-left") {
         openBeside("left");
       } else if (action === "open-to-right") {
@@ -1217,12 +1368,17 @@ function ChatSidebarActivity({ workspaceId }: { workspaceId: string }) {
                 .then(invalidateSnapshot);
             }}
           />
-          <ChatSidebarViewModeMenu workspaceId={workspaceId} viewMode="activity" />
+          <ActivityOptionsMenu />
         </PanelHeader>
 
         {sections.length === 0 ? (
           isChatsPending ? null : (
-            <PanelNote>No chats yet.</PanelNote>
+            <Stack gap="label" className="px-5 py-2">
+              <span className="text-hk-ui font-semibold">Nothing here yet</span>
+              <span className="text-hk-list text-hk-muted">
+                Chats, notes, workflows and terminals you work on appear here, newest first.
+              </span>
+            </Stack>
           )
         ) : (
           <PanelScroll>
@@ -1268,10 +1424,10 @@ function ChatSidebarActivity({ workspaceId }: { workspaceId: string }) {
                       <ChatActivityListItem
                         key={chat.id}
                         chat={chat}
-                        isActive={chat.id === currentChatId}
-                        onSelect={() => openItem(chat.id, "chat")}
+                        isActive={chat.id === openItemId}
+                        onSelect={() => openItem(chat.id, chat.type)}
                         onOpenInTab={(options) =>
-                          openTab({ type: "chat", itemId: chat.id }, options)
+                          openTab({ type: chat.type, itemId: chat.id }, options)
                         }
                         onContextMenuAction={handleContextMenuAction(chat)}
                       />
@@ -1310,14 +1466,14 @@ function ChatActivityListItem({
   onOpenInTab,
   onContextMenuAction,
 }: {
-  chat: ChatInfo;
+  chat: ItemInfo;
   isActive: boolean;
   onSelect: () => void;
   onOpenInTab: (options?: { activate?: boolean }) => void;
   onContextMenuAction: (action: ChatTreeContextMenuAction) => void;
 }) {
   return (
-    <ChatTreeItemContextMenu itemKind="chat" onAction={onContextMenuAction}>
+    <ChatTreeItemContextMenu itemKind={chat.type} onAction={onContextMenuAction}>
       <Row
         current={isActive}
         role="button"
@@ -1373,34 +1529,33 @@ function ChatActivityListItem({
 }
 
 function ChatTreeItemIcon({ item }: { item: ItemInfo }) {
-  const status = useChatStatus(item.type === "chat" ? item.id : "");
-  const isActive = status === "streaming" || status === "submitted";
-
-  return isActive ? (
-    <RowIcon>
-      <ChatActivityIndicator />
-    </RowIcon>
-  ) : (
-    <RowIcon icon={ITEM_TYPE_ICONS[item.type]} />
-  );
+  return <RowIcon icon={ITEM_TYPE_ICONS[item.type]} />;
 }
 
-// The right edge of an activity stem: "Writing" while a reply streams, else how long ago.
-function ChatActivityTime({ chat }: { chat: ChatInfo }) {
+// A chat replying in the background says so in a muted word: no dots, no spinner.
+function ChatWritingWord({ chatId }: { chatId: string }) {
+  const status = useChatStatus(chatId);
+  return status === "streaming" || status === "submitted" ? <RowEnd>Writing</RowEnd> : null;
+}
+
+// The right edge of an activity stem: "Writing" while a reply streams, else when.
+function ChatActivityTime({ chat }: { chat: ItemInfo }) {
   const status = useChatStatus(chat.id);
   if (status === "streaming" || status === "submitted") return <RowEnd>Writing</RowEnd>;
-  return <RowEnd>{formatAge(chat.updatedAt)}</RowEnd>;
+  return (
+    <RowEnd title={new Date(chat.updatedAt).toLocaleString()}>{formatAge(chat.updatedAt)}</RowEnd>
+  );
 }
 
 function formatAge(timestamp: number): string {
   const minutes = Math.max(0, Math.round((Date.now() - timestamp) / 60_000));
   if (minutes < 1) return "now";
-  if (minutes < 60) return `${minutes} m`;
+  if (minutes < 60) return `${minutes} min`;
   const hours = Math.round(minutes / 60);
   if (hours < 24) return `${hours} h`;
-  const days = Math.round(hours / 24);
-  if (days < 7) return `${days} d`;
-  return new Date(timestamp).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  const date = new Date(timestamp);
+  if (hours < 24 * 6) return date.toLocaleDateString(undefined, { weekday: "short" });
+  return date.toLocaleDateString(undefined, { day: "numeric", month: "short" });
 }
 
 function ChatTabsSection() {
@@ -1425,10 +1580,18 @@ function ChatTreeView({ className, ...props }: React.ComponentProps<"div">) {
   return <div className={cn("flex flex-col", className)} role="tree" {...props} />;
 }
 
-function ChatTreeItemRow({ current, children, ...props }: React.ComponentProps<typeof Row>) {
+function ChatTreeItemRow({
+  twig,
+  treeId,
+  children,
+  ...props
+}: React.ComponentProps<typeof Row> & { twig: Twig; treeId: string }) {
   return (
-    <Row role="treeitem" current={current} {...props}>
-      <RowGutter>{current ? <Seal /> : null}</RowGutter>
+    <Row role="treeitem" {...props}>
+      {twig.pieces.get(treeId)?.map((piece) => (
+        <RowTwig key={`${piece.column}-${piece.part}`} {...piece} />
+      ))}
+      <RowGutter>{twig.sealId === treeId ? <Seal /> : null}</RowGutter>
       {children}
     </Row>
   );
@@ -1437,16 +1600,6 @@ function ChatTreeItemRow({ current, children, ...props }: React.ComponentProps<t
 function selectActiveItemId(state: WorkspaceStoreState): string | null {
   const activeTab = state.tabs.find((tab) => tab.id === state.activeTabId);
   return activeTab ? getFocusedPane(activeTab).itemId : null;
-}
-
-/** Subscribes per row so switching tabs re-renders the two rows involved, not the whole tree. */
-function ChatTreeOpenableItemRow({
-  itemId,
-  ...props
-}: React.ComponentProps<typeof ChatTreeItemRow> & { itemId: string }) {
-  const isActive = useWorkspaceStore((state) => selectActiveItemId(state) === itemId);
-
-  return <ChatTreeItemRow {...props} current={isActive} />;
 }
 
 // Folders carry a chevron in the icon column, never a folder icon.

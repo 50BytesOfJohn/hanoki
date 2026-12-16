@@ -2,17 +2,10 @@ import * as React from "react";
 import type { Editor } from "@tiptap/core";
 import { useCompletion } from "@ai-sdk/react";
 import { useQuery } from "@tanstack/react-query";
-import { AiEditingIcon, ArrowShrink01Icon, RefreshIcon } from "@hugeicons/core-free-icons";
+import { ArrowShrink01Icon, RefreshIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/menu";
 import {
   Dialog,
   DialogContent,
@@ -24,7 +17,6 @@ import {
 import { createTiptapGrammarTarget } from "@/features/sumi/grammar-fix-tiptap";
 import { useGrammarFix } from "@/features/sumi/use-grammar-fix";
 import { sumiSettingsQueryOptions } from "@/queries/settings";
-import { modShortcut } from "@/lib/platform";
 import { selectAiServerPort, useSystemStore } from "@/stores/system-store";
 
 interface SumiPromptActionProps {
@@ -35,7 +27,11 @@ interface SumiPromptActionProps {
   onReplace: (prompt: string) => void;
 }
 
-export function SumiPromptAction({
+/**
+ * Sumi's prompt actions (fix grammar, shorten) for the composer's + menu. The menu calls the
+ * actions; `dialog` stays mounted beside it, since a menu's content goes away when it closes.
+ */
+export function useSumiPromptActions({
   prompt,
   isDisabled,
   canShorten,
@@ -55,10 +51,6 @@ export function SumiPromptAction({
   });
   const promptActions = settings?.promptActions;
   const isAvailable = Boolean(promptActions?.enabled && promptActions.model);
-
-  if (!isAvailable) {
-    return null;
-  }
 
   function runShorten(nextPrompt: string) {
     if (!hasPromptContent(nextPrompt) || !api) {
@@ -93,46 +85,8 @@ export function SumiPromptAction({
     setIsOpen(nextOpen);
   }
 
-  return (
+  const dialog = (
     <>
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          render={
-            <Button
-              aria-label="Sumi prompt actions"
-              type="button"
-              size="icon-sm"
-              variant="ghost"
-              disabled={isDisabled || !hasPromptContent(prompt) || !api}
-            />
-          }
-        >
-          <HugeiconsIcon icon={AiEditingIcon} />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent side="top" align="start" aria-label="Sumi prompt actions">
-          <DropdownMenuGroup>
-            <DropdownMenuItem onClick={startGrammarFix}>
-              <HugeiconsIcon icon={AiEditingIcon} />
-              <span className="flex flex-col gap-0.5">
-                <span>Fix language & grammar</span>
-                <span className="text-xs text-muted-foreground">
-                  Correct mistakes in place. Undo with {modShortcut("Z")}.
-                </span>
-              </span>
-            </DropdownMenuItem>
-            <DropdownMenuItem disabled={!canShorten} onClick={startShorten}>
-              <HugeiconsIcon icon={ArrowShrink01Icon} />
-              <span className="flex flex-col gap-0.5">
-                <span>Shorten</span>
-                <span className="text-xs text-muted-foreground">
-                  Make the prompt concise and direct.
-                </span>
-              </span>
-            </DropdownMenuItem>
-          </DropdownMenuGroup>
-        </DropdownMenuContent>
-      </DropdownMenu>
-
       <Dialog open={isOpen} onOpenChange={handleOpenChange}>
         <DialogContent className="max-w-lg gap-0 overflow-hidden p-0">
           <DialogHeader className="border-b border-border px-4 py-3 pr-12">
@@ -187,6 +141,15 @@ export function SumiPromptAction({
       </Dialog>
     </>
   );
+
+  return {
+    isAvailable,
+    canRun: isAvailable && !isDisabled && hasPromptContent(prompt) && Boolean(api),
+    canShorten,
+    fixGrammar: startGrammarFix,
+    shorten: startShorten,
+    dialog: isAvailable ? dialog : null,
+  };
 }
 
 function hasPromptContent(prompt: string): boolean {

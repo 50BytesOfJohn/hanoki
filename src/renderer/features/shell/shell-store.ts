@@ -1,5 +1,9 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import type { ItemType } from "@shared/ipc";
+
+/** What Activity lists: everything, or one item type. */
+export type ActivityType = "all" | ItemType;
 
 interface ShellPreferences {
   leftOpen: boolean;
@@ -10,6 +14,8 @@ interface ShellPreferences {
   /** Search (⌘K): not remembered. */
   searchOpen: boolean;
   setSearchOpen: (open: boolean) => void;
+  activityType: ActivityType;
+  setActivityType: (type: ActivityType) => void;
 }
 
 /** App-wide: how you like the window laid out. The rails never change; sidebars open beside them. */
@@ -23,11 +29,17 @@ export const useShellPreferences = create<ShellPreferences>()(
       setLeftOpen: (leftOpen) => set({ leftOpen }),
       searchOpen: false,
       setSearchOpen: (searchOpen) => set({ searchOpen }),
+      activityType: "all",
+      setActivityType: (activityType) => set({ activityType }),
     }),
     {
       name: "shell-preferences",
       version: 1,
-      partialize: ({ leftOpen, rightOpen }) => ({ leftOpen, rightOpen }),
+      partialize: ({ leftOpen, rightOpen, activityType }) => ({
+        leftOpen,
+        rightOpen,
+        activityType,
+      }),
     },
   ),
 );

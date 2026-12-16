@@ -12,6 +12,7 @@ import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import {
   Menu as MenuRoot,
   MenuContent as MenuContentRoot,
+  MenuCheckboxItem as MenuCheckboxItemRoot,
   MenuContextTrigger,
   MenuGroup,
   MenuGroupLabel as MenuGroupLabelRoot,
@@ -132,6 +133,22 @@ function MenuRadioItem({
   );
 }
 
+// Something on or off, such as a tool: the seal marks what is on, like a choice in use.
+function MenuCheckboxItem({
+  className,
+  children,
+  ...props
+}: ComponentProps<typeof MenuCheckboxItemRoot>) {
+  return (
+    <MenuCheckboxItemRoot className={withClassName(popupItemClassName, className)} {...props}>
+      <MenuItemIndicator className="absolute start-1.5 flex">
+        <Seal />
+      </MenuItemIndicator>
+      <span className="min-w-0 flex-1 truncate">{children as ReactNode}</span>
+    </MenuCheckboxItemRoot>
+  );
+}
+
 function MenuGroupLabel({ className, ...props }: ComponentProps<typeof MenuGroupLabelRoot>) {
   return (
     <MenuGroupLabelRoot className={withClassName(popupLabelClassName, className)} {...props} />
@@ -146,6 +163,7 @@ function MenuSeparator({ className, ...props }: ComponentProps<typeof MenuSepara
 
 export {
   Menu,
+  MenuCheckboxItem,
   MenuContent,
   MenuContextTrigger,
   MenuGroup,
