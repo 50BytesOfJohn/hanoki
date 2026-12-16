@@ -12,6 +12,7 @@ description: Creates or changes a component in Hanoki's design system package @h
 - Read `design/ROADMAP.md`. Components are built when a surface in the current phase needs them, not speculatively.
 - Search `packages/ui/src/components/` first. Extend an existing component rather than adding a near-duplicate.
 - Product-specific compositions (used by one feature) belong in `src/renderer/features/<feature>/`, built from `@hanoki/ui`. Only generic controls go in the package.
+- A screen needing a different look is a reason to add a modifier (`variant`, `size`, a boolean such as `frame` or `current`) here, so the feature never styles the component itself. See "Building a surface" in `design/SYSTEM.md`.
 
 ## 2. Read before writing
 

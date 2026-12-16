@@ -34,6 +34,26 @@ How the new interface is built and how it replaces the old one, a piece at a tim
 
 Import components by entry: `import { Button } from "@hanoki/ui/components/button"`. There is no barrel file, so each screen only loads what it uses.
 
+## Building a surface
+
+How to turn a decided design into app code at the quality this system expects. The rest of this file says what to use; this says how to work.
+
+**Start from the drawing, not the summary.** Read the surface's section in [DECISIONS.md](DECISIONS.md), then open its `exploration/*.html` page and click through every state tab (empty, queue, paused, open, folded…). The tables summarise; the drawings hold what they leave out, such as the thinking level being its own button or the queue sitting inside the composer. A decision often points at another round ("the same list as the picker"): read that one too. Measure the drawing in a browser when sizes matter.
+
+**Screens use components with modifiers, not their own look.** Feature code chooses components and their props (`variant`, `size`, `current`, `selected`, `frame`) and lays them out. Colour, ground, radius, border and type size belong to `@hanoki/ui`. When a screen needs a look a component lacks, add a modifier to the component and use it, rather than styling it from the feature. Layout in features is fine: grid, flex, gap, width, margins, and `Stack` and `Spacer` for spacing. A colour class on a component (`text-hk-muted` on a ghost `Button`) loses to its variant's own selector; pick the variant that has the look (`toggle` is muted at rest) instead of overriding.
+
+**One component per idea, shared where the design repeats it.** When two places show the same thing (the thinking levels in the composer and beside the picker), they share one component, so they can't drift. Promote it into `@hanoki/ui` when it's generic; keep it in the feature when it's product-specific.
+
+**What isn't designed.** Leave it as it is, even if it looks out of place, or give it the simplest design that works, built from existing components. Don't draw a decided control the app can't support yet (a trash, attachments, Send without a reply): leave it out and list it under Applied early. Never invent a design for something a round explicitly left open.
+
+**When something fights you, step back.** If a library behaves unexpectedly, reread its docs and reconsider the approach instead of layering workarounds. The final code should be the smallest that does the job. Known traps:
+
+- Don't compose a legacy trigger with a UI SDK one through `render` (a legacy `TooltipTrigger` inside a `PopoverTrigger`): the popup silently never opens. Move the whole control to `@hanoki/ui`.
+- A popup's first focus is set with `initialFocus` on its content, not `autoFocus` inside it.
+- `@hanoki/ui` edits that don't show up in the running app mean Vite is serving a second copy: the aliases in `vite.renderer.config.mts` must point at `packages/ui/src`.
+
+**Check it in the running app.** Compare each state with its drawing, in the app the user runs (`pnpm start`). The app opens on the user's real data: don't send messages, change settings or delete anything to test; say what you couldn't try instead. Popups render in the top layer, which background accessibility clicks can't reach; driving them needs full-screen control.
+
 ## Tokens
 
 Three tiers. Each tier only references the one before it.

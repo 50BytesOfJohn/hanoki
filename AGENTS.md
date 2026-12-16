@@ -28,6 +28,7 @@ Rules:
 - Theme scopes use `data-hk-scope`, `data-hk-theme` and `data-hk-density`, never `data-theme` or `.dark`.
 - Before using UI SDK, follow the `ui-sdk` skill and read `node_modules/@ui-sdk/react/docs/llms.txt`. That copy matches the pinned version; the website may be newer. To build a new primitive, also search `node_modules/@ui-sdk/react/docs/core.md` by heading and read `rendering.md` next to it.
 - Don't change how the current app looks or behaves unless the task is a migration step from the roadmap.
+- Building a decided surface: follow "Building a surface" in [design/SYSTEM.md](design/SYSTEM.md). Read the exploration page's states, not just DECISIONS.md; features pick components and modifiers, they don't style them.
 
 ### Skills
 

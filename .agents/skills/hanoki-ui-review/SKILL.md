@@ -16,6 +16,11 @@ Read the diff, then check it against `design/SYSTEM.md`. Report findings ranked 
 - Product state (drafts, branches, scroll, IME composition) moved into view components where a view swap could lose it?
 - A migration not behind a flag that defaults to off, or a flag flipped without the roadmap's exit gate?
 
+- Feature code giving a component its own colour, ground, radius, border or type size, instead of a modifier on the `@hanoki/ui` component? Layout (grid, gap, width, margins, `Stack`, `Spacer`) is fine.
+- Does each state match its drawing in `design/exploration/*.html`, not just the DECISIONS.md table? The same idea drawn twice (a list in two places) should be one shared component.
+- Undesigned or unsupported parts: left alone or given the simplest look, and listed under "Applied early" in `design/SYSTEM.md`, rather than invented?
+- Workarounds stacked on a library instead of a simpler approach?
+
 ## 2. Tokens and brand
 
 - Raw colours (hex, rgb, hsl, oklch, `bg-[#…]`) or legacy utilities (`bg-background`, `text-primary`…) in new code.
