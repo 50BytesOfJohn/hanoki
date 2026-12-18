@@ -1,5 +1,8 @@
 import { useHotkey, useHotkeys } from "@tanstack/react-hotkeys";
+import { useShellPreferences } from "../shell/shell-store";
 import { useWorkspaceStore } from "../workspace/store";
+import { getFocusedPane } from "../workspace/store/layout-tree";
+import { useChatMapOpen } from "./modules/graph/chat-map-store";
 import { useOpenChatView } from "./use-chat-view";
 import { useNewChatTab } from "./use-new-chat-tab";
 
@@ -62,12 +65,14 @@ export function ChatViewHotkeys() {
 
   useHotkey("Mod+Shift+G", (event) => {
     event.preventDefault();
-    openChatView("/chat/graph");
+    const activeTab = tabs.find((tab) => tab.id === activeTabId);
+    const pane = activeTab ? getFocusedPane(activeTab) : null;
+    if (pane?.itemType === "chat") useChatMapOpen.getState().toggle(pane.itemId);
   });
 
   useHotkey("Mod+Shift+S", (event) => {
     event.preventDefault();
-    openChatView("/chat/settings");
+    useShellPreferences.getState().toggleRightPanel("chat-settings");
   });
 
   useHotkeys(

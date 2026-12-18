@@ -511,7 +511,7 @@ export interface DeleteChatTreeItemsResult {
 
 export type TabType = "item";
 
-export type ChatPaneView = "/chat" | "/chat/graph" | "/chat/pinned-branches" | "/chat/settings";
+export type ChatPaneView = "/chat";
 
 export interface ChatItemPaneState {
   id: string;
@@ -519,7 +519,6 @@ export interface ChatItemPaneState {
   itemId: string;
   itemType: "chat";
   view: ChatPaneView;
-  graphMessageId?: string;
 }
 
 export interface TerminalItemPaneState {

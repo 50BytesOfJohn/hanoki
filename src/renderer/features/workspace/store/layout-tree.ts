@@ -96,7 +96,7 @@ function createPaneWithId(id: string, itemId: string, itemType: ItemType): ItemP
 export function updatePane(
   node: ItemLayoutNode,
   paneId: string,
-  update: Partial<Pick<Extract<ItemPaneState, { itemType: "chat" }>, "view" | "graphMessageId">>,
+  update: Partial<Pick<Extract<ItemPaneState, { itemType: "chat" }>, "view">>,
 ): ItemLayoutNode {
   if (node.type === "pane") {
     return node.id === paneId && node.itemType === "chat" ? { ...node, ...update } : node;

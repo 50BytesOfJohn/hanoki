@@ -282,17 +282,12 @@ function normalizeLayout(value: unknown, depth = 0): ItemLayoutNode | null {
     if (record.itemType === "markdown") {
       return { id, type: "pane", itemId: itemId.value, itemType: "markdown", view: "/markdown" };
     }
-    const allowedViews = ["/chat", "/chat/graph", "/chat/pinned-branches", "/chat/settings"];
-    const view = allowedViews.includes(record.view as string) ? record.view : "/chat";
     return {
       id,
       type: "pane",
       itemId: itemId.value,
       itemType: "chat",
-      view: view as Extract<ItemPaneState, { itemType: "chat" }>["view"],
-      ...(typeof record.graphMessageId === "string"
-        ? { graphMessageId: record.graphMessageId }
-        : {}),
+      view: "/chat",
     };
   }
   if (

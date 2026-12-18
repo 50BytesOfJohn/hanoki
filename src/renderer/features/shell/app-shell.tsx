@@ -1,12 +1,13 @@
 import type * as React from "react";
 import { useHotkey } from "@tanstack/react-hotkeys";
+import { cn } from "cn";
 
 import { ChatTabsBar, useChatTabsPosition } from "@/features/chat/chat-tabs";
 import { WINDOW_TRAFFIC_LIGHTS_SPACER } from "@shared/window-chrome";
 import { LeftRail } from "./left-rail";
 import { RightRail } from "./right-rail";
 import { ShellSlotsProvider, useShellSlotRef } from "./shell-slots";
-import { useShellPreferences } from "./shell-store";
+import { RIGHT_PANEL_NAMES, useShellPreferences } from "./shell-store";
 
 const LEFT_WIDTH = 248;
 const RIGHT_WIDTH = 288;
@@ -39,6 +40,7 @@ function ShellFrame({
 }) {
   const leftOpen = useShellPreferences((s) => s.leftOpen);
   const rightOpen = useShellPreferences((s) => s.rightOpen);
+  const rightPanel = useShellPreferences((s) => s.rightPanel);
   const toggleLeft = useShellPreferences((s) => s.toggleLeft);
   const toggleRight = useShellPreferences((s) => s.toggleRight);
   const setSearchOpen = useShellPreferences((s) => s.setSearchOpen);
@@ -87,11 +89,22 @@ function ShellFrame({
         {leftOpen ? leftSidebar : null}
       </aside>
 
-      <main className="min-h-0 min-w-0 px-1.5">{children}</main>
+      {/* Placed explicitly: a closed sidebar is display: none and would otherwise pull the page into
+          its column. Beside a closed sidebar the page meets the rail, whose island already sits
+          4 px in, so the gap matches the one at the window edge. */}
+      <main
+        className={cn(
+          "col-start-3 row-start-2 min-h-0 min-w-0",
+          leftOpen && "ps-1.5",
+          rightOpen && "pe-1.5",
+        )}
+      >
+        {children}
+      </main>
 
       <aside
         ref={rightSlot}
-        aria-label="This chat"
+        aria-label={RIGHT_PANEL_NAMES[rightPanel]}
         hidden={!rightOpen}
         className="col-start-4 row-span-2 row-start-2 min-h-0 min-w-0 overflow-hidden"
       />
@@ -101,7 +114,11 @@ function ShellFrame({
 
       <footer
         ref={statusSlot}
-        className="col-start-3 row-start-3 mx-1.5 flex min-w-0 items-center justify-end gap-3.5 px-2.5 text-hk-label whitespace-nowrap text-hk-muted"
+        className={cn(
+          "col-start-3 row-start-3 flex min-w-0 items-center justify-end gap-3.5 px-2.5 text-hk-label whitespace-nowrap text-hk-muted",
+          leftOpen && "ms-1.5",
+          rightOpen && "me-1.5",
+        )}
       />
     </div>
   );

@@ -237,14 +237,11 @@ export const createTabsSlice: WorkspaceSliceCreator<TabsSlice> = (set) => ({
     });
   },
 
-  setPaneView: (tabId, paneId, view, graphMessageId) => {
+  setPaneView: (tabId, paneId, view) => {
     set((state) => {
       const tab = state.tabs.find((candidate) => candidate.id === tabId);
       if (!tab || !findPane(tab.layout, paneId)) return;
-      tab.layout = updatePane(tab.layout, paneId, {
-        view,
-        graphMessageId: view === "/chat/graph" ? graphMessageId : undefined,
-      });
+      tab.layout = updatePane(tab.layout, paneId, { view });
       tab.focusedPaneId = paneId;
       activateTab(state, tab);
     });

@@ -144,9 +144,15 @@ function isChatLayoutNode(value: unknown, depth = 0): value is ItemLayoutNode {
   if (depth > 20 || !value || typeof value !== "object" || Array.isArray(value)) return false;
   const record = value as Record<string, unknown>;
   if (record.type === "pane") {
+    // Chat settings and Pinned moved into the right sidebar and the map into a dialog; panes
+    // saved on them open the chat.
+    if (record.itemType === "chat" && record.view !== "/chat") {
+      record.view = "/chat";
+      delete record.graphMessageId;
+    }
     return (
       Object.keys(record).every((key) =>
-        ["id", "type", "itemId", "itemType", "view", "graphMessageId"].includes(key),
+        ["id", "type", "itemId", "itemType", "view"].includes(key),
       ) &&
       typeof record.id === "string" &&
       record.id.trim().length > 0 &&
@@ -162,10 +168,7 @@ function isChatLayoutNode(value: unknown, depth = 0): value is ItemLayoutNode {
           ? record.view === "/markdown"
           : record.itemType === "workflow"
             ? record.view === "/workflow"
-            : ["/chat", "/chat/graph", "/chat/pinned-branches", "/chat/settings"].includes(
-                record.view as string,
-              )) &&
-      (record.graphMessageId === undefined || typeof record.graphMessageId === "string")
+            : record.view === "/chat")
     );
   }
   if (record.type !== "split") return false;

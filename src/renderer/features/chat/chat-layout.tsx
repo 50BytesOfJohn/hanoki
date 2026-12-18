@@ -23,13 +23,7 @@ import {
 
 import { Button } from "@hanoki/ui/components/button";
 import { Input } from "@hanoki/ui/components/input";
-import {
-  Menu,
-  MenuContent,
-  MenuItem,
-  MenuSeparator,
-  MenuTrigger,
-} from "@hanoki/ui/components/menu";
+import { Menu, MenuContent, MenuItem, MenuTrigger } from "@hanoki/ui/components/menu";
 import { Page, PageHeader } from "@hanoki/ui/components/panel";
 import { Toggle } from "@hanoki/ui/components/toggle";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
@@ -51,7 +45,6 @@ import {
   type MarkdownMode,
 } from "@/features/markdown/markdown-pane-context";
 import { sumiSettingsQueryOptions } from "@/queries/settings";
-import { useOpenChatView } from "@/features/chat/use-chat-view";
 import { useIsWorkspaceHydrated, useWorkspaceStore } from "@/features/workspace/store";
 import { cn } from "cn";
 import { selectAiServerPort, useSystemStore } from "@/stores/system-store";
@@ -90,17 +83,6 @@ const WorkflowEditorPane = React.lazy(() =>
   import("@/features/workflow/workflow-editor").then((mod) => ({
     default: mod.WorkflowEditorPane,
   })),
-);
-const ChatGraphPage = React.lazy(() =>
-  import("./modules/graph/chat-graph-page").then((mod) => ({ default: mod.ChatGraphPage })),
-);
-const PinnedBranchesPage = React.lazy(() =>
-  import("./modules/pinned-branches/pinned-branches-page").then((mod) => ({
-    default: mod.PinnedBranchesPage,
-  })),
-);
-const ChatSettingsPage = React.lazy(() =>
-  import("./chat-settings-page").then((mod) => ({ default: mod.ChatSettingsPage })),
 );
 
 export type NativeChatDrag =
@@ -466,27 +448,6 @@ function PaneContent({ tabId, pane }: { tabId: string; pane: ItemPaneState }) {
       </React.Suspense>
     );
   }
-  if (pane.view === "/chat/graph") {
-    return (
-      <React.Suspense fallback={PANE_FALLBACK}>
-        <ChatGraphPage chatId={pane.itemId} graphMessageId={pane.graphMessageId} />
-      </React.Suspense>
-    );
-  }
-  if (pane.view === "/chat/pinned-branches") {
-    return (
-      <React.Suspense fallback={PANE_FALLBACK}>
-        <PinnedBranchesPage chatId={pane.itemId} />
-      </React.Suspense>
-    );
-  }
-  if (pane.view === "/chat/settings") {
-    return (
-      <React.Suspense fallback={PANE_FALLBACK}>
-        <ChatSettingsPage chatId={pane.itemId} />
-      </React.Suspense>
-    );
-  }
   return <ActiveChatView chatId={pane.itemId} />;
 }
 
@@ -522,6 +483,7 @@ function ItemPanelHeader({
 
   return (
     <PageHeader
+      overlay={pane.itemType === "chat"}
       actions={
         <>
           {pane.itemType === "markdown" ? <MarkdownHeaderActions /> : null}
@@ -541,7 +503,7 @@ function ItemPanelHeader({
         {renaming && item && item.type !== "terminal" ? (
           <ItemTitleRenameInput item={item} onDone={() => setRenamingItemId(null)} />
         ) : item ? (
-          <ItemTitleMenu item={item} pane={pane} onRename={() => setRenamingItemId(pane.itemId)} />
+          <ItemTitleMenu item={item} onRename={() => setRenamingItemId(pane.itemId)} />
         ) : null}
         {isFocused ? <span className="sr-only">Focused pane</span> : null}
       </div>
@@ -613,17 +575,8 @@ function findFolderPath(
 }
 
 // The chat menu: the title is its trigger. Double-click renames in place.
-function ItemTitleMenu({
-  item,
-  pane,
-  onRename,
-}: {
-  item: ItemInfo;
-  pane: ItemPaneState;
-  onRename: () => void;
-}) {
+function ItemTitleMenu({ item, onRename }: { item: ItemInfo; onRename: () => void }) {
   const port = useSystemStore(selectAiServerPort);
-  const openChatView = useOpenChatView();
   const { data: sumiSettings } = useQuery(sumiSettingsQueryOptions);
   const titleGeneration = sumiSettings?.titleGeneration;
   const canRename = item.type !== "terminal";
@@ -671,18 +624,6 @@ function ItemTitleMenu({
           <MenuItem onSelect={generateTitle}>
             {isReplaceableItemTitle(item.title) ? "Generate a title" : "Generate a new title"}
           </MenuItem>
-        ) : null}
-        {pane.itemType === "chat" ? (
-          <>
-            <MenuSeparator />
-            <MenuItem
-              onSelect={() => openChatView(pane.view === "/chat" ? "/chat/graph" : "/chat")}
-            >
-              {pane.view === "/chat" ? "Open the map" : "Back to the chat"}
-            </MenuItem>
-            <MenuItem onSelect={() => openChatView("/chat/pinned-branches")}>Pinned</MenuItem>
-            <MenuItem onSelect={() => openChatView("/chat/settings")}>Chat settings</MenuItem>
-          </>
         ) : null}
       </MenuContent>
     </Menu>

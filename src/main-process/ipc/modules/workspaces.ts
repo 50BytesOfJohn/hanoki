@@ -1,7 +1,6 @@
 import {
   type ActiveWorkspaceInfo,
   type ItemLayoutNode,
-  type ChatPaneView,
   type GetActiveWorkspaceOptions,
   IPC_CHANNELS,
   type TabStateItem,
@@ -194,8 +193,7 @@ function parseChatLayoutNode(input: unknown, depth = 0): ItemLayoutNode {
         view: "/markdown",
       };
     }
-    const allowedViews = ["/chat", "/chat/graph", "/chat/pinned-branches", "/chat/settings"];
-    if (!allowedViews.includes(record.view as string)) {
+    if (record.view !== "/chat") {
       throw AppError.badRequest("Invalid chat pane view.");
     }
     return {
@@ -203,10 +201,7 @@ function parseChatLayoutNode(input: unknown, depth = 0): ItemLayoutNode {
       type: "pane",
       itemId: parseValidChatId(record.itemId),
       itemType: "chat",
-      view: record.view as ChatPaneView,
-      ...(typeof record.graphMessageId === "string"
-        ? { graphMessageId: record.graphMessageId }
-        : {}),
+      view: "/chat",
     };
   }
   if (

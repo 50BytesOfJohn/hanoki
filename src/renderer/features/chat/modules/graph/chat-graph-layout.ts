@@ -1,10 +1,11 @@
-import { MarkerType, Position, type Edge, type Node } from "@xyflow/react";
+import type { CSSProperties } from "react";
+import { Position, type BuiltInEdge, type Node } from "@xyflow/react";
 import { graphlib, layout } from "@dagrejs/dagre";
 import type { HanokiUiMessage } from "@shared/chat/message-metadata";
 import { getTiptapMessageDisplayText } from "@shared/tiptap/extensions";
 
-export const NODE_WIDTH = 352;
-export const NODE_HEIGHT = 288;
+export const NODE_WIDTH = 320;
+export const NODE_HEIGHT = 180;
 
 export interface ChatGraphNodeData extends Record<string, unknown> {
   childCount: number;
@@ -22,17 +23,17 @@ export function buildChatGraphLayout(
   activeMessageIds: ReadonlySet<string>,
   selectedMessageId: string | null,
 ): {
-  edges: Edge[];
+  edges: BuiltInEdge[];
   nodes: ChatGraphNode[];
 } {
   const dagreGraph = new graphlib.Graph().setDefaultEdgeLabel(() => ({}));
   dagreGraph.setGraph({
-    edgesep: 40,
+    edgesep: 32,
     marginx: 48,
     marginy: 48,
-    nodesep: 88,
+    nodesep: 48,
     rankdir: "TB",
-    ranksep: 144,
+    ranksep: 72,
   });
 
   const messageIds = new Set(messages.map((message) => message.id));
@@ -49,7 +50,7 @@ export function buildChatGraphLayout(
     dagreGraph.setNode(message.id, { height: NODE_HEIGHT, width: NODE_WIDTH });
   }
 
-  const edges: Edge[] = [];
+  const edges: BuiltInEdge[] = [];
 
   for (const message of messages) {
     const parentId = message.metadata?.parentId ?? null;
@@ -62,21 +63,20 @@ export function buildChatGraphLayout(
 
     const isActivePath = activeMessageIds.has(parentId) && activeMessageIds.has(message.id);
 
+    // Your branch is drawn in sage (it's yours), the rest as the library's grey twig.
     edges.push({
       id: `${parentId}:${message.id}`,
       source: parentId,
       target: message.id,
       type: "smoothstep",
-      animated: isActivePath,
-      markerEnd: {
-        height: 16,
-        type: MarkerType.ArrowClosed,
-        width: 16,
-      },
+      pathOptions: { borderRadius: 16 },
+      zIndex: isActivePath ? 1 : 0,
+      // React Flow's own variables, which reach the path whether `style` lands on it or its group.
+      // SAFETY: both keys are React Flow custom properties, which CSSProperties has no type for.
       style: {
-        stroke: isActivePath ? "var(--color-foreground)" : "var(--color-border)",
-        strokeWidth: isActivePath ? 2.25 : 1.5,
-      },
+        "--xy-edge-stroke": isActivePath ? "var(--hk-accent)" : "var(--hk-twig)",
+        "--xy-edge-stroke-width": isActivePath ? 2.5 : 1.5,
+      } as CSSProperties,
     });
   }
 

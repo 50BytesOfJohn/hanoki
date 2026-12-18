@@ -88,7 +88,8 @@ import { useChatWorkflowStatus } from "../workflow/workflow-model-availability";
 
 const STOP_GENERATION_HOTKEY = { key: ".", mod: true } as const;
 const STOP_GENERATION_SHORTCUT = "mod+.";
-const MESSAGE_NAVIGATION_TOP_OFFSET = 24;
+// 24 px of air below the pane's floating head (38 px).
+const MESSAGE_NAVIGATION_TOP_OFFSET = 24 + 38;
 const MESSAGE_NAVIGATION_VISIBILITY_PADDING = 8;
 
 export function ChatPage() {
@@ -99,7 +100,7 @@ export function ChatPage() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-6 py-6">
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-6 pt-15.5 pb-6">
       <p className="text-sm text-muted-foreground">
         No chat selected. Open a chat from the sidebar.
       </p>
@@ -132,7 +133,7 @@ export function ActiveChatView({ chatId }: { chatId: string }) {
 
   if (serverStatus === "starting" || serverStatus === "idle") {
     return (
-      <div className="flex-1 mx-auto flex w-full max-w-4xl flex-col gap-4 px-6 py-6">
+      <div className="flex-1 mx-auto flex w-full max-w-4xl flex-col gap-4 px-6 pt-15.5 pb-6">
         <p className="text-sm text-muted-foreground">AI server starting…</p>
       </div>
     );
@@ -140,7 +141,7 @@ export function ActiveChatView({ chatId }: { chatId: string }) {
 
   if (serverStatus === "error") {
     return (
-      <div className="flex-1 mx-auto flex w-full max-w-4xl flex-col gap-4 px-6 py-6">
+      <div className="flex-1 mx-auto flex w-full max-w-4xl flex-col gap-4 px-6 pt-15.5 pb-6">
         <p className="text-sm text-destructive">AI server failed to start: {serverError}</p>
       </div>
     );
@@ -148,7 +149,7 @@ export function ActiveChatView({ chatId }: { chatId: string }) {
 
   if (!isReady || enabledModels.length === 0) {
     return (
-      <div className="flex-1 mx-auto flex w-full max-w-4xl flex-col px-6 py-6">
+      <div className="flex-1 mx-auto flex w-full max-w-4xl flex-col px-6 pt-15.5 pb-6">
         <p className="text-sm text-muted-foreground">
           {!isModelsPending && enabledModels.length === 0
             ? "Enable a model in Settings to start chatting."
@@ -160,7 +161,7 @@ export function ActiveChatView({ chatId }: { chatId: string }) {
 
   if (chatErrorMessage) {
     return (
-      <div className="flex-1 mx-auto flex w-full max-w-4xl flex-col gap-4 px-6 py-6">
+      <div className="flex-1 mx-auto flex w-full max-w-4xl flex-col gap-4 px-6 pt-15.5 pb-6">
         <p className="text-sm text-destructive">{chatErrorMessage}</p>
       </div>
     );
@@ -622,7 +623,7 @@ function ActiveChatContent() {
           role="region"
           aria-label="Conversation"
           data-chat-conversation=""
-          className="min-w-0 flex-1 overflow-auto scrollbar"
+          className="min-w-0 flex-1 overflow-auto scrollbar pt-9.5"
         >
           <ChatMessageHotkeys />
 

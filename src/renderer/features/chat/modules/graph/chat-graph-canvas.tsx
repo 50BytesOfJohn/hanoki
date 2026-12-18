@@ -19,10 +19,33 @@ const nodeTypes = {
 };
 
 const MINIMAP_COLORS = {
-  active: "var(--accent)",
-  default: "var(--default)",
-  selected: "var(--foreground)",
+  active: "var(--hk-accent)",
+  default: "var(--hk-strong)",
 };
+
+// React Flow's own parts, set to Hanoki's grounds: the map sits on the page, its controls float
+// like the app's menus.
+// SAFETY: every key is a React Flow custom property, which CSSProperties has no type for.
+const canvasStyle = {
+  "--xy-background-color": "var(--hk-surface)",
+  "--xy-node-border-radius": "var(--hk-radius-sheet)",
+  "--xy-edge-stroke": "var(--hk-twig)",
+  "--xy-controls-box-shadow": "var(--hk-pop-shadow)",
+  "--xy-controls-button-background-color": "transparent",
+  "--xy-controls-button-background-color-hover": "var(--hk-hover)",
+  "--xy-controls-button-color": "var(--hk-muted)",
+  "--xy-controls-button-color-hover": "var(--hk-ink)",
+  "--xy-controls-button-border-color": "transparent",
+  "--xy-minimap-background-color": "var(--hk-pop)",
+  "--xy-attribution-background-color": "transparent",
+} as React.CSSProperties;
+
+const canvasClassName = [
+  "h-full w-full",
+  // Nodes are buttons to the keyboard: the app's focus ring, on the card's rounding.
+  "[&_.react-flow__node]:rounded-hk-sheet [&_.react-flow__node:focus-visible]:outline-2 [&_.react-flow__node:focus-visible]:outline-offset-2 [&_.react-flow__node:focus-visible]:outline-hk-ring",
+  "[&_.react-flow__attribution]:text-hk-muted [&_.react-flow__attribution_a]:text-hk-muted",
+].join(" ");
 
 interface ChatGraphCanvasProps {
   activeMessageIds: ReadonlySet<string>;
@@ -80,10 +103,10 @@ export function ChatGraphCanvas({
   }, [focusMessageId, nodes, onFocusHandled, reactFlow]);
 
   return (
-    <div className="h-full w-full">
+    <div className={canvasClassName}>
       <ReactFlow
         key={messages.at(-1)?.id ?? "empty"}
-        forceColorMode="dark"
+        style={canvasStyle}
         fitView
         fitViewOptions={{ duration: 300, padding: "11%" }}
         edges={edges}
@@ -99,32 +122,22 @@ export function ChatGraphCanvas({
         onNodeClick={handleNodeClick}
         panOnScroll
       >
-        <Background color="var(--color-border)" gap={24} size={1} />
+        <Background color="var(--hk-hair)" gap={24} size={1.25} />
         <MiniMap
-          bgColor="var(--background)"
-          className="!overflow-hidden !rounded-md !border !border-border !shadow-sm"
-          maskColor="color-mix(in oklch, var(--background) 75%, transparent)"
-          maskStrokeColor="var(--border)"
-          maskStrokeWidth={1.5}
-          nodeBorderRadius={6}
-          nodeColor={(node) => {
-            if (node.data?.isSelected) {
-              return MINIMAP_COLORS.selected;
-            }
-
-            if (node.data?.isActivePath) {
-              return MINIMAP_COLORS.active;
-            }
-
-            return MINIMAP_COLORS.default;
-          }}
-          nodeStrokeColor="var(--background)"
-          nodeStrokeWidth={2}
+          className="!overflow-hidden !rounded-hk-xl !shadow-hk-pop"
+          maskColor="color-mix(in oklab, var(--hk-pop) 70%, transparent)"
+          maskStrokeColor="var(--hk-line)"
+          maskStrokeWidth={1}
+          nodeBorderRadius={16}
+          nodeColor={(node) =>
+            node.data?.isActivePath ? MINIMAP_COLORS.active : MINIMAP_COLORS.default
+          }
+          nodeStrokeWidth={0}
           pannable
           zoomable
         />
         <Controls
-          className="!overflow-hidden !rounded-md !border !border-border !bg-card !shadow-sm [&_.react-flow__controls-button]:!h-7 [&_.react-flow__controls-button]:!w-7 [&_.react-flow__controls-button]:!border-border [&_.react-flow__controls-button]:!bg-card [&_.react-flow__controls-button]:!text-muted-foreground [&_.react-flow__controls-button:hover]:!bg-hover [&_.react-flow__controls-button:hover]:!text-foreground [&_.react-flow__controls-button_svg]:!fill-current"
+          className="!flex !gap-0.5 !overflow-hidden !rounded-hk-xl !bg-hk-pop !p-0.5 [&_.react-flow__controls-button]:!size-7 [&_.react-flow__controls-button]:!rounded-hk-md [&_.react-flow__controls-button]:!border-0 [&_.react-flow__controls-button]:!transition-colors [&_.react-flow__controls-button]:!duration-(--hk-motion-fast) [&_.react-flow__controls-button_svg]:!max-h-3 [&_.react-flow__controls-button_svg]:!max-w-3 [&_.react-flow__controls-button_svg]:!fill-current"
           showInteractive={false}
         />
       </ReactFlow>

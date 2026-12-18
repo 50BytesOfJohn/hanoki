@@ -13,9 +13,6 @@ import { Route as IndexRouteImport } from "./routes/index"
 import { Route as ChatRouteRouteImport } from "./routes/chat/route"
 import { Route as SettingsRouteRouteImport } from "./routes/settings/route"
 import { Route as ChatIndexRouteImport } from "./routes/chat/index"
-import { Route as ChatGraphRouteImport } from "./routes/chat/graph"
-import { Route as ChatPinnedBranchesRouteImport } from "./routes/chat/pinned-branches"
-import { Route as ChatSettingsRouteImport } from "./routes/chat/settings"
 import { Route as SettingsIndexRouteImport } from "./routes/settings/index"
 import { Route as SettingsAppearanceRouteImport } from "./routes/settings/appearance"
 import { Route as SettingsSumiRouteImport } from "./routes/settings/sumi"
@@ -47,21 +44,6 @@ const SettingsRouteRoute = SettingsRouteRouteImport.update({
 const ChatIndexRoute = ChatIndexRouteImport.update({
   id: "/",
   path: "/",
-  getParentRoute: () => ChatRouteRoute,
-} as any)
-const ChatGraphRoute = ChatGraphRouteImport.update({
-  id: "/graph",
-  path: "/graph",
-  getParentRoute: () => ChatRouteRoute,
-} as any)
-const ChatPinnedBranchesRoute = ChatPinnedBranchesRouteImport.update({
-  id: "/pinned-branches",
-  path: "/pinned-branches",
-  getParentRoute: () => ChatRouteRoute,
-} as any)
-const ChatSettingsRoute = ChatSettingsRouteImport.update({
-  id: "/settings",
-  path: "/settings",
   getParentRoute: () => ChatRouteRoute,
 } as any)
 const SettingsIndexRoute = SettingsIndexRouteImport.update({
@@ -134,9 +116,6 @@ export interface FileRoutesByFullPath {
   "/": typeof IndexRoute
   "/chat": typeof ChatRouteRouteWithChildren
   "/settings": typeof SettingsRouteRouteWithChildren
-  "/chat/graph": typeof ChatGraphRoute
-  "/chat/pinned-branches": typeof ChatPinnedBranchesRoute
-  "/chat/settings": typeof ChatSettingsRoute
   "/settings/appearance": typeof SettingsAppearanceRoute
   "/settings/sumi": typeof SettingsSumiRoute
   "/settings/tools": typeof SettingsToolsRoute
@@ -153,9 +132,6 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   "/": typeof IndexRoute
-  "/chat/graph": typeof ChatGraphRoute
-  "/chat/pinned-branches": typeof ChatPinnedBranchesRoute
-  "/chat/settings": typeof ChatSettingsRoute
   "/settings/appearance": typeof SettingsAppearanceRoute
   "/settings/sumi": typeof SettingsSumiRoute
   "/settings/tools": typeof SettingsToolsRoute
@@ -174,9 +150,6 @@ export interface FileRoutesById {
   "/": typeof IndexRoute
   "/chat": typeof ChatRouteRouteWithChildren
   "/settings": typeof SettingsRouteRouteWithChildren
-  "/chat/graph": typeof ChatGraphRoute
-  "/chat/pinned-branches": typeof ChatPinnedBranchesRoute
-  "/chat/settings": typeof ChatSettingsRoute
   "/settings/appearance": typeof SettingsAppearanceRoute
   "/settings/sumi": typeof SettingsSumiRoute
   "/settings/tools": typeof SettingsToolsRoute
@@ -197,9 +170,6 @@ export interface FileRouteTypes {
     | "/"
     | "/chat"
     | "/settings"
-    | "/chat/graph"
-    | "/chat/pinned-branches"
-    | "/chat/settings"
     | "/settings/appearance"
     | "/settings/sumi"
     | "/settings/tools"
@@ -216,9 +186,6 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | "/"
-    | "/chat/graph"
-    | "/chat/pinned-branches"
-    | "/chat/settings"
     | "/settings/appearance"
     | "/settings/sumi"
     | "/settings/tools"
@@ -236,9 +203,6 @@ export interface FileRouteTypes {
     | "/"
     | "/chat"
     | "/settings"
-    | "/chat/graph"
-    | "/chat/pinned-branches"
-    | "/chat/settings"
     | "/settings/appearance"
     | "/settings/sumi"
     | "/settings/tools"
@@ -288,27 +252,6 @@ declare module "@tanstack/react-router" {
       path: "/"
       fullPath: "/chat/"
       preLoaderRoute: typeof ChatIndexRouteImport
-      parentRoute: typeof ChatRouteRoute
-    }
-    "/chat/graph": {
-      id: "/chat/graph"
-      path: "/graph"
-      fullPath: "/chat/graph"
-      preLoaderRoute: typeof ChatGraphRouteImport
-      parentRoute: typeof ChatRouteRoute
-    }
-    "/chat/pinned-branches": {
-      id: "/chat/pinned-branches"
-      path: "/pinned-branches"
-      fullPath: "/chat/pinned-branches"
-      preLoaderRoute: typeof ChatPinnedBranchesRouteImport
-      parentRoute: typeof ChatRouteRoute
-    }
-    "/chat/settings": {
-      id: "/chat/settings"
-      path: "/settings"
-      fullPath: "/chat/settings"
-      preLoaderRoute: typeof ChatSettingsRouteImport
       parentRoute: typeof ChatRouteRoute
     }
     "/settings/": {
@@ -399,16 +342,10 @@ declare module "@tanstack/react-router" {
 }
 
 interface ChatRouteRouteChildren {
-  ChatGraphRoute: typeof ChatGraphRoute
-  ChatPinnedBranchesRoute: typeof ChatPinnedBranchesRoute
-  ChatSettingsRoute: typeof ChatSettingsRoute
   ChatIndexRoute: typeof ChatIndexRoute
 }
 
 const ChatRouteRouteChildren: ChatRouteRouteChildren = {
-  ChatGraphRoute: ChatGraphRoute,
-  ChatPinnedBranchesRoute: ChatPinnedBranchesRoute,
-  ChatSettingsRoute: ChatSettingsRoute,
   ChatIndexRoute: ChatIndexRoute,
 }
 

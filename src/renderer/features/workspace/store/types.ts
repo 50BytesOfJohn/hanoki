@@ -69,7 +69,7 @@ export interface TabsSlice extends TabsSliceValue {
   selectTab: (tabId: string) => void;
   openItemInFocusedPane: (itemId: string, itemType: ItemType) => void;
   focusPane: (tabId: string, paneId: string) => void;
-  setPaneView: (tabId: string, paneId: string, view: ChatPaneView, graphMessageId?: string) => void;
+  setPaneView: (tabId: string, paneId: string, view: ChatPaneView) => void;
   splitPane: (
     tabId: string,
     paneId: string,

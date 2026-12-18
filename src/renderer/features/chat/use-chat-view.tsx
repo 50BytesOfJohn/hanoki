@@ -3,12 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useWorkspaceStore } from "../workspace/store";
 import { useOptionalChatPane } from "./chat-pane-context";
 
-export const CHAT_VIEW_PATHS = [
-  "/chat",
-  "/chat/graph",
-  "/chat/pinned-branches",
-  "/chat/settings",
-] as const;
+export const CHAT_VIEW_PATHS = ["/chat"] as const;
 
 export type ChatViewPath = (typeof CHAT_VIEW_PATHS)[number];
 

@@ -1,6 +1,6 @@
 import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
-import { LeafIcon, PinIcon, SlidersHorizontalIcon, UserIcon } from "@hugeicons/core-free-icons";
+import { LeafIcon, MapIcon, UserIcon } from "@hugeicons/core-free-icons";
 import type { UIMessage } from "ai";
 
 import { Button } from "@hanoki/ui/components/button";
@@ -28,60 +28,58 @@ import {
   SelectTrigger,
 } from "@hanoki/ui/components/select";
 import { Stack } from "@hanoki/ui/components/stack";
-import { Textarea } from "@hanoki/ui/components/textarea";
-import {
-  useChatContextUsage,
-  useChatId,
-  useChatMessages,
-  useChatSwitchBranch,
-} from "@/features/chat/chat-context";
-import { useOpenChatView } from "@/features/chat/use-chat-view";
-import { useUpdateChatSettings } from "@/mutations/chats";
-import { getChatQueryOptions, getPinnedBranchesQueryOptions } from "@/queries/chats";
+import { useChatContextUsage, useChatId, useChatMessages } from "@/features/chat/chat-context";
 import { listProvidersQueryOptions } from "@/queries/providers";
 import { REASONING_EFFORT_LABELS, type ReasoningEffort } from "@shared/models/reasoning";
 import { ShellPortal } from "../shell/shell-slots";
+import { useShellPreferences } from "../shell/shell-store";
+import { ChatSettingsSidebar, SystemPromptField } from "./chat-settings-sidebar";
+import { jumpToMessage } from "./jump-to-message";
+import { ChatMapDialog } from "./modules/graph/chat-map-dialog";
+import { useChatMapOpen } from "./modules/graph/chat-map-store";
 import { getModelLabel } from "./model-picker/model-picker-data";
 import { useModelPickerOpen } from "./model-picker/model-picker-store";
 import { useChatModelSelection } from "./model-picker/use-chat-model-selection";
+import { PinnedSidebar } from "./pinned-sidebar";
 
 /**
- * What belongs to the focused chat but not to its page: the right sidebar (This chat) and the
- * status bar. Rendered by the chat pane so it reads that pane's chat, and portalled into the
- * window's slots.
+ * What belongs to the focused chat but not to its page: the right sidebar (This chat, Pinned or
+ * Chat settings) and the status bar. Rendered by the chat pane so it reads that pane's chat, and
+ * portalled into the window's slots.
  */
 export function ThisChatSlots() {
+  const rightPanel = useShellPreferences((s) => s.rightPanel);
   return (
     <>
       <ShellPortal name="right-sidebar">
-        <ThisChatSidebar />
+        {rightPanel === "chat-settings" ? (
+          <ChatSettingsSidebar />
+        ) : rightPanel === "pinned" ? (
+          <PinnedSidebar />
+        ) : (
+          <ThisChatSidebar />
+        )}
       </ShellPortal>
       <ShellPortal name="status-bar">
         <ChatStatus />
       </ShellPortal>
+      <ChatMapDialog />
     </>
   );
 }
 
 function ThisChatSidebar() {
-  const openChatView = useOpenChatView();
   return (
     <Panel>
-      <PanelHeader title="This chat">
-        <Button
-          icon={SlidersHorizontalIcon}
-          label="Chat settings"
-          onClick={() => openChatView("/chat/settings")}
-        />
-      </PanelHeader>
+      <PanelHeader title="This chat" />
       <PanelScroll>
         <Stack gap="section">
           <Stack gap="group" className="px-1.5">
             <ModelField />
             <ThinkingField />
           </Stack>
+          <ToolsSection />
           <SystemPromptField />
-          <PinnedList />
           <MessagesList />
         </Stack>
       </PanelScroll>
@@ -130,76 +128,22 @@ function ThinkingField() {
   );
 }
 
-// Saved when the field lets go of focus; an empty field falls back to no system prompt.
-function SystemPromptField() {
+// Ways to look at the whole chat. For now the map, a large dialog over the window (⇧⌘G).
+function ToolsSection() {
   const chatId = useChatId();
-  const { data: saved = "" } = useQuery({
-    ...getChatQueryOptions(chatId),
-    select: (chat) => chat.data.settings.systemPrompt ?? "",
-  });
-  const updateChatSettings = useUpdateChatSettings();
-  const [draft, setDraft] = React.useState<string | null>(null);
-
   return (
     <div>
-      <PanelLabel>System prompt</PanelLabel>
+      <PanelLabel>Tools</PanelLabel>
       <PanelSection>
-        <Textarea
-          aria-label="System prompt"
-          placeholder="How the model should answer in this chat"
-          value={draft ?? saved}
-          onChange={(event) => setDraft(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key !== "Escape" || draft === null) return;
-            event.preventDefault();
-            setDraft(null);
-          }}
-          onBlur={() => {
-            if (draft === null || draft === saved) return setDraft(null);
-            void updateChatSettings
-              .mutateAsync({
-                id: chatId,
-                input: { systemPrompt: draft.trim().length === 0 ? null : draft },
-              })
-              .finally(() => setDraft(null));
-          }}
-        />
-      </PanelSection>
-    </div>
-  );
-}
-
-// Messages pinned on this chat, on any branch. A click switches to its branch and brings it in.
-function PinnedList() {
-  const chatId = useChatId();
-  const switchBranch = useChatSwitchBranch();
-  const { data: pinned = [] } = useQuery({
-    ...getPinnedBranchesQueryOptions(),
-    select: (all) => all.filter((summary) => summary.chatId === chatId),
-  });
-  if (pinned.length === 0) return null;
-
-  return (
-    <div>
-      <PanelLabel>Pinned</PanelLabel>
-      {pinned.map((summary) => (
-        <Row
-          key={summary.messageId}
-          render={
-            <button
-              type="button"
-              onClick={() => {
-                void switchBranch(summary.messageId).then(() =>
-                  requestAnimationFrame(() => jumpToMessage(summary.messageId)),
-                );
-              }}
-            />
-          }
+        <Button
+          variant="secondary"
+          icon={MapIcon}
+          className="w-full"
+          onClick={() => useChatMapOpen.getState().setOpenChatId(chatId)}
         >
-          <RowIcon icon={PinIcon} className="text-hk-accent" />
-          <RowLabel>{summary.textPreview.trim() || "Pinned message"}</RowLabel>
-        </Row>
-      ))}
+          Open map
+        </Button>
+      </PanelSection>
     </div>
   );
 }
@@ -264,30 +208,6 @@ function messageText(message: UIMessage): string {
     .join(" ")
     .replace(/\s+/g, " ")
     .trim();
-}
-
-/** Brings a message into view and lights it; returns a way back to where the reader was. */
-function jumpToMessage(messageId: string): (() => void) | null {
-  const target = document.querySelector<HTMLElement>(
-    `[data-chat-message-id="${CSS.escape(messageId)}"]`,
-  );
-  if (!target) return null;
-  const scroller = scrollParent(target);
-  const top = scroller?.scrollTop ?? 0;
-  target.scrollIntoView({ block: "center", behavior: "smooth" });
-  target.animate(
-    [{ backgroundColor: "var(--hk-accent-soft)" }, { backgroundColor: "transparent" }],
-    { duration: 1400, easing: "ease-out" },
-  );
-  return scroller ? () => scroller.scrollTo({ top, behavior: "smooth" }) : null;
-}
-
-function scrollParent(element: HTMLElement): HTMLElement | null {
-  for (let node = element.parentElement; node; node = node.parentElement) {
-    const { overflowY } = getComputedStyle(node);
-    if (overflowY === "auto" || overflowY === "scroll") return node;
-  }
-  return null;
 }
 
 // The status bar: which provider answers, and how full the context is.

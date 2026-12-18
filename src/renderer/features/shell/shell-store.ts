@@ -5,12 +5,25 @@ import type { ItemType } from "@shared/ipc";
 /** What Activity lists: everything, or one item type. */
 export type ActivityType = "all" | ItemType;
 
+/** What the right sidebar shows for the page in front. */
+export type RightPanel = "this-chat" | "pinned" | "chat-settings";
+
+export const RIGHT_PANEL_NAMES: Record<RightPanel, string> = {
+  "this-chat": "This chat",
+  pinned: "Pinned",
+  "chat-settings": "Chat settings",
+};
+
 interface ShellPreferences {
   leftOpen: boolean;
   rightOpen: boolean;
   toggleLeft: () => void;
   toggleRight: () => void;
   setLeftOpen: (open: boolean) => void;
+  rightPanel: RightPanel;
+  /** Its rail button: opens the sidebar on that panel, or closes it if the panel is showing. */
+  toggleRightPanel: (panel: RightPanel) => void;
+  showRightPanel: (panel: RightPanel) => void;
   /** Search (⌘K): not remembered. */
   searchOpen: boolean;
   setSearchOpen: (open: boolean) => void;
@@ -27,6 +40,14 @@ export const useShellPreferences = create<ShellPreferences>()(
       toggleLeft: () => set((state) => ({ leftOpen: !state.leftOpen })),
       toggleRight: () => set((state) => ({ rightOpen: !state.rightOpen })),
       setLeftOpen: (leftOpen) => set({ leftOpen }),
+      rightPanel: "this-chat",
+      toggleRightPanel: (panel) =>
+        set((state) =>
+          state.rightOpen && state.rightPanel === panel
+            ? { rightOpen: false }
+            : { rightOpen: true, rightPanel: panel },
+        ),
+      showRightPanel: (rightPanel) => set({ rightOpen: true, rightPanel }),
       searchOpen: false,
       setSearchOpen: (searchOpen) => set({ searchOpen }),
       activityType: "all",
@@ -35,9 +56,10 @@ export const useShellPreferences = create<ShellPreferences>()(
     {
       name: "shell-preferences",
       version: 1,
-      partialize: ({ leftOpen, rightOpen, activityType }) => ({
+      partialize: ({ leftOpen, rightOpen, rightPanel, activityType }) => ({
         leftOpen,
         rightOpen,
+        rightPanel,
         activityType,
       }),
     },

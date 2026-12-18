@@ -160,7 +160,7 @@ export function createChatRoute(options?: CreateChatRouteOptions) {
     if (temperature !== undefined && temperatureMax !== null && temperature > temperatureMax) {
       return c.json(
         {
-          error: `This model accepts temperature from 0 to ${temperatureMax}. Adjust it in Chat Settings or use Default.`,
+          error: `This model accepts temperature from 0 to ${temperatureMax}. Adjust it in Chat settings or use Default.`,
         },
         400,
       );

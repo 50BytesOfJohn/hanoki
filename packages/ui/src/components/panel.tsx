@@ -95,16 +95,25 @@ function Page({ className, ...props }: ComponentProps<"section">) {
   );
 }
 
+// overlay: the head floats over a page that scrolls beneath it, fading from the surface to
+// clear. The fade runs past the head and lets pointers through; the content pads its own top.
 function PageHeader({
   actions,
+  overlay = false,
   className,
   children,
   ...props
-}: ComponentProps<"header"> & { actions?: ReactNode }) {
+}: ComponentProps<"header"> & { actions?: ReactNode; overlay?: boolean }) {
   return (
     <header
       data-slot="page-header"
-      className={cn("flex h-9.5 shrink-0 items-center gap-0.5 ps-2.5 pe-1.5", className)}
+      data-overlay={overlay || undefined}
+      className={cn(
+        "flex h-9.5 shrink-0 items-center gap-0.5 ps-2.5 pe-1.5",
+        "data-overlay:absolute data-overlay:inset-x-0 data-overlay:top-0 data-overlay:z-10",
+        "data-overlay:before:pointer-events-none data-overlay:before:absolute data-overlay:before:inset-x-0 data-overlay:before:top-0 data-overlay:before:-z-10 data-overlay:before:h-13 data-overlay:before:bg-linear-to-b data-overlay:before:from-hk-surface data-overlay:before:from-55% data-overlay:before:to-transparent data-overlay:before:content-['']",
+        className,
+      )}
       {...props}
     >
       <div className="flex min-w-0 flex-1 items-center">{children}</div>
