@@ -34,6 +34,7 @@ design/
     ├── chat-round1.html   ← the chat window (bubbles)
     ├── composer-round1.html ← the composer (Sheet) and flat sidebars
     ├── tree-round1.html   ← the library tree: four concepts, with research notes
+    ├── dialog-round1.html ← dialogs and nested dialogs, on the chat map
     └── type-round1.html   ← reading type comparison (needs fonts/, see below)
 ```
 
@@ -76,4 +77,5 @@ python design/scripts/outline_wordmark.py path/to/Fraunces.ttf design/brand/src/
 | Composer                   | Decided: Sheet, queue inside, status bar           |
 | Library tree               | Decided: Twig (one column, the twig, the seal)     |
 | This chat sidebar          | Decided: selects on top, message list, 20 px edge  |
+| Dialogs                    | Decided: S, M, L; window-wide; Pop; Step back      |
 | Components, UI patterns    | Next (roadmap phase 1)                             |

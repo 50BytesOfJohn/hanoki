@@ -1,0 +1,635 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hanoki · dialogs and nested dialogs, round 1</title>
+<style>
+/* Grounds, flat sidebars, the page, bubbles, buttons and fields as decided. Dialogs are what this round designs. */
+:root, [data-th="dark"] {
+  --bg: #0E0D0C; --g1: #1A1917; --g2: #252321; --line: #34312D; --pop: #2C2A27;
+  --ink: #ECE9E3; --muted: #A29D95; --accent: #A3C3A6; --success: #A3C3A6; --danger: #E8796C;
+  --pop-edge: 0 0 0 .5px rgba(0,0,0,.6);
+  --pop-hi: inset 0 0 0 1px rgba(255,255,255,.07);
+  --pop-shadow: 0 24px 64px rgba(0,0,0,.5), 0 4px 12px rgba(0,0,0,.28);
+  --scrim: rgba(0,0,0,.45); --dim: rgba(0,0,0,.30);
+  --shade: #050505;
+}
+[data-th="light"] {
+  --bg: #F6F5F1; --g1: #F9F8F5; --g2: #FDFCFA; --line: #E0DDD6; --pop: #FFFFFF;
+  --ink: #1D1C1A; --muted: #605D57; --accent: #5E7F62; --success: #4F6E53; --danger: #B0352B;
+  --pop-edge: 0 0 0 .5px rgba(0,0,0,.14);
+  --pop-hi: inset 0 0 0 1px rgba(255,255,255,.5);
+  --pop-shadow: 0 24px 64px rgba(29,28,26,.18), 0 4px 12px rgba(29,28,26,.08);
+  --scrim: rgba(29,28,26,.24); --dim: rgba(29,28,26,.14);
+  --shade: #D9D6CF;
+}
+:root, [data-th] {
+  --hover: color-mix(in oklab, var(--ink) 6%, transparent);
+  --field-hover: color-mix(in oklab, var(--ink) 9%, transparent);
+  --active: color-mix(in oklab, var(--ink) 10%, transparent);
+  --pressed: color-mix(in oklab, var(--ink) 12%, transparent);
+  --hair: color-mix(in oklab, var(--ink) 8%, transparent);
+  --twig: color-mix(in oklab, var(--ink) 22%, transparent);
+  --soft: color-mix(in oklab, var(--ink) 84%, var(--muted));
+  --block: color-mix(in oklab, var(--ink) 4.5%, transparent);
+  --raise: color-mix(in oklab, var(--ink) 5%, var(--g2));
+  --danger-soft: color-mix(in oklab, var(--danger) 12%, transparent);
+  --danger-hover: color-mix(in oklab, var(--danger) 17%, transparent);
+  --ring: color-mix(in oklab, var(--ink) 55%, transparent);
+  --ease: cubic-bezier(.22, 1, .36, 1);
+  --ui: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", "Inter Variable", sans-serif;
+  --slow: 1;
+}
+@media (prefers-reduced-motion: reduce) { :root { --slow: 0; } }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body { font: 13px/1.45 var(--ui); color: var(--ink); background: var(--shade); overflow: hidden; -webkit-font-smoothing: antialiased; }
+button, input, textarea { font: inherit; color: inherit; background: none; border: 0; outline: none; padding: 0; cursor: default; text-align: left; }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+kbd { font: inherit; }
+
+/* ── Exploration strip (not part of the design) ───────────────────── */
+#ctl { position: fixed; inset: 0 0 auto 0; height: 48px; display: flex; align-items: center; gap: 16px; white-space: nowrap; overflow-x: auto; scrollbar-width: none; padding: 0 20px; z-index: 500; font-size: 12px; background: #0a0a09; color: #ECE9E3; }
+#ctl .g { display: flex; align-items: center; gap: 2px; }
+#ctl .g > span { color: rgba(236,233,227,.5); margin-right: 6px; }
+#ctl button { height: 28px; padding: 0 9px; border-radius: 7px; color: rgba(236,233,227,.62); }
+#ctl button:hover { color: #ECE9E3; }
+#ctl button[aria-pressed="true"] { color: #ECE9E3; background: rgba(236,233,227,.11); }
+#ctl button small { opacity: .55; margin-right: 4px; }
+#ctl .r { margin-left: auto; display: flex; gap: 2px; }
+#ctl .sep { width: 1px; height: 18px; background: rgba(236,233,227,.12); }
+#notes { position: fixed; top: 54px; right: 16px; width: 560px; max-height: calc(100vh - 76px); overflow: auto; z-index: 600; background: #262421; color: #ECE9E3; border-radius: 14px;
+  box-shadow: 0 0 0 1px #34312D, 0 20px 60px rgba(0,0,0,.55); padding: 16px 20px 12px; display: none; scrollbar-width: thin; }
+#notes.open { display: block; }
+#notes h2 { font-size: 15px; font-weight: 600; margin: 0 0 4px; }
+#notes h3 { font-size: 12.5px; font-weight: 600; margin: 14px 0 4px; }
+#notes p, #notes li, #notes td { color: #A29D95; font-size: 12.5px; line-height: 1.55; }
+#notes p { margin: 4px 0; }
+#notes ul { padding-left: 16px; margin: 2px 0 8px; } #notes li { margin: 3px 0; }
+#notes b { color: #ECE9E3; font-weight: 500; }
+#notes table { border-collapse: collapse; width: 100%; margin: 4px 0 8px; }
+#notes td { padding: 2px 10px 2px 0; vertical-align: top; font-variant-numeric: tabular-nums; }
+#notes td:first-child { color: #ECE9E3; white-space: nowrap; }
+#notes .tabsw { display: flex; gap: 2px; margin: 0 0 12px; }
+#notes .tabsw button { height: 26px; padding: 0 10px; border-radius: 7px; color: #A29D95; font-size: 12px; }
+#notes .tabsw button[aria-pressed="true"] { background: rgba(236,233,227,.1); color: #ECE9E3; }
+#notes code { font: 11.5px ui-monospace, Menlo, monospace; color: #ECE9E3; }
+
+/* ── Window (as decided) ──────────────────────────────────────────── */
+#win { position: fixed; top: 60px; left: 24px; right: 24px; bottom: 24px; border-radius: 12px; overflow: hidden; background: var(--g1);
+  display: grid; grid-template-columns: 40px 248px 1fr; grid-template-rows: 38px 1fr;
+  box-shadow: 0 0 0 .5px rgba(0,0,0,.85), inset 0 0 0 1px rgba(255,255,255,.06), 0 30px 80px rgba(0,0,0,.5); }
+.tb { grid-column: 1 / -1; display: flex; align-items: center; min-width: 0; }
+.lights { display: flex; gap: 8px; padding-left: 14px; align-items: center; width: 76px; flex: none; }
+.lights i { width: 12px; height: 12px; border-radius: 50%; background: #ff5f57; }
+.lights i:nth-child(2) { background: #febc2e; } .lights i:nth-child(3) { background: #28c840; }
+.t { height: 26px; margin-left: 12px; padding: 0 9px; border-radius: 8px; display: flex; align-items: center; gap: 7px; width: 200px; color: var(--ink); background: var(--active); font-size: 12.5px; }
+.rail { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.grp { display: flex; flex-direction: column; gap: 2px; background: var(--block); border-radius: 10px; padding: 2px; }
+.ib { width: 28px; height: 28px; border-radius: 7px; display: grid; place-items: center; color: var(--muted); }
+.ib:hover { background: var(--hover); color: var(--ink); }
+.ib.on { background: var(--active); color: var(--ink); }
+.lcard { display: flex; flex-direction: column; min-width: 0; }
+.shead { height: 38px; display: flex; align-items: center; padding: 0 8px 0 20px; font-weight: 600; }
+.row { height: 26px; display: flex; align-items: center; margin: 0 6px; padding: 0 8px 0 14px; border-radius: 7px; color: var(--soft); white-space: nowrap; }
+.row:hover { background: var(--hover); }
+.row.open { color: var(--ink); background: color-mix(in oklab, var(--ink) 4%, transparent); }
+.row .col { width: 16px; display: grid; place-items: center; color: var(--muted); margin-right: 8px; }
+.sh { height: 28px; display: flex; align-items: flex-end; padding: 0 0 5px 20px; font-size: 12px; color: var(--muted); }
+
+.page { grid-column: 3; background: var(--g2); border-radius: 12px; margin: 0 6px 6px; min-width: 0; min-height: 0; display: flex; flex-direction: column; position: relative; overflow: hidden; }
+.ptop { height: 40px; flex: none; display: flex; align-items: center; gap: 6px; padding: 0 10px 0 16px; color: var(--muted); font-size: 12.5px; }
+.ptop b { color: var(--ink); font-weight: 500; }
+.ptop .sp { flex: 1; }
+.ptop .ib { width: 26px; height: 26px; }
+.scroll { flex: 1; overflow: auto; scrollbar-width: thin; }
+.col-chat { max-width: 680px; margin: 0 auto; padding: 12px 28px 40px; }
+.u { display: flex; flex-direction: column; align-items: flex-end; margin: 0 0 22px; }
+.u .bub { background: var(--raise); border-radius: 16px; padding: 9px 14px; max-width: 80%; font-size: 14.5px; line-height: 1.55; }
+.a { font-size: 14.5px; line-height: 1.62; color: var(--ink); margin: 0 0 22px; }
+.a p { margin: 0 0 12px; }
+.sheet { margin: 0 auto 14px; width: calc(100% - 56px); max-width: 680px; background: var(--raise); border-radius: 16px; padding: 12px 14px 8px; flex: none; }
+.sheet .ph { color: var(--muted); font-size: 14.5px; height: 44px; }
+.sheet .sb { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12.5px; }
+.sheet .sb b { color: var(--ink); font-weight: 400; }
+.sheet .send { margin-left: auto; width: 28px; height: 28px; border-radius: 9px; background: var(--ink); color: var(--g2); display: grid; place-items: center; }
+::selection { background: color-mix(in oklab, var(--ink) 22%, transparent); }
+
+/* ── Buttons and fields (decided, Buttons and fields round 1) ─────── */
+.btn { height: 28px; padding: 0 12px; border-radius: 7px; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  transition: background-color calc(120ms * var(--slow)), color calc(120ms * var(--slow)), translate calc(120ms * var(--slow)); }
+.btn:active { translate: 0 1px; transition-duration: calc(40ms * var(--slow)); }
+.btn.sec { background: var(--hover); } .btn.sec:hover { background: var(--field-hover); } .btn.sec:active { background: var(--pressed); }
+.btn.pri { background: var(--ink); color: var(--g2); } .btn.pri:hover { background: color-mix(in oklab, var(--ink) 91%, var(--g2)); }
+.btn.ghost { color: var(--muted); } .btn.ghost:hover { background: var(--hover); color: var(--ink); }
+.btn.dng { color: var(--danger); background: var(--danger-soft); } .btn.dng:hover { background: var(--danger-hover); }
+.btn.cnf { background: var(--danger); color: var(--g2); }
+.fld { display: flex; flex-direction: column; gap: 6px; }
+.fld label { font-size: 12px; color: var(--muted); line-height: 18px; }
+.in { height: 28px; border-radius: 7px; background: var(--hover); padding: 0 12px; width: 100%; display: flex; align-items: center; }
+.in:hover { background: var(--field-hover); }
+.in:focus, .in:focus-within { outline: 2px solid var(--ring); outline-offset: 2px; }
+textarea.in { height: 76px; padding: 6px 12px; resize: none; line-height: 1.45; }
+.in.sel { justify-content: space-between; }
+.in.sel svg { color: var(--muted); width: 14px; height: 14px; }
+
+/* ═════ Dialogs: what this round designs ═════════════════════════════
+   One layer: a scrim, then each open dialog above the last. The layer lives in the window (default)
+   or in the page (Scope: Page), which UI SDK supports with `inline` + `modal="trap-focus"`.
+   --stack mirrors UI SDK's --dialog-stack: how many dialogs are open above this one. */
+#layer { position: absolute; inset: 0; z-index: 100; pointer-events: none; }
+#layer.on { pointer-events: auto; }
+#win > #layer { border-radius: 12px; }
+.page > #layer { border-radius: 12px; overflow: hidden; }
+.scrim { position: absolute; inset: 0; background: var(--scrim); opacity: 0; border-radius: inherit;
+  transition: opacity calc(180ms * var(--slow)) var(--ease); }
+.scrim.show { opacity: 1; }
+.scrim.out { transition-duration: calc(120ms * var(--slow)); }
+
+.dlg { position: absolute; inset: 0; margin: auto; height: fit-content; max-height: calc(100% - 48px); max-width: calc(100% - 32px);
+  display: flex; flex-direction: column; background: var(--pop); color: var(--ink); border-radius: 16px; outline: none;
+  box-shadow: var(--pop-edge), var(--pop-hi), var(--pop-shadow);
+  transform-origin: 50% 50%;
+  transition:
+    opacity calc(160ms * var(--slow)) var(--ease),
+    scale calc(200ms * var(--slow)) var(--ease),
+    translate calc(200ms * var(--slow)) var(--ease),
+    transform calc(220ms * var(--slow)) var(--ease); }
+.dlg[hidden] { display: none; }
+.dlg.s { width: 360px; padding: 20px; gap: 6px; }
+.dlg.m { width: 480px; }
+.dlg.l { inset: 32px; height: auto; max-height: none; max-width: 1240px; margin: 0 auto; width: auto; }
+.page > #layer .dlg.l { inset: 10px; max-width: none; border-radius: 12px; }
+
+/* Opening and closing. */
+#layer[data-motion="pop"] .dlg[data-starting] { opacity: 0; scale: .96; }
+#layer[data-motion="rise"] .dlg[data-starting] { opacity: 0; translate: 0 10px; }
+#layer[data-motion="fade"] .dlg[data-starting] { opacity: 0; }
+.dlg.l[data-starting] { scale: .985 !important; translate: 0 !important; }
+.dlg[data-ending] { opacity: 0; scale: .98; transition-duration: calc(120ms * var(--slow)); }
+.dlg[data-sheet][data-starting] { scale: 1 !important; translate: 0 -12px !important; }
+
+/* Inside a dialog: its own dimming layer, used when a dialog opens above it. */
+.dlg > .dim { position: absolute; inset: 0; border-radius: inherit; background: var(--dim); opacity: 0; pointer-events: none; z-index: 5;
+  transition: opacity calc(200ms * var(--slow)) var(--ease); }
+
+/* Nested · A: Step back. The parent shrinks a step, rises 12 px and dims; one scrim for the stack. */
+#layer[data-nest="step"] .dlg[data-nested-open] { transform: translateY(calc(-12px * var(--stack))) scale(calc(1 - .035 * var(--stack))); }
+#layer[data-nest="step"] .dlg.l[data-nested-open] { transform: translateY(calc(-8px * var(--stack))) scale(calc(1 - .02 * var(--stack))); }
+#layer[data-nest="step"] .dlg[data-nested-open] > .dim,
+#layer[data-nest="sheet"] .dlg[data-nested-open] > .dim { opacity: 1; }
+#layer[data-nest="step"] .scrim.nested,
+#layer[data-nest="sheet"] .scrim.nested { background: transparent; }
+
+/* Nested · B: Sheet. The child drops from the parent's top edge, as a macOS sheet; the parent stays and dims. */
+.dlg[data-sheet] { transform-origin: 50% 0; }
+
+/* Nested · C: Recede. The parent stays put; a soft blur and dim come between. Only opacity animates. */
+#layer[data-nest="recede"] .scrim.nested { background: color-mix(in oklab, var(--scrim) 45%, transparent);
+  -webkit-backdrop-filter: blur(6px) saturate(.9); backdrop-filter: blur(6px) saturate(.9); }
+
+/* Nested · D: Plain. UI SDK out of the box: a second scrim and nothing else. For comparison. */
+
+/* Dialog parts. */
+.d-close { position: absolute; top: 12px; right: 12px; width: 28px; height: 28px; border-radius: 7px; display: grid; place-items: center; color: var(--muted); z-index: 2; }
+.d-close:hover { background: var(--hover); color: var(--ink); }
+.d-close:active { background: var(--pressed); }
+.d-head { padding: 18px 56px 0 20px; display: flex; flex-direction: column; gap: 4px; }
+.d-title { font-size: 15px; font-weight: 600; line-height: 22px; }
+.dlg.s .d-title { font-size: 14px; line-height: 20px; }
+.d-desc { color: var(--soft); line-height: 1.5; }
+.d-body { padding: 16px 20px 0; display: flex; flex-direction: column; gap: 16px; overflow: auto; min-height: 0; }
+.d-foot { padding: 20px 20px 20px; display: flex; align-items: center; gap: 6px; }
+.d-foot .sp { flex: 1; }
+.dlg.s .d-foot { padding: 14px 0 0; justify-content: flex-end; }
+.quote { background: var(--block); border-radius: 10px; padding: 10px 14px; font-size: 14px; line-height: 1.6; color: var(--soft); }
+.meta { display: flex; gap: 14px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.meta i { font-style: normal; display: inline-flex; align-items: center; gap: 5px; }
+.meta .dot { width: 6px; height: 6px; border-radius: 2px; background: var(--accent); }
+
+/* The large dialog: a bar in place of the heading, then the work. */
+.d-bar { height: 44px; flex: none; display: flex; align-items: center; gap: 4px; padding: 0 8px 0 20px; }
+.d-bar .d-title { font-size: 13px; line-height: 20px; }
+.d-bar .crumb { color: var(--muted); margin-left: 6px; }
+.d-bar .sp { flex: 1; }
+.d-bar .tool { height: 28px; min-width: 28px; padding: 0 6px; border-radius: 7px; display: inline-grid; place-items: center; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.d-bar .tool:hover { background: var(--hover); color: var(--ink); }
+.d-bar .gap { width: 8px; }
+.d-bar .d-close { position: static; }
+
+/* The map (a stand-in: the map gets its own round). */
+.map { position: relative; flex: 1; min-height: 0; margin: 0 6px 6px; border-radius: 10px; overflow: hidden;
+  background-color: color-mix(in oklab, var(--ink) 2.5%, transparent);
+  background-image: radial-gradient(color-mix(in oklab, var(--ink) 9%, transparent) 1px, transparent 1.2px); background-size: 20px 20px; }
+.map .stage { position: absolute; left: 50%; top: 50%; width: 1000px; height: 640px; translate: -50% -50%; scale: var(--z, 1); transition: scale calc(180ms * var(--slow)) var(--ease); }
+.map svg.edges { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.map svg.edges path { fill: none; stroke: var(--twig); stroke-width: 1.5; }
+.map svg.edges path.cur { stroke: var(--accent); stroke-width: 2; }
+.node { position: absolute; width: 200px; height: 52px; border-radius: 10px; padding: 7px 12px; background: var(--pop);
+  box-shadow: 0 0 0 1px var(--hair); display: flex; flex-direction: column; justify-content: center; gap: 1px; color: var(--muted); }
+.node:hover { box-shadow: 0 0 0 1px var(--twig); background: color-mix(in oklab, var(--ink) 3%, var(--pop)); }
+.node b { font-weight: 400; font-size: 11.5px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.node span { font-size: 12.5px; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.node.cur span { color: var(--ink); }
+.node.cur { box-shadow: 0 0 0 1px color-mix(in oklab, var(--accent) 45%, transparent); }
+.node.here { box-shadow: 0 0 0 2px var(--accent); }
+.node.here b::after { content: "You're here"; margin-left: auto; color: var(--success); }
+.map .foot { position: absolute; left: 14px; bottom: 10px; right: 14px; display: flex; font-size: 12px; color: var(--muted); pointer-events: none; }
+.map .foot .sp { flex: 1; }
+.map .legend { display: inline-flex; align-items: center; gap: 6px; }
+.map .legend i { width: 14px; height: 2px; border-radius: 1px; background: var(--accent); }
+</style>
+</head>
+<body data-th="dark">
+
+<div id="ctl">
+  <div class="g" data-k="nest"><span>Nested</span>
+    <button data-v="step" aria-pressed="true"><small>A</small>Step back</button>
+    <button data-v="sheet"><small>B</small>Sheet</button>
+    <button data-v="recede"><small>C</small>Recede</button>
+    <button data-v="plain"><small>D</small>Plain</button>
+  </div>
+  <div class="g" data-k="motion"><span>Open</span>
+    <button data-v="pop" aria-pressed="true">Pop</button>
+    <button data-v="rise">Rise</button>
+    <button data-v="fade">Fade</button>
+  </div>
+  <div class="g" data-k="scope"><span>Scope</span>
+    <button data-v="win" aria-pressed="true">Window</button>
+    <button data-v="page">Page</button>
+  </div>
+  <div class="g" data-k="speed"><span>Speed</span>
+    <button data-v="1" aria-pressed="true">1×</button>
+    <button data-v="4">¼×</button>
+  </div>
+  <div class="g" data-k="th"><span>Theme</span>
+    <button data-v="dark" aria-pressed="true">Dark</button>
+    <button data-v="light">Light</button>
+  </div>
+  <span class="sep"></span>
+  <div class="g"><span>Open</span>
+    <button id="o-map">Map <small style="margin-left:4px">⇧⌘G</small></button>
+    <button id="o-details">Chat details</button>
+    <button id="o-confirm">Confirm</button>
+    <button id="o-three">Three deep</button>
+  </div>
+  <div class="r"><button id="nb" aria-pressed="false">Notes</button></div>
+</div>
+
+<div id="notes">
+  <div class="tabsw"><button data-t="t-rec" aria-pressed="true">Recommendation</button><button data-t="t-res" aria-pressed="false">Research</button><button data-t="t-spec" aria-pressed="false">Spec</button></div>
+  <div id="t-rec">
+    <h2>Dialogs, round 1</h2>
+    <p>One dialog component in three sizes, and one way for a dialog to open above another. Open the Map, click any message, then Delete branch…: that is three deep, the most the app should ever need.</p>
+    <h3>Map in a dialog: yes, with two changes</h3>
+    <ul>
+      <li><b>Agreed: a dialog, not a page.</b> The map is a look at the whole chat and then back. A dialog leaves the chat, its scroll and the draft exactly as they were, which is what replacing the page kept losing.</li>
+      <li><b>Large, window-wide, not full-screen.</b> 32 px of the window shows round it, so it still reads as “above my chat”, not a new place. A page-scoped dialog (Scope: Page) keeps the sidebars live, but the small sidebar map would then sit beside the big one saying the same thing.</li>
+      <li><b>Clicking a message opens it and closes the map.</b> That's the map's main job, so it should be one click. Details and Delete live in the right-click menu or a nested dialog (drawn here, so the nesting can be judged).</li>
+      <li><b>One key opens and closes it</b> (⇧⌘G, as today), Esc closes, and the sidebar map's expand button opens the same dialog at the same place.</li>
+    </ul>
+    <h3>Nested: A, Step back</h3>
+    <p>The dialog underneath shrinks a step, rises 12 px and dims, in 220 ms; the new one pops in front. It says “this is on top of that, and you'll come back to it” without any blur or a second scrim. It is what Base UI's and shadcn's examples and iOS sheets do, so it reads as familiar. On the Large dialog the step is smaller (2%, 8 px) so the map doesn't visibly jump.</p>
+    <p><b>B, Sheet</b> is the most Mac-like and works well from the Map (the child drops from under its bar), but from a small dialog it looks like a box hanging off another box. <b>C, Recede</b> is calm, but blur behind blur costs frames and makes the parent unreadable, which matters when the child asks about it (“Delete this branch?”). <b>D</b> is UI SDK with nothing added: the second scrim darkens the window twice.</p>
+    <h3>Open: Pop</h3>
+    <p>Opacity and scale .96 → 1 in 160/200 ms, close 120 ms. The large dialog starts at .985, so a big surface doesn't zoom. Rise (10 px) is fine too; Fade felt flat.</p>
+  </div>
+  <div id="t-res" hidden>
+    <h2>Research</h2>
+    <h3>UI SDK (installed docs, 0.1.0-beta.20)</h3>
+    <ul>
+      <li>Nesting is built in: a <code>Dialog</code> inside another's content joins its stack. Escape and a backdrop press close only the topmost, focus returns to its trigger, Tab stays inside it, and closing a parent closes its children (reason <code>parent-close</code>).</li>
+      <li>Styling hooks: <code>data-nested-open</code> on the parent and <code>--dialog-stack</code> (dialogs open above this one, 0 for the top). This page uses the same two, so every concept is pure CSS on <code>DialogContent</code>.</li>
+      <li><code>data-starting-style</code> / <code>data-ending-style</code> for in and out; content stays mounted until the exit ends; focus returns as closing starts, so a closing dialog never blocks.</li>
+      <li><code>inline</code> + <code>modal="trap-focus"</code> keeps a dialog inside a frame (Scope: Page). <code>presentation="sheet"</code> exists for touch screens; not needed on desktop.</li>
+      <li>Every dialog shares one top layer, so the scrim of a nested dialog is its own <code>DialogBackdrop</code>: making it transparent (A, B) or a blur (C) is a style, not a structure.</li>
+    </ul>
+    <h3>Base UI and shadcn</h3>
+    <ul>
+      <li>Base UI exposes the same idea as <code>--nested-dialogs</code> and <code>data-nested-dialog-open</code>; its nested example scales the parent down and moves it up a little, and dims it with a pseudo-element. shadcn's dialog sits on Radix or Base UI and adds nothing for nesting.</li>
+      <li>Vaul (the drawer shadcn uses) scales the page behind an open drawer, and a nested drawer scales the drawer behind it: the same “step back”.</li>
+    </ul>
+    <h3>Platform and guidance</h3>
+    <ul>
+      <li>macOS sheets come down from the window's title bar and stay attached; a second sheet replaces the first or drops from it. That is concept B.</li>
+      <li>NN/g and Apple both treat modals as interruptions: keep them short, give a clear way out, and avoid stacking. Two levels is normal; a third only for a confirmation.</li>
+      <li>Motion for an app opened many times a day: under 200 ms in, faster out, opacity and transform only (the Context menus round). Blur is never animated; C fades a static blur in.</li>
+    </ul>
+  </div>
+  <div id="t-spec" hidden>
+    <h2>Spec (as drawn)</h2>
+    <table>
+      <tr><td>Sizes</td><td>S 360 px (questions, the existing AlertDialog), M 480 px (a short task, a form), L the window less 32 px, at most 1240 px (a tool: the map, later search or the model library)</td></tr>
+      <tr><td>Material</td><td>Solid <code>pop</code> ground, 16 px radius, the menus' edge and highlight, a deeper shadow. Not frosted: dialogs hold reading and fields</td></tr>
+      <tr><td>Scrim</td><td>Dark 45% black, light 24% ink. One scrim for the whole stack (A, B)</td></tr>
+      <tr><td>S, M</td><td>Title 15 px semibold (14 in S) on the 20 px edge, description in soft ink 4 px under it, body 16 px below, actions at the end, the agreeing one last. A destructive action sits alone at the start</td></tr>
+      <tr><td>Close</td><td>A 28 px ghost × 12 px from the top and end, on M and L. S has none: it is answered</td></tr>
+      <tr><td>L</td><td>A 44 px bar in place of the heading: title, context in muted, tools, then ×. The work fills the rest, 6 px in</td></tr>
+      <tr><td>Open</td><td>Opacity 160 ms, scale .96 → 1 200 ms, <code>ease-hk</code>. L from .985. Close 120 ms to .98</td></tr>
+      <tr><td>Nested (A)</td><td>Parent: scale 1 − .035 × stack, up 12 px × stack, a 30% dim inside it (light 14%), 220 ms. L: .02 and 8 px</td></tr>
+      <tr><td>Dismiss</td><td>Esc and the scrim close the top one only. A dialog with unsaved input asks first (UI SDK's dirty-form pattern)</td></tr>
+      <tr><td>Reduced motion</td><td>No movement; the stack still dims</td></tr>
+    </table>
+  </div>
+</div>
+
+<div id="win">
+  <div class="tb">
+    <div class="lights"><i></i><i></i><i></i></div>
+    <div class="t"><svg class="i" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M4 6h16M4 12h10M4 18h7"/></svg>Letter to Mika</div>
+  </div>
+  <div class="rail">
+    <div class="grp">
+      <div class="ib on"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v10H9l-5 4z"/></svg></div>
+      <div class="ib"><svg class="i" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/></svg></div>
+      <div class="ib"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></div>
+    </div>
+  </div>
+  <div class="lcard">
+    <div class="shead">Library</div>
+    <div class="sh">Today</div>
+    <div class="row open"><span class="col"><svg class="i" viewBox="0 0 24 24" style="width:15px;height:15px"><path d="M4 5h16v10H9l-5 4z"/></svg></span>Letter to Mika</div>
+    <div class="row"><span class="col"><svg class="i" viewBox="0 0 24 24" style="width:15px;height:15px"><path d="M4 5h16v10H9l-5 4z"/></svg></span>Chapter 3, the harbour</div>
+    <div class="row"><span class="col"><svg class="i" viewBox="0 0 24 24" style="width:15px;height:15px"><path d="M6 3h9l4 4v14H6z"/></svg></span>Journal · 18 December</div>
+    <div class="sh">Earlier</div>
+    <div class="row"><span class="col"><svg class="i" viewBox="0 0 24 24" style="width:15px;height:15px"><path d="M4 5h16v10H9l-5 4z"/></svg></span>Moving checklist</div>
+    <div class="row"><span class="col"><svg class="i" viewBox="0 0 24 24" style="width:15px;height:15px"><path d="M4 5h16v10H9l-5 4z"/></svg></span>Lemon tree care</div>
+  </div>
+  <div class="page">
+    <div class="ptop"><b>Letter to Mika</b><span>· Claude Opus</span><span class="sp"></span>
+      <button class="ib" id="p-map" title="Map  ⇧⌘G" aria-label="Map"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="19" r="2"/><path d="M12 7v4M12 11c-6 0-6 3-6 6M12 11c6 0 6 3 6 6"/></svg></button>
+    </div>
+    <div class="scroll"><div class="col-chat">
+      <div class="u"><div class="bub">Perfect. Now a P.S. — something small about the lemon tree.</div></div>
+      <div class="a"><p>P.S. The tree has three lemons on it this week, the first since you planted it. We'll leave a note for the new people to water it on Sundays, the way you always did.</p><p>Do you want it shorter, or a line about visiting in spring?</p></div>
+      <div class="u"><div class="bub">Keep it. Can we make the opening warmer?</div></div>
+      <div class="a"><p>Dear Mika,</p><p>I've been meaning to write since the boxes started piling up in the hall. We're moving at the end of January — not far, but far enough that the garden stays behind, and with it the lemon tree you planted the summer you stayed with us.</p></div>
+    </div></div>
+    <div class="sheet"><div class="ph">Write a message…</div><div class="sb"><b>Claude Opus</b><span>High</span><span class="send"><svg class="i" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M12 19V5M6 11l6-6 6 6"/></svg></span></div></div>
+  </div>
+
+  <div id="layer" data-nest="step" data-motion="pop"></div>
+</div>
+
+<!-- Dialog templates -->
+<template id="tpl-map">
+  <div class="dlg l" role="dialog" aria-modal="true" aria-labelledby="map-t" tabindex="-1">
+    <div class="d-bar">
+      <span class="d-title" id="map-t">Map</span><span class="crumb">Letter to Mika</span>
+      <span class="sp"></span>
+      <button class="tool" data-z="-" aria-label="Zoom out"><svg class="i" viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button>
+      <button class="tool zv" data-z="fit">100%</button>
+      <button class="tool" data-z="+" aria-label="Zoom in"><svg class="i" viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg></button>
+      <button class="tool" data-z="fit" aria-label="Fit"><svg class="i" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      <span class="gap"></span>
+      <button class="d-close" data-close aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="map"><div class="stage"><svg class="edges"></svg></div>
+      <div class="foot"><span>14 messages · 4 branches</span><span class="sp"></span><span class="legend"><i></i>Your branch</span></div>
+    </div>
+    <div class="dim"></div>
+  </div>
+</template>
+
+<template id="tpl-branch">
+  <div class="dlg m" role="dialog" aria-modal="true" aria-labelledby="br-t" tabindex="-1">
+    <button class="d-close" data-close aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="d-head"><div class="d-title" id="br-t">Reply</div><div class="d-desc">Claude Opus · 18 December, 14:02</div></div>
+    <div class="d-body">
+      <div class="quote" data-q></div>
+      <div class="meta"><i><span class="dot"></span>On your branch</i><i>3 messages under it</i></div>
+    </div>
+    <div class="d-foot">
+      <button class="btn dng" data-open="confirm-branch">Delete branch…</button>
+      <span class="sp"></span>
+      <button class="btn sec" data-close>Cancel</button>
+      <button class="btn pri" data-closeall>Open here</button>
+    </div>
+    <div class="dim"></div>
+  </div>
+</template>
+
+<template id="tpl-details">
+  <div class="dlg m" role="dialog" aria-modal="true" aria-labelledby="dt-t" tabindex="-1">
+    <button class="d-close" data-close aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="d-head"><div class="d-title" id="dt-t">Chat details</div><div class="d-desc">How this chat is named and where it's kept.</div></div>
+    <div class="d-body">
+      <div class="fld"><label for="f-n">Name</label><input class="in" id="f-n" value="Letter to Mika"></div>
+      <div class="fld"><label>Folder</label><button class="in sel">Letters<svg class="i" viewBox="0 0 24 24"><path d="M8 10l4-4 4 4M8 14l4 4 4-4"/></svg></button></div>
+      <div class="fld"><label for="f-d">Note</label><textarea class="in" id="f-d" placeholder="A line to find it by later"></textarea></div>
+    </div>
+    <div class="d-foot">
+      <button class="btn dng" data-open="confirm-chat">Delete chat…</button>
+      <span class="sp"></span>
+      <button class="btn sec" data-close>Cancel</button>
+      <button class="btn pri" data-close>Save</button>
+    </div>
+    <div class="dim"></div>
+  </div>
+</template>
+
+<template id="tpl-confirm-branch">
+  <div class="dlg s" role="alertdialog" aria-modal="true" aria-labelledby="cb-t" tabindex="-1">
+    <div class="d-title" id="cb-t">Delete this branch?</div>
+    <div class="d-desc">The reply and the 3 messages under it go for good.</div>
+    <div class="d-foot"><button class="btn sec" data-close data-first>Cancel</button><button class="btn cnf" data-closeall>Delete</button></div>
+    <div class="dim"></div>
+  </div>
+</template>
+
+<template id="tpl-confirm-chat">
+  <div class="dlg s" role="alertdialog" aria-modal="true" aria-labelledby="cc-t" tabindex="-1">
+    <div class="d-title" id="cc-t">Delete “Letter to Mika”?</div>
+    <div class="d-desc">All 14 messages and their branches go for good.</div>
+    <div class="d-foot"><button class="btn sec" data-close data-first>Cancel</button><button class="btn cnf" data-closeall>Delete</button></div>
+    <div class="dim"></div>
+  </div>
+</template>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const layer = $("#layer");
+const state = { nest: "step", motion: "pop", scope: "win", speed: "1", th: "dark" };
+const stack = []; // { el, scrim, back }
+
+/* ── Strip ── */
+$$("#ctl .g[data-k]").forEach(g => g.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  const k = g.dataset.k; state[k] = b.dataset.v;
+  $$("button", g).forEach(x => x.setAttribute("aria-pressed", x === b));
+  apply(k);
+}));
+function apply(k) {
+  if (k === "th") document.body.dataset.th = state.th;
+  if (k === "speed") document.documentElement.style.setProperty("--slow", state.speed);
+  if (k === "nest") { layer.dataset.nest = state.nest; relayout(); }
+  if (k === "motion") layer.dataset.motion = state.motion;
+  if (k === "scope") { (state.scope === "page" ? $(".page") : $("#win")).appendChild(layer); requestAnimationFrame(() => { relayout(); fitMap(); }); }
+}
+$("#nb").onclick = () => { const o = $("#notes").classList.toggle("open"); $("#nb").setAttribute("aria-pressed", o); };
+$$("#notes .tabsw button").forEach(b => b.onclick = () => {
+  $$("#notes .tabsw button").forEach(x => { x.setAttribute("aria-pressed", x === b); $("#" + x.dataset.t).hidden = x !== b; });
+});
+
+/* ── Stack ── */
+function open(name, data) {
+  const el = $("#tpl-" + name).content.firstElementChild.cloneNode(true);
+  const scrim = document.createElement("div");
+  scrim.className = "scrim" + (stack.length ? " nested" : "");
+  const back = document.activeElement;
+  layer.append(scrim, el);
+  stack.push({ el, scrim, back, name });
+  wire(el, name, data);
+  el.setAttribute("data-starting", "");
+  layer.classList.add("on");
+  sync();
+  void el.offsetWidth; // commit the starting style
+  requestAnimationFrame(() => {
+    el.removeAttribute("data-starting");
+    scrim.classList.add("show");
+  });
+  (el.querySelector("[data-first]") || el).focus({ preventScroll: true });
+}
+function close(all) {
+  const n = all ? stack.length : 1;
+  for (let i = 0; i < n; i++) {
+    const it = stack.pop(); if (!it) break;
+    it.el.setAttribute("data-ending", "");
+    it.scrim.classList.add("out"); it.scrim.classList.remove("show");
+    const ms = 130 * Number(state.speed);
+    setTimeout(() => { it.el.remove(); it.scrim.remove(); }, ms);
+    if (i === n - 1 && it.back && document.contains(it.back)) it.back.focus({ preventScroll: true });
+  }
+  sync();
+  if (!stack.length) setTimeout(() => { if (!stack.length) layer.classList.remove("on"); }, 130 * Number(state.speed));
+}
+function sync() {
+  stack.forEach((it, i) => {
+    const above = stack.length - 1 - i;
+    it.el.style.setProperty("--stack", above);
+    it.el.toggleAttribute("data-nested-open", above > 0);
+    it.el.inert = above > 0;
+  });
+}
+/* Sheet: a nested dialog drops from its parent's top edge, under the bar of a large one. */
+function relayout() {
+  stack.forEach((it, i) => {
+    const el = it.el;
+    if (state.nest === "sheet" && i > 0) {
+      const p = stack[i - 1].el;
+      const top = p.offsetTop + (p.querySelector(".d-bar") ? 44 : 0);
+      el.style.top = top + "px"; el.style.bottom = "auto"; el.style.margin = "0 auto";
+      el.style.borderRadius = "0 0 16px 16px";
+      el.setAttribute("data-sheet", "");
+    } else {
+      el.style.top = el.style.bottom = el.style.margin = el.style.borderRadius = "";
+      el.removeAttribute("data-sheet");
+    }
+  });
+}
+const _open = open;
+open = function (name, data) { _open(name, data); relayout(); };
+
+layer.addEventListener("click", e => {
+  if (e.target.classList.contains("scrim")) close();
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && stack.length) { e.preventDefault(); close(); }
+  if (e.key.toLowerCase() === "g" && e.shiftKey && (e.metaKey || e.ctrlKey)) {
+    e.preventDefault();
+    if (stack.length && stack[0].name === "map") close(true); else if (!stack.length) open("map");
+  }
+});
+
+function wire(el, name, data) {
+  $$("[data-close]", el).forEach(b => b.addEventListener("click", () => close()));
+  $$("[data-closeall]", el).forEach(b => b.addEventListener("click", () => close(true)));
+  $$("[data-open]", el).forEach(b => b.addEventListener("click", () => open(b.dataset.open)));
+  if (name === "map") buildMap(el);
+  if (name === "branch" && data) {
+    $(".d-title", el).textContent = data.who === "You" ? "Your message" : "Reply";
+    $(".d-desc", el).textContent = (data.who === "You" ? "You" : "Claude Opus") + " · 18 December, 14:02";
+    $("[data-q]", el).textContent = data.full || data.text;
+    const m = $(".meta", el);
+    m.innerHTML = (data.cur ? '<i><span class="dot"></span>On your branch</i>' : "<i>Another branch</i>") + `<i>${data.under} message${data.under === 1 ? "" : "s"} under it</i>`;
+    if (!data.under) $("[data-open]", el).textContent = "Delete message…";
+  }
+}
+
+/* ── The map (stand-in) ── */
+const N = [
+  { id: 1, x: 400, y: 10, who: "You", text: "Help me write a letter to Mika about the move", cur: 1 },
+  { id: 2, p: 1, x: 400, y: 92, who: "Claude Opus", text: "Here's a first draft: warm, short, and…", cur: 1 },
+  { id: 3, p: 2, x: 140, y: 174, who: "You", text: "Make it less formal" },
+  { id: 4, p: 2, x: 600, y: 174, who: "You", text: "Add the part about the garden", cur: 1 },
+  { id: 5, p: 3, x: 140, y: 256, who: "Claude Opus", text: "Hey Mika, big news from our end…" },
+  { id: 6, p: 5, x: 140, y: 338, who: "You", text: "Shorter, please" },
+  { id: 7, p: 6, x: 140, y: 420, who: "Claude Opus", text: "Mika, we're moving. Not far…" },
+  { id: 8, p: 4, x: 600, y: 256, who: "Claude Opus", text: "Dear Mika, I've been meaning to write…", cur: 1 },
+  { id: 9, p: 8, x: 480, y: 338, who: "You", text: "Mention the lemon tree", cur: 1 },
+  { id: 10, p: 8, x: 760, y: 338, who: "You", text: "Translate it to Japanese" },
+  { id: 11, p: 9, x: 480, y: 420, who: "Claude Opus", text: "…and the lemon tree you planted the summer…", cur: 1 },
+  { id: 12, p: 10, x: 760, y: 420, who: "Claude Opus", text: "ミカへ　引っ越しのことを書こうと…" },
+  { id: 13, p: 11, x: 480, y: 502, who: "You", text: "Perfect. Now a P.S.", cur: 1 },
+  { id: 14, p: 13, x: 480, y: 584, who: "Claude Opus", text: "P.S. The tree has three lemons on it this week…", cur: 1, here: 1,
+    full: "P.S. The tree has three lemons on it this week, the first since you planted it. We'll leave a note for the new people to water it on Sundays, the way you always did." },
+];
+N.forEach(n => n.under = countUnder(n.id));
+function countUnder(id) { return N.filter(c => c.p === id).reduce((s, c) => s + 1 + countUnder(c.id), 0); }
+let zoom = 1, fitZ = 1;
+function buildMap(el) {
+  const stage = $(".stage", el), svg = $("svg.edges", el);
+  N.forEach(n => {
+    if (n.p) {
+      const p = N.find(q => q.id === n.p);
+      const x1 = p.x + 100, y1 = p.y + 52, x2 = n.x + 100, y2 = n.y, my = (y1 + y2) / 2;
+      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      path.setAttribute("d", `M${x1} ${y1} C${x1} ${my} ${x2} ${my} ${x2} ${y2}`);
+      if (n.cur) path.setAttribute("class", "cur");
+      svg.append(path);
+    }
+    const b = document.createElement("button");
+    b.className = "node" + (n.cur ? " cur" : "") + (n.here ? " here" : "");
+    b.style.left = n.x + "px"; b.style.top = n.y + "px";
+    b.innerHTML = `<b>${n.who}</b><span></span>`;
+    $("span", b).textContent = n.text;
+    b.onclick = () => open("branch", n);
+    stage.append(b);
+  });
+  // svg paths drawn above need to sit under nodes
+  stage.prepend(svg);
+  $$("[data-z]", el).forEach(t => t.onclick = () => {
+    const v = t.dataset.z;
+    zoom = v === "+" ? Math.min(1.6, zoom + .1) : v === "-" ? Math.max(.4, zoom - .1) : fitZ;
+    setZoom(el);
+  });
+  requestAnimationFrame(() => fitMap());
+}
+function fitMap() {
+  const it = stack.find(s => s.name === "map"); if (!it) return;
+  const m = $(".map", it.el); const r = m.getBoundingClientRect();
+  fitZ = Math.min(1, (r.width - 48) / 1000, (r.height - 56) / 640);
+  zoom = fitZ; setZoom(it.el);
+}
+function setZoom(el) {
+  $(".stage", el).style.setProperty("--z", zoom);
+  $(".zv", el).textContent = Math.round(zoom * 100) + "%";
+}
+addEventListener("resize", () => { fitMap(); relayout(); });
+
+/* ── Openers ── */
+$("#o-map").onclick = $("#p-map").onclick = () => { close(true); setTimeout(() => open("map"), stack.length ? 140 : 0); };
+$("#o-details").onclick = () => { close(true); open("details"); };
+$("#o-confirm").onclick = () => { close(true); open("confirm-chat"); };
+$("#o-three").onclick = () => {
+  close(true);
+  open("map");
+  setTimeout(() => open("branch", N.find(n => n.id === 11)), 260 * Number(state.speed));
+  setTimeout(() => open("confirm-branch"), 560 * Number(state.speed));
+};
+</script>
+</body>
+</html>

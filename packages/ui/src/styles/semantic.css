@@ -29,6 +29,8 @@
   --hk-primary-pressed: color-mix(in oklab, var(--hk-primary) 83%, var(--hk-surface));
   --hk-danger-pressed: color-mix(in oklab, var(--hk-danger) 23%, transparent);
   --hk-scrim: color-mix(in oklab, #000 40%, transparent);
+  /* A dialog with another open above it dims under it (DECISIONS.md, Dialogs). */
+  --hk-dim: color-mix(in oklab, #000 30%, transparent);
 
   /* Menus (DECISIONS.md, Context menus): Frost, the pop ground at 68% with blur. */
   --hk-glass: color-mix(in oklab, var(--hk-pop) 68%, transparent);
@@ -37,6 +39,12 @@
     inset 0 0 0 1px color-mix(in oklab, #fff 7%, transparent),
     0 14px 36px color-mix(in oklab, #000 45%, transparent),
     0 2px 6px color-mix(in oklab, #000 25%, transparent);
+  /* Dialogs: the menus' edge and highlight, a deeper shadow. */
+  --hk-dialog-shadow:
+    0 0 0 0.5px color-mix(in oklab, #000 60%, transparent),
+    inset 0 0 0 1px color-mix(in oklab, #fff 7%, transparent),
+    0 24px 64px color-mix(in oklab, #000 50%, transparent),
+    0 4px 12px color-mix(in oklab, #000 28%, transparent);
 
   /* The system font, with Inter as the fallback where the system's is poor (DECISIONS.md, Interface
      type). system-ui is left out on purpose, so Linux reaches Inter. Inter and Geist Mono still need
@@ -71,6 +79,8 @@
   --hk-motion-press: 40ms;
   --hk-motion-menu-in: 170ms;
   --hk-motion-menu-out: 110ms;
+  --hk-motion-dialog-in: 200ms;
+  --hk-motion-dialog-out: 120ms;
   --hk-ease: cubic-bezier(0.22, 1, 0.36, 1);
 
   --hk-control-h: 2.25rem;
@@ -91,6 +101,8 @@
     --hk-motion-press: 0ms;
     --hk-motion-menu-in: 0ms;
     --hk-motion-menu-out: 0ms;
+    --hk-motion-dialog-in: 0ms;
+    --hk-motion-dialog-out: 0ms;
   }
 }
 

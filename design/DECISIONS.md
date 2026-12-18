@@ -290,6 +290,29 @@ An empty field is about 1.2:1 against its ground, short of 3:1: every form field
 
 This extends This chat’s fields and the frame standard (`SYSTEM.md`) to every button and field; nothing there changes.
 
+## Dialogs · round 1
+
+One dialog in three sizes, and one way for a dialog to open above another (`exploration/dialog-round1.html`), drawn on the chat map, which moves out of the page into a dialog: Map → a message → Delete branch…, three deep. Research (Notes, Research tab): UI SDK's nested dialogs (`data-nested-open`, `--dialog-stack`, Escape and the backdrop close only the top one, closing a parent closes its children), Base UI's and shadcn's nested example, Vaul's scaled drawers, macOS sheets, and NN/g on keeping modals short and few. Four nested styles (Step back, Sheet, Recede, Plain), three openings (Pop, Rise, Fade) and two scopes (Window, Page) were compared in both themes.
+
+|          | Decision                                                                                                                                                                                                                                                                              |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sizes    | **S** 360 px, a question (`AlertDialog`). **M** 480 px, a short task or a form. **L** the window less 32 px, at most 1240 px, a tool (the map; later search or the model library)                                                                                                     |
+| Scope    | **Window**: every dialog sits over the whole window with one scrim. Nothing behind stays clickable, so switching chats with the map open can't happen. A dialog for one split pane names its chat instead                                                                             |
+| Material | Solid `pop`, 16 px radius, the menus' edge and highlight, a deeper shadow (`--hk-dialog-shadow`). Not frosted: dialogs hold reading and fields. Scrim `--hk-scrim`                                                                                                                    |
+| S, M     | Title 15 px semibold (14 px in S) on the 20 px edge, the description in soft ink 4 px under it, body 16 px below. Actions at the end, the agreeing one last; a destructive one alone at the start                                                                                     |
+| Close    | A 28 px ghost × 12 px from the top and end, on M and L. S has none: it is answered                                                                                                                                                                                                    |
+| L        | A 44 px bar in place of the heading: the title, context in muted, tools, then ×. The work fills the rest                                                                                                                                                                              |
+| Open     | **Pop**: opacity and scale .96 → 1 in 200 ms, `ease-hk`; L from .985, so a big surface doesn't zoom. Close 120 ms to .98                                                                                                                                                              |
+| Nested   | **Step back**: the dialog below shrinks 3.5%, rises 12 px and dims (`--hk-dim`, 30%) as the new one pops in front; L steps 2% and 8 px. One scrim for the stack: a nested backdrop is clear                                                                                           |
+| Depth    | Two levels is normal; a third only for a confirmation                                                                                                                                                                                                                                 |
+| Dismiss  | Esc and the scrim close the top one only, and focus returns to what opened it. A dialog with unsaved input asks first (UI SDK's `dismissible` and `onDismissAttempt`)                                                                                                                 |
+| Reduced  | No movement; the stack still dims                                                                                                                                                                                                                                                     |
+| The map  | A large dialog over the chat, which keeps its scroll and draft. Opened by “Open map”, a full-width button in a Tools section of This chat (above the system prompt), and ⇧⌘G, which also closes it. Clicking a message opens it there and closes the map. Its look gets its own round |
+
+Recede (the parent stays, a static blur and dim come between) was liked but felt like too much, and blur over blur costs frames and hides the dialog the question is about. Sheet (the new one drops from the parent's top edge, as on macOS) read well from the map but like a box hanging off a box from a small dialog. Plain, UI SDK with nothing added, darkens the window twice. Rise was close to Pop; Fade felt flat. Page scope kept the sidebars live, but put the planned sidebar map beside the big one.
+
+This amends the right rail (Layout and Composer rounds): the Map leaves the rail for This chat's Tools section. The map pane view, the title menu's “Open the map” and the message menu's “Show in Graph” are gone; panes saved on the map open the chat.
+
 ## Open
 
 - Activity: light mode, all workspaces at once, system notifications and the dock badge, snooze (until a time or until something new happens).
@@ -303,3 +326,4 @@ This extends This chat’s fields and the frame standard (`SYSTEM.md`) to every 
 - This chat: Chat settings (temperature, length and the rest), the saved prompts library, the map while a reply is being written, light mode.
 - Buttons and fields: number fields with steppers, segmented controls, checkboxes, radios and switches, and the fields' light mode in use.
 - Context menus: Settings › Translation (your languages, the model used, translating automatically), the popover for a translated selection, and the icon set for key actions in Hugeicons.
+- Dialogs: light mode's scrim and dim (one dark value for now), the map's own look, the sidebar's small map.

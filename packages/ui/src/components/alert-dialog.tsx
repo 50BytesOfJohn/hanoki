@@ -1,5 +1,6 @@
 // AlertDialog: a question that needs an answer before anything else (delete, discard).
-// Pop surface over a scrim, 360 px, the answers at the end, the agreeing one last.
+// The S dialog (DECISIONS.md, Dialogs): 360 px, the answers at the end, the agreeing one last.
+// Inside a Dialog's content it opens above it, and the dialog steps back.
 // <AlertDialog open={open} onOpenChange={setOpen}>
 //   <AlertDialogContent>
 //     <AlertDialogTitle>Delete “Draft”?</AlertDialogTitle>
@@ -17,11 +18,17 @@ import {
   AlertDialogContent as AlertDialogContentRoot,
   AlertDialogDescription as AlertDialogDescriptionRoot,
   AlertDialogTitle as AlertDialogTitleRoot,
+  AlertDialogTrigger,
 } from "@ui-sdk/react/alert-dialog";
 import type { ComponentProps, ReactNode } from "react";
 
 import { cn } from "../lib/cn";
 import { withClassName } from "../lib/class-name";
+import {
+  dialogBackdropClassName,
+  dialogContentClassName,
+  dialogTitleClassName,
+} from "../lib/dialog";
 import { ButtonContent, buttonClassName, buttonLook, type ButtonVariant } from "./button";
 
 function AlertDialogContent({
@@ -31,15 +38,10 @@ function AlertDialogContent({
 }: ComponentProps<typeof AlertDialogContentRoot>) {
   return (
     <>
-      <AlertDialogBackdrop className="fixed inset-0 bg-hk-scrim transition-opacity duration-(--hk-motion-base) data-ending-style:opacity-0 data-starting-style:opacity-0" />
+      <AlertDialogBackdrop className={dialogBackdropClassName} />
       <AlertDialogContentRoot
-        className={withClassName(
-          cn(
-            "fixed top-1/2 left-1/2 flex w-90 max-w-[calc(100vw-32px)] -translate-1/2 flex-col gap-1.5 rounded-hk-sheet bg-hk-pop p-5 text-hk-ui text-hk-ink shadow-hk-pop outline-none",
-            "transition-[opacity,scale] duration-(--hk-motion-menu-in) ease-hk data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-(--hk-motion-menu-out)",
-          ),
-          className,
-        )}
+        data-size="s"
+        className={withClassName(cn(dialogContentClassName, "gap-1.5 p-5"), className)}
         {...props}
       >
         {children as ReactNode}
@@ -50,10 +52,7 @@ function AlertDialogContent({
 
 function AlertDialogTitle({ className, ...props }: ComponentProps<typeof AlertDialogTitleRoot>) {
   return (
-    <AlertDialogTitleRoot
-      className={withClassName("text-[14px] font-semibold", className)}
-      {...props}
-    />
+    <AlertDialogTitleRoot className={withClassName(dialogTitleClassName, className)} {...props} />
   );
 }
 
@@ -94,4 +93,5 @@ export {
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogTitle,
+  AlertDialogTrigger,
 };
