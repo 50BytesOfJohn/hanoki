@@ -24,24 +24,24 @@ export function greet(name: string) {
 }`;
     const result = highlight(source, "tsx");
 
-    expect(await tokenColor(result, "// note")).toBe("var(--code-comment)");
-    expect(await tokenColor(result, "export")).toBe("var(--code-keyword)");
-    expect(await tokenColor(result, "greet")).toBe("var(--code-function)");
-    expect(await tokenColor(result, "string")).toBe("var(--code-type)");
-    expect(await tokenColor(result, "1")).toBe("var(--code-constant)");
+    expect(await tokenColor(result, "// note")).toBe("var(--hk-code-comment)");
+    expect(await tokenColor(result, "export")).toBe("var(--hk-code-keyword)");
+    expect(await tokenColor(result, "greet")).toBe("var(--hk-code-function)");
+    expect(await tokenColor(result, "string")).toBe("var(--hk-code-type)");
+    expect(await tokenColor(result, "1")).toBe("var(--hk-code-constant)");
   });
 
-  it("highlights other grammars and exposes the themed background", async () => {
+  it("highlights other grammars and leaves the ground to the block", async () => {
     const result = await highlight("def f():\n    return 'x'\n", "python");
 
-    expect(result.bg).toContain("var(--background)");
-    expect(result.tokens.flat().map((t) => t.htmlStyle?.color)).toContain("var(--code-keyword)");
+    expect(result.bg).toContain("transparent");
+    expect(result.tokens.flat().map((t) => t.htmlStyle?.color)).toContain("var(--hk-code-keyword)");
   });
 
   it("colors diff additions and removals", async () => {
     const result = highlight("- old\n+ new\n", "diff");
 
-    expect(await tokenColor(result, "- old")).toBe("var(--code-deleted)");
-    expect(await tokenColor(result, "+ new")).toBe("var(--code-inserted)");
+    expect(await tokenColor(result, "- old")).toBe("var(--hk-code-deleted)");
+    expect(await tokenColor(result, "+ new")).toBe("var(--hk-code-inserted)");
   });
 });

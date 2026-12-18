@@ -1,5 +1,4 @@
 import * as React from "react";
-import { createCodePlugin } from "@streamdown/code";
 import { useQuery } from "@tanstack/react-query";
 import { Streamdown } from "streamdown";
 
@@ -64,7 +63,7 @@ import {
   parseMarkdownToTiptap,
   serializeTiptapToMarkdown,
 } from "@shared/tiptap/extensions";
-import { hanokiCodeTheme } from "./code-theme";
+import { CHAT_MARKDOWN_COMPONENTS } from "./chat-code";
 import { groupTraceParts } from "./group-trace-parts";
 import { MessageTiptapEditor } from "./tiptap-editor";
 import { TiptapMessageContent } from "./tiptap-message-content";
@@ -87,10 +86,6 @@ import {
 } from "./translation/message-translation";
 import { getStreamingWorkflowText, WorkflowRunTrace } from "../workflow/workflow-run-view";
 
-// Hanoki is dark-only, so one theme fills both the light and dark slots.
-const STREAMDOWN_PLUGINS = {
-  code: createCodePlugin({ themes: [hanokiCodeTheme, hanokiCodeTheme] }),
-};
 const USER_MESSAGE_CARD_CLASS_NAME =
   "max-w-[85%] rounded-hk-sheet bg-hk-raise px-4 py-2.5 text-hk-message text-hk-ink";
 const ASSISTANT_MESSAGE_CARD_CLASS_NAME = "w-full max-w-full text-hk-prose text-hk-ink";
@@ -139,7 +134,7 @@ const AssistantMessageTextPart = React.memo(function AssistantMessageTextPart({
   return (
     <Streamdown
       mode={isAnimating ? "streaming" : "static"}
-      plugins={STREAMDOWN_PLUGINS}
+      components={CHAT_MARKDOWN_COMPONENTS}
       isAnimating={isAnimating}
       className="text-hk-prose"
     >

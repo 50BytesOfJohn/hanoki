@@ -37,6 +37,8 @@
   --color-hk-ring: var(--hk-ring);
   --color-hk-scrim: var(--hk-scrim);
   --color-hk-dim: var(--hk-dim);
+  --color-hk-code-added: var(--hk-code-added);
+  --color-hk-code-removed: var(--hk-code-removed);
 
   --font-hk-ui: var(--hk-font-ui);
   --font-hk-prose: var(--hk-font-prose);
@@ -57,6 +59,8 @@
   --text-hk-list--line-height: 18px;
   --text-hk-ui: 13px;
   --text-hk-ui--line-height: 1.45;
+  --text-hk-code: 13px;
+  --text-hk-code--line-height: 20px;
   --text-hk-message: 14.5px;
   --text-hk-message--line-height: 1.55;
   --text-hk-prose: 15px;

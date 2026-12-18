@@ -1,6 +1,6 @@
 import type { ThemeInput } from "@streamdown/code";
 
-const color = (name: string) => `var(--code-${name})`;
+const color = (name: string) => `var(--hk-code-${name})`;
 
 const rule = (scope: string[], foreground: string, fontStyle?: string) => ({
   scope,
@@ -8,15 +8,15 @@ const rule = (scope: string[], foreground: string, fontStyle?: string) => ({
 });
 
 /**
- * Syntax colors for chat code blocks, as CSS variables so they stay in `index.css` with the rest
- * of the palette. Shiki passes non-hex values through to the rendered tokens unchanged.
+ * Syntax colours for chat code blocks, as `--hk-code-*` tokens from `@hanoki/ui`, so they follow
+ * the theme. Shiki passes non-hex values through to the rendered tokens unchanged.
  */
 export const hanokiCodeTheme: ThemeInput = {
   name: "hanoki",
   type: "dark",
-  // Matches the code block body behind the `pre`, so the block stays one flat surface.
-  bg: "var(--background)",
-  fg: color("foreground"),
+  // The block draws its own ground; tokens only carry colour.
+  bg: "transparent",
+  fg: color("text"),
   settings: [
     rule(["comment", "punctuation.definition.comment", "string.comment"], color("comment")),
     rule(
@@ -61,7 +61,7 @@ export const hanokiCodeTheme: ThemeInput = {
     ),
     rule(
       ["variable", "variable.parameter", "variable.other.property", "support.variable"],
-      color("foreground"),
+      color("text"),
     ),
     rule(
       ["punctuation", "meta.brace", "keyword.operator", "meta.embedded.punctuation"],
@@ -69,9 +69,9 @@ export const hanokiCodeTheme: ThemeInput = {
     ),
     rule(["markup.inserted", "punctuation.definition.inserted"], color("inserted")),
     rule(["markup.deleted", "punctuation.definition.deleted"], color("deleted")),
-    rule(["markup.bold"], color("foreground"), "bold"),
-    rule(["markup.italic"], color("foreground"), "italic"),
-    rule(["markup.underline.link", "string.other.link"], "var(--link)"),
+    rule(["markup.bold"], color("text"), "bold"),
+    rule(["markup.italic"], color("text"), "italic"),
+    rule(["markup.underline.link", "string.other.link"], color("string")),
     rule(["invalid", "invalid.illegal"], color("deleted")),
   ],
 };

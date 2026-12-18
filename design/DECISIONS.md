@@ -332,6 +332,25 @@ Recede (the parent stays, a static blur and dim come between) was liked but felt
 
 This amends the right rail (Layout and Composer rounds): the Map leaves the rail for This chat's Tools section. The map pane view, the title menu's “Open the map” and the message menu's “Show in Graph” are gone; panes saved on the map open the chat.
 
+## Code blocks · round 1
+
+Code in replies was Streamdown's default: a bordered box with a second bordered box inside, line numbers on every block, download and copy floating over the code, and syntax colours with sage keywords. It moved to `@hanoki/ui` (`CodeBlock`), drawn in the app rather than in an exploration page; a later round may still redraw it.
+
+|               | Decision                                                                                                                                                                                                                |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Shape         | One soft ground (`island`, 4.5% ink) with the 10 px island radius. No edge, no box inside it; the header and the code share the ground                                                                                  |
+| Header        | 32 px: the language as people call it (“TypeScript”, “Shell”, “Changes” for a diff), 12 px muted on the 14 px inner edge; nothing for plain text. Actions at the end, 4 px in                                           |
+| Actions       | Copy (S ghost icon, “Copy”, a sage tick and “Copied” for 2 s, announced). Wrap lines (S toggle) only when a line is longer than the block. Download is gone: Copy covers it                                             |
+| Code          | The system mono at 13 px on 20 px lines (`text-hk-code`), 14 px sides, 12 px below. Code scrolls sideways; plain text and Markdown fences wrap                                                                          |
+| Colour        | **Ink and paper** (`--hk-code-*`): structure is ink at different strengths (keywords and names in ink, the rest softer, punctuation and comments muted); only literals take a warm hue. No sage: it marks what is yours |
+| Line numbers  | Off. Shown, muted and tabular, only when the fence gives a start line (` ```ts startLine=40 `), because then the lines are being referred to                                                                            |
+| Diffs         | Added and removed lines get a faint ground (success 11%, danger 9%) as well as their colour, so they read without colour too                                                                                            |
+| Long blocks   | Never folded or capped: replies never fold (Chat window, round 1)                                                                                                                                                       |
+| Inline code   | Mono at 0.87 em on the resting field ground (6% ink), 5 px radius                                                                                                                                                       |
+| While writing | The block grows as the reply streams; highlighting follows as each part arrives, plain ink before that                                                                                                                  |
+
+Tool steps keep the legacy code block until their own round. Mermaid fences show as code: the app doesn't draw diagrams.
+
 ## Open
 
 - Activity: light mode, all workspaces at once, system notifications and the dock badge, snooze (until a time or until something new happens).

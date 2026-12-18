@@ -30,6 +30,20 @@
   --hk-primary-hover: color-mix(in oklab, var(--hk-primary) 91%, var(--hk-surface));
   --hk-primary-pressed: color-mix(in oklab, var(--hk-primary) 83%, var(--hk-surface));
   --hk-danger-pressed: color-mix(in oklab, var(--hk-danger) 23%, transparent);
+  /* Code (DECISIONS.md, Code blocks): ink and paper. Structure is ink at different strengths;
+     only literals take a hue, warm and quiet. Sage stays for what is yours, red for removed lines. */
+  --hk-code-text: color-mix(in oklab, var(--hk-ink) 72%, var(--hk-muted));
+  --hk-code-keyword: var(--hk-ink);
+  --hk-code-function: var(--hk-ink);
+  --hk-code-type: var(--hk-ink);
+  --hk-code-punctuation: color-mix(in oklab, var(--hk-ink) 45%, var(--hk-muted));
+  --hk-code-comment: var(--hk-muted);
+  --hk-code-string: color-mix(in oklab, var(--hk-warn) 72%, var(--hk-ink));
+  --hk-code-constant: color-mix(in oklab, var(--hk-warn) 52%, var(--hk-muted));
+  --hk-code-inserted: var(--hk-success);
+  --hk-code-deleted: var(--hk-danger);
+  --hk-code-added: color-mix(in oklab, var(--hk-success) 11%, transparent);
+  --hk-code-removed: color-mix(in oklab, var(--hk-danger) 9%, transparent);
   --hk-scrim: color-mix(in oklab, #000 40%, transparent);
   /* A dialog with another open above it dims under it (DECISIONS.md, Dialogs). */
   --hk-dim: color-mix(in oklab, #000 30%, transparent);
