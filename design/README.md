@@ -75,7 +75,7 @@ python design/scripts/outline_wordmark.py path/to/Fraunces.ttf design/brand/src/
 | Layout                     | Decided: Two rails, flat sidebars, rail islands    |
 | Chat window                | Decided: bubbles (tool steps still open)           |
 | Composer                   | Decided: Sheet, queue inside, status bar           |
-| Library tree               | Decided: Twig (one column, the twig, the seal)     |
+| Library tree               | Decided: Twig (one column, grey twig, ink ground)  |
 | This chat sidebar          | Decided: selects on top, message list, 20 px edge  |
 | Dialogs                    | Decided: S, M, L; window-wide; Pop; Step back      |
 | Components, UI patterns    | Next (roadmap phase 1)                             |

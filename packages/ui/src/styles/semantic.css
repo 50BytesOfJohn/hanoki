@@ -8,6 +8,8 @@
   /* Grounds: ink over whatever is behind (SYSTEM.md, Spacing and alignment). A resting control
      never takes 10%, which means “this one is on”. */
   --hk-island: color-mix(in oklab, var(--hk-ink) 4.5%, transparent);
+  /* The open item in a list: under hover, so the pointer still reads on it. */
+  --hk-current: color-mix(in oklab, var(--hk-ink) 4%, transparent);
   --hk-hover: color-mix(in oklab, var(--hk-ink) 6%, transparent);
   --hk-field: var(--hk-hover);
   --hk-field-hover: color-mix(in oklab, var(--hk-ink) 9%, transparent);
@@ -79,6 +81,7 @@
   --hk-motion-press: 40ms;
   --hk-motion-menu-in: 170ms;
   --hk-motion-menu-out: 110ms;
+  --hk-motion-menu-sub: 80ms;
   --hk-motion-dialog-in: 200ms;
   --hk-motion-dialog-out: 120ms;
   --hk-ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -101,6 +104,7 @@
     --hk-motion-press: 0ms;
     --hk-motion-menu-in: 0ms;
     --hk-motion-menu-out: 0ms;
+    --hk-motion-menu-sub: 0ms;
     --hk-motion-dialog-in: 0ms;
     --hk-motion-dialog-out: 0ms;
   }

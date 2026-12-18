@@ -1,5 +1,5 @@
 // Select: the Soft field with up-and-down chevrons; its list opens under it, at least as wide,
-// and the seal marks the choice in use.
+// and a tick marks the choice in use.
 // <Select value={level} onValueChange={setLevel}>
 //   <SelectTrigger aria-label="Thinking" />
 //   <SelectContent>{levels.map((l) => <SelectItem key={l} value={l}>{l}</SelectItem>)}</SelectContent>
@@ -29,7 +29,7 @@ import {
   popupSeparatorClassName,
 } from "../lib/popup";
 import { Icon } from "./icon";
-import { Seal } from "./seal";
+import { Tick } from "./tick";
 
 type SelectTriggerProps = ComponentProps<typeof SelectTriggerRoot> & {
   size?: "s" | "m" | "l";
@@ -101,7 +101,7 @@ function SelectItem({ className, children, ...props }: ComponentProps<typeof Sel
   return (
     <SelectItemRoot className={withClassName(popupItemClassName, className)} {...props}>
       <SelectItemIndicator className="absolute start-1.5 flex">
-        <Seal />
+        <Tick />
       </SelectItemIndicator>
       <SelectItemText className="min-w-0 flex-1 truncate">{children as ReactNode}</SelectItemText>
     </SelectItemRoot>

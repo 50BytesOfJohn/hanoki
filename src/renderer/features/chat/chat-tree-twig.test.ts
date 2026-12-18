@@ -12,28 +12,28 @@ const parents: Record<string, string | null> = {
 const parentOf = (id: string) => parents[id] ?? null;
 
 describe("getTwig", () => {
-  it("draws grey steps down to the item's folder and a sage last step ending in the seal", () => {
+  it("steps down through each folder and curves into the open item", () => {
     const rows = ["novel", "drafts", "ch1", "ch3", "notes", "journal"];
     const twig = getTwig(rows, "ch3", parentOf);
-    expect(twig.sealId).toBe("ch3");
-    expect(twig.pieces.get("novel")).toEqual([{ column: 0, part: "start", accent: false }]);
+    expect(twig.endId).toBe("ch3");
+    expect(twig.pieces.get("novel")).toEqual([{ column: 0, part: "start" }]);
     expect(twig.pieces.get("drafts")).toEqual([
-      { column: 0, part: "curve", accent: false },
-      { column: 1, part: "start", accent: true },
+      { column: 0, part: "curve" },
+      { column: 1, part: "start" },
     ]);
-    expect(twig.pieces.get("ch1")).toEqual([{ column: 1, part: "through", accent: true }]);
-    expect(twig.pieces.get("ch3")).toEqual([{ column: 1, part: "end", accent: true }]);
+    expect(twig.pieces.get("ch1")).toEqual([{ column: 1, part: "through" }]);
+    expect(twig.pieces.get("ch3")).toEqual([{ column: 1, part: "curve" }]);
     expect(twig.pieces.has("notes")).toBe(false);
   });
 
   it("ends on a closed folder that hides the open item", () => {
     const twig = getTwig(["novel", "drafts", "notes"], "ch3", parentOf);
-    expect(twig.sealId).toBe("drafts");
-    expect(twig.pieces.get("drafts")).toEqual([{ column: 0, part: "end", accent: true }]);
+    expect(twig.endId).toBe("drafts");
+    expect(twig.pieces.get("drafts")).toEqual([{ column: 0, part: "curve" }]);
   });
 
-  it("puts the seal alone on a top-level item", () => {
+  it("draws no path for a top-level item", () => {
     const twig = getTwig(["novel", "journal"], "journal", parentOf);
-    expect(twig).toEqual({ pieces: new Map(), sealId: "journal" });
+    expect(twig).toEqual({ pieces: new Map(), endId: "journal" });
   });
 });

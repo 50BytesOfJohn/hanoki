@@ -9,7 +9,8 @@
 //   <CommandEmpty>No models match “x”</CommandEmpty>
 // </Command>
 // Items: `size` "m" (32 px), "l" (48 px, a second line), "tile" (a block in a grid).
-// `current` puts the seal in the item's gutter; the ground is only for the pointer and keyboard.
+// `current` puts a tick in the item's gutter; the ground is for the pointer and keyboard. A tile
+// has no gutter, so a current tile takes the sidebar's 4% ground instead, under hover.
 import { Search01Icon } from "@hugeicons/core-free-icons";
 import {
   Command as CommandRoot,
@@ -23,7 +24,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { cn } from "../lib/cn";
 import { withClassName } from "../lib/class-name";
 import { Icon, type IconSvgElement } from "./icon";
-import { Seal } from "./seal";
+import { Tick } from "./tick";
 
 function Command({ className, ...props }: ComponentProps<typeof CommandRoot>) {
   return (
@@ -89,20 +90,15 @@ function CommandItem({ size = "m", current, className, children, ...props }: Com
           "relative flex min-w-0 cursor-default rounded-hk-lg text-hk-ui whitespace-nowrap text-hk-soft outline-none select-none",
           "hover:bg-hk-hover data-highlighted:bg-hk-active data-highlighted:text-hk-ink data-disabled:opacity-40",
           size === "tile"
-            ? "h-21 flex-col gap-0.5 rounded-hk-xl px-3 py-2.75"
+            ? "h-21 flex-col [&:where([data-current])]:bg-hk-current data-current:text-hk-ink gap-0.5 rounded-hk-xl px-3 py-2.75"
             : cn("items-center gap-2.5 ps-5.5 pe-2", size === "l" ? "h-12" : "h-8"),
         ),
         className,
       )}
       {...props}
     >
-      {current ? (
-        <Seal
-          className={cn(
-            "absolute",
-            size === "tile" ? "start-1.5 top-10.25" : "start-2.25 top-[calc(50%-3px)]",
-          )}
-        />
+      {current && size !== "tile" ? (
+        <Tick className="absolute start-1.5 top-[calc(50%-6px)]" />
       ) : null}
       {children}
     </CommandItemRoot>

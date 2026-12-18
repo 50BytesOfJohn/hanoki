@@ -57,14 +57,12 @@ import {
   Row,
   RowDropLine,
   RowEnd,
-  RowGutter,
   RowTwig,
   RowIcon,
   RowInput,
   RowLabel,
   RowNote,
 } from "@hanoki/ui/components/row";
-import { Seal } from "@hanoki/ui/components/seal";
 import { Stack } from "@hanoki/ui/components/stack";
 
 import { useShellPreferences, type ActivityType } from "../shell/shell-store";
@@ -1112,7 +1110,6 @@ function ChatTreeFilterResults({
           title={item.title}
           render={<button type="button" onClick={() => onOpen(item)} />}
         >
-          <RowGutter>{item.id === openItemId ? <Seal /> : null}</RowGutter>
           <ChatTreeItemIcon item={item} />
           <RowLabel>{item.title}</RowLabel>
           <RowEnd>{folder ?? "Library"}</RowEnd>
@@ -1188,7 +1185,7 @@ const ACTIVITY_TYPES: { value: ActivityType; label: string }[] = [
   { value: "terminal", label: "Terminals" },
 ];
 
-// Activity's view options: one type at a time, remembered. Text only, the seal on the choice.
+// Activity's view options: one type at a time, remembered. Text only, a tick on the choice.
 function ActivityOptionsMenu() {
   const activityType = useShellPreferences((s) => s.activityType);
   const setActivityType = useShellPreferences((s) => s.setActivityType);
@@ -1519,7 +1516,6 @@ function ChatActivityListItem({
           }
         }}
       >
-        <RowGutter>{isActive ? <Seal /> : null}</RowGutter>
         <ChatTreeItemIcon item={chat} />
         <RowLabel>{chat.title}</RowLabel>
         <ChatActivityTime chat={chat} />
@@ -1586,12 +1582,13 @@ function ChatTreeItemRow({
   children,
   ...props
 }: React.ComponentProps<typeof Row> & { twig: Twig; treeId: string }) {
+  // A closed folder that hides the open item takes its ground, without aria-current.
+  const hidesOpenItem = twig.endId === treeId && !props.current;
   return (
-    <Row role="treeitem" {...props}>
+    <Row role="treeitem" {...(hidesOpenItem ? { "data-current": "" } : {})} {...props}>
       {twig.pieces.get(treeId)?.map((piece) => (
         <RowTwig key={`${piece.column}-${piece.part}`} {...piece} />
       ))}
-      <RowGutter>{twig.sealId === treeId ? <Seal /> : null}</RowGutter>
       {children}
     </Row>
   );

@@ -84,7 +84,7 @@ interface ModelPickerCommandProps {
 
 /**
  * The model picker (DECISIONS.md, Model picker and thinking): sections on the frame, the list as
- * the page with its search as the first row, the shortcuts under it. The seal marks the model in
+ * the page with its search as the first row, the shortcuts under it. A tick marks the model in
  * use; a row's thinking word (or ⌘E) opens every level beside the picker.
  */
 export function ModelPickerCommand({ selection, onDone, onOpenLibrary }: ModelPickerCommandProps) {

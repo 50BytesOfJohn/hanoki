@@ -9,7 +9,15 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { Button } from "./button";
 import { Input } from "./input";
-import { Menu, MenuContent, MenuItem, MenuRadioGroup, MenuRadioItem, MenuTrigger } from "./menu";
+import {
+  Menu,
+  MenuContent,
+  MenuContextTrigger,
+  MenuItem,
+  MenuRadioGroup,
+  MenuRadioItem,
+  MenuTrigger,
+} from "./menu";
 import { Row, RowLabel } from "./row";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "./select";
 import { Spacer, Stack } from "./stack";
@@ -81,7 +89,7 @@ describe("Toggle", () => {
 });
 
 describe("Menu", () => {
-  it("runs the chosen action and marks the choice in use with the seal", async () => {
+  it("runs the chosen action and marks the choice in use with a tick", async () => {
     const onAction = vi.fn();
     render(
       <Scope>
@@ -101,9 +109,51 @@ describe("Menu", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "More" }));
     const name = await screen.findByRole("menuitemradio", { name: "Name" });
-    expect(name.querySelector("[data-slot=seal]")).not.toBeNull();
+    expect(name.querySelector("[data-slot=tick]")).not.toBeNull();
     fireEvent.click(screen.getByRole("menuitem", { name: "Copy" }));
     expect(onAction).toHaveBeenCalledWith("copy", expect.anything());
+  });
+
+  it("opens at a right-click, with a set pin in sage and the reason a disabled item says", async () => {
+    render(
+      <Scope>
+        <Menu>
+          <MenuContextTrigger>A reply</MenuContextTrigger>
+          <MenuContent aria-label="Reply">
+            <MenuItem icon={Copy01Icon} accent>
+              Unpin
+            </MenuItem>
+            <MenuItem disabled description="Add a model first">
+              Write again
+            </MenuItem>
+          </MenuContent>
+        </Menu>
+      </Scope>,
+    );
+    fireEvent.contextMenu(screen.getByText("A reply"), { button: 2 });
+    const unpin = await screen.findByRole("menuitem", { name: "Unpin" });
+    expect(unpin.querySelector("[data-accent]")).not.toBeNull();
+    const writeAgain = screen.getByRole("menuitem", { name: /Write again/ });
+    expect(writeAgain.getAttribute("aria-disabled")).toBe("true");
+    expect(writeAgain.textContent).toContain("Add a model first");
+  });
+
+  it("opens without animation from the keyboard", async () => {
+    render(
+      <Scope>
+        <Menu>
+          <MenuTrigger render={<Button>More</Button>} />
+          <MenuContent aria-label="More">
+            <MenuItem>Copy</MenuItem>
+          </MenuContent>
+        </Menu>
+      </Scope>,
+    );
+    const trigger = screen.getByRole("button", { name: "More" });
+    trigger.focus();
+    fireEvent.keyDown(trigger, { key: "ArrowDown" });
+    const menu = await screen.findByRole("menu", { name: "More" });
+    expect(menu.hasAttribute("data-instant")).toBe(true);
   });
 });
 

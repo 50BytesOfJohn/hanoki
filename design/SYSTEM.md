@@ -4,7 +4,7 @@ How the new interface is built and how it replaces the old one, a piece at a tim
 
 ## Principles
 
-1. **The writing is the colour.** The interface is ink and paper. One accent, sage, marks what is yours: the current branch, kept versions, the seal. Red is for danger only.
+1. **The writing is the colour.** The interface is ink and paper. One accent, sage, marks what is yours: the current branch, kept versions. Red is for danger only.
 2. **Calm by default, power on demand.** Comfortable spacing for writing; compact density only where people scan or edit many things (inspectors, workflow panels).
 3. **Behaviour comes from UI SDK, never from hand-rolled ARIA.** Keyboard, focus, selection, popups and screen reader support come from tested behaviours.
 4. **Every control has a name.** People with screen readers and Hanoki's own future assistant find controls the same way.
@@ -71,7 +71,7 @@ Rules:
 - Components use `hk-*` utilities or `var(--hk-*)`. No hex, rgb or oklch values, and no arbitrary colour brackets like `bg-[#fff]`, outside the token files.
 - `accent` is for shapes and markers, never running text (it's 4.1:1 on light paper). Sage-coloured text uses `success`.
 - Text needs 4.5:1 against its background. Icons and chevrons that identify a control, and focus rings, need 3:1 (the 55% ring is about 5:1 on dark `panel`). Check in a real browser; jsdom can't see colour.
-- Grounds are not edges. Hover, resting fields and the on or open ground (6–10% ink, about 1.15–1.3:1 on dark `panel`) stay soft on purpose; the text, icon or chevron on them identifies the control. A state that matters (on, open, selected, checked) never relies on its ground alone: pair it with a second signal, the seal or the text going to full ink, and set `aria-current`, `aria-selected` or `aria-checked`.
+- Grounds are not edges. Hover, resting fields and the on or open ground (6–10% ink, about 1.15–1.3:1 on dark `panel`) stay soft on purpose; the text, icon or chevron on them identifies the control. A state that matters (on, open, selected, checked) never relies on its ground alone: pair it with a second signal, the text going to full ink or a tick in a popup, and set `aria-current`, `aria-selected` or `aria-checked`.
 - Semantic tokens are declared on every scope, not just `:root`, because a custom property resolves where it's declared. That's what lets a light island inside a dark window derive its own hover and ring colours.
 
 ## Theming and density
@@ -161,7 +161,7 @@ The decided designs went in ahead of the phase order, so the app can be judged a
 - **Partly migrated surfaces.** Inside the page, legacy parts still run: messages' right-click menus, the right-click quick menu on the composer's model, the model library (Manage models), the workflow pane's model popover, the composer's editor, markdown, terminal, workflow panes, settings, search and toasts. They sit inside the new `data-hk-scope` until each gets its design round. The message bars, the + and send menus and the page header are on `@hanoki/ui`.
 - **The shell** lives in `src/renderer/features/shell/`: `AppShell` (the grid: rails, sidebars, page, status bar), `LeftRail`, `RightRail` and `shell-store` (sidebars open, search open; ⌘B, ⌥⌘B, ⌘K).
 - **Slots, not lifted state.** The This chat sidebar and the status bar read the focused chat pane's live chat context, so the pane renders them and `ShellPortal` puts them in the window's slots (`shell-slots.tsx`). Only the focused pane does.
-- **The twig** is computed by `getTwig` (`features/chat/chat-tree-twig.ts`) from the visible rows and the library snapshot's parent links, and drawn with `RowTwig` pieces; the seal sits in `RowGutter`. Grow motion is not in yet. Activity lists every item type with the remembered type filter; leaves, news and "seen" wait for data the app doesn't keep yet.
+- **The twig** is computed by `getTwig` (`features/chat/chat-tree-twig.ts`) from the visible rows and the library snapshot's parent links, and drawn with `RowTwig` pieces, grey, curving into the open item. The open row takes `Row current` (a 4% ink ground, `--hk-current`); there is no seal (DECISIONS.md, The open item, round 3). Activity lists every item type with the remembered type filter; leaves, news and "seen" wait for data the app doesn't keep yet.
 - **The model picker** is `Command` (new in `@hanoki/ui`) inside `PopoverContent frame`. Thinking is a word on each row that opens a `Menu` of levels beside the picker. Arrow keys move through the grid one tile at a time. Details shows the context size only: prices and release dates aren't in the app's model data yet.
 - **The composer** is `Sheet` (new in `@hanoki/ui`): the queue sits inside it at the top (`SheetQueue`, `SheetQueueItem`), then the editor, then `SheetBar`. ⌥↵ continues the last reply; Send without a reply (⌥⇧↵) waits for an API.
 - **One model picker, two openers.** The composer's word and This chat's Model field (`SelectButton`) open the same picker through `useModelPickerOpen`. Thinking moved out of the composer into This chat's select.

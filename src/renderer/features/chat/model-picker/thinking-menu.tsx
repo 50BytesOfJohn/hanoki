@@ -9,7 +9,7 @@ import { MenuContent, MenuRadioGroup, MenuRadioItem } from "@hanoki/ui/component
 
 /**
  * Every thinking level as a word with its key (DECISIONS.md, Model picker and thinking: List).
- * The seal marks the level in use; ⌫ is Default, 0 is Off, then 1, 2, 3 up the levels. Shared by
+ * A tick marks the level in use; ⌫ is Default, 0 is Off, then 1, 2, 3 up the levels. Shared by
  * the composer's thinking button and the list beside the model picker, so the two agree.
  */
 export function ThinkingMenuContent({

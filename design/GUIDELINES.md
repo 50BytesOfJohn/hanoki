@@ -37,21 +37,21 @@ An ink tile with a paper-coloured twig and a sage seal: ink on a night desk.
 
 ## Colour
 
-Grounds, surfaces and text are neutral paper and ink, so the app never turns brown or green. **Sage marks what is yours**: the seal, the current branch, kept versions and success. **Red is used only for danger.** Everything else is ink at different strengths.
+Grounds, surfaces and text are neutral paper and ink, so the app never turns brown or green. **Sage marks what is yours**: the current branch, kept versions and success. The seal belongs to the logo only; the interface never draws it (DECISIONS.md, The open item, round 3). **Red is used only for danger.** Everything else is ink at different strengths.
 
-| Token     | Light     | Dark      | Use                                                          |
-| --------- | --------- | --------- | ------------------------------------------------------------ |
-| `bg`      | `#F6F5F1` | `#0E0D0C` | Window frame in light mode, until light mode gets its round  |
-| `panel`   | `#F9F8F5` | `#1A1917` | Dark window frame: top bar, rails, sidebars, status bar      |
-| `surface` | `#FDFCFA` | `#252321` | The page: editor, chat, cards, popovers                      |
-| `line`    | `#E0DDD6` | `#34312D` | Borders and dividers                                         |
-| `ink`     | `#1D1C1A` | `#ECE9E3` | Body text and the logo                                       |
-| `muted`   | `#605D57` | `#A29D95` | Secondary text                                               |
-| `primary` | `#1D1C1A` | `#ECE9E3` | Main buttons                                                 |
-| `accent`  | `#5E7F62` | `#A3C3A6` | The seal, current branch. Shapes and marks, not running text |
-| `success` | `#4F6E53` | `#A3C3A6` | Kept, saved, done. Use this for sage-coloured text           |
-| `warn`    | `#7A5A00` | `#DCB866` | Warnings                                                     |
-| `danger`  | `#B0352B` | `#E8796C` | Delete and errors only                                       |
+| Token     | Light     | Dark      | Use                                                                 |
+| --------- | --------- | --------- | ------------------------------------------------------------------- |
+| `bg`      | `#F6F5F1` | `#0E0D0C` | Window frame in light mode, until light mode gets its round         |
+| `panel`   | `#F9F8F5` | `#1A1917` | Dark window frame: top bar, rails, sidebars, status bar             |
+| `surface` | `#FDFCFA` | `#252321` | The page: editor, chat, cards, popovers                             |
+| `line`    | `#E0DDD6` | `#34312D` | Borders and dividers                                                |
+| `ink`     | `#1D1C1A` | `#ECE9E3` | Body text and the logo                                              |
+| `muted`   | `#605D57` | `#A29D95` | Secondary text                                                      |
+| `primary` | `#1D1C1A` | `#ECE9E3` | Main buttons                                                        |
+| `accent`  | `#5E7F62` | `#A3C3A6` | The logo's seal, current branch. Shapes and marks, not running text |
+| `success` | `#4F6E53` | `#A3C3A6` | Kept, saved, done. Use this for sage-coloured text                  |
+| `warn`    | `#7A5A00` | `#DCB866` | Warnings                                                            |
+| `danger`  | `#B0352B` | `#E8796C` | Delete and errors only                                              |
 
 The page, where you read and write, is always the lightest layer. Sidebars have no ground of their own: they sit on the window frame (`panel`), one step below the page (see [DECISIONS.md](DECISIONS.md#composer--round-2), which amends the “Stepped” grounds of the layout round). Every text colour (`ink`, `muted`, `success`, `warn`, `danger`) meets WCAG AA, 4.5:1 against all three grounds, in both themes. Light `accent` reaches 4.1:1, so it is for shapes, icons and markers, and sage text uses `success`.
 
