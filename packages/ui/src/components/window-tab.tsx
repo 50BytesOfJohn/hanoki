@@ -48,14 +48,14 @@ function WindowTab({
       )}
       {...props}
     >
-      {lead ?? (icon ? <Icon icon={icon} size={14} className="text-hk-muted" /> : null)}
+      {lead ?? (icon ? <Icon icon={icon} size={13} className="text-hk-muted" /> : null)}
       <span className="min-w-0 flex-1 truncate">{children}</span>
       {onClose ? (
         <Button
           icon={Cancel01Icon}
           size="s"
           aria-label={closeLabel}
-          className="size-5 min-w-5 opacity-0 group-hover/tab:opacity-100 group-data-active/tab:opacity-60 group-data-active/tab:hover:opacity-100 focus-visible:opacity-100"
+          className="size-5 min-w-5 opacity-0 [&_[data-slot=icon]]:size-3 group-hover/tab:opacity-100 group-data-active/tab:opacity-60 group-data-active/tab:hover:opacity-100 focus-visible:opacity-100"
           onClick={(event) => {
             event.stopPropagation();
             onClose();

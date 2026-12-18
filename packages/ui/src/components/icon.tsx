@@ -5,7 +5,7 @@ import type { ComponentProps } from "react";
 
 import { cn } from "../lib/cn";
 
-type IconSize = 12 | 14 | 15 | 16;
+type IconSize = 12 | 13 | 14 | 15 | 16;
 
 type IconProps = Omit<ComponentProps<typeof HugeiconsIcon>, "icon" | "size"> & {
   icon: IconSvgElement;
@@ -18,7 +18,7 @@ function Icon({ icon, size = 16, label, className, strokeWidth, ...props }: Icon
     <HugeiconsIcon
       icon={icon}
       size={size}
-      strokeWidth={strokeWidth ?? (size <= 12 ? 1.8 : 1.6)}
+      strokeWidth={strokeWidth ?? (size <= 13 ? 1.8 : 1.6)}
       aria-hidden={label ? undefined : true}
       aria-label={label}
       role={label ? "img" : undefined}
