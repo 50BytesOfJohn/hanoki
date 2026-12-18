@@ -7,14 +7,15 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { ModelPickerDialog, type ModelPickerValue } from "@/components/model-picker-dialog";
 import { Button } from "@/components/ui/button";
 import {
-  ContextMenuItem,
-  ContextMenuRadioGroup,
-  ContextMenuRadioItem,
-  ContextMenuSeparator,
-  ContextMenuSub,
-  ContextMenuSubContent,
-  ContextMenuSubTrigger,
-} from "@/components/ui/context-menu";
+  MenuGroupLabel,
+  MenuItem,
+  MenuRadioGroup,
+  MenuRadioItem,
+  MenuSeparator,
+  MenuSub,
+  MenuSubContent,
+  MenuSubTrigger,
+} from "@hanoki/ui/components/menu";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -199,16 +200,6 @@ const DROPDOWN_KIT: MenuKit = {
   SubContent: DropdownMenuSubContent,
 };
 
-const CONTEXT_KIT: MenuKit = {
-  Item: ContextMenuItem,
-  RadioGroup: ContextMenuRadioGroup,
-  RadioItem: ContextMenuRadioItem,
-  Separator: ContextMenuSeparator,
-  Sub: ContextMenuSub,
-  SubTrigger: ContextMenuSubTrigger,
-  SubContent: ContextMenuSubContent,
-};
-
 function LanguageName({ language }: { language: TranslationLanguage }) {
   return (
     <span className="flex min-w-0 items-baseline gap-1.5">
@@ -303,21 +294,58 @@ export function TranslateMessageButton({
   );
 }
 
-/** The Translate submenu in the message's context menu. */
-export function TranslateContextSubmenu({
-  translation,
-}: {
-  translation: MessageTranslationController;
-}) {
+/**
+ * Translate in the message's menu (DECISIONS.md, Context menus): one level, so picking a model
+ * is "Translate again with a model…" on the language shown. A tick marks that language.
+ */
+export function TranslateMenuSub({ translation }: { translation: MessageTranslationController }) {
   if (!translation.canTranslate) return null;
+  // Open dialogs after the menu has closed and restored focus, or the focus
+  // change would dismiss them straight away.
+  const later = (action: () => void) => () => requestAnimationFrame(action);
+  const view = translation.view;
 
   return (
-    <ContextMenuSub>
-      <ContextMenuSubTrigger>Translate</ContextMenuSubTrigger>
-      <ContextMenuSubContent className="w-60">
-        <TranslationMenuItems kit={CONTEXT_KIT} translation={translation} />
-      </ContextMenuSubContent>
-    </ContextMenuSub>
+    <MenuSub>
+      <MenuSubTrigger icon={TranslateIcon}>Translate</MenuSubTrigger>
+      <MenuSubContent aria-label="Translate">
+        {translation.languages.length > 0 ? (
+          <>
+            <MenuRadioGroup
+              value={view}
+              onValueChange={(code) => requestAnimationFrame(() => translation.show(code))}
+            >
+              <MenuGroupLabel>Translate to</MenuGroupLabel>
+              {translation.languages.map((language) => (
+                <MenuRadioItem
+                  key={language.code}
+                  value={language.code}
+                  label={language.name}
+                  closeOnSelect
+                >
+                  {language.name}
+                  {language.nativeName !== language.name ? (
+                    <span className="ms-1.5 text-hk-muted">{language.nativeName}</span>
+                  ) : null}
+                </MenuRadioItem>
+              ))}
+            </MenuRadioGroup>
+            <MenuSeparator />
+          </>
+        ) : null}
+        {view ? <MenuItem onSelect={() => translation.show(null)}>Show original</MenuItem> : null}
+        {view && !translation.isStreaming && translation.hasDefaultModel ? (
+          <MenuItem onSelect={() => translation.translate(view)}>Translate again</MenuItem>
+        ) : null}
+        {view && !translation.isStreaming ? (
+          <MenuItem onSelect={later(() => translation.translateWithModel(view))}>
+            Translate again with a model…
+          </MenuItem>
+        ) : null}
+        {view ? <MenuSeparator /> : null}
+        <MenuItem onSelect={translation.openSettings}>Your languages…</MenuItem>
+      </MenuSubContent>
+    </MenuSub>
   );
 }
 

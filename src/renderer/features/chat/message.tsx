@@ -975,6 +975,7 @@ const AssistantMessage = React.memo(function AssistantMessage({
   const translatedText = isEditing ? null : translation.displayText;
   // A translation covers all of the reply's text, so it takes the place of the first text run.
   const firstReplyRunIndex = runs.findIndex((run) => run.kind !== "trace");
+  const [isDetailsOpen, setIsDetailsOpen] = React.useState(false);
 
   return (
     <div
@@ -986,6 +987,7 @@ const AssistantMessage = React.memo(function AssistantMessage({
         isInteractionLocked={isInteractionLocked}
         message={message}
         translation={translation}
+        onShowDetails={() => setIsDetailsOpen(true)}
       >
         <div className={ASSISTANT_MESSAGE_CARD_CLASS_NAME}>
           {message.metadata?.revision && !isEditing ? (
@@ -1078,6 +1080,9 @@ const AssistantMessage = React.memo(function AssistantMessage({
         />
       ) : null}
       <TranslationModelPicker translation={translation} />
+      {isDetailsOpen ? (
+        <AssistantMessageInfoDialog message={message} open onOpenChange={setIsDetailsOpen} />
+      ) : null}
     </div>
   );
 });

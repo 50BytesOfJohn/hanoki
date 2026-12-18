@@ -1,6 +1,5 @@
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
 
 import {
   AlertDialog,
@@ -13,16 +12,29 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Checkbox } from "@/components/ui/checkbox";
-import { TextContextMenu } from "@/components/text-context-menu";
-import { collapseTrace, collapseTraces, findOpenTrace, hasOpenTraces } from "@/components/ui/trace";
 import {
-  ContextMenuGroup,
-  ContextMenuItem,
-  ContextMenuSeparator,
-  ContextMenuSub,
-  ContextMenuSubContent,
-  ContextMenuSubTrigger,
-} from "@/components/ui/context-menu";
+  Copy01Icon,
+  Delete02Icon,
+  Edit01Icon,
+  PinIcon,
+  Refresh04Icon,
+} from "@hugeicons/core-free-icons";
+import {
+  Menu,
+  MenuContent,
+  MenuContextTrigger,
+  MenuItem,
+  MenuSeparator,
+  MenuSub,
+  MenuSubContent,
+  MenuSubTrigger,
+} from "@hanoki/ui/components/menu";
+import {
+  SelectionMenuItems,
+  TextEditingMenuItems,
+  useTextContextMenu,
+} from "@/components/text-context-menu";
+import { collapseTrace, collapseTraces, findOpenTrace, hasOpenTraces } from "@/components/ui/trace";
 import { messagesApi } from "@/api/messages";
 import type { HanokiUiMessage } from "@shared/chat/message-metadata";
 import { getTiptapMessageDisplayText } from "@shared/tiptap/extensions";
@@ -43,9 +55,8 @@ import {
   useWorkflowBlockReason,
 } from "@/features/workflow/workflow-model-availability";
 import { useChatStore } from "@/stores/chat-store";
-import { useOptionalChatPane } from "./chat-pane-context";
 import {
-  TranslateContextSubmenu,
+  TranslateMenuSub,
   type MessageTranslationController,
 } from "./translation/message-translation";
 
@@ -178,43 +189,41 @@ export function DeleteMessageDialog({ message, open, onOpenChange }: DeleteMessa
   );
 }
 
-/** Menu text under an item that can't be used, saying why. */
-function MenuItemReason({ children }: { children: React.ReactNode }) {
-  return <span className="text-xs whitespace-normal text-muted-foreground">{children}</span>;
-}
-
 // The items below mount only while the menu is open, so a long chat doesn't
 // keep a workflow query per message.
 
-function RegenerateMenuItem({
+function WriteAgainMenuItem({
   chatId,
   disabled,
-  onRegenerate,
+  onWriteAgain,
 }: {
   chatId: string;
   disabled: boolean;
-  onRegenerate: () => void;
+  onWriteAgain: () => void;
 }) {
   const { blockReason } = useChatWorkflowStatus(chatId);
   return (
-    <ContextMenuItem disabled={disabled || blockReason !== null} onClick={onRegenerate}>
-      <span className="flex min-w-0 flex-col">
-        Regenerate
-        {blockReason ? <MenuItemReason>{blockReason}</MenuItemReason> : null}
-      </span>
-    </ContextMenuItem>
+    <MenuItem
+      icon={Refresh04Icon}
+      label="Write again"
+      disabled={disabled || blockReason !== null}
+      description={blockReason ?? undefined}
+      onSelect={onWriteAgain}
+    >
+      Write again
+    </MenuItem>
   );
 }
 
-function RegenerateWithWorkflowMenu({
+function WriteAgainWithWorkflowMenu({
   chatId,
   disabled,
-  onRegenerate,
+  onWriteAgain,
 }: {
   chatId: string;
   disabled: boolean;
-  /** Null regenerates without a workflow. */
-  onRegenerate: (workflowId: string | null) => void;
+  /** Null writes again without a workflow. */
+  onWriteAgain: (workflowId: string | null) => void;
 }) {
   const workspaceId = useWorkspaceStore((state) => state.workspace?.id ?? null);
   const { data: chat } = useQuery(getChatQueryOptions(chatId));
@@ -223,58 +232,74 @@ function RegenerateWithWorkflowMenu({
   if (workflows.length === 0 && !activeWorkflowId) return null;
 
   return (
-    <ContextMenuSub>
-      <ContextMenuSubTrigger disabled={disabled}>Regenerate with Workflow</ContextMenuSubTrigger>
-      <ContextMenuSubContent className="w-64">
+    <MenuSub>
+      <MenuSubTrigger disabled={disabled}>Write again with a workflow</MenuSubTrigger>
+      <MenuSubContent aria-label="Workflows">
         {workflows.map((workflow) => (
-          <RegenerateWithWorkflowItem
+          <WriteAgainWithWorkflowItem
             key={workflow.id}
             chatId={chatId}
             workflowId={workflow.id}
             title={workflow.title}
-            onRegenerate={() => onRegenerate(workflow.id)}
+            onWriteAgain={() => onWriteAgain(workflow.id)}
           />
         ))}
         {activeWorkflowId ? (
           <>
-            {workflows.length > 0 ? <ContextMenuSeparator /> : null}
-            <ContextMenuItem onClick={() => onRegenerate(null)}>Without a Workflow</ContextMenuItem>
+            {workflows.length > 0 ? <MenuSeparator /> : null}
+            <MenuItem onSelect={() => onWriteAgain(null)}>Without a workflow</MenuItem>
           </>
         ) : null}
-      </ContextMenuSubContent>
-    </ContextMenuSub>
+      </MenuSubContent>
+    </MenuSub>
   );
 }
 
 /** Checks the workflow it names, not the chat's own. */
-function RegenerateWithWorkflowItem({
+function WriteAgainWithWorkflowItem({
   chatId,
   workflowId,
   title,
-  onRegenerate,
+  onWriteAgain,
 }: {
   chatId: string;
   workflowId: string;
   title: string;
-  onRegenerate: () => void;
+  onWriteAgain: () => void;
 }) {
   const blockReason = useWorkflowBlockReason(chatId, workflowId);
   return (
-    <ContextMenuItem disabled={blockReason !== null} onClick={onRegenerate}>
-      <span className="flex min-w-0 flex-col">
-        <span className="truncate">{title}</span>
-        {blockReason ? <MenuItemReason>{blockReason}</MenuItemReason> : null}
-      </span>
-    </ContextMenuItem>
+    <MenuItem
+      label={title}
+      disabled={blockReason !== null}
+      description={blockReason ?? undefined}
+      onSelect={onWriteAgain}
+    >
+      {title}
+    </MenuItem>
   );
 }
 
+interface TraceTarget {
+  target: EventTarget | null;
+  /** The conversation it was in, for "Collapse all". */
+  conversation: Element | null;
+  inOpenTrace: boolean;
+  anyOpen: boolean;
+}
+
+/**
+ * A message's right-click menu (DECISIONS.md, Context menus). On selected text it's the
+ * selection menu, in a message being edited the editing menu, and otherwise the message's own
+ * actions: key actions carry their icon, Delete… is alone and last.
+ */
 export function MessageContextMenu({
   children,
   chatId,
   isInteractionLocked,
   message,
   translation,
+  onShowDetails,
 }: {
   children: React.ReactElement;
   chatId: string;
@@ -282,53 +307,143 @@ export function MessageContextMenu({
   message: HanokiUiMessage;
   /** Absent where a message can't be translated. */
   translation?: MessageTranslationController;
+  /** Opens the message's details; absent where there are none. */
+  onShowDetails?: () => void;
 }) {
-  const navigate = useNavigate();
-  const pane = useOptionalChatPane();
-  const setPaneView = useWorkspaceStore((state) => state.setPaneView);
   const regenerate = useChatRegenerateMessage();
   const regenerateWithWorkflow = useChatRegenerateWithWorkflow();
   const revisionComposer = useChatRevisionComposer(message.id);
   const startEditingMessage = useChatStartEditingMessage();
   const scrollToBottom = useChatScrollToBottom();
   const pinMutation = usePinMessage(chatId);
+  const textMenu = useTextContextMenu();
   const [isDeleteOpen, setIsDeleteOpen] = React.useState(false);
-  const [traceTarget, setTraceTarget] = React.useState<{
-    target: EventTarget | null;
-    /** The conversation it was in, for "Collapse All". */
-    conversation: Element | null;
-    inOpenTrace: boolean;
-    anyOpen: boolean;
-  } | null>(null);
+  const [traceTarget, setTraceTarget] = React.useState<TraceTarget | null>(null);
 
   const isAssistant = message.role === "assistant";
   const isPinned = Boolean(message.metadata?.pinned);
-  const hasCopyableText = message.parts.some(
-    (part) =>
-      (part.type === "text" && part.text.length > 0) ||
-      (part.type === "data-tiptap" && part.data.content.length > 0),
-  );
-  const getCopyAllText = React.useCallback(() => getTiptapMessageDisplayText(message), [message]);
+  const { menuState } = textMenu;
+  // Read as the menu opens, not on every render of a long chat.
+  const [messageText, setMessageText] = React.useState("");
+  const copyText =
+    translation?.displayText != null && !translation.isStreaming
+      ? translation.displayText
+      : messageText;
 
-  const showInGraph = () => {
-    if (pane) {
-      setPaneView(pane.tabId, pane.paneId, "/chat/graph", message.id);
-      void navigate({ to: "/chat" });
-      return;
-    }
-    void navigate({
-      search: (previous) => ({ ...previous, graphMessageId: message.id }),
-      to: "/chat/graph",
-    });
+  const selectWholeMessage = () => {
+    const area = textMenu.triggerRef.current;
+    const selection = window.getSelection();
+    if (!area || !selection) return;
+    const range = document.createRange();
+    range.selectNodeContents(area);
+    selection.removeAllRanges();
+    selection.addRange(range);
   };
+
+  const messageItems = (
+    <>
+      <MenuItem
+        icon={Copy01Icon}
+        disabled={copyText.length === 0}
+        onSelect={() => void navigator.clipboard.writeText(copyText)}
+      >
+        Copy
+      </MenuItem>
+      {isAssistant ? (
+        <MenuItem
+          disabled={messageText.length === 0}
+          onSelect={() => void navigator.clipboard.writeText(messageText)}
+        >
+          Copy as Markdown
+        </MenuItem>
+      ) : null}
+      {translation ? <TranslateMenuSub translation={translation} /> : null}
+      <MenuSeparator />
+      {isAssistant ? (
+        <>
+          <WriteAgainMenuItem
+            chatId={chatId}
+            disabled={isInteractionLocked}
+            onWriteAgain={() => {
+              scrollToBottom();
+              void regenerate({ messageId: message.id });
+            }}
+          />
+          <MenuItem
+            disabled={isInteractionLocked || messageText.trim().length === 0}
+            onSelect={() => {
+              // Open after the menu has closed and restored focus, or the
+              // focus change would dismiss the popover straight away.
+              requestAnimationFrame(() => revisionComposer.open(message.id));
+            }}
+          >
+            Write again with a note…
+          </MenuItem>
+          <WriteAgainWithWorkflowMenu
+            chatId={chatId}
+            disabled={isInteractionLocked}
+            onWriteAgain={(workflowId) => {
+              scrollToBottom();
+              void regenerateWithWorkflow(message.id, workflowId);
+            }}
+          />
+        </>
+      ) : null}
+      <MenuItem
+        icon={Edit01Icon}
+        disabled={isInteractionLocked}
+        onSelect={() => startEditingMessage(message.id)}
+      >
+        Edit
+      </MenuItem>
+      <MenuSeparator />
+      <MenuItem
+        icon={PinIcon}
+        accent={isPinned}
+        onSelect={() => pinMutation.mutate({ messageId: message.id, pinned: !isPinned })}
+      >
+        {isPinned ? "Unpin" : "Pin"}
+      </MenuItem>
+      {onShowDetails ? (
+        <MenuItem onSelect={() => requestAnimationFrame(onShowDetails)}>Details</MenuItem>
+      ) : null}
+      {traceTarget?.anyOpen ? (
+        <>
+          <MenuSeparator />
+          {traceTarget.inOpenTrace ? (
+            <MenuItem onSelect={() => collapseTrace(traceTarget.target)}>Collapse</MenuItem>
+          ) : null}
+          <MenuItem
+            onSelect={() => {
+              if (traceTarget.conversation) collapseTraces(traceTarget.conversation);
+            }}
+          >
+            Collapse all
+          </MenuItem>
+        </>
+      ) : null}
+      <MenuSeparator />
+      <MenuItem
+        icon={Delete02Icon}
+        destructive
+        disabled={isInteractionLocked}
+        onSelect={() => requestAnimationFrame(() => setIsDeleteOpen(true))}
+      >
+        Delete…
+      </MenuItem>
+    </>
+  );
 
   return (
     <>
-      <TextContextMenu
-        forceOpen
-        onOpen={(target) => {
+      <Menu
+        onOpenChange={(open, details) => {
+          if (!open) return;
+          const target = details.event?.target ?? null;
           const conversation =
             target instanceof Element ? target.closest("[data-chat-conversation]") : null;
+          textMenu.prepare(target);
+          setMessageText(getTiptapMessageDisplayText(message));
           setTraceTarget({
             target,
             conversation,
@@ -336,95 +451,26 @@ export function MessageContextMenu({
             anyOpen: conversation ? hasOpenTraces(conversation) : false,
           });
         }}
-        copyAllText={hasCopyableText ? getCopyAllText : undefined}
-        extraItems={
-          <>
-            <ContextMenuGroup>
-              {isAssistant ? (
-                <RegenerateMenuItem
-                  chatId={chatId}
-                  disabled={isInteractionLocked}
-                  onRegenerate={() => {
-                    scrollToBottom();
-                    void regenerate({ messageId: message.id });
-                  }}
-                />
-              ) : null}
-              {isAssistant ? (
-                <ContextMenuItem
-                  disabled={isInteractionLocked || !hasCopyableText}
-                  onClick={() => {
-                    // Open after the menu has closed and restored focus, or the
-                    // focus change would dismiss the popover straight away.
-                    requestAnimationFrame(() => revisionComposer.open(message.id));
-                  }}
-                >
-                  Regenerate with Note…
-                </ContextMenuItem>
-              ) : null}
-              {isAssistant ? (
-                <RegenerateWithWorkflowMenu
-                  chatId={chatId}
-                  disabled={isInteractionLocked}
-                  onRegenerate={(workflowId) => {
-                    scrollToBottom();
-                    void regenerateWithWorkflow(message.id, workflowId);
-                  }}
-                />
-              ) : null}
-              <ContextMenuItem
-                disabled={isInteractionLocked}
-                onClick={() => startEditingMessage(message.id)}
-              >
-                Edit
-              </ContextMenuItem>
-              {translation ? <TranslateContextSubmenu translation={translation} /> : null}
-              <ContextMenuItem
-                onClick={() =>
-                  pinMutation.mutate({
-                    messageId: message.id,
-                    pinned: !isPinned,
-                  })
-                }
-              >
-                {isPinned ? "Unpin" : "Pin"}
-              </ContextMenuItem>
-              <ContextMenuItem
-                variant="destructive"
-                disabled={isInteractionLocked}
-                onClick={() => setIsDeleteOpen(true)}
-              >
-                Delete Message
-              </ContextMenuItem>
-            </ContextMenuGroup>
-            {traceTarget?.anyOpen ? (
-              <>
-                <ContextMenuSeparator />
-                <ContextMenuGroup>
-                  {traceTarget.inOpenTrace ? (
-                    <ContextMenuItem onClick={() => collapseTrace(traceTarget.target)}>
-                      Collapse
-                    </ContextMenuItem>
-                  ) : null}
-                  <ContextMenuItem
-                    onClick={() => {
-                      if (traceTarget.conversation) collapseTraces(traceTarget.conversation);
-                    }}
-                  >
-                    Collapse All
-                  </ContextMenuItem>
-                </ContextMenuGroup>
-              </>
-            ) : null}
-            <ContextMenuSeparator />
-            <ContextMenuGroup>
-              <ContextMenuItem onClick={showInGraph}>Show in Graph</ContextMenuItem>
-            </ContextMenuGroup>
-          </>
-        }
       >
-        {children}
-      </TextContextMenu>
+        <MenuContextTrigger
+          ref={textMenu.triggerRef}
+          render={children}
+          onPointerDownCapture={textMenu.onPointerDownCapture}
+        />
+        <MenuContent aria-label={isAssistant ? "Reply" : "Your message"}>
+          {menuState.isEditable ? (
+            <TextEditingMenuItems menu={textMenu} />
+          ) : menuState.hasSelection ? (
+            <SelectionMenuItems menu={textMenu}>
+              <MenuItem onSelect={selectWholeMessage}>
+                {isAssistant ? "Select the whole reply" : "Select the whole message"}
+              </MenuItem>
+            </SelectionMenuItems>
+          ) : (
+            messageItems
+          )}
+        </MenuContent>
+      </Menu>
 
       {isDeleteOpen ? (
         <DeleteMessageDialog message={message} open={isDeleteOpen} onOpenChange={setIsDeleteOpen} />
