@@ -83,7 +83,6 @@ import { MentionItemsMenu } from "./mention-context";
 import { ChatComposerEditor } from "./tiptap-editor";
 import { ChatModelPicker } from "./model-picker/chat-model-picker";
 import { useToolApprovalActions } from "./tool-approval-actions";
-import { ChatWorkflowSidebar } from "../workflow/chat-workflow";
 import { useChatWorkflowStatus } from "../workflow/workflow-model-availability";
 
 const STOP_GENERATION_HOTKEY = { key: ".", mod: true } as const;
@@ -741,7 +740,6 @@ function ActiveChatContent() {
             <div ref={anchorRef} aria-hidden="true" />
           </div>
         </div>
-        <ChatWorkflowSidebar />
       </div>
     </ChatScrollToBottomProvider>
   );

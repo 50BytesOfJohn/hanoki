@@ -7,9 +7,11 @@
 //     <PanelSection>{fields}</PanelSection>
 //   </PanelScroll>
 // </Panel>
+import { Alert02Icon } from "@hugeicons/core-free-icons";
 import type { ComponentProps, ReactNode } from "react";
 
 import { cn } from "../lib/cn";
+import { Icon } from "./icon";
 
 function Panel({ className, ...props }: ComponentProps<"section">) {
   return (
@@ -69,14 +71,28 @@ function PanelScroll({ className, ...props }: ComponentProps<"div">) {
   );
 }
 
-// Quiet words for an empty list or a note, on the text edge.
-function PanelNote({ className, ...props }: ComponentProps<"p">) {
+// Quiet words for an empty list or a note, on the text edge. `tone="warn"`: something that stops
+// it working (a step's model gone), in the warning colour with an icon, so colour isn't alone.
+function PanelNote({
+  tone = "note",
+  className,
+  children,
+  ...props
+}: ComponentProps<"p"> & { tone?: "note" | "warn" }) {
   return (
     <p
       data-slot="panel-note"
-      className={cn("px-5 py-1 text-hk-list text-hk-muted", className)}
+      data-tone={tone}
+      className={cn(
+        "px-5 py-1 text-hk-list text-hk-muted",
+        "data-[tone=warn]:flex data-[tone=warn]:gap-2 data-[tone=warn]:text-hk-warn",
+        className,
+      )}
       {...props}
-    />
+    >
+      {tone === "warn" ? <Icon icon={Alert02Icon} size={14} className="mt-0.5 shrink-0" /> : null}
+      {tone === "warn" ? <span className="min-w-0 flex-1">{children}</span> : children}
+    </p>
   );
 }
 

@@ -31,6 +31,7 @@ import { Stack } from "@hanoki/ui/components/stack";
 import { useChatContextUsage, useChatId, useChatMessages } from "@/features/chat/chat-context";
 import { listProvidersQueryOptions } from "@/queries/providers";
 import { REASONING_EFFORT_LABELS, type ReasoningEffort } from "@shared/models/reasoning";
+import { ThisChatWorkflowField, WorkflowsSidebar } from "../workflow/workflows-sidebar";
 import { ShellPortal } from "../shell/shell-slots";
 import { useShellPreferences } from "../shell/shell-store";
 import { ChatSettingsSidebar, SystemPromptField } from "./chat-settings-sidebar";
@@ -43,8 +44,8 @@ import { useChatModelSelection } from "./model-picker/use-chat-model-selection";
 import { PinnedSidebar } from "./pinned-sidebar";
 
 /**
- * What belongs to the focused chat but not to its page: the right sidebar (This chat, Pinned or
- * Chat settings) and the status bar. Rendered by the chat pane so it reads that pane's chat, and
+ * What belongs to the focused chat but not to its page: the right sidebar (This chat, Pinned,
+ * Chat settings or Workflows) and the status bar. Rendered by the chat pane so it reads that pane's chat, and
  * portalled into the window's slots.
  */
 export function ThisChatSlots() {
@@ -56,6 +57,8 @@ export function ThisChatSlots() {
           <ChatSettingsSidebar />
         ) : rightPanel === "pinned" ? (
           <PinnedSidebar />
+        ) : rightPanel === "workflows" ? (
+          <WorkflowsSidebar />
         ) : (
           <ThisChatSidebar />
         )}
@@ -78,6 +81,7 @@ function ThisChatSidebar() {
             <ModelField />
             <ThinkingField />
           </Stack>
+          <ThisChatWorkflowField />
           <ToolsSection />
           <SystemPromptField />
           <MessagesList />

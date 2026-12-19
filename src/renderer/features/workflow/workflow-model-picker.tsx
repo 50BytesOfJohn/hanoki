@@ -25,7 +25,7 @@ import { cn } from "cn";
 
 import { useGetModelUnavailableReason } from "./workflow-model-availability";
 
-function useWorkflowModelSelection(
+export function useWorkflowModelSelection(
   value: WorkflowModelRef | null,
   onChange: (value: WorkflowModelRef) => void,
 ): ChatModelSelection {

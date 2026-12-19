@@ -75,7 +75,15 @@ export interface ChatWorkflowStatus {
 /** The chat's workflow and whether new replies can run through it. */
 export function useChatWorkflowStatus(chatId: string): ChatWorkflowStatus {
   const { data: chat } = useQuery(getChatQueryOptions(chatId));
-  const workflowId = chat?.data.settings.workflowId ?? null;
+  return useWorkflowStatusInChat(chatId, chat?.data.settings.workflowId ?? null);
+}
+
+/** `workflowId` with this chat's model picks, whether or not the chat runs it right now. */
+export function useWorkflowStatusInChat(
+  chatId: string,
+  workflowId: string | null,
+): ChatWorkflowStatus {
+  const { data: chat } = useQuery(getChatQueryOptions(chatId));
   const load = useWorkflowLoadState(workflowId);
   const overrides = workflowId
     ? chat?.data.settings.workflowModelOverrides?.[workflowId]

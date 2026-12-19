@@ -1,4 +1,5 @@
 import {
+  FlowConnectionIcon,
   MessageMultiple02Icon,
   PinIcon,
   SidebarRightIcon,
@@ -11,7 +12,7 @@ import { RIGHT_PANEL_NAMES, useShellPreferences } from "./shell-store";
 
 /**
  * Right rail (DECISIONS.md, Composer round 2): the sidebar toggle, then the panels and tools for
- * the page in front: This chat, Pinned and Chat settings. The map opens from This chat. Side chat and
+ * the page in front: This chat, Pinned, Chat settings and Workflows. The map opens from This chat. Side chat and
  * Tools get their buttons with their rounds.
  */
 export function RightRail() {
@@ -51,6 +52,12 @@ export function RightRail() {
           shortcut="mod+shift+s"
           pressed={rightOpen && rightPanel === "chat-settings"}
           onPressedChange={() => toggleRightPanel("chat-settings")}
+        />
+        <Toggle
+          icon={FlowConnectionIcon}
+          label="Workflows"
+          pressed={rightOpen && rightPanel === "workflows"}
+          onPressedChange={() => toggleRightPanel("workflows")}
         />
       </Island>
     </Rail>
