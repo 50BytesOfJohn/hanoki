@@ -51,6 +51,19 @@ describe("Switch", () => {
     expect(toggle.getAttribute("aria-checked")).toBe("true");
   });
 
+  it("is size m unless asked, and keeps its thumb", () => {
+    render(
+      <Scope>
+        <Switch aria-label="Medium" />
+        <Switch aria-label="Small" size="s" />
+      </Scope>,
+    );
+    const medium = screen.getByRole("switch", { name: "Medium" });
+    expect(medium.getAttribute("data-size")).toBe("m");
+    expect(medium.querySelector('[data-slot="switch-thumb"]')).not.toBeNull();
+    expect(screen.getByRole("switch", { name: "Small" }).getAttribute("data-size")).toBe("s");
+  });
+
   it("does nothing when disabled", () => {
     const onCheckedChange = vi.fn();
     render(

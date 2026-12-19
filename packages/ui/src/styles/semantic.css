@@ -93,6 +93,7 @@
   --hk-motion-fast: 120ms;
   --hk-motion-base: 180ms;
   --hk-motion-press: 40ms;
+  --hk-motion-switch: 200ms;
   --hk-motion-menu-in: 170ms;
   --hk-motion-menu-out: 110ms;
   --hk-motion-menu-sub: 80ms;

@@ -61,6 +61,33 @@ function PanelLabel({ className, children, ...props }: ComponentProps<"div">) {
   );
 }
 
+// A setting that is on or off: its name on the text edge, the control (a Switch) at the end, 14 px
+// in like a field's end. The label is the name and a target: give `htmlFor` the control's id.
+// <PanelRow label="Run through a workflow" htmlFor={id}><Switch id={id} /></PanelRow>
+function PanelRow({
+  label,
+  htmlFor,
+  className,
+  children,
+  ...props
+}: ComponentProps<"div"> & { label: ReactNode; htmlFor: string }) {
+  return (
+    <div
+      data-slot="panel-row"
+      className={cn("flex min-h-7 shrink-0 items-center gap-3 ps-5 pe-3.5", className)}
+      {...props}
+    >
+      <label
+        htmlFor={htmlFor}
+        className="min-w-0 flex-1 truncate text-hk-ui text-hk-ink select-none"
+      >
+        {label}
+      </label>
+      {children}
+    </div>
+  );
+}
+
 function PanelScroll({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
@@ -138,4 +165,14 @@ function PageHeader({
   );
 }
 
-export { Page, PageHeader, Panel, PanelHeader, PanelLabel, PanelNote, PanelScroll, PanelSection };
+export {
+  Page,
+  PageHeader,
+  Panel,
+  PanelHeader,
+  PanelLabel,
+  PanelNote,
+  PanelRow,
+  PanelScroll,
+  PanelSection,
+};

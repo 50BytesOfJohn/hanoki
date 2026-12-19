@@ -29,8 +29,11 @@ export interface ChatWorkflowChoice {
   /** New replies run through `pickedId`. */
   enabled: boolean;
   setEnabled: (enabled: boolean) => void;
-  /** Shows another workflow; it runs at once only if the switch is on. */
-  pick: (workflowId: string) => void;
+  /**
+   * Shows another workflow. It runs at once if the switch is on, or if `turnOn` is set: picking one
+   * from the list says you want it (DECISIONS.md, Switch · round 1). A new, empty workflow doesn't.
+   */
+  pick: (workflowId: string, options?: { turnOn?: boolean }) => void;
 }
 
 /**
@@ -62,9 +65,9 @@ export function useChatWorkflowChoice(chatId: string): ChatWorkflowChoice {
   );
 
   const pick = React.useCallback(
-    (next: string) => {
+    (next: string, options?: { turnOn?: boolean }) => {
       setPicked(chatId, next);
-      if (workflowId) setWorkflowId(next);
+      if (workflowId || options?.turnOn) setWorkflowId(next);
     },
     [chatId, setPicked, setWorkflowId, workflowId],
   );

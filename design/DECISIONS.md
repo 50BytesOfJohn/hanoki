@@ -351,6 +351,25 @@ Code in replies was Streamdown's default: a bordered box with a second bordered 
 
 Tool steps keep the legacy code block until their own round. Mermaid fences show as code: the app doesn't draw diagrams.
 
+## Switch · round 1
+
+The switch's own look, and how it sits with a select when one thing is both “which” and “on or off” (`exploration/switch-round1.html`), drawn on Settings rows, sidebar rows and the Workflows sidebar. Research (Notes, Research tab): NN/g and Primer on switches that act at once, Apple's HIG on switches and checkboxes in macOS, GNOME and PatternFly, the WAI-ARIA switch pattern, WCAG 2.2's non-text contrast (1.4.11) and use of colour (1.4.1), and macOS's “Show toggle on/off labels”. Twenty-six looks were compared in every state, in both themes: five first (Ink, Lifted, Sage, Marked, Outline), then shape, colour, material and signal variants and their mixes. Five ways to pair a select with a switch were compared in the Workflows sidebar.
+
+|                  | Decision                                                                                                                                                                                                                         |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Look             | **Squircle + Sweep**: the fields' corner carried to the switch, and ink that fills the track from the start edge as the knob travels                                                                                             |
+| Sizes            | S 26 × 16 (knob 12, radii 5 and 3) in 26 px rows, M 32 × 18 (14; 6 and 4) in the frame and Settings, L 38 × 22 (18; 8 and 6) on pages. 2 px inset, corners concentric                                                            |
+| Colour           | Off: track 15% ink, knob 75% ink. On: ink fill, knob `surface`. No sage: it marks what is yours, not what is on                                                                                                                  |
+| Motion           | Fill and knob share 200 ms (`--hk-motion-switch`) on `--hk-ease`, so the fill's edge stays under the knob. Once on, the track takes the fill's colour (no grey at the corners). Reduced motion: none                             |
+| Hover, press     | Hover one step on what shows: the track 15 → 20% when off, the fill to 86% ink when on. Press widens the knob 4 px toward its travel                                                                                             |
+| Disabled         | Its own colours, not 42% opacity: off track 8%, knob 34%; on fill 34%, knob `surface`. At 42% the off knob nearly vanished on the dark ground                                                                                    |
+| Focus            | The ring, 2 px at 2 px, keyboard only                                                                                                                                                                                            |
+| Label            | Always a visible name beside it, which is also a target; never “On” or “Off” as the name                                                                                                                                         |
+| Select + switch  | **Switch, then the list** (W2): a row with the setting's name and the switch, the select under it. The list stays usable while off; picking from it turns the switch on. Turning off keeps the pick, so one click brings it back |
+| “None” in a list | Where a choice includes none and is set once (a default in Settings), “Off” as the list's first item instead of a switch (W4)                                                                                                    |
+
+Ink (the provisional switch) was the safe choice and stays the base: Squircle squares it to the 7 px fields so it reads as Hanoki's rather than iOS's, and Sweep gives it motion that belongs to ink. Lifted, Well and Gradient were raised or shiny in an app of flat grounds (Bezel was dropped for the same reason). Every sage variant spent the colour that means yours on “on”. Rail's knob overhangs its track and misaligns rows (Material dropped it in M3). Outline reached 3:1 at rest only with an edge; the knob already carries the state. Words was wide and breaks in other languages. Brush was the most memorable and too much repeated twenty times in Settings. A tick in the knob (Tick) is the candidate for increased contrast. Beside (today's) left the switch unnamed on screen; Inside put two targets in one field's shape; a joined toggle borrowed the segmented join and a power icon.
+
 ## Open
 
 - Activity: light mode, all workspaces at once, system notifications and the dock badge, snooze (until a time or until something new happens).
@@ -362,6 +381,7 @@ Tool steps keep the legacy code block until their own round. Mermaid fences show
 - Spacing tokens for the rules in `SYSTEM.md` (Spacing and alignment), the radius scale; components and UI patterns.
 - The open item when it is scrolled out of the list: a quiet mark at the list's edge that scrolls to it is a candidate.
 - This chat: Chat settings (temperature, length and the rest), the saved prompts library, the map while a reply is being written, light mode.
-- Buttons and fields: number fields with steppers, segmented controls, checkboxes, radios and switches, and the fields' light mode in use.
+- Buttons and fields: number fields with steppers, segmented controls, checkboxes and radios, and the fields' light mode in use.
+- Switch: a tick in the knob under `prefers-contrast: more`; the select's value and the steps muted while a workflow is off (W2 drew both).
 - Context menus: Settings › Translation (your languages, the model used, translating automatically), the popover for a translated selection, and the icon set for key actions in Hugeicons.
 - Dialogs: light mode's scrim and dim (one dark value for now), the map's own look, the sidebar's small map.

@@ -1,0 +1,631 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hanoki · switch, round 1</title>
+<style>
+/* Grounds, rows, buttons and fields as decided (Buttons and fields · round 1). The switch and the workflow picker are what this round designs. */
+:root, [data-th="dark"] {
+  --bg: #0E0D0C; --g1: #1A1917; --g2: #252321; --line: #34312D; --pop: #2C2A27;
+  --ink: #ECE9E3; --muted: #A29D95; --accent: #A3C3A6; --warn: #DCB866; --danger: #E8796C;
+  --pop-edge: 0 0 0 .5px rgba(0,0,0,.6);
+  --pop-hi: inset 0 0 0 1px rgba(255,255,255,.07);
+  --pop-shadow: 0 12px 32px rgba(0,0,0,.45), 0 2px 8px rgba(0,0,0,.25);
+  --lift-knob: #E4E0D9; --lift-shadow: 0 1px 2px rgba(0,0,0,.5), 0 0 0 .5px rgba(0,0,0,.4);
+  --seed: #5E7F62; --warm: color-mix(in oklab, #ECE9E3 84%, #DCB866);
+  --shade: #050505; color-scheme: dark;
+}
+[data-th="light"] {
+  --bg: #F6F5F1; --g1: #F9F8F5; --g2: #FDFCFA; --line: #E0DDD6; --pop: #FFFFFF;
+  --ink: #1D1C1A; --muted: #605D57; --accent: #5E7F62; --warn: #7A5A00; --danger: #B0352B;
+  --pop-edge: 0 0 0 .5px rgba(0,0,0,.14);
+  --pop-hi: inset 0 0 0 1px rgba(255,255,255,.5);
+  --pop-shadow: 0 12px 32px rgba(29,28,26,.14), 0 2px 8px rgba(29,28,26,.06);
+  --lift-knob: #FFFFFF; --lift-shadow: 0 1px 2px rgba(29,28,26,.22), 0 0 0 .5px rgba(29,28,26,.12);
+  --seed: #A3C3A6; --warm: color-mix(in oklab, #1D1C1A 78%, #8A5A1C);
+  --shade: #D9D6CF; color-scheme: light;
+}
+:root, [data-th] {
+  --hover: color-mix(in oklab, var(--ink) 6%, transparent);
+  --field: color-mix(in oklab, var(--ink) 6%, transparent);
+  --field-hover: color-mix(in oklab, var(--ink) 9%, transparent);
+  --active: color-mix(in oklab, var(--ink) 10%, transparent);
+  --strong: color-mix(in oklab, var(--ink) 15%, transparent);
+  --strong-hover: color-mix(in oklab, var(--ink) 20%, transparent);
+  --hair: color-mix(in oklab, var(--ink) 8%, transparent);
+  --soft: color-mix(in oklab, var(--ink) 84%, var(--muted));
+  --ring: color-mix(in oklab, var(--ink) 55%, transparent);
+  --ease: cubic-bezier(.22, 1, .36, 1);
+  --fast: 120ms;
+  --ui: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", "Inter Variable", sans-serif;
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body { font: 13px/1.45 var(--ui); color: var(--ink); background: var(--shade); -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; background: none; border: 0; outline: none; padding: 0; cursor: default; text-align: left; }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+svg.s14 { width: 14px; height: 14px; }
+
+/* ── Exploration strip (not part of the design) ───────────────────── */
+#ctl { position: fixed; inset: 0 0 auto 0; height: 48px; display: flex; align-items: center; gap: 14px; white-space: nowrap; overflow-x: auto; scrollbar-width: none; padding: 0 20px; z-index: 500; font-size: 12px; background: #0a0a09; color: #ECE9E3; }
+#ctl .g { display: flex; align-items: center; gap: 2px; }
+#ctl .g > span { color: rgba(236,233,227,.5); margin-right: 6px; }
+#ctl button { height: 28px; padding: 0 9px; border-radius: 7px; color: rgba(236,233,227,.62); }
+#ctl button:hover { color: #ECE9E3; }
+#ctl button[aria-pressed="true"] { color: #ECE9E3; background: rgba(236,233,227,.11); }
+#ctl button small { opacity: .55; margin-right: 4px; }
+#ctl .r { margin-left: auto; display: flex; gap: 2px; }
+#ctl select { height: 28px; border-radius: 7px; background: rgba(236,233,227,.11); color: #ECE9E3; border: 0; padding: 0 8px; font: inherit; }
+#ctl .sep { width: 1px; height: 18px; background: rgba(236,233,227,.12); flex: none; }
+#notes { position: fixed; top: 54px; right: 16px; width: 580px; max-height: calc(100vh - 76px); overflow: auto; z-index: 600; background: #262421; color: #ECE9E3; border-radius: 14px;
+  box-shadow: 0 0 0 1px #34312D, 0 20px 60px rgba(0,0,0,.55); padding: 16px 20px 12px; display: none; scrollbar-width: thin; }
+#notes.open { display: block; }
+#notes h2 { font-size: 15px; font-weight: 600; margin: 0 0 4px; }
+#notes h3 { font-size: 12.5px; font-weight: 600; margin: 14px 0 4px; }
+#notes p, #notes li, #notes td { color: #A29D95; font-size: 12.5px; line-height: 1.55; }
+#notes p { margin: 4px 0; }
+#notes ul { padding-left: 16px; margin: 2px 0 8px; } #notes li { margin: 3px 0; }
+#notes b { color: #ECE9E3; font-weight: 500; }
+#notes a { color: #ECE9E3; }
+#notes table { border-collapse: collapse; width: 100%; margin: 4px 0 8px; }
+#notes td { padding: 2px 10px 2px 0; vertical-align: top; }
+#notes td:first-child { color: #ECE9E3; white-space: nowrap; }
+#notes .tabsw { display: flex; gap: 2px; margin: 0 0 12px; }
+#notes .tabsw button { height: 26px; padding: 0 10px; border-radius: 7px; color: #A29D95; font-size: 12px; }
+#notes .tabsw button[aria-pressed="true"] { background: rgba(236,233,227,.1); color: #ECE9E3; }
+#notes code { font: 11.5px ui-monospace, Menlo, monospace; color: #ECE9E3; }
+#notes [data-tab][hidden] { display: none; }
+
+/* ── Stage ─────────────────────────────────────────────────────────── */
+#stage { padding: 72px 24px 40px; min-height: 100%; }
+.board { background: var(--g1); border-radius: 14px; padding: 6px; box-shadow: 0 0 0 .5px rgba(0,0,0,.85), inset 0 0 0 1px rgba(255,255,255,.05); max-width: 1480px; margin: 0 auto; }
+.card { background: var(--g2); border-radius: 12px; padding: 24px 28px 28px; }
+.card + .card { margin-top: 6px; }
+.h { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+.sub { color: var(--muted); margin-bottom: 18px; max-width: 760px; }
+.lab { color: var(--muted); font-size: 11.5px; }
+[hidden] { display: none !important; }
+
+/* ═════ The switch: what this round designs ═══════════════════════════ */
+.sw { --w: 32px; --h: 18px; --k: 14px; --kw: var(--k); --pad: 2px;
+  position: relative; width: var(--w); height: var(--h); border-radius: 999px; flex: none; background: var(--strong);
+  transition: background-color var(--fast) var(--ease), box-shadow var(--fast) var(--ease), opacity var(--fast); }
+.sw.s { --w: 26px; --h: 16px; --k: 12px; }
+.sw.l { --w: 38px; --h: 22px; --k: 18px; }
+.sw::before { content: ""; position: absolute; top: var(--pad); left: var(--pad); width: var(--kw); height: var(--k); border-radius: 999px;
+  background: color-mix(in oklab, var(--ink) 75%, transparent);
+  transition: translate var(--fast) var(--ease), width 80ms var(--ease), background-color var(--fast) var(--ease), box-shadow var(--fast), scale 140ms var(--ease), rotate 200ms var(--ease), color var(--fast); }
+.sw[aria-checked="true"] { background: var(--ink); }
+.sw[aria-checked="true"]::before { background: var(--g2); translate: calc(var(--w) - var(--kw) - 2 * var(--pad)) 0; }
+.sw:hover:not([aria-disabled="true"]), .sw.is-hover { background: var(--strong-hover); }
+.sw[aria-checked="true"]:hover:not([aria-disabled="true"]), .sw[aria-checked="true"].is-hover { background: color-mix(in oklab, var(--ink) 86%, var(--g2)); }
+.sw:active:not([aria-disabled="true"]), .sw.is-press { --kw: calc(var(--k) + 4px); }
+.sw.is-focus { outline: 2px solid var(--ring); outline-offset: 2px; }
+.sw[aria-disabled="true"] { opacity: .42; }
+@media (prefers-reduced-motion: reduce) { .sw, .sw::before { transition: none; } }
+
+/* B · Lifted: a raised knob, macOS's feel. */
+[data-sw~="lifted"] .sw::before { background: var(--lift-knob); box-shadow: var(--lift-shadow); }
+[data-sw~="lifted"] .sw[aria-checked="true"]::before { background: var(--g2); box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+/* C · Sage: on is the accent. */
+[data-sw~="sage"] .sw[aria-checked="true"] { background: var(--accent); }
+[data-sw~="sage"] .sw[aria-checked="true"]:hover { background: color-mix(in oklab, var(--accent) 88%, var(--ink)); }
+/* D · Marked: state said by a mark as well as position (macOS's "on/off labels"). */
+.sw::after { content: ""; position: absolute; top: 50%; translate: 0 -50%; opacity: 0; transition: opacity var(--fast); pointer-events: none; }
+[data-sw~="marked"] .sw::after, body[data-marks="on"] .sw::after { opacity: 1; }
+.sw::after { right: calc(var(--pad) + var(--k) / 2 - 3px); width: 6px; height: 6px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--ink) 50%, transparent); }
+.sw[aria-checked="true"]::after { right: auto; left: calc(var(--pad) + var(--k) / 2 - .75px); width: 1.5px; height: 7px; border-radius: 1px; box-shadow: none; background: var(--g2); }
+.sw.l::after { width: 7px; height: 7px; } .sw.l[aria-checked="true"]::after { height: 9px; width: 1.5px; }
+/* E · Outline: an edge off (Fluent), fill on. Reaches 3:1 for the track at rest. */
+[data-sw~="outline"] .sw:not([aria-checked="true"]) { background: transparent; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--ink) 48%, transparent); }
+[data-sw~="outline"] .sw:not([aria-checked="true"]):hover, [data-sw~="outline"] .sw.is-hover:not([aria-checked="true"]) { background: var(--hover); }
+[data-sw~="outline"] .sw:not([aria-checked="true"])::before { --k2: calc(var(--k) - 4px); width: calc(var(--kw) - 4px); height: var(--k2); top: calc(var(--pad) + 2px); left: calc(var(--pad) + 2px); background: color-mix(in oklab, var(--ink) 62%, transparent); }
+
+
+/* ═════ Round 1b: more variants ═══════════════════════════════════════ */
+/* — Shape — */
+/* F · Squircle: the fields' 7 px corner carried to the switch. */
+[data-sw~="squircle"] .sw { border-radius: 6px; }
+[data-sw~="squircle"] .sw::before { border-radius: 4px; }
+[data-sw~="squircle"] .sw.s { border-radius: 5px; } [data-sw~="squircle"] .sw.s::before { border-radius: 3px; }
+[data-sw~="squircle"] .sw.l { border-radius: 8px; } [data-sw~="squircle"] .sw.l::before { border-radius: 6px; }
+/* G · Rail: a thin track, a knob larger than it (Material 2, Android). */
+[data-sw~="rail"] .sw { --w: 34px; --h: 20px; --k: 20px; --pad: 0px; background: transparent !important; }
+[data-sw~="rail"] .sw.s { --w: 28px; --h: 16px; --k: 16px; } [data-sw~="rail"] .sw.l { --w: 42px; --h: 24px; --k: 24px; }
+[data-sw~="rail"] .sw::after { opacity: 1; left: 3px; right: 3px; width: auto; height: 45%; border-radius: 999px; box-shadow: none; background: var(--strong); transition: background-color var(--fast); }
+[data-sw~="rail"] .sw[aria-checked="true"]::after { left: 3px; width: auto; height: 45%; border-radius: 999px; background: color-mix(in oklab, var(--ink) 42%, transparent); }
+[data-sw~="rail"] .sw:hover:not([aria-disabled="true"])::after, [data-sw~="rail"] .sw.is-hover::after { background: var(--strong-hover); }
+[data-sw~="rail"] .sw[aria-checked="true"]:hover:not([aria-disabled="true"])::after, [data-sw~="rail"] .sw[aria-checked="true"].is-hover::after { background: color-mix(in oklab, var(--ink) 52%, transparent); }
+[data-sw~="rail"] .sw::before { z-index: 1; background: var(--lift-knob); box-shadow: var(--lift-shadow); }
+[data-sw~="rail"] .sw[aria-checked="true"]::before { background: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+[data-sw~="rail"] .sw.is-focus { outline-offset: 3px; }
+/* H · Long: more travel, a capsule knob. */
+[data-sw~="long"] .sw { --w: 44px; --h: 20px; --k: 14px; --kw: 22px; --pad: 3px; }
+[data-sw~="long"] .sw.s { --w: 34px; --h: 16px; --k: 10px; --kw: 16px; } [data-sw~="long"] .sw.l { --w: 54px; --h: 24px; --k: 18px; --kw: 28px; }
+[data-sw~="long"] .sw:active:not([aria-disabled="true"]), [data-sw~="long"] .sw.is-press { --kw: 28px; }
+/* I · Well: the track is sunk (Bezel's lit well). */
+[data-sw~="well"] .sw { background: color-mix(in oklab, var(--ink) 9%, transparent); box-shadow: inset 0 1px 2px rgba(0,0,0,.32), inset 0 0 0 .5px rgba(0,0,0,.18); }
+[data-sw~="well"] .sw[aria-checked="true"] { background: var(--ink); box-shadow: inset 0 1px 2px rgba(0,0,0,.45), inset 0 0 0 .5px rgba(0,0,0,.3); }
+[data-sw~="well"] .sw:not([aria-checked="true"]):hover:not([aria-disabled="true"]), [data-sw~="well"] .sw:not([aria-checked="true"]).is-hover { background: color-mix(in oklab, var(--ink) 13%, transparent); }
+[data-sw~="well"] .sw::before { background: var(--lift-knob); box-shadow: var(--lift-shadow); }
+[data-sw~="well"] .sw[aria-checked="true"]::before { background: var(--g2); }
+/* J · Brush: a sumi stroke; neither shape is quite round, the knob turns a little as it lands. */
+[data-sw~="warm"] .sw { --fill: var(--warm); } /* read by Sweep */
+[data-sw~="brush"] .sw { border-radius: 55% 45% 52% 48% / 62% 50% 50% 38%; }
+[data-sw~="brush"] .sw::before { border-radius: 52% 48% 44% 56% / 56% 44% 56% 44%; rotate: -12deg; }
+[data-sw~="brush"] .sw[aria-checked="true"]::before { rotate: 28deg; }
+[data-sw~="brush"] .sw[aria-checked="true"] { background: color-mix(in oklab, var(--ink) 92%, var(--warn)); }
+[data-sw~="brush"] .sw[aria-checked="true"]:hover:not([aria-disabled="true"]), [data-sw~="brush"] .sw[aria-checked="true"].is-hover { background: color-mix(in oklab, color-mix(in oklab, var(--ink) 92%, var(--warn)) 86%, var(--g2)); }
+
+/* — Colour — */
+/* K · Sage tint: a soft sage track, a sage knob. */
+[data-sw~="tint"] .sw[aria-checked="true"] { background: color-mix(in oklab, var(--accent) 34%, transparent); }
+[data-sw~="tint"] .sw[aria-checked="true"]:hover, [data-sw~="tint"] .sw[aria-checked="true"].is-hover { background: color-mix(in oklab, var(--accent) 44%, transparent); }
+[data-sw~="tint"] .sw[aria-checked="true"]::before { background: var(--accent); }
+/* L · Sage knob: an ink track, the knob carries the colour. */
+[data-sw~="seed"] .sw[aria-checked="true"]::before { background: var(--seed); }
+/* M · Warm: on is ink warmed toward amber (sumi is brown-black). */
+[data-sw~="warm"] .sw[aria-checked="true"] { background: var(--warm); }
+[data-sw~="warm"] .sw[aria-checked="true"]:hover, [data-sw~="warm"] .sw[aria-checked="true"].is-hover { background: color-mix(in oklab, var(--warm) 86%, var(--g2)); }
+/* N · Duotone: off is a pale warm, on is a deep ink; the knob is always the page. */
+[data-sw~="duo"] .sw { background: color-mix(in oklab, var(--warn) 18%, transparent); }
+[data-sw~="duo"] .sw:hover:not([aria-disabled="true"]), [data-sw~="duo"] .sw.is-hover { background: color-mix(in oklab, var(--warn) 26%, transparent); }
+[data-sw~="duo"] .sw[aria-checked="true"] { background: var(--ink); }
+[data-sw~="duo"] .sw[aria-checked="true"]:hover, [data-sw~="duo"] .sw[aria-checked="true"].is-hover { background: color-mix(in oklab, var(--ink) 86%, var(--g2)); }
+[data-sw~="duo"] .sw::before { background: var(--g2); box-shadow: 0 0 0 .5px var(--hair), 0 1px 2px rgba(0,0,0,.15); }
+
+/* — Material — */
+/* O · Gradient: a soft vertical light on the track, a pearl knob. */
+[data-sw~="grad"] .sw { background-image: linear-gradient(180deg, color-mix(in oklab, var(--ink) 9%, transparent), color-mix(in oklab, var(--ink) 19%, transparent)) !important; background-color: transparent !important; }
+[data-sw~="grad"] .sw[aria-checked="true"] { background-image: linear-gradient(180deg, color-mix(in oklab, var(--ink) 74%, var(--g2)), var(--ink)) !important; }
+[data-sw~="grad"] .sw:not([aria-checked="true"]):hover:not([aria-disabled="true"]), [data-sw~="grad"] .sw:not([aria-checked="true"]).is-hover { background-image: linear-gradient(180deg, color-mix(in oklab, var(--ink) 14%, transparent), color-mix(in oklab, var(--ink) 25%, transparent)) !important; }
+[data-sw~="grad"] .sw[aria-checked="true"]:hover:not([aria-disabled="true"]), [data-sw~="grad"] .sw[aria-checked="true"].is-hover { background-image: linear-gradient(180deg, color-mix(in oklab, var(--ink) 64%, var(--g2)), color-mix(in oklab, var(--ink) 88%, var(--g2))) !important; }
+[data-sw~="grad"] .sw::before { background: radial-gradient(circle at 35% 28%, color-mix(in oklab, var(--ink) 55%, var(--g2)), color-mix(in oklab, var(--ink) 85%, var(--g2)) 70%); }
+[data-sw~="grad"] .sw[aria-checked="true"]::before { background: radial-gradient(circle at 35% 28%, #fff, var(--g2) 75%); box-shadow: 0 1px 2px rgba(0,0,0,.3); }
+/* P · Dusk: a gradient from sage to ink when on, as the brand's wallpapers fade. */
+[data-sw~="dusk"] .sw[aria-checked="true"] { background-image: linear-gradient(90deg, color-mix(in oklab, var(--accent) 85%, var(--ink)), var(--ink)) !important; }
+[data-sw~="dusk"] .sw[aria-checked="true"]:hover:not([aria-disabled="true"]), [data-sw~="dusk"] .sw[aria-checked="true"].is-hover { background-image: linear-gradient(90deg, color-mix(in oklab, var(--accent) 75%, var(--g2)), color-mix(in oklab, var(--ink) 86%, var(--g2))) !important; }
+[data-sw~="dusk"] .sw[aria-checked="true"]::before { background: var(--g2); }
+/* Q · Glass: Ink at rest; while pressed the knob becomes a lens over the track (macOS 26). */
+[data-sw~="glass"] .sw:active:not([aria-disabled="true"])::before, [data-sw~="glass"] .sw.is-press::before {
+  background: rgba(255,255,255,.22); -webkit-backdrop-filter: blur(1.5px) saturate(1.8); backdrop-filter: blur(1.5px) saturate(1.8);
+  box-shadow: inset 0 0 0 .5px rgba(255,255,255,.75), inset 0 -1px 2px rgba(255,255,255,.35), 0 2px 6px rgba(0,0,0,.28); scale: 1.4; }
+[data-sw~="glass"] .sw[aria-checked="true"] { background-image: linear-gradient(90deg, var(--ink) 0 50%, color-mix(in oklab, var(--ink) 80%, var(--accent))) !important; }
+[data-sw~="glass"] .sw[aria-checked="true"]:hover:not([aria-disabled="true"]), [data-sw~="glass"] .sw[aria-checked="true"].is-hover { background-image: linear-gradient(90deg, color-mix(in oklab, var(--ink) 86%, var(--g2)) 0 50%, color-mix(in oklab, color-mix(in oklab, var(--ink) 80%, var(--accent)) 86%, var(--g2))) !important; }
+/* R · Sweep: ink fills the track from the knob's start, like a stroke. */
+/* The fill and the knob share one duration and curve, so the fill's edge stays under the knob
+   (it trails the knob's start only in the first 10% of the move). Hover darkens the visible part:
+   the track when off, the fill when on. */
+[data-sw~="sweep"] .sw { --sweep: 200ms; --fill-c: var(--fill, var(--ink)); --track-c: var(--strong);
+  background-color: var(--track-c) !important; background-image: linear-gradient(var(--fill-c), var(--fill-c)) !important;
+  background-repeat: no-repeat !important; background-position: left center !important; background-size: 0% 100% !important; background-origin: border-box !important;
+  transition: background-size var(--sweep) var(--ease), background-color var(--fast) var(--ease), opacity var(--fast); }
+/* Disabled for the ink family (Ink, Squircle, Sweep): its own quiet colours rather than 42% of everything,
+   which left the off knob nearly invisible on the dark ground. Off still reads off, on still reads on. */
+:is([data-sw~="ink"], [data-sw~="squircle"], [data-sw~="sweep"]) .sw[aria-disabled="true"] { opacity: 1; background-color: color-mix(in oklab, var(--ink) 8%, transparent); --track-c: color-mix(in oklab, var(--ink) 8%, transparent); }
+:is([data-sw~="ink"], [data-sw~="squircle"], [data-sw~="sweep"]) .sw[aria-disabled="true"]::before { background: color-mix(in oklab, var(--ink) 34%, transparent); }
+:is([data-sw~="ink"], [data-sw~="squircle"], [data-sw~="sweep"]) .sw[aria-disabled="true"][aria-checked="true"] { background-color: color-mix(in oklab, var(--ink) 34%, transparent); --fill-c: color-mix(in oklab, var(--ink) 34%, transparent); --track-c: var(--fill-c); }
+:is([data-sw~="ink"], [data-sw~="squircle"], [data-sw~="sweep"]) .sw[aria-disabled="true"][aria-checked="true"]::before { background: var(--g2); }
+[data-sw~="sweep"] .sw::before { z-index: 1; transition: translate var(--sweep) var(--ease), width 80ms var(--ease), background-color var(--sweep) var(--ease), box-shadow var(--fast); }
+/* Once the fill lands, the track under it takes the fill's colour, so no grey shows at the anti-aliased corners. */
+[data-sw~="sweep"] .sw[aria-checked="true"] { background-size: 100% 100% !important; --track-c: var(--fill-c);
+  transition: background-size var(--sweep) var(--ease), background-color 0s linear var(--sweep), opacity var(--fast); }
+[data-sw~="sweep"] .sw:hover:not([aria-disabled="true"]), [data-sw~="sweep"] .sw.is-hover { --track-c: var(--strong-hover); }
+[data-sw~="sweep"] .sw[aria-checked="true"]:hover:not([aria-disabled="true"]), [data-sw~="sweep"] .sw[aria-checked="true"].is-hover {
+  --fill-c: color-mix(in oklab, var(--fill, var(--ink)) 86%, var(--g2)); --track-c: var(--fill-c); }
+@media (prefers-reduced-motion: reduce) { [data-sw~="sweep"] .sw, [data-sw~="sweep"] .sw::before { transition: none; } }
+/* S · Glow: Ink, and a faint sage light around it when on. */
+[data-sw~="glow"] .sw[aria-checked="true"] { box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 18%, transparent), 0 0 14px -2px color-mix(in oklab, var(--accent) 60%, transparent); }
+
+/* — Signal — */
+/* T · Lamp: a sage pilot light in the knob when on. */
+[data-sw~="lamp"] .sw[aria-checked="true"]::before { background: radial-gradient(circle, var(--accent) 0 2.5px, transparent 3px), var(--g2); }
+[data-sw~="lamp"] .sw::before { background: radial-gradient(circle, color-mix(in oklab, var(--g2) 70%, transparent) 0 2px, transparent 2.5px), color-mix(in oklab, var(--ink) 75%, transparent); }
+/* U · Tick: a tick in the knob when on (Material 3). */
+[data-sw~="tick"] .sw::after { opacity: 0; }
+[data-sw~="tick"] .sw[aria-checked="true"]::after { opacity: 1; z-index: 2; left: auto; right: calc(var(--pad) + var(--k) / 2 - 3.5px); top: 46%; width: 7px; height: 3.5px; border-radius: 0; background: none;
+  box-shadow: none; border-left: 1.6px solid var(--ink); border-bottom: 1.6px solid var(--ink); rotate: -45deg; }
+/* V · Ring: off is an open ring, on is a full knob. */
+[data-sw~="ring"] .sw::before { background: transparent; box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--ink) 75%, transparent); }
+[data-sw~="ring"] .sw[aria-checked="true"]::before { background: var(--g2); box-shadow: none; }
+/* W · Words: the knob says Off or On (state written, Primer-style, inside). */
+[data-sw~="words"] .sw { --w: 52px; --h: 20px; --k: 16px; --kw: 26px; }
+[data-sw~="words"] .sw.s { --w: 44px; --h: 16px; --k: 12px; --kw: 22px; } [data-sw~="words"] .sw.l { --w: 60px; --h: 24px; --k: 20px; --kw: 30px; }
+[data-sw~="words"] .sw:active:not([aria-disabled="true"]), [data-sw~="words"] .sw.is-press { --kw: 30px; }
+[data-sw~="words"] .sw::before { content: "Off"; font: 500 10.5px/var(--k) var(--ui); text-align: center; color: var(--g2); }
+[data-sw~="words"] .sw.s::before { font-size: 9.5px; }
+[data-sw~="words"] .sw[aria-checked="true"]::before { content: "On"; color: var(--ink); }
+[data-sw~="words"] .sw::after { display: none; }
+
+/* ── Part 1: the switch board ──────────────────────────────────────── */
+table.grid { border-collapse: collapse; width: 100%; min-width: 1040px; }
+.scrollx { overflow-x: auto; scrollbar-width: thin; }
+.grid th { font-weight: 400; color: var(--muted); font-size: 11.5px; text-align: left; padding: 0 12px 10px 0; white-space: nowrap; }
+.grid td { padding: 12px 12px 12px 0; border-top: 1px solid var(--hair); vertical-align: middle; }
+.grid tr.gh td { border-top: 0; padding: 22px 0 4px; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.grid td:first-child { width: 220px; min-width: 200px; }
+.grid tr.pick td:first-child .nm::after { content: "· shown below"; color: var(--muted); font-weight: 400; margin-left: 6px; font-size: 11.5px; }
+.nm { font-weight: 500; }
+.ds { color: var(--muted); font-size: 12px; margin-top: 2px; max-width: 200px; }
+.grid tr { cursor: default; }
+.grid tr:hover td:first-child .nm { text-decoration: underline; text-decoration-color: var(--hair); text-underline-offset: 3px; }
+
+.ctx { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 28px; margin-top: 8px; }
+.ctx h4 { font-size: 12px; font-weight: 500; color: var(--muted); margin-bottom: 8px; }
+.sizes { display: flex; gap: 28px; align-items: end; }
+.sizes > div { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+
+/* A settings row as decided: label left, control right, saved at once. */
+.srow { display: flex; align-items: center; gap: 16px; min-height: 44px; padding: 8px 0; border-top: 1px solid var(--hair); }
+.srow:first-of-type { border-top: 0; }
+.srow .tx { flex: 1; min-width: 0; }
+.srow .tx b { font-weight: 400; display: block; }
+.srow .tx span { color: var(--muted); font-size: 12px; }
+/* A sidebar row (26 px, S switch). */
+.prow { display: flex; align-items: center; gap: 8px; height: 26px; padding: 0 6px 0 8px; border-radius: 7px; color: var(--soft); }
+.prow:hover { background: var(--hover); }
+.prow .tx { flex: 1; }
+.srow label, .prow label { cursor: default; }
+
+/* ── Part 2: select + switch ──────────────────────────────────────── */
+.panels { display: grid; grid-template-columns: repeat(auto-fill, minmax(296px, 1fr)); gap: 20px; }
+.variant { display: flex; flex-direction: column; gap: 8px; }
+.variant > .vh { display: flex; align-items: baseline; gap: 8px; }
+.variant > .vh .nm { font-weight: 600; }
+.variant > .vh .rec { font-size: 11px; color: var(--g2); background: var(--ink); border-radius: 5px; padding: 1px 6px; font-weight: 500; }
+.variant > .vd { color: var(--muted); font-size: 12px; min-height: 36px; }
+/* The panel: a right sidebar on the frame's ground. */
+.pnl { background: var(--g1); border-radius: 12px; padding: 0 0 14px; width: 100%; max-width: 320px; min-height: 330px; box-shadow: inset 0 0 0 1px var(--hair); }
+.pnl .ph { height: 38px; display: flex; align-items: center; padding: 0 12px 0 14px; font-weight: 600; }
+.pnl .sec { padding: 0 14px; }
+.note { color: var(--muted); font-size: 12px; padding: 6px 14px 0; min-height: 24px; }
+.steps { margin-top: 18px; padding: 0 14px; display: flex; flex-direction: column; gap: 14px; transition: opacity var(--fast); }
+.steps.off { opacity: .45; }
+.step .sl { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.mbtn { height: 24px; display: inline-flex; align-items: center; gap: 6px; padding: 0 8px; border-radius: 6px; background: var(--field); font-size: 12.5px; }
+.pbtns { display: flex; gap: 4px; padding: 18px 14px 0; }
+.btn { height: 28px; padding: 0 12px; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-weight: 500; }
+.btn.sec2 { background: var(--field); flex: 1; }
+.btn.ghost:hover { background: var(--hover); }
+
+/* The field (Select, M): 28 px, 6% ground, 7 px radius, chevrons at the end. */
+.field { position: relative; height: 28px; border-radius: 7px; background: var(--field); display: flex; align-items: center; min-width: 0; transition: background-color var(--fast); }
+.field.trig, .field .trig { cursor: default; }
+button.field:hover, .field:has(> .trig:hover) { background: var(--field-hover); }
+.field[aria-expanded="true"], .field:has(> .trig[aria-expanded="true"]) { background: var(--active); }
+.trig { display: flex; align-items: center; gap: 6px; height: 100%; padding: 0 8px 0 12px; min-width: 0; flex: 1; border-radius: 7px; }
+button.field { padding: 0 8px 0 12px; gap: 6px; width: 100%; }
+.val { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: color var(--fast); }
+.val.dim { color: var(--muted); }
+.chev { color: var(--muted); }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ink); flex: none; }
+/* W3: the switch inside the field, 5 px from its end, behind a 1 px gap. */
+.field.inside .trig { padding-right: 8px; }
+.field.inside .div { width: 1px; height: 14px; background: var(--hair); flex: none; }
+.field.inside .sw { margin: 0 6px 0 8px; }
+/* W5: joined toggle + select (segmented-style join, 2 px gap, 3 px inner radii). */
+.join { display: flex; gap: 2px; }
+.join .tgl { width: 28px; height: 28px; border-radius: 7px 3px 3px 7px; background: var(--field); display: grid; place-items: center; color: var(--muted); flex: none; transition: background-color var(--fast), color var(--fast); }
+.join .tgl:hover { background: var(--field-hover); }
+.join .tgl[aria-pressed="true"] { color: var(--ink); background: var(--active); }
+.join .field { flex: 1; border-radius: 3px 7px 7px 3px; }
+.rowl { display: flex; align-items: center; gap: 12px; min-height: 28px; }
+.rowl .tx { flex: 1; }
+.rowl label { cursor: default; }
+
+/* Menu (decided: frosted pop, 10% highlight). */
+.menu { position: absolute; top: calc(100% + 4px); left: 0; right: 0; min-width: 100%; z-index: 50; background: color-mix(in oklab, var(--pop) 86%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(1.4); backdrop-filter: blur(24px) saturate(1.4); border-radius: 10px; padding: 4px;
+  box-shadow: var(--pop-edge), var(--pop-hi), var(--pop-shadow); animation: pop 170ms var(--ease) backwards; transform-origin: top; }
+@keyframes pop { from { opacity: 0; scale: .95; } }
+.mi { display: flex; align-items: center; gap: 8px; width: 100%; height: 26px; padding: 0 8px; border-radius: 6px; }
+.mi:hover, .mi:focus-visible { background: var(--active); outline: none; }
+.mi .tick { width: 14px; display: grid; place-items: center; }
+.mi .hint { color: var(--muted); font-size: 12px; margin-left: auto; }
+.msep { height: 1px; background: var(--hair); margin: 4px 6px; }
+.mi.muted { color: var(--soft); }
+</style>
+</head>
+<body data-th="dark" data-marks="off">
+
+<div id="ctl">
+  <div class="g"><span>Part</span><button data-k="part" data-v="1">1 · The switch</button><button data-k="part" data-v="2">2 · Select + switch</button></div>
+  <div class="sep"></div>
+  <div class="g"><span>Switch</span><select id="swSel" aria-label="Switch style"></select></div>
+  <div class="sep"></div>
+  <div class="g"><span>Marks on every style</span><button data-k="marks" data-v="off">Off</button><button data-k="marks" data-v="on">On</button></div>
+  <div class="sep"></div>
+  <div class="g"><span>Theme</span><button data-k="th" data-v="dark">Dark</button><button data-k="th" data-v="light">Light</button></div>
+  <div class="r"><button id="notesBtn" aria-pressed="true">Notes</button></div>
+</div>
+
+<aside id="notes" class="open" aria-label="Notes">
+  <div class="tabsw"><button data-t="rec" aria-pressed="true">Recommendation</button><button data-t="res" aria-pressed="false">Research</button><button data-t="spec" aria-pressed="false">Spec</button></div>
+
+  <div data-tab="rec">
+    <h2>Switch · round 1</h2>
+    <p>Two questions: what the switch looks like, and how it sits with a select when one thing is both “which” and “on or off” (the Workflows sidebar today).</p>
+    <h3>The switch: keep A · Ink, tuned</h3>
+    <ul>
+      <li><b>Ink</b> is the provisional switch, and it holds up: it is the only one that sits with Soft (grounds only, no edges, no colour for state). Tuned here: a <b>stretch on press</b> (the knob widens 4 px, the switch's version of Sink), hover one ground step, 120 ms.</li>
+      <li><b>Lifted</b> feels most like macOS, but a raised knob is the one raised thing in an app of flat grounds (Bezel was dropped for the same reason).</li>
+      <li><b>Sage</b> is what most apps do, but sage means <i>this is yours</i> (your branch, kept). A dozen sage switches in Settings would spend it on “on”. No.</li>
+      <li><b>Marked</b> isn't a style, it's an option: the I / O marks are worth having under <code>prefers-contrast: more</code> (macOS's “Show on/off labels” does the same). Try “Marks on every style”.</li>
+      <li><b>Outline</b> is the only one whose track reaches 3:1 at rest, but it's an edge; the knob already carries the state at well over 3:1, which is what 1.4.11 needs.</li>
+      <li>Sizes follow the controls: <b>S</b> 26 × 16 in 24–26 px rows (sidebars), <b>M</b> 32 × 18 in the frame and Settings, <b>L</b> 38 × 22 on pages.</li>
+    </ul>
+    <h3>Select + switch: W2 · Switch, then the list</h3>
+    <ul>
+      <li>On or off is the decision; which workflow is the detail. W2 says that in order: a row like every Settings row (<i>Run through a workflow</i> + switch), the select under it.</li>
+      <li>The list stays usable while off and shows what would run (muted). <b>Picking a workflow turns it on</b>: the intent is plain, and it saves a click. Do this in every variant.</li>
+      <li>One click to toggle back, with the last pick kept: the reason to have a switch at all over “Off” in the list.</li>
+      <li><b>W1 · Beside</b> (today) works, but the switch reads as belonging to the field's value, and with no label it relies on <code>aria-label</code> alone.</li>
+      <li><b>W3 · Inside</b> is the neatest, but a field and its switch become two targets in one shape: the system tells fields and buttons apart by shape, and a click on the field's end does something different from the rest of it.</li>
+      <li><b>W4 · Off in the list</b> is the simplest and most honest (one control, one question), at the cost of two clicks to turn it back on. The right answer where toggling is rare, e.g. a chat's default workflow in Settings.</li>
+      <li><b>W5 · Joined toggle</b> borrows the segmented join, which the system keeps for steppers and segments, and a power icon is jargon in a calm app.</li>
+    </ul>
+    <h3>Round 1b · more variants (F–Z)</h3>
+    <ul>
+      <li><b>F · Squircle</b> is the strongest new idea. Every control here is a 7 px rounded rectangle; a pill is the only round shape left. Squared, the switch looks like Hanoki's own rather than iOS's.</li>
+      <li><b>R · Sweep</b> is motion, not a look: ink fills the track as it turns on, like a stroke. Calm, on-brand, and it pairs with any shape (see X and Z).</li>
+      <li><b>M · Warm ink</b> is subtle enough to work: sumi is brown-black. Worth a look beside the type and code colours before deciding.</li>
+      <li><b>U · Tick</b> is a better accessibility mark than D's I / O: one sign, and it's one people know.</li>
+      <li><b>J · Brush</b> is the most memorable, and too much: twenty of them in Settings become a gimmick. Maybe for one place (first run).</li>
+      <li><b>Q · Glass press</b> nods to macOS 26's Liquid Glass, but only while pressed; it costs a backdrop filter for a detail few will see.</li>
+      <li>Against: every sage variant (<b>K, L, P, S, T</b>) spends the colour that means <i>yours</i>. <b>T · Lamp</b> is the only one with a case: a running workflow is arguably yours. <b>G · Rail</b> (Material dropped it in M3: the knob overhangs, rows misalign), <b>I · Well</b> and <b>O · Gradient</b> are raised or shiny in an app of flat grounds. <b>W · Words</b> is wide and breaks in other languages.</li>
+      <li>So the shortlist: <b>A · Ink</b>, <b>F · Squircle</b>, and <b>X · Squircle + Sweep</b>, with <b>U</b>'s tick under increased contrast.</li>
+    </ul>
+    <h3>So (round 1)</h3>
+    <p><b>Ink</b> (tuned) as the one switch, marks under increased contrast; <b>W2</b> in the Workflows sidebar; <b>W4</b> wherever a choice includes “none” and is set once.</p>
+  </div>
+
+  <div data-tab="res" hidden>
+    <h2>Research</h2>
+    <h3>When a switch</h3>
+    <ul>
+      <li><b>NN/g</b>, <a href="https://www.nngroup.com/articles/toggle-switch-guidelines/">Toggle-switch guidelines</a>: switches for system settings that take effect at once; checkboxes when a change waits for Save. Label says what it controls, not “On/Off”.</li>
+      <li><b>Apple HIG</b>, <a href="https://developer.apple.com/design/human-interface-guidelines/toggles">Toggles</a>: on macOS, switches carry more weight and suit a group or a major setting; checkboxes for hierarchies and dense lists.</li>
+      <li><b>Primer</b>, <a href="https://primer.style/product/components/toggle-switch/guidelines">ToggleSwitch</a>: instant save only, no mixed state; a visible label, the state can be written beside it.</li>
+      <li><b>GNOME HIG</b>, <a href="https://developer.gnome.org/hig/patterns/controls/switches.html">Switches</a>: only for options that are clearly binary.</li>
+      <li><b>PatternFly</b>, <a href="https://www.patternfly.org/components/switch/design-guidelines">Switch</a>: checkboxes when changes need another action to save.</li>
+    </ul>
+    <h3>Accessibility</h3>
+    <ul>
+      <li><b>WAI-ARIA APG</b>, <a href="https://www.w3.org/WAI/ARIA/apg/patterns/switch/">Switch pattern</a>: <code>role="switch"</code>, <code>aria-checked</code>, Space toggles; its name must not change with state.</li>
+      <li><b>WCAG 2.2 · 1.4.11</b>, <a href="https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast">Non-text contrast</a>: what's needed to tell the state needs 3:1. A pale knob on a pale track is the common failure. Ink's knob is ink at 75% on a 15% track: the state passes; the off track's edge doesn't (Outline fixes that with a line).</li>
+      <li><b>1.4.1 Use of colour</b>: the knob's position already carries state; colour (Sage) adds nothing a colour-blind user can use.</li>
+      <li>macOS Accessibility → Display → <b>Show toggle on/off labels</b>, and iOS's “On/Off Labels”: the marks in D.</li>
+    </ul>
+    <h3>Select + switch in the wild</h3>
+    <ul>
+      <li>macOS System Settings: a switch row with its detail controls under it, dimmed or hidden while off (Focus, Screen Time). Same order as W2.</li>
+      <li>Most pickers with a “None” first item (Xcode schemes, Figma's prototype flows): W4.</li>
+      <li>Split controls joining a toggle and a menu (toolbars in Office, Figma's auto layout): W5. Common in dense tools, rare in calm ones.</li>
+    </ul>
+  </div>
+
+  <div data-tab="spec" hidden>
+    <h2>Spec · A Ink, tuned</h2>
+    <table>
+      <tr><td>Sizes</td><td>S 26 × 16, knob 12 · M 32 × 18, knob 14 · L 38 × 22, knob 18. 2 px inset</td></tr>
+      <tr><td>Off</td><td>Track <code>--hk-strong</code> (15% ink), knob ink 75%</td></tr>
+      <tr><td>On</td><td>Track ink, knob <code>surface</code></td></tr>
+      <tr><td>Hover</td><td>Off 20% ink · on ink 86% over surface</td></tr>
+      <tr><td>Press</td><td>Knob widens 4 px toward the middle, 80 ms; on release it travels</td></tr>
+      <tr><td>Focus</td><td>The ring, 2 px at 2 px, keyboard only</td></tr>
+      <tr><td>Disabled</td><td>42% opacity, <code>aria-disabled</code> so it can say why</td></tr>
+      <tr><td>Motion</td><td>translate and background-color, 120 ms <code>--hk-ease</code>; none with reduced motion</td></tr>
+      <tr><td>Marks</td><td>Under <code>prefers-contrast: more</code>: a 1.5 × 7 bar in the on half, a 6 px ring in the off half</td></tr>
+      <tr><td>Label</td><td>Always visible text beside it (or <code>aria-labelledby</code> the row); the label is the whole target. Never “On/Off” as the name</td></tr>
+    </table>
+    <h2 style="margin-top:14px">Spec · X Squircle + Sweep</h2>
+    <table>
+      <tr><td>Shape</td><td>Track radius 6 px (S 5, L 8), knob radius 4 px (S 3, L 6): concentric at the 2 px inset</td></tr>
+      <tr><td>Sweep</td><td>The fill grows from the start edge while the knob travels, both 200 ms on <code>--hk-ease</code>, so the fill's edge stays under the knob. Once on, the track takes the fill's colour (no grey at the corners)</td></tr>
+      <tr><td>Hover</td><td>Off: track 15 → 20% ink. On: fill ink → 86% ink over surface</td></tr>
+      <tr><td>Disabled</td><td>Its own colours, not 42% opacity: off track 8%, knob 34%; on track 34%, knob surface. Off still reads off on the dark ground</td></tr>
+      <tr><td>Reduced motion</td><td>No sweep, no travel: the state changes at once</td></tr>
+    </table>
+    <h2 style="margin-top:14px">Spec · W2</h2>
+    <table>
+      <tr><td>Row</td><td>Label + M switch, 28 px row, the label clicks the switch</td></tr>
+      <tr><td>Select</td><td>Full width, 6 px under the row. Enabled while off; its value muted</td></tr>
+      <tr><td>Pick</td><td>Picking any workflow turns the switch on</td></tr>
+      <tr><td>Off</td><td>The pick is kept; steps fade to 45%</td></tr>
+      <tr><td>Note</td><td>Under the select, says what replies do now</td></tr>
+      <tr><td>No workflows</td><td>The switch is disabled and says why on hover; the select offers New workflow</td></tr>
+    </table>
+  </div>
+</aside>
+
+<main id="stage"><div class="board" id="board"></div></main>
+
+<script>
+const S = { part: '1', sw: 'ink', marks: 'off', th: 'dark' };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const I = {
+  chev: '<svg class="i s14 chev" viewBox="0 0 16 16"><path d="M5 6.5 8 3.5l3 3M5 9.5l3 3 3-3"/></svg>',
+  tick: '<svg class="i s14" viewBox="0 0 16 16"><path d="m3.5 8.5 3 3 6-7"/></svg>',
+  power: '<svg class="i" viewBox="0 0 16 16"><path d="M8 2.5v5"/><path d="M4.6 4.6a5 5 0 1 0 6.8 0"/></svg>',
+  pen: '<svg class="i s14" viewBox="0 0 16 16"><path d="M10.5 3 13 5.5 6 12.5H3.5V10z"/></svg>',
+  plus: '<svg class="i s14" viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg>',
+};
+const sw = (on, cls = '', extra = '') => `<button class="sw ${cls}" role="switch" aria-checked="${on}" ${extra}></button>`;
+
+/* ── Part 1 ─────────────────────────────────────────────────────── */
+const STYLES = [
+  ['First round'],
+  ['ink', 'A · Ink', 'The provisional switch, tuned. Grounds and ink only.'],
+  ['lifted', 'B · Lifted', 'A raised knob, as macOS draws it.'],
+  ['sage', 'C · Sage', 'On is the accent, as most apps do.'],
+  ['marked', 'D · Marked', 'Ink, plus I / O marks: state not by position alone.'],
+  ['outline', 'E · Outline', 'An edge when off, fill when on (Fluent). 3:1 at rest.'],
+  ['Shape'],
+  ['squircle', 'F · Squircle', 'The fields’ 7 px corner, carried to the switch.'],
+  ['rail', 'G · Rail', 'A thin track, a knob larger than it (Material 2).'],
+  ['long', 'H · Long', 'More travel, a capsule knob.'],
+  ['well', 'I · Well', 'A sunk track with a raised knob (Bezel’s well).'],
+  ['brush', 'J · Brush', 'A sumi stroke: not quite round, the knob turns as it lands.'],
+  ['Colour'],
+  ['tint', 'K · Sage tint', 'A soft sage track, a sage knob.'],
+  ['seed', 'L · Sage knob', 'Ink track; only the knob carries colour.'],
+  ['warm', 'M · Warm ink', 'On is ink warmed toward amber: sumi is brown-black.'],
+  ['duo', 'N · Duotone', 'A pale warm off, a deep ink on; the knob is always paper.'],
+  ['Material'],
+  ['grad', 'O · Gradient', 'A soft vertical light on the track, a pearl knob.'],
+  ['dusk', 'P · Dusk', 'On fades from sage to ink, like the wallpapers.'],
+  ['glass', 'Q · Glass press', 'Ink at rest; pressed, the knob becomes a lens (macOS 26).'],
+  ['sweep', 'R · Sweep', 'Ink fills the track from the start, like a stroke.'],
+  ['glow', 'S · Glow', 'Ink, with a faint sage light around it when on.'],
+  ['Signal'],
+  ['lamp', 'T · Lamp', 'A sage pilot light in the knob when on.'],
+  ['tick', 'U · Tick', 'A tick in the knob when on (Material 3).'],
+  ['ring', 'V · Ring', 'Off is an open ring, on a full knob.'],
+  ['words', 'W · Words', 'The knob says Off or On.'],
+  ['Mixes'],
+  ['squircle sweep', 'X · Squircle + Sweep', 'Hanoki’s corner, and ink that fills as it turns on.'],
+  ['squircle tick', 'Y · Squircle + Tick', 'The corner, with a tick for state.'],
+  ['warm sweep', 'Z · Warm sweep', 'Warm ink filling the track.'],
+];
+const REAL = STYLES.filter(x => x.length > 1);
+const COLS = [['Off', false, ''], ['On', true, ''], ['Hover', false, 'is-hover'], ['Hover on', true, 'is-hover'], ['Focus', true, 'is-focus'], ['Pressed', false, 'is-press'], ['Pressed on', true, 'is-press'], ['Disabled', false, '', 1], ['Disabled on', true, '', 1], ['Try it', false, 'live']];
+function part1() {
+  const rows = STYLES.map(([k, n, d]) => !n ? `<tr class="gh"><td colspan="${COLS.length + 1}">${k}</td></tr>` : `<tr data-sw="${k}" data-pick="${k}" class="${S.sw === k ? 'pick' : ''}"><td><div class="nm">${n}</div><div class="ds">${d}</div></td>${
+    COLS.map(([, on, cls, dis]) => `<td>${cls === 'live' ? sw(on) : sw(on, cls, `tabindex="-1" data-static ${dis ? 'aria-disabled="true"' : ''}`)}</td>`).join('')}</tr>`).join('');
+  const s = S.sw;
+  return `<section class="card" data-sw="${s}">
+    <div class="h">${REAL.find(x => x[0] === s)[1]}, in place</div>
+    <div class="sub">Sizes follow the controls: S in sidebars' 26 px rows, M in the frame and Settings, L on pages.</div>
+    <div class="ctx">
+      <div>
+        <h4>Sizes</h4>
+        <div class="sizes">
+          <div><span class="lab">S · 26 × 16</span>${sw(true, 's')}${sw(false, 's')}</div>
+          <div><span class="lab">M · 32 × 18</span>${sw(true)}${sw(false)}</div>
+          <div><span class="lab">L · 38 × 22</span>${sw(true, 'l')}${sw(false, 'l')}</div>
+        </div>
+        <h4 style="margin-top:28px">Sidebar rows (S)</h4>
+        <div style="background:var(--g1);border-radius:10px;padding:6px;max-width:260px">
+          ${[['Show reasoning', true], ['Wrap long lines', false], ['Follow new replies', true]].map(([t, on], i) => `<div class="prow"><label class="tx" for="pr${i}">${t}</label>${sw(on, 's', `id="pr${i}"`)}</div>`).join('')}
+        </div>
+      </div>
+      <div>
+        <h4>Settings rows (M)</h4>
+        ${[['Spell check', 'Underline misspelled words while you write.', true], ['Send with Return', '⇧ Return adds a line.', true], ['Show activity', 'A list of what Hanoki did, beside the library.', false], ['Check for updates', 'Managed by your organisation.', true, 1]].map(([t, d, on, dis], i) =>
+          `<div class="srow"><div class="tx"><label for="sr${i}"><b>${t}</b><span>${d}</span></label></div>${sw(on, '', `id="sr${i}" ${dis ? 'aria-disabled="true"' : ''}`)}</div>`).join('')}
+      </div>
+    </div>
+  </section>
+  <section class="card">
+    <div class="h">The switch, in every state</div>
+    <div class="sub">M size on the page's ground. The last column is live. Click a name to see it in place above; [ and ] step through them.</div>
+    <div class="scrollx"><table class="grid"><thead><tr><th></th>${COLS.map(c => `<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
+  </section>`;
+}
+
+/* ── Part 2 ─────────────────────────────────────────────────────── */
+const WF = [
+  { id: 'ed', name: 'Editor pass', steps: [['Draft', 'Claude Sonnet 5.5'], ['Edit for clarity', 'Claude Haiku 5.5']] },
+  { id: 'tr', name: 'Translate and polish', steps: [['Translate', 'GPT-5'], ['Polish', 'Claude Sonnet 5.5']] },
+  { id: 'jd', name: 'Two drafts, one judge', steps: [['Draft A', 'Claude Opus 5.5'], ['Draft B', 'Gemini 3 Pro'], ['Judge', 'Claude Sonnet 5.5']] },
+];
+const V = [
+  ['w1', 'W1 · Beside', 'Today: the select, the switch at its end. No visible label.'],
+  ['w2', 'W2 · Switch, then the list', 'A Settings row first, the select under it. Picking turns it on.', 1],
+  ['w3', 'W3 · Inside', 'One field: the value, then the switch behind a hairline at its end.'],
+  ['w4', 'W4 · Off in the list', 'No switch. “Off” is the first item; one control, one question.'],
+  ['w5', 'W5 · Joined toggle', 'A toggle button joined to the select, as segments join.'],
+];
+const P = Object.fromEntries(V.map(([k]) => [k, { on: true, pick: 'ed', open: false }]));
+const wf = id => WF.find(w => w.id === id);
+
+function menu(k) {
+  const p = P[k];
+  const items = WF.map(w => `<button class="mi" role="option" aria-selected="${p.on || k !== 'w4' ? p.pick === w.id : false}" data-k="${k}" data-pickwf="${w.id}"><span class="tick">${(k === 'w4' ? p.on && p.pick === w.id : p.pick === w.id) ? I.tick : ''}</span>${esc(w.name)}</button>`).join('');
+  const off = k === 'w4' ? `<button class="mi" role="option" data-k="${k}" data-pickwf="off"><span class="tick">${!p.on ? I.tick : ''}</span>Off<span class="hint">${p.on ? '' : 'was ' + esc(wf(p.pick).name)}</span></button><div class="msep"></div>` : '';
+  return p.open ? `<div class="menu" role="listbox">${off}${items}<div class="msep"></div><button class="mi muted"><span class="tick">${I.plus}</span>New workflow</button></div>` : '';
+}
+function control(k) {
+  const p = P[k], name = esc(wf(p.pick).name);
+  const swb = (cls = '') => sw(p.on, cls, `data-k="${k}" data-toggle aria-label="Run replies through ${name}"`);
+  switch (k) {
+    case 'w1': return `<div style="display:flex;align-items:center;gap:8px"><div style="position:relative;flex:1;min-width:0"><button class="field" aria-haspopup="listbox" aria-expanded="${p.open}" data-k="${k}" data-open><span class="val">${name}</span>${I.chev}</button>${menu(k)}</div><span style="margin-right:2px">${swb()}</span></div>`;
+    case 'w2': return `<div class="rowl"><label class="tx" for="w2s">Run through a workflow</label>${sw(p.on, '', `id="w2s" data-k="${k}" data-toggle`)}</div>
+      <div style="position:relative;margin-top:6px"><button class="field" aria-haspopup="listbox" aria-label="Workflow" aria-expanded="${p.open}" data-k="${k}" data-open><span class="val ${p.on ? '' : 'dim'}">${name}</span>${I.chev}</button>${menu(k)}</div>`;
+    case 'w3': return `<div style="position:relative"><div class="field inside"><button class="trig" aria-haspopup="listbox" aria-expanded="${p.open}" data-k="${k}" data-open><span class="val ${p.on ? '' : 'dim'}">${name}</span>${I.chev}</button><span class="div"></span>${swb('s')}</div>${menu(k)}</div>`;
+    case 'w4': return `<div style="position:relative"><button class="field" aria-haspopup="listbox" aria-expanded="${p.open}" data-k="${k}" data-open>${p.on ? `<span class="val">${name}</span>` : `<span class="val dim">Off</span>`}${I.chev}</button>${menu(k)}</div>`;
+    case 'w5': return `<div style="position:relative"><div class="join"><button class="tgl" aria-pressed="${p.on}" data-k="${k}" data-toggle aria-label="Run replies through ${name}" title="${p.on ? 'Turn off' : 'Turn on'}">${I.power}</button><button class="field" aria-haspopup="listbox" aria-expanded="${p.open}" data-k="${k}" data-open><span class="val ${p.on ? '' : 'dim'}">${name}</span>${I.chev}</button></div>${menu(k)}</div>`;
+  }
+}
+function panel(k) {
+  const p = P[k], w = wf(p.pick);
+  const note = p.on ? `New replies run through ${esc(w.name)}.` : `Off. Replies go straight to the chat's model.`;
+  return `<div class="pnl"><div class="ph">Workflows</div><div class="sec">${control(k)}</div><div class="note">${note}</div>
+    <div class="steps ${p.on ? '' : 'off'}">${w.steps.map(([l, m]) => `<div class="step"><div class="sl">${esc(l)}</div><span class="mbtn">${esc(m)}${I.chev}</span></div>`).join('')}</div>
+    <div class="pbtns"><button class="btn sec2">${I.pen}Edit workflow</button><button class="btn ghost">${I.plus}New</button></div></div>`;
+}
+function part2() {
+  return `<section class="card" data-sw="${S.sw}">
+    <div class="h">A select with a switch: the Workflows sidebar</div>
+    <div class="sub">Which workflow, and whether replies run through it. All five are live: toggle, open the list, pick (picking turns it on in each). The switch is the one chosen above.</div>
+    <div class="panels">${V.map(([k, n, d, rec]) => `<div class="variant"><div class="vh"><span class="nm">${n}</span>${rec ? '<span class="rec">Recommended</span>' : ''}</div><div class="vd">${d}</div>${panel(k)}</div>`).join('')}</div>
+  </section>`;
+}
+
+/* ── Render + events ─────────────────────────────────────────────── */
+const sel = document.getElementById('swSel');
+{ let html = '', open = false;
+  for (const x of STYLES) { if (x.length === 1) { html += (open ? '</optgroup>' : '') + `<optgroup label="${x[0]}">`; open = true; } else html += `<option value="${x[0]}">${x[1]}</option>`; }
+  sel.innerHTML = html + '</optgroup>'; }
+sel.addEventListener('change', () => { S.sw = sel.value; render(); });
+document.addEventListener('keydown', e => {
+  if (e.target.closest('select, input') || !(e.key === '[' || e.key === ']')) return;
+  const i = REAL.findIndex(x => x[0] === S.sw); S.sw = REAL[(i + (e.key === ']' ? 1 : -1) + REAL.length) % REAL.length][0]; render();
+});
+function render() {
+  sel.value = S.sw;
+  document.body.dataset.th = S.th; document.body.dataset.marks = S.marks;
+  document.getElementById('board').innerHTML = S.part === '1' ? part1() : part2();
+  document.querySelectorAll('#ctl [data-k]').forEach(b => b.setAttribute('aria-pressed', S[b.dataset.k] === b.dataset.v));
+}
+document.getElementById('ctl').addEventListener('click', e => {
+  const b = e.target.closest('[data-k]'); if (!b) return;
+  S[b.dataset.k] = b.dataset.v; render();
+});
+document.getElementById('notesBtn').addEventListener('click', e => {
+  const n = document.getElementById('notes'); n.classList.toggle('open'); e.currentTarget.setAttribute('aria-pressed', n.classList.contains('open'));
+});
+document.querySelector('#notes .tabsw').addEventListener('click', e => {
+  const b = e.target.closest('[data-t]'); if (!b) return;
+  document.querySelectorAll('#notes .tabsw button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  document.querySelectorAll('#notes [data-tab]').forEach(x => x.hidden = x.dataset.tab !== b.dataset.t);
+});
+document.getElementById('board').addEventListener('click', e => {
+  const t = e.target;
+  const pick = t.closest('[data-pick]');
+  const s = t.closest('.sw');
+  if (s && !s.hasAttribute('data-static') && s.getAttribute('aria-disabled') !== 'true' && !s.hasAttribute('data-toggle')) {
+    s.setAttribute('aria-checked', s.getAttribute('aria-checked') !== 'true'); return;
+  }
+  if (pick && !s && t.closest('td:first-child')) { S.sw = pick.dataset.pick; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+  const tg = t.closest('[data-toggle]');
+  if (tg) { const p = P[tg.dataset.k]; p.on = !p.on; p.open = false; render(); return; }
+  const op = t.closest('[data-open]');
+  if (op) { const k = op.dataset.k; for (const x in P) P[x].open = x === k ? !P[x].open : false; render(); document.querySelector('.menu .mi')?.focus(); return; }
+  const pw = t.closest('[data-pickwf]');
+  if (pw) { const p = P[pw.dataset.k]; if (pw.dataset.pickwf === 'off') p.on = false; else { p.pick = pw.dataset.pickwf; p.on = true; } p.open = false; render(); return; }
+  if (!t.closest('.menu')) { let ch = false; for (const x in P) if (P[x].open) { P[x].open = false; ch = true; } if (ch) render(); }
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { for (const x in P) P[x].open = false; render(); }
+  if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && document.activeElement?.classList.contains('mi')) {
+    const all = [...document.querySelectorAll('.menu .mi')]; const i = all.indexOf(document.activeElement);
+    all[(i + (e.key === 'ArrowDown' ? 1 : -1) + all.length) % all.length].focus(); e.preventDefault();
+  }
+});
+render();
+</script>
+</body>
+</html>

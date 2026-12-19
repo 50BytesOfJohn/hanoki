@@ -8,6 +8,7 @@ import {
   PanelHeader,
   PanelLabel,
   PanelNote,
+  PanelRow,
   PanelScroll,
   PanelSection,
 } from "@hanoki/ui/components/panel";
@@ -89,6 +90,7 @@ export function WorkflowsSidebar() {
   const workspaceId = useWorkspaceStore((state) => state.workspace?.id ?? null);
   const { data: workflows = [], isPending } = useQuery(listWorkflowsQueryOptions(workspaceId));
   const choice = useChatWorkflowChoice(chatId);
+  const switchId = React.useId();
   const status = useWorkflowStatusInChat(chatId, choice.pickedId);
   const problem = useWorkflowProblem(status);
   const createWorkflow = useCreateWorkflow();
@@ -120,42 +122,39 @@ export function WorkflowsSidebar() {
       <PanelScroll>
         <Stack gap="section">
           <div>
-            <PanelSection>
-              <Stack direction="row" gap="group" align="center">
-                <Select
-                  value={choice.pickedId}
-                  onValueChange={(value) => {
-                    if (value) choice.pick(value);
-                  }}
-                  disabled={workflows.length === 0 && !choice.pickedId}
-                >
-                  <SelectTrigger
-                    aria-label="Workflow"
-                    placeholder={
-                      !isPending && workflows.length === 0
-                        ? "No workflows yet"
-                        : "Choose a workflow"
-                    }
-                    className="flex-1"
-                  />
-                  <SelectContent>
-                    {isMissing && choice.pickedId ? (
-                      <SelectItem value={choice.pickedId}>Deleted workflow</SelectItem>
-                    ) : null}
-                    {workflows.map((item) => (
-                      <SelectItem key={item.id} value={item.id}>
-                        {item.title}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <WorkflowSwitch
-                  enabled={choice.enabled}
-                  disabled={!choice.pickedId || (isMissing && !choice.enabled)}
-                  onChange={choice.setEnabled}
-                  className="me-2"
+            <PanelRow label="Run through a workflow" htmlFor={switchId}>
+              <WorkflowSwitch
+                id={switchId}
+                enabled={choice.enabled}
+                disabled={!choice.pickedId || (isMissing && !choice.enabled)}
+                onChange={choice.setEnabled}
+              />
+            </PanelRow>
+            <PanelSection className="mt-1.5">
+              <Select
+                value={choice.pickedId}
+                onValueChange={(value) => {
+                  if (value) choice.pick(value, { turnOn: true });
+                }}
+                disabled={workflows.length === 0 && !choice.pickedId}
+              >
+                <SelectTrigger
+                  aria-label="Workflow"
+                  placeholder={
+                    !isPending && workflows.length === 0 ? "No workflows yet" : "Choose a workflow"
+                  }
                 />
-              </Stack>
+                <SelectContent>
+                  {isMissing && choice.pickedId ? (
+                    <SelectItem value={choice.pickedId}>Deleted workflow</SelectItem>
+                  ) : null}
+                  {workflows.map((item) => (
+                    <SelectItem key={item.id} value={item.id}>
+                      {item.title}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </PanelSection>
             {problem ? (
               <PanelNote tone="warn" role="status">
@@ -164,7 +163,9 @@ export function WorkflowsSidebar() {
             ) : (
               <PanelNote>
                 {!choice.pickedId
-                  ? "Replies go straight to the chat's model."
+                  ? workflows.length > 0
+                    ? "Choose a workflow to run replies through it."
+                    : "Replies go straight to the chat's model."
                   : choice.enabled
                     ? "New replies run through this workflow."
                     : "Off. Replies go straight to the chat's model."}
@@ -214,12 +215,15 @@ export function WorkflowsSidebar() {
 }
 
 /** On: new replies run through the picked workflow. Shared by Workflows and This chat. */
+// Named by its PanelRow's label in Workflows; This chat has no label beside it, so it names it here.
 function WorkflowSwitch({
+  id,
   enabled,
   disabled,
   onChange,
   className,
 }: {
+  id?: string;
   enabled: boolean;
   disabled?: boolean;
   onChange: (enabled: boolean) => void;
@@ -227,8 +231,9 @@ function WorkflowSwitch({
 }) {
   return (
     <Switch
-      aria-label="Run replies through this workflow"
-      title={enabled ? "Turn the workflow off" : "Turn the workflow on"}
+      id={id}
+      aria-label={id ? undefined : "Run replies through this workflow"}
+      title={id ? undefined : enabled ? "Turn the workflow off" : "Turn the workflow on"}
       checked={enabled}
       disabled={disabled}
       onCheckedChange={onChange}
