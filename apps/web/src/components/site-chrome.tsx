@@ -96,22 +96,21 @@ export function JumpLink({
 }
 
 export function Wordmark({ className, height = "h-8" }: { className?: string; height?: string }) {
-  // background-keyed to transparent from the supplied assets; swap per theme
   return (
     <Link to="/" className={`inline-flex items-center ${className ?? ""}`} aria-label="Hanoki home">
       <img
         src="/wordmark-light.webp"
         alt="Hanoki"
-        width={480}
-        height={130}
+        width={1600}
+        height={280}
         className={`${height} w-auto select-none dark:hidden`}
         draggable={false}
       />
       <img
         src="/wordmark-dark.webp"
         alt="Hanoki"
-        width={480}
-        height={126}
+        width={1600}
+        height={280}
         className={`hidden ${height} w-auto select-none dark:block`}
         draggable={false}
       />

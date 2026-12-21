@@ -19,34 +19,40 @@
 @media (prefers-color-scheme: dark) {
   :where(:root),
   [data-hk-theme="system"] {
-    --hk-bg: #0E0D0C;
-    --hk-panel: #1A1917;
-    --hk-surface: #252321;
-    --hk-pop: #2C2A27;
-    --hk-line: #34312D;
-    --hk-ink: #ECE9E3;
-    --hk-muted: #A29D95;
-    --hk-primary: #ECE9E3;
-    --hk-accent: #A3C3A6;
-    --hk-success: #A3C3A6;
-    --hk-warn: #DCB866;
-    --hk-danger: #E8796C;
+    --hk-bg: #0F0F0F;
+    --hk-panel: #0F0F0F;
+    --hk-surface: #171717;
+    --hk-pop: #272727;
+    --hk-line: #2F2F2F;
+    --hk-ink: #E6E4DF;
+    --hk-muted: #B6B4AF;
+    --hk-primary: #E6E4DF;
+    --hk-accent: #B6C7A3;
+    --hk-success: #B6C7A3;
+    --hk-warn: #E0BE82;
+    --hk-danger: #FFAEA3;
   }
 }
 
 [data-hk-theme="dark"] {
-  --hk-bg: #0E0D0C;
-  --hk-panel: #1A1917;
-  --hk-surface: #252321;
-  --hk-pop: #2C2A27;
-  --hk-line: #34312D;
-  --hk-ink: #ECE9E3;
-  --hk-muted: #A29D95;
-  --hk-primary: #ECE9E3;
-  --hk-accent: #A3C3A6;
-  --hk-success: #A3C3A6;
-  --hk-warn: #DCB866;
-  --hk-danger: #E8796C;
+  --hk-bg: #0F0F0F;
+  --hk-panel: #0F0F0F;
+  --hk-surface: #171717;
+  --hk-pop: #272727;
+  --hk-line: #2F2F2F;
+  --hk-ink: #E6E4DF;
+  --hk-muted: #B6B4AF;
+  --hk-primary: #E6E4DF;
+  --hk-accent: #B6C7A3;
+  --hk-success: #B6C7A3;
+  --hk-warn: #E0BE82;
+  --hk-danger: #FFAEA3;
+}
+
+/* The app icon's light, the same in both themes. Decoration only, never text or controls. */
+:where(:root) {
+  --hk-icon-sage: #DAE5AF;
+  --hk-icon-earth: #AE702D;
 }
 
 [data-hk-theme="light"] {

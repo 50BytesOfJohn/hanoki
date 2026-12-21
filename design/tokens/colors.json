@@ -29,23 +29,24 @@
     "danger": "#B0352B"
   },
   "dark": {
-    "bg": "#0E0D0C",
-    "panel": "#1A1917",
-    "surface": "#252321",
-    "pop": "#2C2A27",
-    "line": "#34312D",
-    "ink": "#ECE9E3",
-    "muted": "#A29D95",
-    "primary": "#ECE9E3",
-    "accent": "#A3C3A6",
-    "success": "#A3C3A6",
-    "warn": "#DCB866",
-    "danger": "#E8796C"
+    "bg": "#0F0F0F",
+    "panel": "#0F0F0F",
+    "surface": "#171717",
+    "pop": "#272727",
+    "line": "#2F2F2F",
+    "ink": "#E6E4DF",
+    "muted": "#B6B4AF",
+    "primary": "#E6E4DF",
+    "accent": "#B6C7A3",
+    "success": "#B6C7A3",
+    "warn": "#E0BE82",
+    "danger": "#FFAEA3"
   },
   "icon": {
-    "tileTop": "#2A2926",
-    "tileBottom": "#141312",
-    "twig": "#ECE9E3",
-    "seal": "#A3C3A6"
+    "sage": "#DAE5AF",
+    "earth": "#AE702D",
+    "tile": "#171020",
+    "moss": "#708473",
+    "bark": "#49332E"
   }
 }

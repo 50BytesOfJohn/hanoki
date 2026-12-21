@@ -15,8 +15,7 @@ const out = (rel, text) => {
 };
 
 // ---------------------------------------------------------------------------
-// Colour: Sumi grounds, Sage accent. Three grounds step up from the window (bg) to the
-// sidebars (panel) to the page (surface). Text tokens meet WCAG AA (4.5:1) on all three.
+// The dark window and sidebars share one canvas. The reading surface sits above it.
 // ---------------------------------------------------------------------------
 export const COLORS = {
   light: {
@@ -34,18 +33,18 @@ export const COLORS = {
     danger: "#B0352B",
   },
   dark: {
-    bg: "#0E0D0C",
-    panel: "#1A1917",
-    surface: "#252321",
-    pop: "#2C2A27",
-    line: "#34312D",
-    ink: "#ECE9E3",
-    muted: "#A29D95",
-    primary: "#ECE9E3",
-    accent: "#A3C3A6",
-    success: "#A3C3A6",
-    warn: "#DCB866",
-    danger: "#E8796C",
+    bg: "#0F0F0F",
+    panel: "#0F0F0F",
+    surface: "#171717",
+    pop: "#272727",
+    line: "#2F2F2F",
+    ink: "#E6E4DF",
+    muted: "#B6B4AF",
+    primary: "#E6E4DF",
+    accent: "#B6C7A3",
+    success: "#B6C7A3",
+    warn: "#E0BE82",
+    danger: "#FFAEA3",
   },
 };
 const ROLES = {
@@ -63,54 +62,20 @@ const ROLES = {
   danger: "Delete and errors only",
 };
 const ICON = {
-  tileTop: "#2A2926",
-  tileBottom: "#141312",
-  twig: "#ECE9E3",
-  seal: COLORS.dark.accent,
+  sage: "#DAE5AF",
+  earth: "#AE702D",
+  tile: "#171020",
+  moss: "#708473",
+  bark: "#49332E",
 };
 
-// ---------------------------------------------------------------------------
-// Mark: "Twig & Seal" (fuller). Three tapered brush strokes + square seal, 64×64 grid.
-// ---------------------------------------------------------------------------
-function taper(p0, p1, p2, p3, w0, w1, n = 32) {
-  const B = (t, i) => {
-    const u = 1 - t;
-    return u * u * u * p0[i] + 3 * u * u * t * p1[i] + 3 * u * t * t * p2[i] + t * t * t * p3[i];
-  };
-  const D = (t, i) => {
-    const u = 1 - t;
-    return 3 * u * u * (p1[i] - p0[i]) + 6 * u * t * (p2[i] - p1[i]) + 3 * t * t * (p3[i] - p2[i]);
-  };
-  const L = [],
-    R = [];
-  for (let k = 0; k <= n; k++) {
-    const t = k / n,
-      x = B(t, 0),
-      y = B(t, 1);
-    let dx = D(t, 0),
-      dy = D(t, 1);
-    const m = Math.hypot(dx, dy) || 1;
-    dx /= m;
-    dy /= m;
-    const w = (w0 + (w1 - w0) * Math.pow(t, 0.9)) / 2;
-    L.push([x - dy * w, y + dx * w]);
-    R.push([x + dy * w, y - dx * w]);
-  }
-  const f = (p) => `${+p[0].toFixed(2)} ${+p[1].toFixed(2)}`;
-  return `M${L.map(f).join("L")}A${w1 / 2} ${w1 / 2} 0 0 0 ${f(R[n])}L${R.reverse().map(f).join("L")}A${w0 / 2} ${w0 / 2} 0 0 0 ${f(L[0])}Z`;
-}
-// weight > 1 thickens strokes for small sizes (favicon, 16–32 px icons).
-const twigPaths = (weight = 1) => [
-  taper([20, 58], [20.5, 37], [29, 18], [47, 7.5], 10 * weight, 2.1 * weight, 40),
-  taper([21.4, 42], [17, 36.5], [11.5, 33.6], [5.5, 33.4], 6 * weight, 1.7 * weight, 30),
-  taper([30.4, 22.6], [34.5, 22], [39, 23.4], [42.4, 26.8], 4.8 * weight, 1.6 * weight, 24),
-];
-const SEAL = { x: 42.5, y: 44, s: 13, r: 2.6 };
-const markInner = (ink, seal, weight = 1) =>
-  `<g fill="${ink}">${twigPaths(weight)
-    .map((d) => `<path d="${d}"/>`)
-    .join("")}</g>` +
-  `<rect x="${SEAL.x}" y="${SEAL.y}" width="${SEAL.s}" height="${SEAL.s}" rx="${SEAL.r}" fill="${seal}"/>`;
+// Trace the master in its original 1254 px coordinates. Omit the grain in vectors.
+const bush =
+  "M298 814C206 814 226 687 295 608C339 559 397 539 450 560C481 476 561 409 647 409C722 409 791 459 814 531C901 488 1003 594 1003 717C1003 779 976 814 940 814Z";
+const markInner = (ink) => {
+  const gradient = `<defs><linearGradient id="bush" x2="95%" y2="85%"><stop stop-color="${ICON.sage}"/><stop offset="1" stop-color="${ICON.earth}"/></linearGradient></defs>`;
+  return (ink ? "" : gradient) + `<path fill="${ink || "url(#bush)"}" d="${bush}"/>`;
+};
 const svg = (vb, body, title) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}"${title ? ` role="img" aria-label="${title}"` : ""}>${title ? `<title>${title}</title>` : ""}${body}</svg>`;
 
@@ -133,86 +98,60 @@ const wordmark = (ink, seal, title) =>
     title,
   );
 
-// Lockup: mark ink height ≈ ascender height, bottom on the baseline, gap = ½ x-height.
-const MARK_INK = { x0: 5.5, x1: 55.5, y0: 7.5, y1: 58 };
-const mScale = WM.ascender / (MARK_INK.y1 - MARK_INK.y0);
-const gap = WM.xHeight * 0.5;
-const markW = (MARK_INK.x1 - MARK_INK.x0) * mScale;
+// Center the low, wide mark against the full letter height.
 const lockup = (ink, seal, title) => {
-  const mx = -MARK_INK.x0 * mScale,
-    my = -MARK_INK.y1 * mScale; // mark bottom at baseline (y=0)
-  const tx = markW + gap;
-  const x0 = -PAD,
-    y0 = -WM.ascender - PAD,
-    w = tx + WM.width + 2 * PAD,
-    h = WM.ascender + 2 * PAD;
+  const scale = 2.8;
+  const tx = 765 * scale + WM.xHeight * 0.5;
+  const top = -WM.ascender - PAD;
+  const offsetY = -WM.ascender / 2 - 611.5 * scale;
   return svg(
-    `${x0.toFixed(0)} ${y0.toFixed(0)} ${w.toFixed(0)} ${h.toFixed(0)}`,
-    `<g transform="translate(${mx.toFixed(1)} ${my.toFixed(1)}) scale(${mScale.toFixed(3)})">${markInner(ink, seal)}</g>` +
-      `<g transform="translate(${tx.toFixed(1)} 0)">${wmGlyphs(ink)}${wmSeal(seal)}</g>`,
+    `${-PAD} ${Math.round(top)} ${Math.round(tx + WM.width + 2 * PAD)} ${Math.round(WM.ascender + 2 * PAD)}`,
+    `<g transform="translate(${-238 * scale} ${offsetY}) scale(${scale})">${markInner(ink === seal ? ink : null)}</g>` +
+      `<g transform="translate(${tx} 0)">${wmGlyphs(ink)}${wmSeal(seal)}</g>`,
     title,
   );
 };
 
-// ---------------------------------------------------------------------------
-// App icon: ink tile. macOS layout = 824 body on a 1024 canvas; square = full bleed for other OSes.
-// ---------------------------------------------------------------------------
 const SQ =
   "M300 100H724C870 100 924 154 924 300V724C924 870 870 924 724 924H300C154 924 100 870 100 724V300C100 154 154 100 300 100Z";
-const iconDefs =
-  `<defs><linearGradient id="tile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${ICON.tileTop}"/><stop offset="1" stop-color="${ICON.tileBottom}"/></linearGradient>` +
-  `<radialGradient id="sheen" cx=".3" cy=".12" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".07"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>` +
-  `<filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="16" stdDeviation="20" flood-color="#000" flood-opacity=".28"/></filter></defs>`;
-const iconMac = (weight = 1) =>
+const tile = (path, transform) =>
   svg(
     "0 0 1024 1024",
-    iconDefs +
-      `<path d="${SQ}" fill="url(#tile)" filter="url(#shadow)"/><path d="${SQ}" fill="url(#sheen)"/>` +
-      `<path d="${SQ}" fill="none" stroke="#fff" stroke-opacity=".1" stroke-width="4"/>` +
-      `<g transform="translate(212 212) scale(9.375)">${markInner(ICON.twig, ICON.seal, weight)}</g>`,
+    `<defs><linearGradient id="ground" x2="100%" y2="100%"><stop stop-color="${ICON.moss}"/><stop offset=".43" stop-color="${ICON.tile}"/><stop offset=".66" stop-color="${ICON.tile}"/><stop offset="1" stop-color="${ICON.bark}"/></linearGradient></defs>` +
+      `<path fill="url(#ground)" d="${path}"/><g transform="${transform}">${markInner()}</g>`,
     "Hanoki",
   );
-const iconSquare = (weight = 1) =>
-  svg(
-    "0 0 1024 1024",
-    iconDefs +
-      `<rect width="1024" height="1024" fill="url(#tile)"/><rect width="1024" height="1024" fill="url(#sheen)"/>` +
-      `<g transform="translate(160 160) scale(11)">${markInner(ICON.twig, ICON.seal, weight)}</g>`,
-    "Hanoki",
-  );
-// Favicon: rounded ink tile, heavier strokes so the twig survives 16 px.
-const favicon = svg(
-  "0 0 64 64",
-  `<rect width="64" height="64" rx="14" fill="${ICON.tileBottom}"/><g transform="translate(6 5) scale(.82)">${markInner(ICON.twig, ICON.seal, 1.45)}</g>`,
-  "Hanoki",
-);
-
-// ---------------------------------------------------------------------------
-// Write everything
-// ---------------------------------------------------------------------------
-const L = COLORS.light,
-  Dk = COLORS.dark;
-out("brand/logo/mark.svg", svg("0 0 64 64", markInner(L.ink, L.accent), "Hanoki"));
-out("brand/logo/mark-dark.svg", svg("0 0 64 64", markInner(Dk.ink, Dk.accent), "Hanoki"));
-out("brand/logo/mark-mono-ink.svg", svg("0 0 64 64", markInner(L.ink, L.ink), "Hanoki"));
-out("brand/logo/mark-mono-paper.svg", svg("0 0 64 64", markInner(Dk.ink, Dk.ink), "Hanoki"));
-out("brand/logo/mark-small.svg", svg("0 0 64 64", markInner(L.ink, L.accent, 1.45), "Hanoki"));
-out(
-  "brand/logo/mark-small-dark.svg",
-  svg("0 0 64 64", markInner(Dk.ink, Dk.accent, 1.45), "Hanoki"),
-);
+const L = COLORS.light;
+// Keep the exported logo inks independent of the desktop theme.
+const logoDark = { ink: "#ECE9E3", accent: "#A3C3A6" };
+for (const [name, color] of Object.entries({
+  mark: null,
+  "mark-dark": null,
+  "mark-mono-ink": L.ink,
+  "mark-mono-paper": logoDark.ink,
+  "mark-small": L.ink,
+  "mark-small-dark": logoDark.ink,
+})) {
+  out(`brand/logo/${name}.svg`, svg("174 165 894 894", markInner(color), "Hanoki"));
+}
 out("brand/logo/wordmark.svg", wordmark(L.ink, L.accent, "hanoki"));
-out("brand/logo/wordmark-dark.svg", wordmark(Dk.ink, Dk.accent, "hanoki"));
+out("brand/logo/wordmark-dark.svg", wordmark(logoDark.ink, logoDark.accent, "hanoki"));
 out("brand/logo/wordmark-mono-ink.svg", wordmark(L.ink, L.ink, "hanoki"));
-out("brand/logo/wordmark-mono-paper.svg", wordmark(Dk.ink, Dk.ink, "hanoki"));
+out("brand/logo/wordmark-mono-paper.svg", wordmark(logoDark.ink, logoDark.ink, "hanoki"));
 out("brand/logo/lockup.svg", lockup(L.ink, L.accent, "Hanoki"));
-out("brand/logo/lockup-dark.svg", lockup(Dk.ink, Dk.accent, "Hanoki"));
+out("brand/logo/lockup-dark.svg", lockup(logoDark.ink, logoDark.accent, "Hanoki"));
 out("brand/logo/lockup-mono-ink.svg", lockup(L.ink, L.ink, "Hanoki"));
-out("brand/logo/lockup-mono-paper.svg", lockup(Dk.ink, Dk.ink, "Hanoki"));
-out("brand/icon/icon.svg", iconMac());
-out("brand/icon/icon-small.svg", iconMac(1.45));
-out("brand/icon/icon-square.svg", iconSquare());
-out("brand/icon/favicon.svg", favicon);
+out("brand/logo/lockup-mono-paper.svg", lockup(logoDark.ink, logoDark.ink, "Hanoki"));
+out("brand/icon/icon.svg", tile(SQ, "translate(100 100) scale(.6571)"));
+out("brand/icon/icon-small.svg", tile(SQ, "translate(46 53) scale(.75)"));
+out("brand/icon/icon-square.svg", tile("M0 0H1024V1024H0Z", "scale(.8166)"));
+out(
+  "brand/icon/favicon.svg",
+  tile(
+    "M224 0H800Q1024 0 1024 224V800Q1024 1024 800 1024H224Q0 1024 0 800V224Q0 0 224 0Z",
+    "translate(-47 -38) scale(.9)",
+  ),
+);
 
 const keys = Object.keys(ROLES);
 out(
@@ -245,12 +184,18 @@ ${block(L, "  ")}
 @media (prefers-color-scheme: dark) {
   :where(:root),
   [data-hk-theme="system"] {
-${block(Dk, "    ")}
+${block(COLORS.dark, "    ")}
   }
 }
 
 [data-hk-theme="dark"] {
-${block(Dk, "  ")}
+${block(COLORS.dark, "  ")}
+}
+
+/* The app icon's light, the same in both themes. Decoration only, never text or controls. */
+:where(:root) {
+  --hk-icon-sage: ${ICON.sage};
+  --hk-icon-earth: ${ICON.earth};
 }
 
 [data-hk-theme="light"] {
