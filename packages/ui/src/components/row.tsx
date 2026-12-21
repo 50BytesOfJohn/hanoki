@@ -9,7 +9,8 @@
 // States: `current` (the open one) a 4% ink ground and its name in full ink; hover 6%; `selected`
 // (picked on purpose) 10%. Hover, picked and drop target win over current. In a tree, `level`
 // steps each depth in 16 px. RowTwig draws the grey path to the open item through the rows
-// (DECISIONS.md, The open item). `multiline` lets the label wrap.
+// (DECISIONS.md, The open item). `multiline` lets the label wrap. `size="l"` is 30 px, for lists in a
+// dialog's page-sized frame, such as Settings' sections.
 import type { CSSProperties, ComponentProps, ReactElement, ReactNode } from "react";
 
 import { cn } from "../lib/cn";
@@ -26,6 +27,7 @@ type RowProps = ComponentProps<"div"> & {
   strong?: boolean;
   level?: number;
   multiline?: boolean;
+  size?: "m" | "l";
 };
 
 function Row({
@@ -35,6 +37,7 @@ function Row({
   strong,
   level = 0,
   multiline,
+  size = "m",
   className,
   style,
   children,
@@ -47,6 +50,7 @@ function Row({
       data-current={current || undefined}
       data-selected={selected || undefined}
       data-multiline={multiline || undefined}
+      data-size={size === "l" ? "l" : undefined}
       style={
         {
           "--row-level": level,
@@ -62,6 +66,7 @@ function Row({
         "[&:where([data-current])]:bg-hk-current data-current:text-hk-ink",
         "hover:bg-hk-hover data-selected:bg-hk-active data-[drop-target=true]:bg-hk-active",
         "data-multiline:items-start data-multiline:py-1 data-multiline:whitespace-normal",
+        "data-[size=l]:min-h-7.5",
         strong && "text-hk-ink",
         className,
       )}

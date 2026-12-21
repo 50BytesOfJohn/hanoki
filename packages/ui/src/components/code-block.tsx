@@ -263,7 +263,7 @@ function InlineCode({ className, ...props }: ComponentProps<"code">) {
     <code
       data-slot="inline-code"
       className={cn(
-        "rounded-[5px] bg-hk-field px-[0.3em] py-[0.1em] font-hk-mono text-[0.87em] text-hk-ink [overflow-wrap:anywhere]",
+        "rounded-[5px] bg-hk-hover px-[0.3em] py-[0.1em] font-hk-mono text-[0.87em] text-hk-ink [overflow-wrap:anywhere]",
         className,
       )}
       {...props}

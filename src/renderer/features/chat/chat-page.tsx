@@ -2,6 +2,7 @@ import * as React from "react";
 import { Button as HkButton } from "@hanoki/ui/components/button";
 import { Sheet, SheetBar } from "@hanoki/ui/components/sheet";
 import { Spacer } from "@hanoki/ui/components/stack";
+import { Glow } from "@hanoki/ui/components/glow";
 import type { HanokiUiMessage } from "@shared/chat/message-metadata";
 import {
   Menu,
@@ -34,6 +35,8 @@ import {
   useChatIsStreaming,
   useChatId,
   useChatGetMessages,
+  useChatHistoryError,
+  useChatIsHistoryLoading,
   useChatLastMessage,
   useChatModelId,
   useChatSendMessage,
@@ -345,6 +348,9 @@ function ActiveChatContent() {
   const { data: globalChatSettings } = useQuery(globalChatSettingsQueryOptions);
   const lastMessage = useChatLastMessage();
   const continueMessage = useChatContinueMessage();
+  const isHistoryLoading = useChatIsHistoryLoading();
+  const historyError = useChatHistoryError();
+  const isEmpty = !lastMessage && !isHistoryLoading && !historyError;
 
   const promptStickyPosition = globalChatSettings?.promptStickyPosition ?? true;
   const submitBehavior = globalChatSettings?.formSubmitBehavior ?? "enter";
@@ -617,12 +623,13 @@ function ActiveChatContent() {
     <ChatScrollToBottomProvider scrollToBottom={scrollToBottom}>
       {/* A container, so the workflow sidebar reacts to this pane's width, not the window's. */}
       <div className="@container/chat relative flex min-h-0 flex-1">
+        {isEmpty ? <Glow /> : null}
         <div
           ref={containerRef}
           role="region"
           aria-label="Conversation"
           data-chat-conversation=""
-          className="min-w-0 flex-1 overflow-auto scrollbar pt-9.5"
+          className="relative min-w-0 flex-1 overflow-auto pt-9.5"
         >
           <ChatMessageHotkeys />
 
@@ -718,7 +725,7 @@ function ActiveChatContent() {
                         />
                         <HkButton
                           type="submit"
-                          variant="primary"
+                          variant="send"
                           icon={ArrowUp02Icon}
                           label={workflowBlockReason ?? "Send"}
                           focusableWhenDisabled

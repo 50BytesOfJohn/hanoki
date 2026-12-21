@@ -102,7 +102,7 @@ export function useSumiPromptActions({
                 {error.message || "Sumi could not shorten this prompt."}
               </div>
             ) : completion ? (
-              <div className="max-h-[min(24rem,50vh)] overflow-y-auto whitespace-pre-wrap rounded-lg border border-border bg-surface-secondary px-3 py-3 text-sm leading-relaxed scrollbar">
+              <div className="max-h-[min(24rem,50vh)] overflow-y-auto whitespace-pre-wrap rounded-lg border border-border bg-surface-secondary px-3 py-3 text-sm leading-relaxed">
                 {completion}
                 {isLoading ? (
                   <span className="ml-0.5 inline-block h-4 w-px animate-pulse bg-foreground/70 align-text-bottom" />

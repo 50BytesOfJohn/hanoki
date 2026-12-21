@@ -118,7 +118,7 @@ export function ChatComposerEditor({
         "aria-label": "Chat message",
         "data-slot": "input-group-control",
         class:
-          "min-h-[1.75rem] max-h-[24rem] overflow-y-auto whitespace-pre-wrap px-3 py-1 text-[0.9375rem] leading-7 outline-none scrollbar",
+          "min-h-[1.75rem] max-h-[24rem] overflow-y-auto whitespace-pre-wrap px-3 py-1 text-[0.9375rem] leading-7 outline-none",
       },
       handleKeyDown: (_view, event) => {
         if (event.isComposing) {

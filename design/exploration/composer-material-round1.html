@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hanoki · the composer's material, round 1</title>
+<style>
+/* The composer shares bg-hk-raise and the 16 px radius with your messages, so it reads as one more
+   bubble, and on a new chat it is a grey slab over the glow. This round tries giving it its own material. */
+:root, .dk {
+  --panel: #0F0F0F; --surface: #171717; --raise: #252525; --pop: #272727;
+  --ink: #E6E4DF; --muted: #B6B4AF; --accent: #B6C7A3; --on-primary: #0F0F0F;
+  --glow-sage: color-mix(in oklab, #DAE5AF 12%, transparent); --glow-earth: color-mix(in oklab, #AE702D 16%, transparent); --grain: 1;
+  --back: #050505;
+}
+.lt {
+  --panel: #F9F8F5; --surface: #FDFCFA; --raise: color-mix(in oklab, #1D1C1A 5%, #FDFCFA); --pop: #FFFFFF;
+  --ink: #1D1C1A; --muted: #605D57; --accent: #5E7F62; --on-primary: #F6F5F1;
+  --glow-sage: color-mix(in oklab, #DAE5AF 40%, transparent); --glow-earth: color-mix(in oklab, #AE702D 10%, transparent); --grain: .22;
+  --back: #d8d5ce;
+}
+:root, .dk, .lt {
+  --hover: color-mix(in oklab, var(--ink) 6%, transparent);
+  --active: color-mix(in oklab, var(--ink) 10%, transparent);
+  --soft: color-mix(in oklab, var(--ink) 84%, var(--muted));
+  --ease: cubic-bezier(.22, 1, .36, 1);
+  --ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; }
+body { font: 13px/1.45 var(--ui); color: var(--ink); background: var(--back); -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: default; }
+svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ── Exploration frame (not part of the design) ───────────────────── */
+#ctl { position: sticky; top: 0; z-index: 50; min-height: 48px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 8px 20px; font-size: 12px; background: #0a0a09; color: #ECE9E3; }
+#ctl .g { display: flex; align-items: center; gap: 2px; white-space: nowrap; }
+#ctl .g > span { color: rgba(236,233,227,.5); margin-right: 6px; }
+#ctl button { height: 28px; padding: 0 9px; border-radius: 7px; color: rgba(236,233,227,.62); }
+#ctl button:hover { color: #ECE9E3; }
+#ctl button[aria-pressed="true"] { color: #ECE9E3; background: rgba(236,233,227,.11); }
+#ctl button i { font-style: normal; font-size: 10.5px; color: #B6C7A3; margin-left: 4px; }
+#ctl .sep { width: 1px; height: 18px; background: rgba(236,233,227,.12); }
+
+main { display: grid; grid-template-columns: auto 340px; gap: 32px; padding: 28px 24px 80px; justify-content: center; align-items: start; }
+#stage { display: grid; gap: 20px; }
+#stage.all { grid-template-columns: repeat(2, auto); }
+.cap { font-size: 12px; color: color-mix(in oklab, var(--ink) 55%, transparent); margin: 0 0 8px 2px; }
+.cap b { color: var(--ink); font-weight: 500; }
+
+#notes { position: sticky; top: 76px; font-size: 13px; line-height: 1.6; color: var(--muted); }
+#notes .tabsw { display: flex; gap: 2px; margin-bottom: 14px; }
+#notes .tabsw button { height: 26px; padding: 0 9px; border-radius: 7px; font-size: 12px; color: color-mix(in oklab, var(--ink) 60%, transparent); }
+#notes .tabsw button[aria-pressed="true"] { color: var(--ink); background: var(--active); }
+#notes h2 { font-size: 17px; font-weight: 600; color: var(--ink); margin-bottom: 6px; }
+#notes h3 { font-size: 13.5px; font-weight: 600; color: var(--ink); margin: 18px 0 4px; }
+#notes p + p { margin-top: 6px; }
+#notes b { color: var(--ink); font-weight: 500; }
+#notes ul { padding-left: 16px; } #notes li { margin: 3px 0; }
+#notes a { color: var(--ink); }
+#notes pre { font: 11.5px/1.55 ui-monospace, "SF Mono", Menlo, monospace; color: var(--soft); background: var(--hover); border-radius: 7px; padding: 10px 12px; white-space: pre-wrap; word-break: break-word; margin-top: 6px; }
+#notes [data-tab][hidden] { display: none; }
+
+/* ── Window: the frame, a rail, the page and its status bar ───────── */
+.win { width: var(--w); height: var(--h); border-radius: 12px; overflow: hidden; background: var(--panel); display: grid; grid-template-columns: 46px 1fr; grid-template-rows: 1fr 30px;
+  box-shadow: 0 0 0 .5px rgba(0,0,0,.6), inset 0 0 0 1px color-mix(in oklab, var(--ink) 6%, transparent), 0 20px 60px rgba(0,0,0,.35); }
+.lt .win { box-shadow: 0 0 0 .5px rgba(0,0,0,.18), 0 16px 48px rgba(0,0,0,.12); }
+.one .win { --w: 900px; --h: 640px; }
+.all .win { --w: 560px; --h: 440px; }
+.rail { grid-row: 1 / 3; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 40px 0 8px; color: var(--muted); }
+.island { display: flex; flex-direction: column; gap: 2px; padding: 2px; border-radius: 10px; background: color-mix(in oklab, var(--ink) 4.5%, transparent); }
+.island span { width: 28px; height: 28px; display: grid; place-items: center; }
+.island .i { width: 15px; height: 15px; }
+.rail .island:last-child { margin-top: auto; }
+.page { position: relative; isolation: isolate; background: var(--surface); border-radius: 12px; margin: 6px 6px 0 0; overflow: hidden; }
+.lt .page { box-shadow: 0 0 0 1px color-mix(in oklab, var(--ink) 7%, transparent); }
+.status { display: flex; align-items: center; justify-content: flex-end; gap: 14px; padding: 0 14px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.meter { width: 22px; height: 4px; border-radius: 2px; background: var(--active); overflow: hidden; }
+.meter::before { content: ""; display: block; width: 42%; height: 100%; background: var(--muted); }
+
+/* Glow, as packages/ui/src/components/glow.tsx */
+.glow { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.glow::before { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse 75% 65% at 0% 0%, var(--glow-sage), transparent), radial-gradient(ellipse 70% 60% at 100% 100%, var(--glow-earth), transparent); }
+.glow::after { content: ""; position: absolute; inset: 0; background: url("../../packages/ui/src/styles/canvas-grain.png") 0 0 / 230px 230px; opacity: var(--grain); }
+
+.scroller { position: relative; z-index: 1; height: 100%; overflow: auto; scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--ink) 14%, transparent) transparent; }
+.col { min-height: 100%; display: flex; flex-direction: column; justify-content: flex-end; padding-top: 38px; }
+.conv { width: 100%; max-width: var(--cw); margin: 0 auto; padding: 0 24px; display: flex; flex-direction: column; gap: 22px; }
+.one .page { --cw: 640px; } .all .page { --cw: 480px; }
+.u { align-self: flex-end; max-width: 85%; border-radius: 16px; background: var(--raise); padding: 10px 16px; font-size: 14.5px; line-height: 1.55; }
+.a { font-size: 14.5px; line-height: 1.65; color: var(--ink); }
+.a p + p { margin-top: 10px; }
+.bar-r { font-size: 12px; color: var(--muted); margin-top: 8px; }
+
+.welcome { margin: auto; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 40px 0; user-select: none; }
+.welcome img { width: 112px; height: 112px; margin: -18px 0 -14px; }
+.welcome h3 { font-size: 20px; font-weight: 600; letter-spacing: -.01em; }
+.welcome p { margin-top: 4px; color: var(--muted); font-size: 13px; }
+
+/* The fade behind the composer (optional) */
+.fade { position: absolute; left: 0; right: 0; bottom: 0; height: var(--fade-h, 0); z-index: 2; pointer-events: none; background: linear-gradient(to bottom, color-mix(in oklab, var(--surface) 0%, transparent), var(--surface) 70%); }
+
+/* ── The composer ─────────────────────────────────────────────────── */
+.shell { position: sticky; bottom: 12px; z-index: 3; width: 100%; max-width: var(--cw); margin: 48px auto 12px; padding: 0 24px; }
+.sheet { display: flex; flex-direction: column; gap: 6px; padding: 8px 0; border-radius: 16px;
+  background: var(--m-bg); box-shadow: var(--m-shadow); -webkit-backdrop-filter: var(--m-filter, none); backdrop-filter: var(--m-filter, none);
+  transition: box-shadow 120ms var(--ease), background-color 120ms var(--ease); }
+.sheet:focus-within, .sheet.focus { box-shadow: var(--m-shadow-focus); }
+.ed { min-height: 30px; padding: 4px 16px 0; font-size: 14.5px; line-height: 1.55; outline: none; caret-color: var(--ink); }
+.ed:empty::before { content: attr(data-ph); color: var(--muted); }
+.sbar { display: flex; align-items: center; gap: 6px; padding: 0 8px; }
+.sp { flex: 1; }
+.ib { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 7px; color: var(--muted); }
+.ib:hover { background: var(--hover); color: var(--ink); }
+.model { height: 28px; padding: 0 8px; border-radius: 7px; font-size: 13px; font-weight: 500; color: var(--ink); }
+.model span { color: var(--muted); font-weight: 400; margin-left: 4px; }
+.model:hover { background: var(--hover); }
+.send { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 7px; background: var(--ink); color: var(--on-primary); }
+.send[aria-disabled="true"] { opacity: .42; }
+.stop { height: 24px; display: flex; align-items: center; gap: 6px; padding: 0 8px; border-radius: 6px; background: color-mix(in oklab, var(--ink) 6%, transparent); font-size: 12.5px; font-weight: 500; }
+.stop .i { width: 14px; height: 14px; }
+.queue { display: flex; flex-direction: column; padding: 0 6px; }
+.queue li { list-style: none; height: 28px; display: flex; align-items: center; gap: 12px; padding: 0 2px 0 10px; border-radius: 7px; color: var(--soft); font-size: 13px; }
+.queue li span:first-child { width: 32px; flex: none; color: var(--muted); font-size: 12px; }
+.queue li span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+</style>
+</head>
+<body class="dk">
+<div id="ctl"></div>
+<main>
+  <div id="stage"></div>
+  <aside id="notes">
+    <div class="tabsw"><button data-t="rec" aria-pressed="true">Recommendation</button><button data-t="res" aria-pressed="false">Research</button><button data-t="spec" aria-pressed="false">Spec</button></div>
+    <div data-tab="rec">
+      <h2>Composer material · round 1</h2>
+      <p>Today the composer is <b>bg-hk-raise</b> at a 16 px radius, the same as your messages, so in a conversation it reads as one more bubble. On a new chat it is an opaque grey block over the glow and its grain.</p>
+      <h3>Four materials</h3>
+      <ul>
+        <li><b>Today</b>: raise, flat. The baseline.</li>
+        <li><b>Lift</b>: a solid fill, a fine edge, a soft shadow. Floats, hides what is behind it.</li>
+        <li><b>Glass</b>: Lift, translucent, with a blur. Text scrolling under it and the glow on a new chat show through, softened. The same idea as menus (DECISIONS.md, Menus).</li>
+        <li><b>Well</b>: sunk, with an inset edge and no drop shadow. Reads as a field, a place to write.</li>
+      </ul>
+      <h3>Tone</h3>
+      <p><b>Deeper</b> sits below the page, <b>Even</b> matches it, <b>Lighter</b> sits between the page and your messages (dark) or is paper white (light). Messages keep raise in every variant, so the composer never takes their fill.</p>
+      <h3>Where to look</h3>
+      <ul>
+        <li><b>Scrolled</b>: a reply passing under the composer. Glass blurs it, Lift and Well hide it, and the 12 px gap below shows bare text unless Fade is on.</li>
+        <li><b>New chat</b>: the composer over the glow's earth corner.</li>
+        <li><b>Writing</b>: the edge one step stronger while it holds the caret. Click any composer to try it.</li>
+      </ul>
+      <h3 class="pick">Starting pick</h3>
+      <p><b>Glass · Soft</b>, Fade off: <b>Deeper</b> in dark, <b>Lighter</b> (paper white) in light. Try it against Lift on Scrolled and New chat.</p>
+    </div>
+    <div data-tab="res" hidden>
+      <h2>Research</h2>
+      <ul>
+        <li>Material's dark theme: shadows barely read on dark grounds, so height is shown with tone as well (<a href="https://m2.material.io/design/color/dark-theme">M2 dark theme</a>, <a href="https://api.flutter.dev/flutter/material/ElevationOverlay-class.html">Flutter ElevationOverlay</a>). The fine edge carries the shape where the shadow can't.</li>
+        <li>ChatGPT and Claude don't publish composer specs. Clones describe a fine edge and a soft shadow on a fill near the page's, not a separate colour (<a href="https://www.assistant-ui.com/examples/claude.md">assistant-ui Claude clone</a>, <a href="https://redirect.github.com/danny-avila/LibreChat/pull/2739">LibreChat ChatGPT style</a>).</li>
+        <li>Translucency needs a solid fallback for <code>prefers-reduced-transparency</code> and forced colours.</li>
+        <li>In Chromium, <code>backdrop-filter</code> on one sticky element over scrolling text is cheap. Don't animate the blur (DECISIONS.md, Menus).</li>
+      </ul>
+    </div>
+    <div data-tab="spec" hidden>
+      <h2>Spec for the current choice</h2>
+      <p id="specLabel"></p>
+      <pre id="spec"></pre>
+    </div>
+  </aside>
+</main>
+<script>
+const P = {
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+  chev: '<path d="M7 10l5 5 5-5"/>',
+  stop: '<rect x="6.5" y="6.5" width="11" height="11" rx="2.5"/>',
+  chat: '<path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-8l-4 3v-3H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/>',
+  note: '<path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',
+  side: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',
+};
+const I = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+
+const S = { view: 'all', mat: 'glass', state: 'scrolled', tone: 'deeper', shadow: 'soft', fade: 'off', theme: 'dk' };
+const MATS = { today: 'Today', lift: 'Lift', glass: 'Glass', well: 'Well' };
+
+// Tones as rgb, per theme. Messages stay raise (#252525 dark, 5% ink light).
+const TONE = {
+  dk: { deeper: [18, 18, 18], even: [23, 23, 23], lighter: [30, 30, 30] },
+  lt: { deeper: [243, 241, 236], even: [253, 252, 250], lighter: [255, 255, 255] },
+};
+const ALPHA = { dk: .72, lt: .72 };
+const EDGE = { dk: ['color-mix(in oklab, var(--ink) 9%, transparent)', 'color-mix(in oklab, var(--ink) 16%, transparent)'],
+               lt: ['color-mix(in oklab, var(--ink) 10%, transparent)', 'color-mix(in oklab, var(--ink) 18%, transparent)'] };
+const DROP = {
+  dk: { off: '', soft: '0 1px 2px rgb(0 0 0 / .3), 0 10px 28px -10px rgb(0 0 0 / .55)', more: '0 2px 6px rgb(0 0 0 / .35), 0 18px 44px -12px rgb(0 0 0 / .7)' },
+  lt: { off: '', soft: '0 1px 2px rgb(60 48 30 / .06), 0 8px 24px -10px rgb(60 48 30 / .16)', more: '0 2px 6px rgb(60 48 30 / .08), 0 16px 40px -12px rgb(60 48 30 / .24)' },
+};
+const HIGHLIGHT = { dk: 'inset 0 1px 0 rgb(255 255 255 / .045)', lt: 'inset 0 1px 0 rgb(255 255 255 / .7)' };
+const SINK = { dk: 'inset 0 1px 3px rgb(0 0 0 / .35)', lt: 'inset 0 1px 3px rgb(60 48 30 / .08)' };
+
+const rgb = (c, a) => a == null ? `rgb(${c.join(' ')})` : `rgb(${c.join(' ')} / ${a})`;
+const join = (...xs) => xs.filter(Boolean).join(', ');
+
+function material(mat, th) {
+  const tone = TONE[th][S.tone], [edge, edgeF] = EDGE[th], drop = DROP[th][S.shadow];
+  if (mat === 'today') return { bg: 'var(--raise)', shadow: 'none', focus: 'none' };
+  if (mat === 'well') {
+    const bg = rgb(TONE[th][S.tone === 'lighter' ? 'even' : 'deeper']);
+    return { bg, shadow: join(`inset 0 0 0 .5px ${edge}`, SINK[th]), focus: join(`inset 0 0 0 .5px ${edgeF}`, SINK[th]) };
+  }
+  const bg = mat === 'glass' ? rgb(tone, ALPHA[th]) : rgb(tone);
+  return {
+    bg, filter: mat === 'glass' ? 'blur(18px) saturate(1.2)' : null,
+    shadow: join(`0 0 0 .5px ${edge}`, HIGHLIGHT[th], drop),
+    focus: join(`0 0 0 .5px ${edgeF}`, HIGHLIGHT[th], drop),
+  };
+}
+
+const REPLY1 = `<p>The ferry came in under a sky the colour of wet slate. Nobody on the pier said anything about the weather; they had stopped saying things about the weather in October.</p><p>Mira stood at the back, where the rope was coiled, and watched the water go from grey to green to grey again as the hull turned. The gulls were quiet. Even the engine sounded tired.</p>`;
+const REPLY2 = `<p>The bell went at ten past. Mira didn't look up. She counted the planks between her boots and the edge, eleven, then twelve when the boat nudged the pier and the whole thing shifted.</p><p>Rain started somewhere out over the strait and came in sideways, fine as flour. The keeper's coat was already dark at the shoulders. He held the lantern low, though it was barely afternoon, and when the gangway came down he went first, without a word, the way he always did.</p><p>She followed him. The bell kept going, slower now, until it was only the wind moving it.</p>`;
+
+function conversation(state) {
+  if (state === 'new') return `<div class="welcome"><img src="../../src/renderer/assets/hanoki-mark.png" alt=""><h3>A fresh page</h3><p>Write anything. Every branch you take is kept.</p></div>`;
+  return `<div class="conv">
+    <div class="u">Can you make the ferry scene quieter? Less explaining, more weather.</div>
+    <div class="a">${REPLY1}<div class="bar-r">Sonnet 5.5 · 2 versions</div></div>
+    <div class="u">Better. Keep Mira silent until the bell, and let the keeper go first.</div>
+    <div class="a">${REPLY2}${state === 'queue' ? '' : '<div class="bar-r">Sonnet 5.5</div>'}</div>
+  </div>`;
+}
+
+function composer(mat, th, state) {
+  const m = material(mat, th);
+  const style = `--m-bg:${m.bg};--m-shadow:${m.shadow};--m-shadow-focus:${m.focus};${m.filter ? `--m-filter:${m.filter};` : ''}`;
+  const busy = state === 'queue', writing = state === 'writing';
+  const text = writing ? 'Now the same scene from the keeper’s side. He knows about the letter.' : '';
+  const queue = busy ? `<ol class="queue"><li><span>Next</span><span>Make her walk to the end of the pier first.</span></li><li><span>Then</span><span>Cut the last paragraph.</span></li></ol>` : '';
+  const right = busy
+    ? `<button class="stop" type="button">${I('stop')}Stop</button>`
+    : `<button class="ib" type="button" aria-label="More ways to send">${I('chev')}</button><button class="send" type="button" aria-label="Send" aria-disabled="${!text}">${I('up')}</button>`;
+  const ph = busy ? 'Write the next message. It waits for this reply' : 'Write a message';
+  return `<div class="shell"><div class="sheet${writing ? ' focus' : ''}" style="${style}">${queue}
+    <div class="ed" contenteditable="true" data-ph="${ph}">${text}</div>
+    <div class="sbar"><button class="ib" type="button" aria-label="Add">${I('plus')}</button><button class="model" type="button">Sonnet 5.5<span>High</span></button><span class="sp"></span>${right}</div>
+  </div></div>`;
+}
+
+function win(mat) {
+  const th = S.theme, state = S.state;
+  return `<div class="${th}"><div class="cap"><b>${MATS[mat]}</b>${mat === 'today' ? '' : ` · ${S.tone}${mat === 'well' ? '' : ` · shadow ${S.shadow}`}`}</div>
+  <div class="win">
+    <div class="rail"><div class="island"><span>${I('side')}</span></div><div class="island"><span>${I('chat')}</span><span>${I('note')}</span><span>${I('search')}</span></div><div class="island"><span>${I('gear')}</span></div></div>
+    <div class="page">${state === 'new' ? '<div class="glow"></div>' : ''}
+      <div class="scroller"><div class="col">${conversation(state)}${composer(mat, th, state)}</div></div>
+      <div class="fade" style="--fade-h:${S.fade === 'on' ? '44px' : '0'}"></div>
+    </div>
+    <div class="status"><span>Anthropic</span><span style="display:flex;align-items:center;gap:6px"><span class="meter"></span>42% of context</span></div>
+  </div></div>`;
+}
+
+function render() {
+  document.body.className = S.theme;
+  const stage = document.getElementById('stage');
+  stage.className = S.view;
+  stage.innerHTML = (S.view === 'all' ? Object.keys(MATS) : [S.mat]).map(win).join('');
+  for (const sc of stage.querySelectorAll('.scroller')) {
+    sc.scrollTop = sc.scrollHeight;
+    if (S.state === 'scrolled') sc.scrollTop = sc.scrollHeight - sc.clientHeight - (S.view === 'all' ? 150 : 200);
+  }
+  const m = material(S.mat, S.theme);
+  document.getElementById('specLabel').innerHTML = `<b>${MATS[S.mat]}</b>, ${S.theme === 'dk' ? 'dark' : 'light'}${S.mat === 'today' ? '' : `, ${S.tone}, shadow ${S.shadow}`}. Pick one in “Spec for”.`;
+  document.getElementById('spec').textContent = [
+    `background: ${m.bg};`,
+    m.filter ? `backdrop-filter: ${m.filter};` : null,
+    `box-shadow: ${m.shadow};`,
+    m.focus !== m.shadow ? `\n/* holding the caret */\nbox-shadow: ${m.focus};` : null,
+    S.fade === 'on' ? `\n/* behind it, 44 px */\nbackground: linear-gradient(transparent, var(--hk-surface) 70%);` : null,
+  ].filter(Boolean).join('\n');
+  ctl();
+}
+
+const GROUPS = [
+  ['view', 'View', [['all', 'All four'], ['one', 'One']]],
+  ['mat', 'Material', Object.entries(MATS).map(([k, v]) => [k, v + (k === 'glass' ? '<i>pick</i>' : '')])],
+  ['state', 'State', [['conv', 'Conversation'], ['scrolled', 'Scrolled'], ['new', 'New chat'], ['writing', 'Writing'], ['queue', 'Queue']]],
+  ['tone', 'Tone', [['deeper', 'Deeper'], ['even', 'Even'], ['lighter', 'Lighter']]],
+  ['shadow', 'Shadow', [['off', 'Off'], ['soft', 'Soft'], ['more', 'More']]],
+  ['fade', 'Fade', [['off', 'Off'], ['on', 'On']]],
+  ['theme', 'Theme', [['dk', 'Dark'], ['lt', 'Light']]],
+];
+function ctl() {
+  document.getElementById('ctl').innerHTML = GROUPS.map(([k, label, opts], i) =>
+    `${i ? '<div class="sep"></div>' : ''}<div class="g"><span>${k === 'mat' && S.view === 'all' ? 'Spec for' : label}</span>${opts.map(([v, t]) => `<button data-k="${k}" data-v="${v}" aria-pressed="${S[k] === v}">${t}</button>`).join('')}</div>`).join('');
+}
+document.getElementById('ctl').addEventListener('click', e => {
+  const b = e.target.closest('button[data-k]'); if (!b) return;
+  S[b.dataset.k] = b.dataset.v; render();
+});
+document.querySelector('#notes .tabsw').addEventListener('click', e => {
+  const b = e.target.closest('button[data-t]'); if (!b) return;
+  for (const x of document.querySelectorAll('#notes .tabsw button')) x.setAttribute('aria-pressed', x === b);
+  for (const t of document.querySelectorAll('#notes [data-tab]')) t.hidden = t.dataset.tab !== b.dataset.t;
+});
+render();
+</script>
+</body>
+</html>

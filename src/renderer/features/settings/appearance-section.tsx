@@ -1,0 +1,193 @@
+import { useRef } from "react";
+import { Button } from "@hanoki/ui/components/button";
+import {
+  SettingsGroup,
+  SettingsHeader,
+  SettingsMessage,
+  SettingsRow,
+  SettingsValue,
+} from "@hanoki/ui/components/settings";
+import { Slider } from "@hanoki/ui/components/slider";
+import { Switch } from "@hanoki/ui/components/switch";
+import {
+  changeCanvas,
+  previewCanvas,
+  removeImage,
+  setImage,
+  tintKey,
+  useAppearance,
+} from "@/features/appearance/store";
+import { OptionSelect } from "./option-select";
+
+const effects = [
+  { id: "none", label: "Original" },
+  { id: "dither", label: "Dither" },
+  { id: "ascii", label: "ASCII" },
+  { id: "pixel", label: "Pixelate" },
+  { id: "noise", label: "Noise" },
+] as const;
+
+const percent = (value: number) => `${value}%`;
+
+export function AppearanceSection() {
+  const picker = useRef<HTMLInputElement>(null);
+  const { preferences, busy, error, effect } = useAppearance();
+  const tintSetting = tintKey(preferences.material);
+  const windows = window.electronAPI.platform === "win32";
+  const materials = [
+    { id: "opaque", label: "Default" },
+    ...(windows ? [] : ([{ id: "transparent", label: "Transparent" }] as const)),
+    { id: "blur", label: windows ? "Mica" : "Blurred" },
+    { id: "frost", label: windows ? "Acrylic" : "Frosted glass" },
+  ] as const;
+  return (
+    <>
+      <SettingsHeader
+        title="Appearance"
+        description="Changes apply as you go."
+        actions={
+          <Button onClick={() => useAppearance.setState({ preview: true })}>Preview window</Button>
+        }
+      />
+      <SettingsGroup title="Canvas">
+        <SettingsRow inline title="Theme" control={<SettingsValue>Dark</SettingsValue>} />
+        <SettingsRow
+          title="Window background"
+          keywords="transparent canvas blur frosted glass mica acrylic"
+          description={
+            window.electronAPI.canvasMaterialsSupported
+              ? "Behind the sidebars and tabs. Reading pages stay solid."
+              : "Window effects need macOS or Windows 11 22H2 or later."
+          }
+          control={
+            window.electronAPI.canvasMaterialsSupported ? (
+              <OptionSelect
+                label="Window background"
+                value={preferences.material}
+                options={materials}
+                onChange={(material) => changeCanvas({ material })}
+              />
+            ) : (
+              <SettingsValue>Default</SettingsValue>
+            )
+          }
+        />
+        {preferences.material !== "opaque" ? (
+          <SettingsRow
+            title="Window tint"
+            description="Lower the tint to see more of what’s behind Hanoki."
+            control={
+              <Slider
+                label="Window tint"
+                value={preferences[tintSetting]}
+                format={percent}
+                onValueChange={(tint) => previewCanvas({ [tintSetting]: tint })}
+                onValueCommit={(tint) => changeCanvas({ [tintSetting]: tint })}
+              />
+            }
+          />
+        ) : null}
+        <SettingsRow
+          inline
+          title="Grain"
+          keywords="noise texture canvas"
+          control={
+            <Switch
+              aria-label="Grain"
+              checked={preferences.grain}
+              onCheckedChange={(grain) => changeCanvas({ grain })}
+            />
+          }
+        />
+        <SettingsRow
+          title="Grain strength"
+          keywords="noise visibility canvas"
+          control={
+            <Slider
+              label="Grain strength"
+              min={0}
+              max={200}
+              disabled={!preferences.grain}
+              value={preferences.strength}
+              format={percent}
+              onValueChange={(strength) => previewCanvas({ strength })}
+              onValueCommit={(strength) => changeCanvas({ strength })}
+            />
+          }
+        />
+      </SettingsGroup>
+      <SettingsGroup title="Background image">
+        <SettingsRow
+          title="Image"
+          description="Hanoki keeps a local copy. You can move the original."
+          keywords="canvas background wallpaper photo dither pixel ASCII noise"
+          control={
+            <div className="flex items-center gap-2">
+              <input
+                ref={picker}
+                type="file"
+                hidden
+                accept="image/png,image/jpeg,image/webp,image/avif"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  if (file) void setImage(effect, file);
+                }}
+              />
+              {preferences.hasImage ? (
+                <Button variant="ghost" disabled={busy} onClick={() => void removeImage()}>
+                  Remove
+                </Button>
+              ) : null}
+              <Button disabled={busy} onClick={() => picker.current?.click()}>
+                {busy ? "Working…" : preferences.hasImage ? "Replace image" : "Choose image"}
+              </Button>
+            </div>
+          }
+        />
+        {error ? <SettingsMessage tone="error">{error}</SettingsMessage> : null}
+        {preferences.hasImage ? (
+          <>
+            <SettingsRow
+              title="Image effect"
+              keywords="background dither ASCII pixel noise"
+              control={
+                <OptionSelect
+                  label="Image effect"
+                  options={effects}
+                  value={effect}
+                  disabled={busy}
+                  onChange={(next) => void setImage(next)}
+                />
+              }
+            />
+            <SettingsRow
+              title="Image opacity"
+              keywords="background transparency"
+              control={
+                <Slider
+                  label="Image opacity"
+                  value={preferences.opacity}
+                  format={percent}
+                  onValueChange={(opacity) => previewCanvas({ opacity })}
+                  onValueCommit={(opacity) => changeCanvas({ opacity })}
+                />
+              }
+            />
+          </>
+        ) : null}
+      </SettingsGroup>
+      <SettingsGroup>
+        <SettingsRow
+          title="Reset appearance"
+          description="Restore the default canvas and original grain, and remove the saved image."
+          control={
+            <Button disabled={busy} onClick={() => void removeImage(true)}>
+              Reset to defaults
+            </Button>
+          }
+        />
+      </SettingsGroup>
+    </>
+  );
+}

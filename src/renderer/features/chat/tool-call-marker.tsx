@@ -381,7 +381,7 @@ function ToolCode({
       ) : (
         copy
       )}
-      <CodeBlockContent wrap className="max-h-64 scrollbar">
+      <CodeBlockContent wrap className="max-h-64">
         {children ?? value}
       </CodeBlockContent>
     </CodeBlock>
@@ -956,7 +956,7 @@ function describeApprovalRequest(
     return {
       title: "Edit this note?",
       body: content ? (
-        <p className="max-h-40 overflow-auto rounded-md bg-surface-secondary px-2.5 py-2 text-xs leading-5 whitespace-pre-wrap text-muted-foreground scrollbar">
+        <p className="max-h-40 overflow-auto rounded-md bg-surface-secondary px-2.5 py-2 text-xs leading-5 whitespace-pre-wrap text-muted-foreground">
           {content}
         </p>
       ) : null,
@@ -1148,7 +1148,7 @@ function ToolDetailsButton({ children }: { children: React.ReactNode }) {
         </TooltipTrigger>
         <TooltipContent>Technical details</TooltipContent>
       </Tooltip>
-      <PopoverContent align="start" className="max-h-96 w-96 overflow-y-auto scrollbar">
+      <PopoverContent align="start" className="max-h-96 w-96 overflow-y-auto">
         <PopoverHeader>
           <PopoverTitle className="text-sm">Technical details</PopoverTitle>
         </PopoverHeader>

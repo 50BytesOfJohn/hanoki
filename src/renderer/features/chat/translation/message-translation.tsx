@@ -1,6 +1,5 @@
 import * as React from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
 import { ArrowDown01Icon, TranslateIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
@@ -39,6 +38,7 @@ import {
 } from "@shared/sumi/translation";
 import { getCurrentTranslations, getMessageTranslationSource } from "./translation-source";
 import { startTranslation, useTranslationStore, type TranslationJob } from "./translation-store";
+import { useSettingsNavigation } from "@/features/settings/settings-address";
 
 const ORIGINAL = "original";
 
@@ -75,7 +75,7 @@ export function useMessageTranslation(
   isAnimating: boolean,
 ): MessageTranslationController {
   const queryClient = useQueryClient();
-  const navigate = useNavigate();
+  const { open: openSettings } = useSettingsNavigation();
   const port = useSystemStore(selectAiServerPort);
   const { data: settings } = useQuery(sumiSettingsQueryOptions);
   const settingsLanguages = settings?.translation.languages;
@@ -163,7 +163,7 @@ export function useMessageTranslation(
     translateWithModel: setPickerLanguage,
     stop: () => dismissJob(message.id),
     dismissError: () => dismissJob(message.id),
-    openSettings: () => void navigate({ to: "/settings/sumi" }),
+    openSettings: () => openSettings("sumi"),
     pickerLanguage,
     closePicker: () => setPickerLanguage(null),
   };

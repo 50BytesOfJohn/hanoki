@@ -8,6 +8,7 @@
   --color-hk-pop: var(--hk-pop);
   --color-hk-glass: var(--hk-glass);
   --color-hk-raise: var(--hk-raise);
+  --color-hk-composer: var(--hk-composer);
   --color-hk-line: var(--hk-line);
   --color-hk-ink: var(--hk-ink);
   --color-hk-soft: var(--hk-soft);
@@ -16,6 +17,8 @@
   --color-hk-on-primary: var(--hk-on-primary);
   --color-hk-primary-hover: var(--hk-primary-hover);
   --color-hk-primary-pressed: var(--hk-primary-pressed);
+  --color-hk-send: var(--hk-send);
+  --color-hk-on-send: var(--hk-on-send);
   --color-hk-danger-pressed: var(--hk-danger-pressed);
   --color-hk-accent: var(--hk-accent);
   --color-hk-accent-soft: var(--hk-accent-soft);
@@ -28,6 +31,8 @@
   --color-hk-current: var(--hk-current);
   --color-hk-hover: var(--hk-hover);
   --color-hk-field: var(--hk-field);
+  --color-hk-field-open: var(--hk-field-open);
+  --color-hk-field-pressed: var(--hk-field-pressed);
   --color-hk-field-hover: var(--hk-field-hover);
   --color-hk-active: var(--hk-active);
   --color-hk-pressed: var(--hk-pressed);
@@ -65,9 +70,33 @@
   --text-hk-message--line-height: 1.55;
   --text-hk-prose: 15px;
   --text-hk-prose--line-height: 1.68;
+  --text-hk-title: 20px;
+  --text-hk-title--line-height: 28px;
 
   --shadow-hk-pop: var(--hk-pop-shadow);
   --shadow-hk-dialog: var(--hk-dialog-shadow);
+  --shadow-hk-composer: var(--hk-composer-shadow);
+  --shadow-hk-composer-focus: var(--hk-composer-shadow-focus);
+  --shadow-hk-send: var(--hk-send-edge);
 
   --ease-hk: var(--hk-ease);
+}
+
+/* One continuous tile behind the frame. Keep reading surfaces smooth. */
+@utility hk-canvas {
+  @media (forced-colors: none) {
+    background-image: var(--hk-canvas-grain);
+    background-size: 230px 230px;
+  }
+}
+
+/* Sidebars: the thumb is only an indicator, shown while the pointer or focus is inside. */
+@utility hk-scroll-quiet {
+  --hk-scroll-thumb: transparent;
+  transition: --hk-scroll-thumb 300ms var(--hk-ease);
+
+  &:hover,
+  &:focus-within {
+    --hk-scroll-thumb: var(--hk-scrollbar);
+  }
 }

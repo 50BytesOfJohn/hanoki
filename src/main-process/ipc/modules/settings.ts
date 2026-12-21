@@ -1,3 +1,4 @@
+import { isCanvasMaterial, supportsCanvasMaterial, type CanvasMaterial } from "@shared/canvas";
 import { isTranslationLanguageCode } from "@shared/sumi/translation";
 import { BrowserWindow, dialog } from "electron";
 import {
@@ -350,6 +351,31 @@ export function registerSettingsIpcModule(
       handler: ({ services }, _event, input) => services.settings.updateTerminalToolSettings(input),
     },
   );
+
+  registerInvokeHandler<[CanvasMaterial], void>(context, registeredChannels, {
+    channel: IPC_CHANNELS.settings.setCanvasMaterial,
+    parseArgs: (args) => {
+      expectArgCount(args, 1);
+      const [material] = args;
+      if (!isCanvasMaterial(material, process.platform)) {
+        throw AppError.badRequest("Unknown canvas material.");
+      }
+      return [material];
+    },
+    handler: (_, event, material) => {
+      const win = BrowserWindow.fromWebContents(event.sender);
+      if (!win || !supportsCanvasMaterial(process.platform, process.getSystemVersion())) {
+        throw AppError.badRequest("Window effects are unavailable.");
+      }
+      const opaque = material === "opaque";
+      if (process.platform === "darwin") {
+        win.setVibrancy(material === "blur" ? "hud" : material === "frost" ? "popover" : null);
+      } else {
+        win.setBackgroundMaterial(opaque ? "none" : material === "blur" ? "mica" : "acrylic");
+        win.setBackgroundColor(opaque ? "#ffffff" : "#00000000");
+      }
+    },
+  });
 
   registerInvokeHandler<[], string | null>(context, registeredChannels, {
     channel: IPC_CHANNELS.settings.pickTerminalWorkingDirectory,

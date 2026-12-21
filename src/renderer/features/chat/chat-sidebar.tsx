@@ -195,7 +195,9 @@ export function ChatSidebarBlockContent({
   children: React.ReactNode;
 }) {
   return (
-    <div className={cn("scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain", className)}>
+    <div
+      className={cn("hk-scroll-quiet min-h-0 flex-1 overflow-y-auto overscroll-contain", className)}
+    >
       {children}
     </div>
   );

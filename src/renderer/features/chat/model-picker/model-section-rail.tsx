@@ -47,7 +47,7 @@ export function ModelSectionRail({
       orientation="vertical"
       value={value}
       onValueChange={(next: string) => onValueChange(next)}
-      className={cn("min-h-0 overflow-y-auto scrollbar", className)}
+      className={cn("hk-scroll-quiet min-h-0 overflow-y-auto", className)}
     >
       <TabsList aria-label="Sections" className="w-full gap-px bg-transparent p-1.5">
         {items.map((item, index) => {

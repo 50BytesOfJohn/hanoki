@@ -77,7 +77,7 @@ export function WindowChrome({
       </header>
 
       <main
-        className={cn("min-h-0 h-full scrollbar w-full overflow-auto", contentClassName)}
+        className={cn("min-h-0 h-full w-full overflow-auto", contentClassName)}
         data-slot="window-chrome-content"
       >
         {children}

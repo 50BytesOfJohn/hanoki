@@ -9,11 +9,15 @@ type SettingsApi = Pick<
   | "updateSumiSettings"
   | "getToolSettings"
   | "updateTerminalToolSettings"
+  | "canvasMaterialsSupported"
+  | "setCanvasMaterial"
   | "pickTerminalWorkingDirectory"
 >;
 
 export function createSettingsApi(): SettingsApi {
   return {
+    canvasMaterialsSupported: process.argv.includes("--hanoki-canvas-materials"),
+    setCanvasMaterial: (material) => invokeIpc(IPC_CHANNELS.settings.setCanvasMaterial, material),
     getGlobalChatSettings: () => invokeIpc(IPC_CHANNELS.settings.getGlobalChat),
     updateGlobalChatSettings: (input) => invokeIpc(IPC_CHANNELS.settings.updateGlobalChat, input),
     getSumiSettings: () => invokeIpc(IPC_CHANNELS.settings.getSumi),

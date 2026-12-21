@@ -1,5 +1,4 @@
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
 import {
   Activity01Icon,
   LibrariesIcon,
@@ -28,6 +27,7 @@ import { useNewChatTab } from "@/features/chat/use-new-chat-tab";
 import { useWorkspaceStore } from "@/features/workspace/store";
 import type { ChatSidebarViewMode } from "@shared/ipc";
 import { useShellPreferences } from "./shell-store";
+import { useSettingsNavigation } from "@/features/settings/settings-address";
 
 const VISIBLE_WORKSPACES = 3;
 
@@ -40,7 +40,7 @@ export function LeftRail() {
   const viewMode = useWorkspaceStore((s) => s.sidebarViewMode) ?? "tree";
   const setSidebarViewMode = useWorkspaceStore((s) => s.setSidebarViewMode);
   const openNewChat = useNewChatTab();
-  const navigate = useNavigate();
+  const { open: openSettings } = useSettingsNavigation();
 
   const showView = (mode: ChatSidebarViewMode) => {
     if (leftOpen && viewMode === mode) {
@@ -90,7 +90,7 @@ export function LeftRail() {
           icon={Setting07Icon}
           label="Settings"
           shortcut="mod+,"
-          onClick={() => void navigate({ to: "/settings" })}
+          onClick={() => openSettings()}
         />
       </Island>
     </Rail>
@@ -101,7 +101,7 @@ function WorkspaceIsland() {
   const { data: workspaces = [] } = useQuery(listWorkspacesQueryOptions);
   const workspace = useWorkspaceStore((s) => s.workspace);
   const switchWorkspace = useWorkspaceStore((s) => s.switchWorkspace);
-  const navigate = useNavigate();
+  const { open: openSettings } = useSettingsNavigation();
   const visible = workspaces.slice(0, VISIBLE_WORKSPACES);
 
   return (
@@ -131,9 +131,7 @@ function WorkspaceIsland() {
             ))}
           </MenuRadioGroup>
           <MenuSeparator />
-          <MenuItem onSelect={() => void navigate({ to: "/settings/workspaces/new" })}>
-            New workspace…
-          </MenuItem>
+          <MenuItem onSelect={() => openSettings("workspaces/new")}>New workspace…</MenuItem>
         </MenuContent>
       </Menu>
     </Island>

@@ -151,6 +151,10 @@ if (!app.requestSingleInstanceLock()) {
   app
     .whenReady()
     .then(() => {
+      if (!app.isPackaged && process.platform === "darwin") {
+        app.dock?.setIcon(path.join(app.getAppPath(), "assets/icons/icon-macos.png"));
+      }
+
       try {
         backend = bootstrapBackend({
           onProviderModelsSyncCompleted: ({ providerId, status }) => {

@@ -28,6 +28,7 @@ export const IPC_CHANNELS = {
     updateSumi: "settings:updateSumi",
     getTools: "settings:getTools",
     updateTerminalTool: "settings:updateTerminalTool",
+    setCanvasMaterial: "settings:setCanvasMaterial",
     pickTerminalWorkingDirectory: "settings:pickTerminalWorkingDirectory",
   },
   contextMenu: {
@@ -725,6 +726,8 @@ export interface IpcApi {
     input: TerminalToolSettingsUpdateInput,
   ) => Promise<TerminalToolSettings>;
   /** Opens a native folder picker. Resolves to null when the user cancels. */
+  canvasMaterialsSupported: boolean;
+  setCanvasMaterial: (material: import("../canvas").CanvasMaterial) => Promise<void>;
   pickTerminalWorkingDirectory: () => Promise<string | null>;
   executeContextMenuCommand: (input: ContextMenuCommandInput) => Promise<void>;
   /** Mirrors the unread chat count onto the application menu. */

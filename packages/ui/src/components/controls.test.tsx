@@ -2,7 +2,7 @@
 
 import "../lib/jsdom.test-setup";
 
-import { Copy01Icon, Search01Icon } from "@hugeicons/core-free-icons";
+import { ArrowUp02Icon, Copy01Icon, Search01Icon } from "@hugeicons/core-free-icons";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -46,6 +46,19 @@ describe("Button", () => {
     expect(button.className).toContain("w-full");
   });
 
+  it("takes the quiet variant at size xs", () => {
+    render(
+      <Scope>
+        <Button variant="quiet" size="xs">
+          OpenRouter
+        </Button>
+      </Scope>,
+    );
+    const button = screen.getByRole("button", { name: "OpenRouter" });
+    expect(button.dataset.variant).toBe("quiet");
+    expect(button.dataset.size).toBe("xs");
+  });
+
   it("names an icon-only button from its label and makes it square and ghost", () => {
     render(
       <Scope>
@@ -55,6 +68,19 @@ describe("Button", () => {
     const button = screen.getByRole("button", { name: "Search" });
     expect(button.hasAttribute("data-square")).toBe(true);
     expect(button.dataset.variant).toBe("ghost");
+  });
+
+  it("keeps an icon-only send button named and focusable while disabled", () => {
+    render(
+      <Scope>
+        <Button variant="send" icon={ArrowUp02Icon} label="Send" disabled focusableWhenDisabled />
+      </Scope>,
+    );
+    const button = screen.getByRole("button", { name: "Send" });
+    expect(button.dataset.variant).toBe("send");
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+    button.focus();
+    expect(document.activeElement).toBe(button);
   });
 
   it("stays pending while its press returns a promise", async () => {

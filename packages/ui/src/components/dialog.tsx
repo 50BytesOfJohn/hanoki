@@ -19,6 +19,8 @@
 //   <DialogBar><DialogTitle>Map</DialogTitle><DialogBarContext>Letter</DialogBarContext></DialogBar>
 //   <DialogFill>…the work…</DialogFill>
 // </DialogContent>
+// A small window (Settings): <DialogContent size="l" ground="frame"> takes the frame's ground, and a
+// Page inside it is the lighter card.
 // A Dialog or AlertDialog inside another's content opens above it, and the one below steps back.
 import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import {
@@ -46,16 +48,36 @@ type DialogSize = "m" | "l";
 
 function DialogContent({
   size = "m",
+  ground = "pop",
+  preview = false,
   className,
   children,
   ...props
-}: ComponentProps<typeof DialogContentRoot> & { size?: DialogSize }) {
+}: ComponentProps<typeof DialogContentRoot> & {
+  size?: DialogSize;
+  ground?: "pop" | "frame" | "transparent";
+  preview?: boolean;
+}) {
   return (
     <>
-      <DialogBackdrop className={dialogBackdropClassName} />
+      <DialogBackdrop
+        className={cn(
+          dialogBackdropClassName,
+          (preview || ground === "transparent") && "bg-transparent",
+        )}
+      />
       <DialogContentRoot
-        data-size={size}
-        className={withClassName(dialogContentClassName, className)}
+        data-size={preview ? "m" : size}
+        data-ground={ground === "frame" ? "frame" : undefined}
+        className={withClassName(
+          cn(
+            dialogContentClassName,
+            "data-[ground=frame]:bg-hk-panel",
+            ground === "transparent" && "bg-transparent",
+            preview && "top-auto bottom-10 w-fit p-1 rounded-hk-lg",
+          ),
+          className,
+        )}
         {...props}
       >
         {children as ReactNode}

@@ -92,7 +92,10 @@ function PanelScroll({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-slot="panel-scroll"
-      className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain pb-3.5", className)}
+      className={cn(
+        "hk-scroll-quiet min-h-0 flex-1 overflow-y-auto overscroll-contain pb-3.5",
+        className,
+      )}
       {...props}
     />
   );

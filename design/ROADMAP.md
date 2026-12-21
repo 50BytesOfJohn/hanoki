@@ -45,7 +45,7 @@ Set up the system without changing what users see.
 
 ## Phase 2 · Pilot: one settings section
 
-- Rebuild one self-contained settings page (Appearance is a good choice) inside `data-hk-scope`, behind a flag that defaults to off.
+- Rebuild one self-contained settings section (Appearance is a good choice) inside `data-hk-scope`, in the Settings dialog (DECISIONS.md, Settings · the container), behind a flag that defaults to off.
 - Add the light / dark / system preference, stored in settings and mirrored to Electron's `nativeTheme.themeSource`.
 - Write the `hanoki-ui-migration` skill from what the pilot taught.
 

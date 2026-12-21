@@ -1,5 +1,5 @@
-// Sheet: the composer's block (DECISIONS.md, Composer): one soft block in the material of your
-// messages, a writing area above its own bar. Waiting messages sit inside it, at the top.
+// Sheet: the composer's block (DECISIONS.md, Composer): one block of glass over the page, a writing
+// area above its own bar. Waiting messages sit inside it, at the top.
 // <Sheet>
 //   <SheetQueue status="Paused because you stopped the reply" action={<Button>Resume</Button>}>
 //     <SheetQueueItem label="Next" actions={…}>Make her walk.</SheetQueueItem>
@@ -15,7 +15,10 @@ function Sheet({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-slot="sheet"
-      className={cn("flex flex-col gap-1.5 rounded-hk-sheet bg-hk-raise py-2", className)}
+      className={cn(
+        "flex flex-col gap-1.5 rounded-hk-sheet bg-hk-composer py-2 shadow-hk-composer backdrop-blur-[18px] backdrop-saturate-120 transition-shadow duration-(--hk-motion-fast) ease-hk has-[[contenteditable]:focus]:shadow-hk-composer-focus forced-colors:border",
+        className,
+      )}
       {...props}
     />
   );

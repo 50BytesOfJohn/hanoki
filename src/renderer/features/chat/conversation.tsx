@@ -17,8 +17,10 @@ import {
 } from "@/features/chat/chat-context";
 import { Button } from "@hanoki/ui/components/button";
 import { Stack } from "@hanoki/ui/components/stack";
+import { cn } from "cn";
 
 import { ChatMessage } from "./message";
+import { ChatWelcome } from "./chat-welcome";
 
 export function Conversation() {
   const chatId = useChatId();
@@ -41,12 +43,15 @@ export function Conversation() {
       role="log"
       aria-relevant="additions"
       aria-busy={isBusy}
-      className="min-h-0 flex flex-col gap-8 w-full max-w-3xl mx-auto px-6 pt-8"
+      className={cn(
+        "min-h-0 flex flex-col gap-8 w-full max-w-3xl mx-auto px-6 pt-8",
+        messages.length === 0 && "flex-1",
+      )}
     >
       {messages.length === 0 ? (
         // Saying the chat is empty while its history is on the way would flash on every open.
-        isHistoryLoading ? null : (
-          <p className="text-sm text-muted-foreground">Send a message to start chatting.</p>
+        isHistoryLoading || historyError ? null : (
+          <ChatWelcome />
         )
       ) : (
         messages.map((message, index) => (

@@ -1,3 +1,4 @@
+import { supportsCanvasMaterial } from "@shared/canvas";
 import { app, BrowserWindow, shell } from "electron";
 import path from "node:path";
 
@@ -37,6 +38,10 @@ export function createMainWindow(options: CreateMainWindowOptions): BrowserWindo
     ...(windowIconPath ? { icon: windowIconPath } : {}),
     ...(isMac
       ? {
+          // macOS needs a transparent native backing even when the renderer starts opaque.
+          transparent: true,
+          backgroundColor: "#00000000",
+          visualEffectState: "active" as const,
           titleBarStyle: "hiddenInset" as const,
           trafficLightPosition: WINDOW_TRAFFIC_LIGHTS_POSITION,
           titleBarOverlay: {
@@ -48,6 +53,9 @@ export function createMainWindow(options: CreateMainWindowOptions): BrowserWindo
       : {}),
     title: "Hanoki",
     webPreferences: {
+      additionalArguments: supportsCanvasMaterial(process.platform, process.getSystemVersion())
+        ? ["--hanoki-canvas-materials"]
+        : [],
       preload: path.join(__dirname, "preload.cjs"),
       contextIsolation: true,
       sandbox: true,

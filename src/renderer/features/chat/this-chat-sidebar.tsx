@@ -216,6 +216,7 @@ function messageText(message: UIMessage): string {
 
 // The status bar: which provider answers, and how full the context is.
 function ChatStatus() {
+  const chatId = useChatId();
   const selection = useChatModelSelection();
   const { data: providers = [] } = useQuery(listProvidersQueryOptions);
   const { latest } = useChatContextUsage();
@@ -227,11 +228,20 @@ function ChatStatus() {
 
   return (
     <>
-      {provider ? <span className="truncate">{provider.displayName}</span> : null}
+      {provider ? (
+        <Button
+          variant="quiet"
+          size="xs"
+          className="min-w-0"
+          onClick={() => useModelPickerOpen.getState().setOpenChatId(chatId)}
+        >
+          <span className="truncate">{provider.displayName}</span>
+        </Button>
+      ) : null}
       {percent !== null ? (
         <Popover>
-          <PopoverTrigger render={<Button variant="ghost" size="s" />}>
-            {percent}% of context
+          <PopoverTrigger render={<Button variant="quiet" size="xs" />}>
+            {percent}%
             <Meter value={percent} warnAt={90} aria-label="Context used" />
           </PopoverTrigger>
           <PopoverContent side="top" align="end">

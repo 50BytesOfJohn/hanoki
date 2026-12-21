@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Send Button, Round 1</title>
+<style>
+  .stage {
+    --sage: #dae5af;
+    --earth: #ae702d;
+    --moss: #708473;
+    --tile: #171020;
+    --bark: #49332e;
+    --paper: #f6f5f1;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .lt {
+    --bg: #f6f5f1;
+    --surface: #fdfcfa;
+    --ink: #1d1c1a;
+    --muted: #605d57;
+    --primary: #1d1c1a;
+    --on-primary: #f6f5f1;
+    --edge: color-mix(in oklab, var(--ink) 10%, transparent);
+    --glow-sage: color-mix(in oklab, var(--sage) 40%, transparent);
+    --glow-earth: color-mix(in oklab, var(--earth) 10%, transparent);
+    --page-grain: 0.22;
+    --sheen-blend: screen;
+    --ember-blend: screen;
+  }
+  .dk {
+    --bg: #0f0f0f;
+    --surface: #171717;
+    --ink: #e6e4df;
+    --muted: #b6b4af;
+    --primary: #e6e4df;
+    --on-primary: #0f0f0f;
+    --edge: color-mix(in oklab, var(--ink) 9%, transparent);
+    --glow-sage: color-mix(in oklab, var(--sage) 12%, transparent);
+    --glow-earth: color-mix(in oklab, var(--earth) 16%, transparent);
+    --page-grain: 1;
+    --sheen-blend: multiply;
+    --ember-blend: multiply;
+  }
+  .lt, .dk {
+    --primary-hover: color-mix(in oklab, var(--primary) 91%, var(--surface));
+    --empty: color-mix(in oklab, var(--ink) 10%, transparent);
+  }
+
+  .controls { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; margin: 16px 0 8px; }
+  .controls span { color: var(--rc-text-secondary); margin-right: 6px; }
+  section { margin-top: 36px; }
+  section h2 { margin-bottom: 2px; }
+  section p { margin-top: 0; max-width: 70ch; }
+  .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 12px; margin-top: 12px; }
+
+  .stage {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 28px 20px;
+    border-radius: var(--rc-radius);
+    background: var(--bg);
+    color: var(--ink);
+    font: 13px/1.45 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  }
+  .newchat .stage::before,
+  .newchat .stage::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+  .newchat .stage::before {
+    background:
+      radial-gradient(ellipse 75% 65% at 0% 0%, var(--glow-sage), transparent),
+      radial-gradient(ellipse 70% 60% at 100% 100%, var(--glow-earth), transparent);
+  }
+  .newchat .stage::after { background: var(--grain) 0 0 / 230px 230px; opacity: calc(var(--page-grain) * 0.18); mix-blend-mode: overlay; }
+
+  .composer {
+    flex: 1;
+    min-width: 0;
+    border-radius: 16px;
+    padding: 10px 10px 8px 12px;
+    background: color-mix(in oklab, var(--surface) 72%, transparent);
+    box-shadow: 0 0 0 0.5px var(--edge), 0 1px 2px color-mix(in oklab, var(--ink) 6%, transparent);
+  }
+  .composer textarea {
+    all: unset;
+    display: block;
+    width: 100%;
+    min-height: 38px;
+    color: var(--ink);
+    font: inherit;
+    resize: none;
+  }
+  .composer textarea::placeholder { color: var(--muted); }
+  .bar { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+  .ic, .model { height: 24px; display: inline-grid; place-items: center; color: var(--muted); border-radius: 6px; font-size: 12.5px; }
+  .ic { width: 24px; font-size: 16px; }
+  .model { padding: 0 6px; }
+  .sp { flex: 1; }
+  .zoom { flex: none; width: 96px; display: grid; place-items: center; }
+  .zoom .send { zoom: 3; }
+
+  .send {
+    all: unset;
+    position: relative;
+    isolation: isolate;
+    flex: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    display: grid;
+    place-items: center;
+    color: var(--muted);
+    background: var(--empty);
+    transition: color 0.25s var(--ease), box-shadow 0.3s var(--ease), scale 0.12s var(--ease);
+  }
+  .send:focus-visible { outline: 2px solid color-mix(in oklab, var(--ink) 55%, transparent); outline-offset: 2px; }
+  .send svg { position: relative; z-index: 2; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .send .fill, .send .fill::before, .send .fill::after { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
+  .send .fill { overflow: hidden; opacity: 0; transition: opacity 0.3s var(--ease), background-color 0.2s var(--ease); }
+  .send .fill::before, .send .fill::after { content: ""; }
+  .send .fill::after { background: var(--grain) 0 0 / 60px 60px; mix-blend-mode: overlay; opacity: var(--g, 0); transition: opacity 0.3s var(--ease); }
+  [data-state="ready"] .send { color: var(--on-primary); }
+  [data-state="ready"] .send .fill { opacity: 1; }
+  [data-state="ready"] .send:active { scale: 0.94; }
+
+  .v0 .fill { background-color: var(--primary); }
+  .v0:hover .fill { background-color: var(--primary-hover); }
+
+  .va .fill { background-color: var(--primary); --g: 0.25; }
+  .va .fill::before {
+    padding: 1px;
+    background: linear-gradient(135deg, var(--sage), var(--earth));
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    opacity: 0.75;
+    transition: opacity 0.25s var(--ease);
+  }
+  .va:hover .fill::before { opacity: 1; }
+
+  .vb .fill { background: linear-gradient(140deg, var(--sage), var(--earth), var(--sage)) 0 0 / 100% 220%; transition: opacity 0.3s var(--ease), background-position 0.6s var(--ease); --g: 0.45; }
+  .vb .fill::before { box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.12), inset 0 1px 0 rgb(255 255 255 / 0.35); }
+  .vb:hover .fill { background-position: 0 35%; }
+  [data-state="ready"] .vb { color: var(--tile); }
+
+  .vc .fill { background: linear-gradient(135deg, var(--moss), var(--tile) 43%, var(--tile) 66%, var(--bark)); --g: 0.4; }
+  .vc .fill::before { background: radial-gradient(70% 60% at 20% 0%, rgb(255 255 255 / 0.16), transparent); box-shadow: inset 0 0.5px 0 rgb(255 255 255 / 0.2); opacity: 0.6; transition: opacity 0.25s var(--ease); }
+  .vc:hover .fill::before { opacity: 1; }
+  [data-state="ready"] .vc svg { stroke: url(#bush-stroke); }
+
+  .vd .fill { background-color: var(--primary); --g: 0.35; }
+  .vd .fill::before {
+    background:
+      radial-gradient(75% 70% at 0% 0%, color-mix(in oklab, var(--sage) 55%, transparent), transparent),
+      radial-gradient(75% 70% at 100% 100%, color-mix(in oklab, var(--earth) 70%, transparent), transparent);
+    mix-blend-mode: var(--ember-blend);
+    opacity: 0.7;
+    transition: opacity 0.3s var(--ease), scale 0.4s var(--ease);
+  }
+  .vd:hover .fill::before { opacity: 1; scale: 1.15; }
+  .vdx .fill { background-color: var(--ef); }
+  .vdx .fill::before { mix-blend-mode: screen; }
+  [data-state="ready"] .vdx { color: var(--paper); box-shadow: 0 0 0 0.5px rgb(255 255 255 / 0.1); }
+  .vd1 { --ef: #1d1c1a; }
+  .vd2 { --ef: var(--tile); }
+  .vd3 { --ef: #1d1c1a; }
+  .vd3 .fill::before {
+    background:
+      radial-gradient(80% 75% at 0% 0%, color-mix(in oklab, var(--sage) 75%, transparent), transparent),
+      radial-gradient(80% 75% at 100% 100%, color-mix(in oklab, var(--earth) 95%, transparent), transparent);
+    opacity: 0.85;
+  }
+
+  .ve .fill { background-color: var(--tile); --g: 0.4; }
+  .ve .fill::before {
+    inset: -45%;
+    border-radius: 50%;
+    background:
+      radial-gradient(32% 32% at 32% 34%, var(--sage), transparent 72%),
+      radial-gradient(36% 36% at 68% 66%, var(--earth), transparent 72%),
+      radial-gradient(30% 30% at 70% 28%, var(--moss), transparent 72%);
+    filter: blur(3px);
+    opacity: 0.75;
+    animation: drift 7s linear infinite paused;
+    transition: opacity 0.3s var(--ease);
+  }
+  .ve:hover .fill::before { opacity: 0.95; animation-play-state: running; }
+  [data-state="ready"] .ve { color: var(--paper); }
+  @keyframes drift { to { rotate: 360deg; } }
+
+  .vf .fill { background-color: var(--primary); --g: 0.2; }
+  .vf .fill::before {
+    background: linear-gradient(110deg, transparent 30%, color-mix(in oklab, var(--sage) 80%, transparent) 46%, color-mix(in oklab, var(--earth) 80%, transparent) 58%, transparent 72%) 140% 0 / 300% 100% no-repeat;
+    mix-blend-mode: var(--sheen-blend);
+  }
+  .vf:hover .fill::before { background-position: -40% 0; transition: background-position 0.9s var(--ease); }
+
+  .vg .fill { background-color: var(--primary); --g: 0.2; }
+  [data-state="ready"] .vg { box-shadow: -3px -2px 10px -3px color-mix(in oklab, var(--sage) 70%, transparent), 3px 3px 10px -3px color-mix(in oklab, var(--earth) 70%, transparent); }
+  [data-state="ready"] .vg:hover { box-shadow: -4px -3px 14px -2px color-mix(in oklab, var(--sage) 85%, transparent), 4px 4px 14px -2px color-mix(in oklab, var(--earth) 85%, transparent); }
+
+  .vh .fill { background: linear-gradient(135deg, color-mix(in oklab, var(--sage) 55%, transparent), color-mix(in oklab, var(--earth) 32%, transparent)); --g: 0.6; }
+  .vh .fill::before { box-shadow: inset 0 0 0 0.5px color-mix(in oklab, var(--ink) 14%, transparent); background: color-mix(in oklab, var(--surface) 15%, transparent); transition: background-color 0.25s var(--ease); }
+  .vh:hover .fill::before { background-color: transparent; }
+  [data-state="ready"] .vh { color: var(--ink); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .send, .send *, .send .fill::before { transition: none !important; animation: none !important; }
+  }
+</style>
+<body>
+  <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="bush-stroke" gradientUnits="userSpaceOnUse" x1="6" y1="5" x2="18" y2="19">
+        <stop stop-color="#dae5af" />
+        <stop offset="1" stop-color="#ae702d" />
+      </linearGradient>
+    </defs>
+  </svg>
+  <h1>Send Button, Round 1</h1>
+  <p>Eight takes, plus three dark-in-dark versions of Ember (D1–D3), on the composer's send button, each in light and dark, at real size and at 3×. Hover and press them. The effect only appears once there is something to send; clear a composer's text, or switch to Empty, to see the resting state.</p>
+  <div class="controls">
+    <div><span>State</span><div class="rc-segmented" role="group" aria-label="State" data-ctl="state"><button aria-pressed="false" data-v="empty">Empty</button><button aria-pressed="true" data-v="ready">Ready</button></div></div>
+    <div><span>Page</span><div class="rc-segmented" role="group" aria-label="Page" data-ctl="page"><button aria-pressed="true" data-v="chat">Chat</button><button aria-pressed="false" data-v="newchat">New chat</button></div></div>
+  </div>
+  <main id="variants">
+<section><h2>– · Current</h2><p class="rc-muted">Ink on light, paper on dark. The reference.</p><div class="pair"><div class="stage lt" data-state="ready"><div class="composer"><textarea rows="2" aria-label="Message" placeholder="Ask anything…">Could you tighten this paragraph a little?</textarea><div class="bar"><span class="ic">+</span><span class="model">Opus 5.5 ⌄</span><span class="sp"></span><button class="send v0" aria-label="Send"><span class="fill"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5V19"/><path d="M18 11C18 11 13.5811 5.00001 12 5C10.4188 4.99999 6 11 6 11"/></svg></button></div></div><div class="zoom"><button class="send v0" aria-label="Send"><span class="fill"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5V19"/><path d="M18 11C18 11 13.5811 5.00001 12 5C10.4188 4.99999 6 11 6 11"/></svg></button></div></div><div class="stage dk" data-state="ready"><div class="composer"><textarea rows="2" aria-label="Message" placeholder="Ask anything…">Could you tighten this paragraph a little?</textarea><div class="bar"><span class="ic">+</span><span class="model">Opus 5.5 ⌄</span><span class="sp"></span><button class="send v0" aria-label="Send"><span class="fill"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5V19"/><path d="M18 11C18 11 13.5811 5.00001 12 5C10.4188 4.99999 6 11 6 11"/></svg></button></div></div><div class="zoom"><button class="send v0" aria-label="Send"><span class="fill"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5V19"/><path d="M18 11C18 11 13.5811 5.00001 12 5C10.4188 4.99999 6 11 6 11"/></svg></button></div></div></div></section>
+<section><h2>A · Seam</h2><p class="rc-muted">The current button with a hairline of the bush gradient around its edge and a touch of grain.</p><div class="pair"><div class="stage lt" data-state="ready"><div class="composer"><textarea rows="2" aria-label="Message" placeholder="Ask anything…">Could you tighten this paragraph a little?</textarea><div class="bar"><span class="ic">+</span><span class="model">Opus 5.5 ⌄</span><span class="sp"></span><button class="send va" aria-label="Send"><span class="fill"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5V19"/><path d="M18 11C18 11 13.5811 5.00001 12 5C10.4188 4.99999 6 11 6 11"/></svg></button></div></div><div class="zoom"><button class="send va" aria-label="Send"><span class="fill"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5V19"/><path d="M18 11C18 11 13.5811 5.00001 12 5C10.4188 4.99999 6 11 6 11"/></svg></button></div></div><div class="stage dk" data-state="ready"><div class="composer"><textarea rows="2" aria-label="Message" placeholder="Ask anything…">Could you tighten this paragraph a little?</textarea><div class="bar"><span class="ic">+</span><span class="model">Opus 5.5 ⌄</span><span class="sp"></span><button class="send va" aria-label="Send"><span class="fill"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5V19"/><path d="M18 11C18 11 13.5811 5.00001 12 5C10.4188 4.99999 6 11 6 11"/></svg></button></div></div><div class="zoom"><button class="send va" aria-label="Send"><span class="fill"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5V19"/><path d="M18 11C18 11 13.5811 5.00001 12 5C10.4188 4.99999 6 11 6 11"/></svg></button></div></div></div></section>
+<section><h2>B · Bush</h2><p class="rc-muted">Filled with the logo's own gradient, sage to earth, under grain. The boldest one here.</p><div class="pair"><div class="stage lt" data-state="ready"><div class="composer"><textarea rows="2" aria-label="Message" placeholder="Ask anything…">Could you tighten this paragraph a little?</textarea><div class="bar"><span class="ic">+</span><span class="model">Opus 5.5 ⌄</span><span class="sp"></span><button class="send vb" aria-label="Send"><span class="fill"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5V19"/><path d="M18 11C18 11 13.5811 5.00001 12 5C10.4188 4.99999 6 11 6 11"/></svg></button></div></div><div class="zoom"><button class="send vb" aria-label="Send"><span class="fill"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5V19"/><path d="M18 11C18 11 13.5811 5.00001 12 5C10.4188 4.99999 6 11 6 11"/></svg></button></div></div><div class="stage dk" data-state="ready"><div class="composer"><textarea rows="2" aria-label="Message" placeholder="Ask anything…">Could you tighten this paragraph a little?</textarea><div class="bar"><span class="ic">+</span><span class="model">Opus 5.5 ⌄</span><span class="sp"></span><button class="send vb" aria-label="Send"><span class="fill"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5V19"/><path d="M18 11C18 11 13.5811 5.00001 12 5C10.4188 4.99999 6 11 6 11"/></svg></button></div></div><div class="zoom"><button class="send vb" aria-label="Send"><span class="fill"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5V19"/><path d="M18 11C18 11 13.5811 5.00001 12 5C10.4188 4.99999 6 11 6 11"/></svg></button></div></div></div></section>
+<section><h2>C · Tile</h2><p class="rc-muted">The app icon's ground, moss into night into bark, with the arrow drawn in the bush gradient.</p><div class="pair"><div class="stage lt" data-state="ready"><div class="composer"><textarea rows="2" aria-label="Message" placeholder="Ask anything…">Could you tighten this paragraph a little?</textarea><div class="bar"><span class="ic">+</span><span class="model">Opus 5.5 ⌄</span><span class="sp"></span><button class="send vc" aria-label="Send"><span class="fill"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5V19"/><path d="M18 11C18 11 13.5811 5.00001 12 5C10.4188 4.99999 6 11 6 11"/></svg></button></div></div><div class="zoom"><button class="send vc" aria-label="Send"><span class="fill"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5V19"/><path d="M18 11C18 11 13.5811 5.00001 12 5C10.4188 4.99999 6 11 6 11"/></svg></button></div></div><div class="stage dk" data-state="ready"><div class="composer"><textarea rows="2" aria-label="Message" placeholder="Ask anything…">Could you tighten this paragraph a little?</textarea><div class="bar"><span class="ic">+</span><span class="model">Opus 5.5 ⌄</span><span class="sp"></span><button class="send vc" aria-label="Send"><span class="fill"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5V19"/><path d="M18 11C18 11 13.5811 5.00001 12 5C10.4188 4.99999 6 11 6 11"/></svg></button></div></div><div class="zoom"><button class="send vc" aria-label="Send"><span class="fill"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5V19"/><path d="M18 11C18 11 13.5811 5.00001 12 5C10.4188 4.99999 6 11 6 11"/></svg></button></div></div></div></section>
+<section><h2>D · Ember</h2><p class="rc-muted">The current button lit from inside: sage from the top left, earth from the bottom right, like the new chat glow.</p><div class="pair"><div class="stage lt" data-state="ready"><div class="composer"><textarea rows="2" aria-label="Message" placeholder="Ask anything…">Could you tighten this paragraph a little?</textarea><div class="bar"><span class="ic">+</span><span class="model">Opus 5.5 ⌄</span><span class="sp"></span><button class="send vd" aria-label="Send"><span class="fill"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5V19"/><path d="M18 11C18 11 13.5811 5.00001 12 5C10.4188 4.99999 6 11 6 11"/></svg></button></div></div><div class="zoom"><button class="send vd" aria-label="Send"><span class="fill"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5V19"/><path d="M18 11C18 11 13.5811 5.00001 12 5C10.4188 4.99999 6 11 6 11"/></svg></button></div></div><div class="stage dk" data-state="ready"><div class="composer"><textarea rows="2" aria-label="Message" placeholder="Ask anything…">Could you tighten this paragraph a little?</textarea><div class="bar"><span class="ic">+</span><span class="model">Opus 5.5 ⌄</span><span class="sp"></span><button class="send vd" aria-label="Send"><span class="fill"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5V19"/><path d="M18 11C18 11 13.5811 5.00001 12 5C10.4188 4.99999 6 11 6 11"/></svg></button></div></div><div class="zoom"><button class="send vd" aria-label="Send"><span class="fill"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5V19"/><path d="M18 11C18 11 13.5811 5.00001 12 5C10.4188 4.99999 6 11 6 11"/></svg></button></div></div></div></section>
+<section><h2>D1 · Ember, ink</h2><p class="rc-muted">Ember on the light theme's ink in both themes, with a faint hairline so it holds its shape on the dark page.</p><div class="pair"><div class="stage lt" data-state="ready"><div class="composer"><textarea rows="2" aria-label="Message" placeholder="Ask anything…">Could you tighten this paragraph a little?</textarea><div class="bar"><span class="ic">+</span><span class="model">Opus 5.5 ⌄</span><span class="sp"></span><button class="send vd vdx vd1" aria-label="Send"><span class="fill"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5V19"/><path d="M18 11C18 11 13.5811 5.00001 12 5C10.4188 4.99999 6 11 6 11"/></svg></button></div></div><div class="zoom"><button class="send vd vdx vd1" aria-label="Send"><span class="fill"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5V19"/><path d="M18 11C18 11 13.5811 5.00001 12 5C10.4188 4.99999 6 11 6 11"/></svg></button></div></div><div class="stage dk" data-state="ready"><div class="composer"><textarea rows="2" aria-label="Message" placeholder="Ask anything…">Could you tighten this paragraph a little?</textarea><div class="bar"><span class="ic">+</span><span class="model">Opus 5.5 ⌄</span><span class="sp"></span><button class="send vd vdx vd1" aria-label="Send"><span class="fill"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5V19"/><path d="M18 11C18 11 13.5811 5.00001 12 5C10.4188 4.99999 6 11 6 11"/></svg></button></div></div><div class="zoom"><button class="send vd vdx vd1" aria-label="Send"><span class="fill"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5V19"/><path d="M18 11C18 11 13.5811 5.00001 12 5C10.4188 4.99999 6 11 6 11"/></svg></button></div></div></div></section>
+<section><h2>D2 · Ember, night</h2><p class="rc-muted">Ember on the app icon's night violet in both themes. A touch warmer and deeper than ink.</p><div class="pair"><div class="stage lt" data-state="ready"><div class="composer"><textarea rows="2" aria-label="Message" placeholder="Ask anything…">Could you tighten this paragraph a little?</textarea><div class="bar"><span class="ic">+</span><span class="model">Opus 5.5 ⌄</span><span class="sp"></span><button class="send vd vdx vd2" aria-label="Send"><span class="fill"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5V19"/><path d="M18 11C18 11 13.5811 5.00001 12 5C10.4188 4.99999 6 11 6 11"/></svg></button></div></div><div class="zoom"><button class="send vd vdx vd2" aria-label="Send"><span class="fill"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5V19"/><path d="M18 11C18 11 13.5811 5.00001 12 5C10.4188 4.99999 6 11 6 11"/></svg></button></div></div><div class="stage dk" data-state="ready"><div class="composer"><textarea rows="2" aria-label="Message" placeholder="Ask anything…">Could you tighten this paragraph a little?</textarea><div class="bar"><span class="ic">+</span><span class="model">Opus 5.5 ⌄</span><span class="sp"></span><button class="send vd vdx vd2" aria-label="Send"><span class="fill"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5V19"/><path d="M18 11C18 11 13.5811 5.00001 12 5C10.4188 4.99999 6 11 6 11"/></svg></button></div></div><div class="zoom"><button class="send vd vdx vd2" aria-label="Send"><span class="fill"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5V19"/><path d="M18 11C18 11 13.5811 5.00001 12 5C10.4188 4.99999 6 11 6 11"/></svg></button></div></div></div></section>
+<section><h2>D3 · Ember, brighter</h2><p class="rc-muted">Ember, ink, with stronger sage and earth so the glow carries on a dark page.</p><div class="pair"><div class="stage lt" data-state="ready"><div class="composer"><textarea rows="2" aria-label="Message" placeholder="Ask anything…">Could you tighten this paragraph a little?</textarea><div class="bar"><span class="ic">+</span><span class="model">Opus 5.5 ⌄</span><span class="sp"></span><button class="send vd vdx vd3" aria-label="Send"><span class="fill"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5V19"/><path d="M18 11C18 11 13.5811 5.00001 12 5C10.4188 4.99999 6 11 6 11"/></svg></button></div></div><div class="zoom"><button class="send vd vdx vd3" aria-label="Send"><span class="fill"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5V19"/><path d="M18 11C18 11 13.5811 5.00001 12 5C10.4188 4.99999 6 11 6 11"/></svg></button></div></div><div class="stage dk" data-state="ready"><div class="composer"><textarea rows="2" aria-label="Message" placeholder="Ask anything…">Could you tighten this paragraph a little?</textarea><div class="bar"><span class="ic">+</span><span class="model">Opus 5.5 ⌄</span><span class="sp"></span><button class="send vd vdx vd3" aria-label="Send"><span class="fill"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5V19"/><path d="M18 11C18 11 13.5811 5.00001 12 5C10.4188 4.99999 6 11 6 11"/></svg></button></div></div><div class="zoom"><button class="send vd vdx vd3" aria-label="Send"><span class="fill"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5V19"/><path d="M18 11C18 11 13.5811 5.00001 12 5C10.4188 4.99999 6 11 6 11"/></svg></button></div></div></div></section>
+<section><h2>E · Drift</h2><p class="rc-muted">A dark tile with blurred sage and earth light that slowly moves while you hover.</p><div class="pair"><div class="stage lt" data-state="ready"><div class="composer"><textarea rows="2" aria-label="Message" placeholder="Ask anything…">Could you tighten this paragraph a little?</textarea><div class="bar"><span class="ic">+</span><span class="model">Opus 5.5 ⌄</span><span class="sp"></span><button class="send ve" aria-label="Send"><span class="fill"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5V19"/><path d="M18 11C18 11 13.5811 5.00001 12 5C10.4188 4.99999 6 11 6 11"/></svg></button></div></div><div class="zoom"><button class="send ve" aria-label="Send"><span class="fill"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5V19"/><path d="M18 11C18 11 13.5811 5.00001 12 5C10.4188 4.99999 6 11 6 11"/></svg></button></div></div><div class="stage dk" data-state="ready"><div class="composer"><textarea rows="2" aria-label="Message" placeholder="Ask anything…">Could you tighten this paragraph a little?</textarea><div class="bar"><span class="ic">+</span><span class="model">Opus 5.5 ⌄</span><span class="sp"></span><button class="send ve" aria-label="Send"><span class="fill"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5V19"/><path d="M18 11C18 11 13.5811 5.00001 12 5C10.4188 4.99999 6 11 6 11"/></svg></button></div></div><div class="zoom"><button class="send ve" aria-label="Send"><span class="fill"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5V19"/><path d="M18 11C18 11 13.5811 5.00001 12 5C10.4188 4.99999 6 11 6 11"/></svg></button></div></div></div></section>
+<section><h2>F · Sheen</h2><p class="rc-muted">The current button. On hover a band of sage and earth light passes across it once.</p><div class="pair"><div class="stage lt" data-state="ready"><div class="composer"><textarea rows="2" aria-label="Message" placeholder="Ask anything…">Could you tighten this paragraph a little?</textarea><div class="bar"><span class="ic">+</span><span class="model">Opus 5.5 ⌄</span><span class="sp"></span><button class="send vf" aria-label="Send"><span class="fill"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5V19"/><path d="M18 11C18 11 13.5811 5.00001 12 5C10.4188 4.99999 6 11 6 11"/></svg></button></div></div><div class="zoom"><button class="send vf" aria-label="Send"><span class="fill"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5V19"/><path d="M18 11C18 11 13.5811 5.00001 12 5C10.4188 4.99999 6 11 6 11"/></svg></button></div></div><div class="stage dk" data-state="ready"><div class="composer"><textarea rows="2" aria-label="Message" placeholder="Ask anything…">Could you tighten this paragraph a little?</textarea><div class="bar"><span class="ic">+</span><span class="model">Opus 5.5 ⌄</span><span class="sp"></span><button class="send vf" aria-label="Send"><span class="fill"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5V19"/><path d="M18 11C18 11 13.5811 5.00001 12 5C10.4188 4.99999 6 11 6 11"/></svg></button></div></div><div class="zoom"><button class="send vf" aria-label="Send"><span class="fill"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5V19"/><path d="M18 11C18 11 13.5811 5.00001 12 5C10.4188 4.99999 6 11 6 11"/></svg></button></div></div></div></section>
+<section><h2>G · Halo</h2><p class="rc-muted">The current button with a soft sage and earth glow under it, a little stronger on hover.</p><div class="pair"><div class="stage lt" data-state="ready"><div class="composer"><textarea rows="2" aria-label="Message" placeholder="Ask anything…">Could you tighten this paragraph a little?</textarea><div class="bar"><span class="ic">+</span><span class="model">Opus 5.5 ⌄</span><span class="sp"></span><button class="send vg" aria-label="Send"><span class="fill"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5V19"/><path d="M18 11C18 11 13.5811 5.00001 12 5C10.4188 4.99999 6 11 6 11"/></svg></button></div></div><div class="zoom"><button class="send vg" aria-label="Send"><span class="fill"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5V19"/><path d="M18 11C18 11 13.5811 5.00001 12 5C10.4188 4.99999 6 11 6 11"/></svg></button></div></div><div class="stage dk" data-state="ready"><div class="composer"><textarea rows="2" aria-label="Message" placeholder="Ask anything…">Could you tighten this paragraph a little?</textarea><div class="bar"><span class="ic">+</span><span class="model">Opus 5.5 ⌄</span><span class="sp"></span><button class="send vg" aria-label="Send"><span class="fill"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5V19"/><path d="M18 11C18 11 13.5811 5.00001 12 5C10.4188 4.99999 6 11 6 11"/></svg></button></div></div><div class="zoom"><button class="send vg" aria-label="Send"><span class="fill"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5V19"/><path d="M18 11C18 11 13.5811 5.00001 12 5C10.4188 4.99999 6 11 6 11"/></svg></button></div></div></div></section>
+<section><h2>H · Washi</h2><p class="rc-muted">A pale, papery tint of the bush gradient with heavy grain and an ink arrow. The quietest one.</p><div class="pair"><div class="stage lt" data-state="ready"><div class="composer"><textarea rows="2" aria-label="Message" placeholder="Ask anything…">Could you tighten this paragraph a little?</textarea><div class="bar"><span class="ic">+</span><span class="model">Opus 5.5 ⌄</span><span class="sp"></span><button class="send vh" aria-label="Send"><span class="fill"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5V19"/><path d="M18 11C18 11 13.5811 5.00001 12 5C10.4188 4.99999 6 11 6 11"/></svg></button></div></div><div class="zoom"><button class="send vh" aria-label="Send"><span class="fill"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5V19"/><path d="M18 11C18 11 13.5811 5.00001 12 5C10.4188 4.99999 6 11 6 11"/></svg></button></div></div><div class="stage dk" data-state="ready"><div class="composer"><textarea rows="2" aria-label="Message" placeholder="Ask anything…">Could you tighten this paragraph a little?</textarea><div class="bar"><span class="ic">+</span><span class="model">Opus 5.5 ⌄</span><span class="sp"></span><button class="send vh" aria-label="Send"><span class="fill"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5V19"/><path d="M18 11C18 11 13.5811 5.00001 12 5C10.4188 4.99999 6 11 6 11"/></svg></button></div></div><div class="zoom"><button class="send vh" aria-label="Send"><span class="fill"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5V19"/><path d="M18 11C18 11 13.5811 5.00001 12 5C10.4188 4.99999 6 11 6 11"/></svg></button></div></div></div></section>
+  </main>
+  <script>
+    const main = document.getElementById("variants");
+    document.querySelectorAll("[data-ctl]").forEach((group) => {
+      group.addEventListener("click", (event) => {
+        const button = event.target.closest("button");
+        if (!button) return;
+        group.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === button)));
+        if (group.dataset.ctl === "page") main.classList.toggle("newchat", button.dataset.v === "newchat");
+        else
+          document.querySelectorAll(".stage").forEach((s) => {
+            s.dataset.state = button.dataset.v;
+            s.querySelector("textarea").value = button.dataset.v === "ready" ? s.querySelector("textarea").defaultValue : "";
+          });
+      });
+    });
+    document.querySelectorAll(".stage textarea").forEach((t) =>
+      t.addEventListener("input", () => (t.closest(".stage").dataset.state = t.value.trim() ? "ready" : "empty")),
+    );
+  </script>
+</body>
+</html>

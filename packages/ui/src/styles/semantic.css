@@ -11,15 +11,14 @@
   /* The open item in a list: under hover, so the pointer still reads on it. */
   --hk-current: color-mix(in oklab, var(--hk-ink) 4%, transparent);
   --hk-hover: color-mix(in oklab, var(--hk-ink) 6%, transparent);
-  --hk-field: var(--hk-hover);
-  --hk-field-hover: color-mix(in oklab, var(--hk-ink) 9%, transparent);
   --hk-active: color-mix(in oklab, var(--hk-ink) 10%, transparent);
   --hk-pressed: color-mix(in oklab, var(--hk-ink) 12%, transparent);
   --hk-strong: color-mix(in oklab, var(--hk-ink) 15%, transparent);
   --hk-hair: color-mix(in oklab, var(--hk-ink) 8%, transparent);
   --hk-twig: color-mix(in oklab, var(--hk-ink) 30%, transparent);
-  /* Your messages and the composer: one soft block over the page. */
-  --hk-raise: color-mix(in oklab, var(--hk-ink) 5%, var(--hk-surface));
+  --hk-scrollbar: color-mix(in oklab, var(--hk-ink) 7%, transparent);
+  --hk-scrollbar-hover: color-mix(in oklab, var(--hk-ink) 12%, transparent);
+  --hk-scroll-thumb: var(--hk-scrollbar);
   /* Text a step softer than ink: item names, list text. */
   --hk-soft: color-mix(in oklab, var(--hk-ink) 84%, var(--hk-muted));
   --hk-danger-soft: color-mix(in oklab, var(--hk-danger) 12%, transparent);
@@ -47,9 +46,8 @@
   --hk-scrim: color-mix(in oklab, #000 40%, transparent);
   /* A dialog with another open above it dims under it (DECISIONS.md, Dialogs). */
   --hk-dim: color-mix(in oklab, #000 30%, transparent);
+  --hk-grain: url("./canvas-grain.png");
 
-  /* Menus (DECISIONS.md, Context menus): Frost, the pop ground at 68% with blur. */
-  --hk-glass: color-mix(in oklab, var(--hk-pop) 68%, transparent);
   --hk-pop-shadow:
     0 0 0 0.5px color-mix(in oklab, #000 60%, transparent),
     inset 0 0 0 1px color-mix(in oklab, #fff 7%, transparent),
@@ -61,6 +59,30 @@
     inset 0 0 0 1px color-mix(in oklab, #fff 7%, transparent),
     0 24px 64px color-mix(in oklab, #000 50%, transparent),
     0 4px 12px color-mix(in oklab, #000 28%, transparent);
+  /* The composer (DECISIONS.md, Composer material): glass the page's tone, an edge, a soft shadow. */
+  --hk-composer: color-mix(in oklab, var(--hk-surface) 72%, transparent);
+  --hk-composer-shadow:
+    0 0 0 0.5px var(--hk-composer-edge), inset 0 1px 0 var(--hk-composer-highlight),
+    var(--hk-composer-drop);
+  --hk-composer-shadow-focus:
+    0 0 0 0.5px var(--hk-composer-edge-focus), inset 0 1px 0 var(--hk-composer-highlight),
+    var(--hk-composer-drop);
+  /* The send button (DECISIONS.md, Send button): light-theme ink in both themes, lit by the icon's
+     sage and earth. */
+  --hk-send: #1d1c1a;
+  --hk-on-send: #f6f5f1;
+  --hk-send-edge: 0 0 0 0.5px color-mix(in oklab, #fff 10%, transparent);
+  --hk-send-glow:
+    radial-gradient(
+      80% 75% at 0% 0%,
+      color-mix(in oklab, var(--hk-icon-sage) 75%, transparent),
+      transparent
+    ),
+    radial-gradient(
+      80% 75% at 100% 100%,
+      color-mix(in oklab, var(--hk-icon-earth) 95%, transparent),
+      transparent
+    );
 
   /* The system font, with Inter as the fallback where the system's is poor (DECISIONS.md, Interface
      type). system-ui is left out on purpose, so Linux reaches Inter. Inter and Geist Mono still need
@@ -105,6 +127,72 @@
   --hk-row-h: 2rem;
 }
 
+/* Theme-specific surfaces. Bare scopes inherit the enclosing theme. */
+:where(:root),
+[data-hk-theme="light"],
+[data-hk-theme="system"] {
+  --hk-field: var(--hk-hover);
+  --hk-field-hover: color-mix(in oklab, var(--hk-ink) 9%, transparent);
+  --hk-field-pressed: var(--hk-pressed);
+  --hk-field-open: var(--hk-active);
+  --hk-canvas-grain: none;
+  --hk-glow-sage: color-mix(in oklab, var(--hk-icon-sage) 40%, transparent);
+  --hk-glow-earth: color-mix(in oklab, var(--hk-icon-earth) 10%, transparent);
+  --hk-grain-strength: 0.22;
+  --hk-raise: color-mix(in oklab, var(--hk-ink) 5%, var(--hk-surface));
+  --hk-control-edge: transparent;
+  --hk-glass: color-mix(in oklab, var(--hk-pop) 68%, transparent);
+  --hk-composer-edge: color-mix(in oklab, var(--hk-ink) 10%, transparent);
+  --hk-composer-edge-focus: color-mix(in oklab, var(--hk-ink) 18%, transparent);
+  --hk-composer-highlight: color-mix(in oklab, #fff 70%, transparent);
+  --hk-composer-drop:
+    0 1px 2px color-mix(in oklab, var(--hk-ink) 6%, transparent),
+    0 8px 24px -10px color-mix(in oklab, var(--hk-ink) 16%, transparent);
+}
+
+@media (prefers-color-scheme: dark) {
+  :where(:root),
+  [data-hk-theme="system"] {
+    --hk-canvas-grain: url("./canvas-grain.png");
+    --hk-glow-sage: color-mix(in oklab, var(--hk-icon-sage) 12%, transparent);
+    --hk-glow-earth: color-mix(in oklab, var(--hk-icon-earth) 16%, transparent);
+    --hk-grain-strength: 1;
+    --hk-raise: #252525;
+    --hk-field: #232323;
+    --hk-field-hover: #2b2b2b;
+    --hk-field-pressed: #333333;
+    --hk-field-open: var(--hk-field-pressed);
+    --hk-control-edge: #888888;
+    --hk-glass: color-mix(in oklab, var(--hk-pop) 96%, transparent);
+    --hk-composer-edge: color-mix(in oklab, var(--hk-ink) 9%, transparent);
+    --hk-composer-edge-focus: color-mix(in oklab, var(--hk-ink) 16%, transparent);
+    --hk-composer-highlight: color-mix(in oklab, #fff 4.5%, transparent);
+    --hk-composer-drop:
+      0 1px 2px color-mix(in oklab, #000 30%, transparent),
+      0 10px 28px -10px color-mix(in oklab, #000 55%, transparent);
+  }
+}
+
+[data-hk-theme="dark"] {
+  --hk-canvas-grain: url("./canvas-grain.png");
+  --hk-glow-sage: color-mix(in oklab, var(--hk-icon-sage) 12%, transparent);
+  --hk-glow-earth: color-mix(in oklab, var(--hk-icon-earth) 16%, transparent);
+  --hk-grain-strength: 1;
+  --hk-raise: #252525;
+  --hk-field: #232323;
+  --hk-field-hover: #2b2b2b;
+  --hk-field-pressed: #333333;
+  --hk-field-open: var(--hk-field-pressed);
+  --hk-control-edge: #888888;
+  --hk-glass: color-mix(in oklab, var(--hk-pop) 96%, transparent);
+  --hk-composer-edge: color-mix(in oklab, var(--hk-ink) 9%, transparent);
+  --hk-composer-edge-focus: color-mix(in oklab, var(--hk-ink) 16%, transparent);
+  --hk-composer-highlight: color-mix(in oklab, #fff 4.5%, transparent);
+  --hk-composer-drop:
+    0 1px 2px color-mix(in oklab, #000 30%, transparent),
+    0 10px 28px -10px color-mix(in oklab, #000 55%, transparent);
+}
+
 /* Compact is the window frame: sidebars, rails, menus, tabs (DECISIONS.md, Layout and This chat). */
 [data-hk-density="compact"] {
   --hk-control-h: 1.75rem;
@@ -127,8 +215,10 @@
 
 @media (prefers-reduced-transparency: reduce) {
   :where(:root),
+  [data-hk-theme],
   [data-hk-scope] {
     --hk-glass: var(--hk-pop);
+    --hk-composer: var(--hk-surface);
   }
 }
 
@@ -140,12 +230,39 @@
     font-size: 13px;
     line-height: 1.45;
     caret-color: var(--hk-ink);
-    scrollbar-width: thin;
-    scrollbar-color: color-mix(in oklab, var(--hk-ink) 12%, transparent) transparent;
     -webkit-font-smoothing: antialiased;
   }
 
   [data-hk-scope] ::selection {
     background-color: color-mix(in oklab, var(--hk-ink) 22%, transparent);
   }
+
+  /* The standard scrollbar-width has no value narrower than thin, and setting it or
+     scrollbar-color disables these pseudo-elements. */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--hk-scroll-thumb) padding-box;
+    border: 1px solid transparent;
+    border-radius: 999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    --hk-scroll-thumb: var(--hk-scrollbar-hover);
+  }
+}
+
+/* Registered so the thumb colour can transition. */
+@property --hk-scroll-thumb {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
 }

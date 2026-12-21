@@ -326,7 +326,7 @@ function ModelLibrary({
           }
           className="w-56 shrink-0 border-r border-separator"
         />
-        <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto scrollbar">
+        <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto">
           {entries.length === 0 && !isPending ? (
             <Empty className="h-full">
               <EmptyDescription>No models found</EmptyDescription>

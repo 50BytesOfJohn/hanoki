@@ -1,9 +1,11 @@
+import { Canvas } from "@/features/appearance/canvas";
 import type * as React from "react";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { cn } from "cn";
 
 import { ChatTabsBar, useChatTabsPosition } from "@/features/chat/chat-tabs";
 import { WINDOW_TRAFFIC_LIGHTS_SPACER } from "@shared/window-chrome";
+import { SettingsDialog } from "@/features/settings/settings-dialog";
 import { LeftRail } from "./left-rail";
 import { RightRail } from "./right-rail";
 import { ShellSlotsProvider, useShellSlotRef } from "./shell-slots";
@@ -27,6 +29,7 @@ export function AppShell({
   return (
     <ShellSlotsProvider>
       <ShellFrame leftSidebar={leftSidebar}>{children}</ShellFrame>
+      <SettingsDialog />
     </ShellSlotsProvider>
   );
 }
@@ -54,7 +57,7 @@ function ShellFrame({
 
   const style = {
     gridTemplateColumns: `40px ${leftOpen ? LEFT_WIDTH : 0}px minmax(0, 1fr) ${rightOpen ? RIGHT_WIDTH : 0}px 40px`,
-    gridTemplateRows: "38px minmax(0, 1fr) 36px",
+    gridTemplateRows: "38px minmax(0, 1fr) 32px",
   } satisfies React.CSSProperties;
 
   return (
@@ -62,9 +65,10 @@ function ShellFrame({
       data-hk-scope=""
       data-hk-theme="dark"
       data-hk-density="compact"
-      className="grid h-full w-full overflow-hidden bg-hk-panel"
+      className="relative isolate grid h-full w-full overflow-hidden bg-transparent"
       style={style}
     >
+      <Canvas frame />
       <header className="col-span-full flex min-w-0 items-center pe-2 [-webkit-app-region:drag]">
         <div
           aria-hidden
@@ -115,7 +119,7 @@ function ShellFrame({
       <footer
         ref={statusSlot}
         className={cn(
-          "col-start-3 row-start-3 flex min-w-0 items-center justify-end gap-3.5 px-2.5 text-hk-label whitespace-nowrap text-hk-muted",
+          "col-start-3 row-start-3 flex min-w-0 items-center justify-end gap-1 px-1.5 text-hk-label whitespace-nowrap text-hk-muted",
           leftOpen && "ms-1.5",
           rightOpen && "me-1.5",
         )}

@@ -327,7 +327,7 @@ function AssistantMessageInfoDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex min-h-0 flex-col gap-5 overflow-y-auto scrollbar">
+        <div className="flex min-h-0 flex-col gap-5 overflow-y-auto">
           <div className="grid gap-3 sm:grid-cols-2">
             {details.primary.map((item) => (
               <MessageInfoField key={item.label} label={item.label} value={item.value} />

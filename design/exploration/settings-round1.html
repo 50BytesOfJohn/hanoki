@@ -1,0 +1,540 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hanoki · settings, round 1</title>
+<style>
+/* Grounds, rails, rows, buttons, fields and Dialog L as decided. The settings dialog's frame, navigation and page are what this round designs. */
+:root, [data-th="dark"] {
+  --bg: #0E0D0C; --g1: #1A1917; --g2: #252321; --line: #34312D; --pop: #2C2A27;
+  --ink: #ECE9E3; --muted: #A29D95; --accent: #A3C3A6; --success: #A3C3A6; --warn: #DCB866; --danger: #E8796C;
+  --pop-edge: 0 0 0 .5px rgba(0,0,0,.6);
+  --pop-hi: inset 0 0 0 1px rgba(255,255,255,.07);
+  --pop-shadow: 0 24px 64px rgba(0,0,0,.5), 0 4px 12px rgba(0,0,0,.28);
+  --scrim: rgba(0,0,0,.45);
+  --shade: #050505; color-scheme: dark;
+}
+[data-th="light"] {
+  --bg: #F6F5F1; --g1: #F9F8F5; --g2: #FDFCFA; --line: #E0DDD6; --pop: #FFFFFF;
+  --ink: #1D1C1A; --muted: #605D57; --accent: #5E7F62; --success: #4F6E53; --warn: #7A5A00; --danger: #B0352B;
+  --pop-edge: 0 0 0 .5px rgba(0,0,0,.14);
+  --pop-hi: inset 0 0 0 1px rgba(255,255,255,.5);
+  --pop-shadow: 0 24px 64px rgba(29,28,26,.18), 0 4px 12px rgba(29,28,26,.08);
+  --scrim: rgba(29,28,26,.24);
+  --shade: #D9D6CF; color-scheme: light;
+}
+:root, [data-th] {
+  --hover: color-mix(in oklab, var(--ink) 6%, transparent);
+  --field-hover: color-mix(in oklab, var(--ink) 9%, transparent);
+  --active: color-mix(in oklab, var(--ink) 10%, transparent);
+  --pressed: color-mix(in oklab, var(--ink) 12%, transparent);
+  --strong: color-mix(in oklab, var(--ink) 15%, transparent);
+  --current: color-mix(in oklab, var(--ink) 4%, transparent);
+  --hair: color-mix(in oklab, var(--ink) 8%, transparent);
+  --soft: color-mix(in oklab, var(--ink) 84%, var(--muted));
+  --block: color-mix(in oklab, var(--ink) 4.5%, transparent);
+  --raise: color-mix(in oklab, var(--ink) 5%, var(--g2));
+  --ring: color-mix(in oklab, var(--ink) 55%, transparent);
+  --ease: cubic-bezier(.22, 1, .36, 1);
+  --ui: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", "Inter Variable", sans-serif;
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body { font: 13px/1.45 var(--ui); color: var(--ink); background: var(--shade); overflow: hidden; -webkit-font-smoothing: antialiased; }
+button, input { font: inherit; color: inherit; background: none; border: 0; outline: none; padding: 0; cursor: default; text-align: left; }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+svg.s14 { width: 14px; height: 14px; } svg.s12 { width: 12px; height: 12px; }
+::selection { background: color-mix(in oklab, var(--ink) 22%, transparent); }
+
+/* ── Exploration strip (not part of the design) ───────────────────── */
+#ctl { position: fixed; inset: 0 0 auto 0; height: 48px; display: flex; align-items: center; gap: 14px; white-space: nowrap; overflow-x: auto; scrollbar-width: none; padding: 0 20px; z-index: 500; font-size: 12px; background: #0a0a09; color: #ECE9E3; }
+#ctl .g { display: flex; align-items: center; gap: 2px; }
+#ctl .g > span { color: rgba(236,233,227,.5); margin-right: 6px; }
+#ctl button { height: 28px; padding: 0 9px; border-radius: 7px; color: rgba(236,233,227,.62); }
+#ctl button:hover { color: #ECE9E3; }
+#ctl button[aria-pressed="true"] { color: #ECE9E3; background: rgba(236,233,227,.11); }
+#ctl button small { opacity: .55; margin-right: 4px; }
+#ctl .r { margin-left: auto; display: flex; gap: 2px; }
+#ctl .sep { width: 1px; height: 18px; background: rgba(236,233,227,.12); flex: none; }
+#notes { position: fixed; top: 54px; right: 16px; width: 580px; max-height: calc(100vh - 76px); overflow: auto; z-index: 600; background: #262421; color: #ECE9E3; border-radius: 14px;
+  box-shadow: 0 0 0 1px #34312D, 0 20px 60px rgba(0,0,0,.55); padding: 16px 20px 12px; display: none; scrollbar-width: thin; }
+#notes.open { display: block; }
+#notes h2 { font-size: 15px; font-weight: 600; margin: 0 0 4px; }
+#notes h3 { font-size: 12.5px; font-weight: 600; margin: 14px 0 4px; }
+#notes p, #notes li, #notes td { color: #A29D95; font-size: 12.5px; line-height: 1.55; }
+#notes p { margin: 4px 0; }
+#notes ul { padding-left: 16px; margin: 2px 0 8px; } #notes li { margin: 3px 0; }
+#notes b { color: #ECE9E3; font-weight: 500; }
+#notes a { color: #ECE9E3; }
+#notes table { border-collapse: collapse; width: 100%; margin: 4px 0 8px; }
+#notes td { padding: 2px 10px 2px 0; vertical-align: top; font-variant-numeric: tabular-nums; }
+#notes td:first-child { color: #ECE9E3; white-space: nowrap; }
+#notes .tabsw { display: flex; gap: 2px; margin: 0 0 12px; }
+#notes .tabsw button { height: 26px; padding: 0 10px; border-radius: 7px; color: #A29D95; font-size: 12px; }
+#notes .tabsw button[aria-pressed="true"] { background: rgba(236,233,227,.1); color: #ECE9E3; }
+#notes code { font: 11.5px ui-monospace, Menlo, monospace; color: #ECE9E3; }
+
+/* ── Window behind (as decided) ───────────────────────────────────── */
+#win { position: fixed; top: 60px; left: 24px; right: 24px; bottom: 24px; border-radius: 12px; overflow: hidden; background: var(--g1);
+  display: grid; grid-template-columns: 40px 248px 1fr; grid-template-rows: 38px 1fr;
+  box-shadow: 0 0 0 .5px rgba(0,0,0,.85), inset 0 0 0 1px rgba(255,255,255,.06), 0 30px 80px rgba(0,0,0,.5); }
+.tb { grid-column: 1 / -1; display: flex; align-items: center; min-width: 0; }
+.lights { display: flex; gap: 8px; padding-left: 14px; align-items: center; width: 76px; flex: none; }
+.lights i { width: 12px; height: 12px; border-radius: 50%; background: #ff5f57; }
+.lights i:nth-child(2) { background: #febc2e; } .lights i:nth-child(3) { background: #28c840; }
+.t { height: 26px; margin-left: 12px; padding: 0 9px; border-radius: 8px; display: flex; align-items: center; gap: 7px; width: 200px; background: var(--active); font-size: 12.5px; }
+.rail { display: flex; flex-direction: column; align-items: center; gap: 6px; padding-bottom: 6px; }
+.rail .sp { flex: 1; }
+.grp { display: flex; flex-direction: column; gap: 2px; background: var(--block); border-radius: 10px; padding: 2px; }
+.ib { width: 28px; height: 28px; border-radius: 7px; display: grid; place-items: center; color: var(--muted); flex: none; }
+.ib:hover { background: var(--hover); color: var(--ink); }
+.ib.on { background: var(--active); color: var(--ink); }
+.lcard { display: flex; flex-direction: column; min-width: 0; }
+.shead { height: 38px; display: flex; align-items: center; padding: 0 8px 0 20px; font-weight: 600; }
+.wrow { height: 26px; display: flex; align-items: center; margin: 0 6px; padding: 0 8px 0 14px; border-radius: 7px; color: var(--soft); white-space: nowrap; gap: 8px; }
+.wrow.open { color: var(--ink); background: var(--current); }
+.page { grid-column: 3; background: var(--g2); border-radius: 12px; margin: 0 6px 6px; min-width: 0; padding: 40px 28px; }
+.page .u { margin: 0 0 22px auto; background: var(--raise); border-radius: 16px; padding: 9px 14px; max-width: 60%; width: fit-content; font-size: 14.5px; }
+.page .a { max-width: 640px; margin: 0 auto 18px; font-size: 14.5px; line-height: 1.62; }
+
+/* ═════ Settings: what this round designs ═════════════════════════════ */
+#layer { position: absolute; inset: 0; z-index: 100; border-radius: 12px; }
+.scrim { position: absolute; inset: 0; background: var(--scrim); border-radius: inherit; }
+
+/* The dialog: Dialog L (decided). Its frame is the variable. */
+.set { position: absolute; inset: 32px; margin: 0 auto; max-width: 1240px; border-radius: 16px; overflow: hidden; color: var(--ink);
+  box-shadow: var(--pop-edge), var(--pop-hi), var(--pop-shadow);
+  display: grid; grid-template-columns: var(--navw, 232px) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+.set[data-w="960"] { max-width: 960px; }
+.set[data-frame="a"] { background: var(--g1); }
+.set[data-frame="b"], .set[data-frame="c"] { background: var(--pop); }
+.set[data-frame="c"] { grid-template-rows: 44px minmax(0, 1fr); }
+
+/* A · Stepped: the dialog is a small window. Navigation on the frame, the section on a page card. */
+.set[data-frame="a"] .pg { background: var(--g2); margin: 6px 6px 6px 0; border-radius: 12px; }
+/* B · One sheet: one ground, navigation and section told apart by space alone. */
+/* C · Toolbar: Dialog L's 44 px bar across the top, search in it, navigation without a header. */
+.bar { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; padding: 0 8px 0 20px; }
+.bar .d-title { font-weight: 600; width: calc(var(--navw, 232px) - 20px); flex: none; }
+.bar .crumb { color: var(--muted); }
+.bar .sp { flex: 1; }
+.bar .filter { width: 260px; margin: 0; }
+
+.d-close { width: 28px; height: 28px; border-radius: 7px; display: grid; place-items: center; color: var(--muted); flex: none; }
+.d-close:hover { background: var(--hover); color: var(--ink); }
+.pg > .d-close { position: absolute; top: 12px; right: 12px; z-index: 3; }
+
+/* Navigation. */
+.nav { display: flex; flex-direction: column; min-height: 0; }
+.nav .head { height: 44px; flex: none; display: flex; align-items: center; padding: 0 8px 0 20px; font-weight: 600; }
+.set[data-frame="a"] .nav .head { height: 52px; padding-top: 4px; }
+.set[data-frame="a"] .nav .filter { margin-bottom: 10px; }
+.filter { height: 28px; margin: 0 6px 8px; border-radius: 7px; background: var(--hover); display: flex; align-items: center; gap: 7px; padding: 0 4px 0 8px; color: var(--muted); flex: none; }
+.filter:hover { background: var(--field-hover); }
+.filter:focus-within { outline: 2px solid var(--ring); outline-offset: 2px; }
+.filter input { flex: 1; min-width: 0; height: 100%; color: var(--ink); font-size: 12.5px; }
+.filter input::placeholder { color: var(--muted); }
+.filter kbd { font: 11.5px var(--ui); color: var(--muted); padding-right: 6px; }
+.filter .ib { width: 20px; height: 20px; border-radius: 5px; }
+.nav .list { flex: 1; overflow: auto; scrollbar-width: thin; padding-bottom: 12px; }
+.set[data-frame="c"] .nav .list { padding-top: 2px; }
+.nrow { height: var(--nr, 26px); display: flex; align-items: center; gap: 8px; margin: 0 6px 1px; padding: 0 8px 0 14px; border-radius: 7px; color: var(--soft); white-space: nowrap; width: calc(100% - 12px); font-size: 13px; }
+.nrow:hover { background: var(--hover); }
+.nrow[aria-current="page"] { background: var(--cur); color: var(--ink); }
+.nrow[aria-current="page"]:hover { background: color-mix(in oklab, var(--ink) 8%, transparent); }
+.set[data-cur="10"] { --cur: var(--active); }
+.set[data-cur="4"] { --cur: var(--current); }
+.nrow .ic { width: 16px; display: grid; place-items: center; color: var(--muted); flex: none; }
+.nrow[aria-current="page"] .ic { color: var(--ink); }
+.nrow .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.nrow .ct { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.nrow .wd { width: 6px; height: 6px; border-radius: 50%; background: var(--warn); flex: none; margin-right: 2px; }
+.set[data-nav="words"] .nrow.sec { padding-left: 14px; }
+.set[data-nav="words"] .nrow.sec .ic { display: none; }
+.nh { height: 32px; display: flex; align-items: flex-end; justify-content: space-between; padding: 0 10px 5px 20px; font-size: 12px; color: var(--muted); }
+.nh .ib { width: 20px; height: 20px; border-radius: 5px; margin-bottom: -2px; }
+.nav .foot { flex: none; padding: 8px 20px 12px; font-size: 12px; color: var(--muted); }
+
+/* Workspace orbs and provider marks: the item's own identity, as in the app. */
+.orb { width: 14px; height: 14px; border-radius: 50%; flex: none;
+  background: radial-gradient(circle at 34% 30%, hsl(var(--h) 85% 82%), hsl(var(--h) 62% 56%) 48%, hsl(var(--h) 55% 30%) 100%);
+  box-shadow: inset 0 0 0 .5px rgba(0,0,0,.25); }
+.pm { width: 16px; height: 16px; border-radius: 4px; display: grid; place-items: center; font-size: 9.5px; font-weight: 600; letter-spacing: -.02em; color: var(--ink); background: var(--active); flex: none; }
+
+/* The section. */
+.pg { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.pg .scroll { flex: 1; overflow: auto; scrollbar-width: thin; container-type: inline-size; }
+.pc { max-width: var(--pcw, 640px); margin: 0 auto; padding: 36px 40px 64px; }
+.set[data-frame="c"] .pc { padding-top: 28px; }
+.ph h1 { font-size: 18px; font-weight: 600; line-height: 26px; letter-spacing: -.005em; }
+.ph p { color: var(--soft); margin-top: 4px; line-height: 1.5; }
+.ph.withmark { display: flex; gap: 14px; align-items: center; }
+.ph .big { width: 36px; height: 36px; border-radius: 10px; font-size: 15px; }
+.ph .orb { width: 36px; height: 36px; }
+.gh { font-size: 12px; color: var(--muted); line-height: 18px; margin: 32px 0 8px; display: flex; justify-content: space-between; }
+.gh:first-of-type { margin-top: 28px; }
+.ph + .gh { margin-top: 28px; }
+mark { background: var(--strong); color: var(--ink); border-radius: 3px; padding: 0 1px; }
+
+/* Controls (decided: Soft fields and buttons). M in the frame, L on pages; the knob compares them here. */
+.set { --ch: 28px; --cr: 7px; --cp: 12px; --cf: 13px; }
+.set[data-size="L"] { --ch: 36px; --cr: 9px; --cp: 16px; --cf: 14px; }
+.sel { height: var(--ch); border-radius: var(--cr); background: var(--hover); padding: 0 8px 0 var(--cp); display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: var(--cf); width: 220px; white-space: nowrap; }
+.sel:hover { background: var(--field-hover); }
+.sel svg { color: var(--muted); }
+.btn { height: var(--ch); padding: 0 var(--cp); border-radius: var(--cr); font-weight: 500; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; background: var(--hover); font-size: var(--cf); }
+.btn:hover { background: var(--field-hover); }
+.btn:active { translate: 0 1px; background: var(--pressed); }
+/* Switch: provisional. Switches are still open in Buttons and fields; drawn as the Soft field with an ink knob. */
+.sw { width: 32px; height: 18px; border-radius: 9px; background: var(--strong); position: relative; flex: none; transition: background-color 120ms; }
+.sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--ink); opacity: .75; transition: translate 160ms var(--ease), background-color 120ms, opacity 120ms; }
+.sw[aria-checked="true"] { background: var(--ink); }
+.sw[aria-checked="true"]::after { translate: 14px 0; background: var(--g2); opacity: 1; }
+.set[data-frame="b"] .sw[aria-checked="true"]::after, .set[data-frame="c"] .sw[aria-checked="true"]::after { background: var(--pop); }
+.set[data-size="L"] .sw { width: 36px; height: 20px; border-radius: 10px; }
+.set[data-size="L"] .sw::after { width: 16px; height: 16px; }
+.set[data-size="L"] .sw[aria-checked="true"]::after { translate: 16px 0; }
+
+/* Page · 1 Rows: title and description at left, the control at right, open groups. */
+.row { display: flex; align-items: center; gap: 32px; padding: 10px 0; min-height: 52px; }
+.row .tx { flex: 1; min-width: 0; }
+.row .tt { font-size: 13px; line-height: 20px; }
+.row .ds { font-size: 12px; line-height: 17px; color: var(--muted); margin-top: 1px; }
+.row .ctl { flex: none; display: flex; justify-content: flex-end; }
+.pc[data-page="rows"] .row + .row { margin-top: 0; }
+
+/* Page · 2 Groups: the same rows inside soft blocks, as macOS's grouped lists but grounds, not edges. */
+.pc[data-page="groups"] .blk { background: var(--block); border-radius: 12px; padding: 0 16px; }
+.pc[data-page="groups"] .row { min-height: 56px; padding: 12px 0; }
+.pc[data-page="groups"] .row + .row { box-shadow: 0 -1px 0 var(--hair); }
+
+/* Page · 3 Stacked: the frame's rule carried over. Label above, full-width control, note under it. */
+.pc[data-page="stack"] .row { flex-direction: column; align-items: stretch; gap: 6px; padding: 0; min-height: 0; margin-bottom: 16px; }
+.pc[data-page="stack"] .row .tt { font-size: 12px; color: var(--muted); line-height: 18px; order: 0; }
+.pc[data-page="stack"] .row .ctl { order: 1; justify-content: flex-start; }
+.pc[data-page="stack"] .row .ds { order: 2; margin: 0; }
+.pc[data-page="stack"] .row .tx { display: contents; }
+.pc[data-page="stack"] .sel { width: 100%; max-width: 400px; }
+.pc[data-page="stack"] .row.bool { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 10px; }
+.pc[data-page="stack"] .row.bool { flex-wrap: wrap; }
+.pc[data-page="stack"] .row.bool .tt { font-size: 13px; color: var(--ink); order: 1; flex: 1; min-width: 0; }
+.pc[data-page="stack"] .row.bool .ctl { order: 0; }
+.pc[data-page="stack"] .row.bool .ds { order: 2; width: 100%; padding-left: 42px; margin-top: -8px; }
+.pc[data-page="stack"] .gh { margin-bottom: 10px; color: var(--ink); font-size: 13px; font-weight: 500; }
+
+/* A narrow window: rows wrap, the control goes under its text. */
+@container (width < 600px) {
+  .pc { padding: 28px 24px 48px; }
+  .pc[data-page="rows"] .row:not(.bool), .pc[data-page="groups"] .row:not(.bool) { flex-wrap: wrap; gap: 8px; }
+  .pc[data-page="rows"] .row:not(.bool) .ctl, .pc[data-page="groups"] .row:not(.bool) .ctl { width: 100%; justify-content: flex-start; }
+  .row { gap: 16px; }
+}
+.bar .filter { flex: 0 1 260px; min-width: 120px; }
+
+.empty { color: var(--muted); margin-top: 28px; }
+.res-h { font-size: 12px; color: var(--muted); margin: 28px 0 4px; display: flex; gap: 6px; align-items: center; }
+.res-h b { color: var(--soft); font-weight: 400; }
+.version { display: flex; align-items: center; gap: 8px; }
+.version .ok { width: 6px; height: 6px; border-radius: 2px; background: var(--accent); }
+</style>
+</head>
+<body data-th="dark">
+
+<div id="ctl">
+  <div class="g" data-k="frame"><span>Frame</span>
+    <button data-v="a" aria-pressed="true"><small>A</small>Stepped</button>
+    <button data-v="b"><small>B</small>One sheet</button>
+    <button data-v="c"><small>C</small>Toolbar</button>
+  </div>
+  <div class="g" data-k="page"><span>Page</span>
+    <button data-v="rows" aria-pressed="true"><small>1</small>Rows</button>
+    <button data-v="groups"><small>2</small>Groups</button>
+    <button data-v="stack"><small>3</small>Stacked</button>
+  </div>
+  <span class="sep"></span>
+  <div class="g" data-k="nav"><span>Sections</span>
+    <button data-v="icons" aria-pressed="true">Icons</button>
+    <button data-v="words">Words</button>
+  </div>
+  <div class="g" data-k="cur"><span>Current</span>
+    <button data-v="4" aria-pressed="true">4%</button>
+    <button data-v="10">10%</button>
+  </div>
+  <div class="g" data-k="nr"><span>Rows</span>
+    <button data-v="26">26</button>
+    <button data-v="30" aria-pressed="true">30</button>
+  </div>
+  <div class="g" data-k="size"><span>Fields</span>
+    <button data-v="M" aria-pressed="true">M</button>
+    <button data-v="L">L</button>
+  </div>
+  <div class="g" data-k="w"><span>Width</span>
+    <button data-v="L" aria-pressed="true">L</button>
+    <button data-v="960">960</button>
+  </div>
+  <span class="sep"></span>
+  <div class="g" data-k="data"><span>Data</span>
+    <button data-v="few" aria-pressed="true">Everyday</button>
+    <button data-v="many">Many</button>
+    <button data-v="search">Search</button>
+  </div>
+  <div class="g" data-k="th"><span>Theme</span>
+    <button data-v="dark" aria-pressed="true">Dark</button>
+    <button data-v="light">Light</button>
+  </div>
+  <div class="r"><button id="nb" aria-pressed="false">Notes</button></div>
+</div>
+
+<div id="notes">
+  <div class="tabsw"><button data-t="t-rec" aria-pressed="true">Recommendation</button><button data-t="t-res" aria-pressed="false">Research</button><button data-t="t-spec" aria-pressed="false">Spec</button></div>
+  <div id="t-rec">
+    <h2>Settings, round 1</h2>
+    <p>The container is decided (Dialog L, sections on the left). This round settles three things: how the dialog's frame is built, how the navigation lists workspaces and providers, and how a section page is laid out, drawn on General with the app's real settings. Click through the sections, type in the filter, and try Many and Search.</p>
+    <h3>Frame: A, Stepped</h3>
+    <ul>
+      <li><b>A small Hanoki window.</b> Navigation sits on the frame's ground, exactly like the library sidebar, and the section is a page card one step lighter. Nothing new to learn: the left is where you go, the card is where you read and change things. It also gives Appearance a real page to preview on later.</li>
+      <li><b>B, One sheet</b> is the calmest, but with no ground between them the navigation and the page blur into one column on a wide dialog, and the selected row is the only anchor.</li>
+      <li><b>C, Toolbar</b> follows Dialog L's bar to the letter, but search in a bar reads as searching the page, and the bar costs 44 px for a title the navigation already gives.</li>
+    </ul>
+    <h3>Navigation: one list, three groups</h3>
+    <ul>
+      <li><b>App sections first, without a heading</b>: General, Appearance, Sumi, Web search, Tools and MCP. Then <b>Workspaces</b> and <b>Providers</b>, each with + in its heading, as today. Your workspaces keep their orbs and providers their marks; the five app sections keep small icons so the three groups line up on one 44 px name edge.</li>
+      <li><b>The filter at the top</b> is the library's own field. It searches every setting by name and description, the left keeps only sections that match (with a count), and the page lists the matches by group. This is what macOS does in its sidebar, and it matters more as providers grow.</li>
+      <li><b>Current: 4% with ink text and icon</b>, the library's open item (Row current), so the open section looks like the open chat. Decided over 10%, which reads as a pressed toggle.</li>
+      <li><b>30 px rows.</b> The dialog is a page, not the frame, so its list gets the more comfortable row; 26 px felt like a file list here.</li>
+      <li>A provider that needs attention (a key that stopped working) shows a small amber dot, so problems are found from the list.</li>
+    </ul>
+    <h3>Page: 1, Rows</h3>
+    <ul>
+      <li><b>Title and description at the left, control at the right, open groups with a muted heading.</b> Settings are scanned for a value, not filled in like a form; a right-hand column of values reads at a glance. The column is capped at 640 px so the eye's trip from label to control stays short.</li>
+      <li><b>2, Groups</b> is the macOS look in grounds. It's tidy, but blocks inside a page card inside a dialog is three nested grounds, and hairlines between rows break the no-dividers rule.</li>
+      <li><b>3, Stacked</b> is the frame standard (label above, full width). It is right for a 248 px sidebar; on a 640 px page it makes the list twice as long and leaves the right half empty.</li>
+      <li><b>Fields M</b> (28 px), as in the frame. L made the page look like a web form; the dialog has room, but nothing here needs the bigger target.</li>
+      <li><b>Width L</b>, as decided. The page column centres in the card, so the extra width becomes margin, not longer lines. 960 is there to compare.</li>
+    </ul>
+    <h3>Left for later rounds</h3>
+    <p>The switch (drawn provisional), each section's own page (Appearance, a provider, a workspace), the way back from deeper levels, first run with no provider, and light mode's scrim.</p>
+  </div>
+  <div id="t-res" hidden>
+    <h2>Research</h2>
+    <h3>Already settled (Settings · the container)</h3>
+    <p>Modal or page, Apple on settings and modality, NN/g on modals: recorded in DECISIONS.md. Writing and everyday apps (Notion, Slack, ChatGPT, Obsidian) use a large overlay with navigation at the left. Obsidian is the closest relative: fixed app sections, then a second list of things you added (plugins), each its own page. Hanoki's workspaces and providers are that second list.</p>
+    <h3>Navigation</h3>
+    <ul>
+      <li><b>macOS System Settings</b> (since Ventura): a sidebar of categories that stays visible while you change a pane, grouped by function, with search at its top that shows results in the sidebar itself. The main criticism was a fixed width where settings compete with the sidebar, and that people end up searching because the grouping is hard to guess. Lessons: keep the list visible, make search good, give the page room. (<a href="https://9to5mac.com/2022/11/01/mac-system-settings-macos-ventura/">9to5Mac</a>, <a href="https://mjtsai.com/blog/2022/06/08/system-settings/">Michael Tsai</a>, <a href="https://sixcolors.com/post/2022/08/ways-to-make-macos-ventura-system-settings-better/">Six Colors</a>)</li>
+      <li><b>KDE's System Settings</b> design notes describe the same list-and-detail pattern, with a way back from the lowest level. That matches the decided rule: deeper levels replace the section with a way back. (<a href="https://community.kde.org/KDE_Visual_Design_Group/System_Settings_Application">KDE VDG</a>)</li>
+    </ul>
+    <h3>Label beside or above</h3>
+    <ul>
+      <li>Baymard: labels beside a field cost more eye fixations, as the eye moves back and forth; labels above are safer for long or varied labels and narrow layouts. (<a href="https://baymard.com/guidelines/685-placement-of-form-field-labels">Baymard</a>)</li>
+      <li>CDC and UXmatters: left labels are quicker to scan; the distance between label and control is what slows people down. (<a href="https://www.cdc.gov/wcms/4.0/cdc-wp/special-purpose/OLD-forms/labels-left.html">CDC</a>, <a href="https://www.uxmatters.com/mt/archives/2006/07/label-placement-in-forms.php">UXmatters</a>)</li>
+      <li>Shopify Polaris's app settings pattern puts the group's title and description in a left column so people scan groups quickly. (<a href="https://polaris.shopify.com/patterns/app-settings-layout">Polaris</a>)</li>
+      <li>So: rows for a settings page people scan on a desktop, with a capped width to keep the distance short; stacked for forms and narrow panels. Consistency matters more than either choice.</li>
+    </ul>
+    <h3>Switches and saving</h3>
+    <ul>
+      <li>NN/g: a toggle switch takes effect at once, with no Save; mixing instant and Save controls on one page confuses people. That fits the decided “changes save as they are made”. (<a href="https://www.nngroup.com/articles/toggle-switch-guidelines/">NN/g</a>)</li>
+      <li>GitHub's Primer and others: switches for instant on/off settings, checkboxes for choices submitted together. Label says what happens when on. (<a href="https://primer-docs-preview.github.com/product/components/toggle-switch/guidelines">Primer</a>)</li>
+    </ul>
+  </div>
+  <div id="t-spec" hidden>
+    <h2>Spec (as drawn, recommended values)</h2>
+    <table>
+      <tr><td>Dialog</td><td>Dialog L: the window less 32 px, at most 1240 px, 16 px radius, one scrim. Columns: navigation 232 px, section the rest</td></tr>
+      <tr><td>Frame (A)</td><td>Dialog ground <code>panel</code>; the section is a <code>surface</code> card 6 px in from the top, end and bottom, 12 px radius, × 12 px from its top and end</td></tr>
+      <tr><td>Nav header</td><td>52 px (4 px above the centre line), “Settings” 13 px semibold on the 20 px edge, so it clears the dialog's corner. The filter under it: the library's field, 28 px, 6 px in, 10 px to the list, ⌘F</td></tr>
+      <tr><td>Nav rows</td><td>30 px, 7 px radius, 6 px in; icon, orb or mark in a 16 px column on the 20 px edge, names on 44 px, 13 px soft ink. Current: 4% ground (Row current), ink text and icon, <code>aria-current="page"</code></td></tr>
+      <tr><td>Nav groups</td><td>App sections with no heading; “Workspaces” and “Providers” headings 12 px muted on a 32 px line, + as a 20 px ghost at the end. Count or amber dot at the row's end</td></tr>
+      <tr><td>Page column</td><td>At most 640 px, centred; 36 px top, 40 px sides</td></tr>
+      <tr><td>Page title</td><td>18 px semibold, description 13 px soft ink 4 px under it. Groups 28 px below</td></tr>
+      <tr><td>Group heading</td><td>12 px muted, 32 px above (28 under the title), 8 px to its first row</td></tr>
+      <tr><td>Row</td><td>At least 52 px, 10 px top and bottom; title 13 px ink, description 12 px muted; control at the end, 32 px gap. Selects 220 px, M (28 px)</td></tr>
+      <tr><td>Search</td><td>Matches by name and description; left: sections with a count, workspaces and providers by name; page: “General › Tabs” headings with the matching rows, the match on a 15% ground</td></tr>
+      <tr><td>Saving</td><td>Every control saves at once (decided). No Save button on any section</td></tr>
+    </table>
+  </div>
+</div>
+
+<div id="win">
+  <div class="tb">
+    <div class="lights"><i></i><i></i><i></i></div>
+    <div class="t">Letter to Mika</div>
+  </div>
+  <div class="rail">
+    <div class="grp"><div class="ib on" data-i="chat"></div><div class="ib" data-i="note"></div><div class="ib" data-i="search"></div></div>
+    <span class="sp"></span>
+    <div class="grp"><div class="ib on" data-i="gear"></div></div>
+  </div>
+  <div class="lcard">
+    <div class="shead">Library</div>
+    <div class="wrow open">Letter to Mika</div>
+    <div class="wrow">Chapter 3, the harbour</div>
+    <div class="wrow">Journal · 18 December</div>
+    <div class="wrow">Moving checklist</div>
+  </div>
+  <div class="page">
+    <div class="u">Keep it. Can we make the opening warmer?</div>
+    <div class="a">Dear Mika, I've been meaning to write since the boxes started piling up in the hall. We're moving at the end of January, not far, but far enough that the garden stays behind.</div>
+  </div>
+  <div id="layer"><div class="scrim"></div><div class="set" id="set" role="dialog" aria-modal="true" aria-label="Settings"></div></div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const P = {
+  chat: '<path d="M4 5h16v10H9l-5 4z"/>', note: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/>',
+  search: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/>',
+  sliders: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
+  brush: '<path d="M14 4l6 6-8 8-3-3z"/><path d="M9 15c-3 0-4 2-4 5 3 0 5-1 5-4"/>',
+  ink: '<path d="M12 3c3 4.5 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-6.5 6-11z"/>',
+  globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 3.5 5.4 3.5 8.5s-1 5.9-3.5 8.5c-2.5-2.6-3.5-5.4-3.5-8.5s1-5.9 3.5-8.5z"/>',
+  tool: '<path d="M14.5 5.5a4 4 0 0 0 4.9 4.9L11 18.8a2 2 0 0 1-2.8-2.8l8.4-8.4"/><path d="M14.5 5.5l2-2 4 4-2 2"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  updown: '<path d="M8 10l4-4 4 4M8 14l4 4 4-4"/>', arrow: '<path d="M9 6l6 6-6 6"/>',
+};
+const I = (n, c = '') => `<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+document.querySelectorAll('[data-i]').forEach(e => e.innerHTML = I(e.dataset.i));
+const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+const S = { frame: 'a', page: 'rows', nav: 'icons', cur: '4', nr: '30', size: 'M', w: 'L', data: 'few', th: 'dark', sec: 'general', q: '', on: { pin: true, act: true, upd: true } };
+
+const SECTIONS = [
+  { id: 'general', name: 'General', icon: 'sliders', desc: 'Preferences that apply across every workspace.' },
+  { id: 'appearance', name: 'Appearance', icon: 'brush', desc: 'How Hanoki looks: theme, text size and the reading font.' },
+  { id: 'sumi', name: 'Sumi', icon: 'ink', desc: 'The helper that improves your wording and names your chats.' },
+  { id: 'web', name: 'Web search', icon: 'globe', desc: 'How chats look things up on the web and read pages.' },
+  { id: 'tools', name: 'Tools and MCP', icon: 'tool', desc: 'Tools a model may use, and the MCP servers they come from.' },
+];
+const WS = {
+  few: [['Personal', 32], ['Writing', 145], ['Work', 210]],
+  many: [['Personal', 32], ['Writing', 145], ['Work', 210], ['The Harbour, a novel', 190], ['Family recipes and plans', 12], ['Japanese study', 330], ['Client · Northwind Studio, spring campaign', 265]],
+};
+const PR = {
+  few: [['Anthropic', 'A'], ['OpenAI', 'O'], ['OpenRouter', 'OR']],
+  many: [['Anthropic', 'A'], ['OpenAI', 'O'], ['Google', 'G'], ['OpenRouter', 'OR', 1], ['Mistral', 'M'], ['DeepSeek', 'D'], ['Groq', 'Gq'], ['xAI', 'x'], ['Azure OpenAI · work', 'Az'], ['Ollama on this Mac', 'Ol'], ['LM Studio', 'LM']],
+};
+
+/* General, with the app's real settings in Hanoki's voice. */
+const GENERAL = [
+  { g: 'Composer', rows: [
+    { k: 'pin', t: 'Keep the composer in view', d: 'The prompt stays at the bottom while you scroll the chat.', sw: 1 },
+    { t: 'Send with', d: '⇧↵ always starts a new line.', v: '↵ Return' },
+  ] },
+  { g: 'Library', rows: [
+    { t: 'Show chats as', d: 'Each workspace can change this from the sidebar.', v: 'Folders' },
+  ] },
+  { g: 'Tabs', rows: [
+    { t: 'Tab bar', d: 'Open tabs in the top bar, or in the sidebar above the library.', v: 'In the top bar' },
+    { t: 'A click in the sidebar opens', d: 'A preview tab is reused by your next click until you type or double-click it.', v: 'A preview tab' },
+    { t: 'New tabs open', d: 'Where a new tab is added in the tab bar.', v: 'After the current tab' },
+    { t: 'After closing a tab, show', d: 'Which tab takes over when you close the one you’re on.', v: 'The last one used' },
+  ] },
+  { g: 'Activity', rows: [
+    { k: 'act', t: 'Show activity', d: 'Chats that are writing and replies you haven’t read, in the rail.', sw: 1 },
+  ] },
+  { g: 'Updates', rows: [
+    { k: 'upd', t: 'Install updates automatically', d: 'Hanoki downloads them quietly and installs on the next start.', sw: 1 },
+    { t: '<span class="version"><span class="ok"></span>Hanoki 0.14.2</span>', d: 'Up to date · checked today at 09:12', btn: 'Check now' },
+  ] },
+];
+
+const mk = (t, q) => {
+  if (!q) return t;
+  const i = t.toLowerCase().indexOf(q.toLowerCase());
+  return i < 0 ? t : t.slice(0, i) + '<mark>' + t.slice(i, i + q.length) + '</mark>' + t.slice(i + q.length);
+};
+function rowHTML(r, q) {
+  const ctl = r.sw ? `<button class="sw" role="switch" aria-checked="${!!S.on[r.k]}" data-sw="${r.k}" aria-label="${esc(r.t)}"></button>`
+    : r.btn ? `<button class="btn">${r.btn}</button>`
+    : `<button class="sel" aria-haspopup="listbox">${r.v}${I('updown', 's14')}</button>`;
+  return `<div class="row${r.sw ? ' bool' : ''}"><div class="tx"><div class="tt">${mk(r.t, q)}</div><div class="ds">${mk(r.d, q)}</div></div><div class="ctl">${ctl}</div></div>`;
+}
+const groupHTML = (g, rows, q, head) => `<div class="gh">${head || g}</div>${S.page === 'groups' ? `<div class="blk">${rows.map(r => rowHTML(r, q)).join('')}</div>` : rows.map(r => rowHTML(r, q)).join('')}`;
+
+function matches(q) {
+  q = q.trim().toLowerCase(); if (!q) return null;
+  const out = [];
+  GENERAL.forEach(G => { const rows = G.rows.filter(r => (r.t + ' ' + r.d).toLowerCase().includes(q) && !r.btn); if (rows.length) out.push({ sec: 'general', g: G.g, rows }); });
+  return out;
+}
+
+function navHTML() {
+  const q = S.q.trim().toLowerCase(), m = matches(S.q);
+  const ws = WS[S.data === 'many' ? 'many' : 'few'], pr = PR[S.data === 'many' ? 'many' : 'few'];
+  const cnt = id => m ? m.filter(x => x.sec === id).reduce((n, x) => n + x.rows.length, 0) : 0;
+  const secs = SECTIONS.filter(s => !m || cnt(s.id) || s.name.toLowerCase().includes(q));
+  const wsF = ws.filter(w => !q || w[0].toLowerCase().includes(q)), prF = pr.filter(p => !q || p[0].toLowerCase().includes(q));
+  const cur = id => S.sec === id && !m ? ' aria-current="page"' : '';
+  let h = secs.map(s => `<button class="nrow sec" data-sec="${s.id}"${cur(s.id)}><span class="ic">${I(s.icon)}</span><span class="nm">${mk(s.name, S.q.trim())}</span>${m && cnt(s.id) ? `<span class="ct">${cnt(s.id)}</span>` : ''}</button>`).join('');
+  if (wsF.length || !q) h += `<div class="nh"><span>Workspaces</span>${q ? '' : `<button class="ib" aria-label="New workspace" title="New workspace">${I('plus', 's14')}</button>`}</div>` +
+    wsF.map(w => `<button class="nrow" data-sec="ws:${esc(w[0])}"${cur('ws:' + w[0])}><span class="ic"><span class="orb" style="--h:${w[1]}"></span></span><span class="nm">${mk(esc(w[0]), S.q.trim())}</span></button>`).join('');
+  if (prF.length || !q) h += `<div class="nh"><span>Providers</span>${q ? '' : `<button class="ib" aria-label="Add a provider" title="Add a provider">${I('plus', 's14')}</button>`}</div>` +
+    prF.map(p => `<button class="nrow" data-sec="pr:${esc(p[0])}"${cur('pr:' + p[0])}><span class="ic"><span class="pm">${p[1]}</span></span><span class="nm">${mk(esc(p[0]), S.q.trim())}</span>${p[2] ? '<span class="wd" title="The key stopped working"></span>' : ''}</button>`).join('');
+  if (q && !secs.length && !wsF.length && !prF.length) h += `<div class="nh" style="height:auto;padding-top:8px">Nothing matches.</div>`;
+  return h;
+}
+const filterHTML = () => `<label class="filter">${I('search', 's14')}<input id="flt" placeholder="Search settings" value="${esc(S.q)}" spellcheck="false" aria-label="Search settings">${S.q ? `<button class="ib" data-a="clr" aria-label="Clear">${I('close', 's12')}</button>` : '<kbd>⌘F</kbd>'}</label>`;
+
+function pageHTML() {
+  const m = matches(S.q);
+  if (m) {
+    const n = m.reduce((a, x) => a + x.rows.length, 0);
+    return `<div class="ph"><h1>${n ? `${n} setting${n > 1 ? 's' : ''} for “${esc(S.q.trim())}”` : `Nothing for “${esc(S.q.trim())}”`}</h1><p>${n ? 'Change them here, or open the section to see them in place.' : 'Try another word, or look through the sections at the left.'}</p></div>` +
+      m.map(x => groupHTML(x.g, x.rows, S.q.trim(), `<span>${SECTIONS.find(s => s.id === x.sec).name} › ${x.g}</span>`)).join('');
+  }
+  if (S.sec === 'general') return `<div class="ph"><h1>General</h1><p>${SECTIONS[0].desc}</p></div>` + GENERAL.map(G => groupHTML(G.g, G.rows)).join('');
+  const s = SECTIONS.find(x => x.id === S.sec);
+  if (s) return `<div class="ph"><h1>${s.name}</h1><p>${s.desc}</p></div><p class="empty">This section gets its own round.</p>`;
+  const [kind, name] = S.sec.split(':');
+  if (kind === 'ws') {
+    const w = [...WS.many].find(x => x[0] === name) || ['', 0];
+    return `<div class="ph withmark"><span class="orb" style="--h:${w[1]}"></span><div><h1>${esc(name)}</h1><p>A workspace keeps its chats, notes and prompt apart from the others.</p></div></div><p class="empty">A workspace's page gets its own round.</p>`;
+  }
+  const p = [...PR.many].find(x => x[0] === name) || ['', '?'];
+  return `<div class="ph withmark"><span class="pm big">${p[1]}</span><div><h1>${esc(name)}</h1><p>${p[2] ? 'The key stopped working. Add a new one to keep using these models.' : 'Your key, and the models you can pick from this provider.'}</p></div></div><p class="empty">A provider's page gets its own round.</p>`;
+}
+
+function render(keepFocus) {
+  document.body.dataset.th = S.th;
+  const d = $('#set');
+  Object.assign(d.dataset, { frame: S.frame, nav: S.nav, cur: S.cur, size: S.size, w: S.w });
+  d.style.setProperty('--nr', S.nr + 'px');
+  const close = `<button class="d-close" aria-label="Close settings" title="Close  Esc">${I('close')}</button>`;
+  const nav = `<nav class="nav" aria-label="Settings sections">${S.frame !== 'c' ? `<div class="head">Settings</div>${filterHTML()}` : ''}<div class="list">${navHTML()}</div></nav>`;
+  const crumb = S.q.trim() ? 'Search' : (SECTIONS.find(s => s.id === S.sec)?.name || S.sec.split(':')[1]);
+  const bar = S.frame === 'c' ? `<div class="bar"><span class="d-title">Settings</span><span class="crumb">${esc(crumb)}</span><span class="sp"></span>${filterHTML()}<span style="width:8px"></span>${close}</div>` : '';
+  const pg = `<section class="pg" aria-label="${esc(crumb)}">${S.frame !== 'c' ? close : ''}<div class="scroll"><div class="pc" data-page="${S.page}">${pageHTML()}</div></div></section>`;
+  const sc = d.querySelector('.scroll')?.scrollTop || 0, ns = d.querySelector('.nav .list')?.scrollTop || 0;
+  const pos = keepFocus ? $('#flt')?.selectionStart : null;
+  d.innerHTML = bar + nav + pg;
+  if (keepFocus) { const f = $('#flt'); f.focus(); f.setSelectionRange(pos, pos); }
+  d.querySelector('.scroll').scrollTop = keepFocus ? 0 : sc; d.querySelector('.nav .list').scrollTop = ns;
+  document.querySelectorAll('#ctl .g[data-k]').forEach(g => g.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(S[g.dataset.k] === b.dataset.v))));
+}
+
+document.addEventListener('click', e => {
+  const c = e.target.closest('#ctl .g[data-k] button');
+  if (c) {
+    const k = c.closest('.g').dataset.k; S[k] = c.dataset.v;
+    if (k === 'data') { S.q = S.data === 'search' ? 'tab' : ''; if (S.data === 'many') S.sec = 'pr:OpenRouter'; else if (S.sec.startsWith('pr:') || S.sec.startsWith('ws:')) S.sec = 'general'; }
+    render(); return;
+  }
+  const n = e.target.closest('[data-sec]'); if (n) { S.sec = n.dataset.sec; S.q = ''; if (S.data === 'search') S.data = 'few'; render(); return; }
+  const sw = e.target.closest('[data-sw]'); if (sw) { S.on[sw.dataset.sw] = !S.on[sw.dataset.sw]; sw.setAttribute('aria-checked', String(S.on[sw.dataset.sw])); return; }
+  if (e.target.closest('[data-a="clr"]')) { S.q = ''; render(true); return; }
+  const t = e.target.closest('#notes .tabsw button');
+  if (t) { document.querySelectorAll('#notes .tabsw button').forEach(b => { b.setAttribute('aria-pressed', String(b === t)); $('#' + b.dataset.t).hidden = b !== t; }); return; }
+  if (e.target.closest('#nb')) { const o = $('#notes').classList.toggle('open'); $('#nb').setAttribute('aria-pressed', String(o)); }
+});
+document.addEventListener('input', e => { if (e.target.id === 'flt') { S.q = e.target.value; render(true); } });
+document.addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'f') { e.preventDefault(); $('#flt').focus(); }
+  if (e.key === 'Escape' && e.target.id === 'flt' && S.q) { S.q = ''; render(true); }
+});
+render();
+</script>
+</body>
+</html>

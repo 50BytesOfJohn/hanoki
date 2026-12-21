@@ -19,6 +19,7 @@ const root = [
   // duration and curve, so the fill's edge stays under the knob. Once on, the track takes the fill's
   // colour after the sweep, so no grey shows at the anti-aliased corners.
   "[--track:var(--hk-strong)] [--fill:var(--hk-ink)]",
+  "not-data-checked:not-data-disabled:shadow-[inset_0_0_0_1px_var(--hk-control-edge)]",
   "bg-(--track) bg-[image:linear-gradient(var(--fill),var(--fill))] bg-size-[0%_100%] bg-left bg-no-repeat rtl:bg-right",
   "data-checked:bg-size-[100%_100%] data-checked:[--track:var(--fill)]",
   "[transition:background-size_var(--hk-motion-switch)_var(--hk-ease),background-color_var(--hk-motion-fast)_var(--hk-ease)]",

@@ -2,6 +2,10 @@
 
 A short record of the 2026 rebrand, so later decisions can build on the reasoning rather than repeat it. Claude led the exploration, with critique rounds from Sol 6.2 (via the `codex` CLI) and Gemini 4 Neon (via the `agy` CLI). The founder made every final call.
 
+## Current identity · Bush
+
+The Dock comparison settled the mark. A single grainy bush sits on a dark tile with sage and brown light at opposite corners. Both development and release use the same artwork. The Fraunces wordmark keeps its square dot. Earlier rounds below document the exploration.
+
 ## Brief
 
 Hanoki is not a coding agent. It is a calm, powerful LLM app for creative writing and everyday personal use: notes, journaling, role-play, book writing and easy workflows. Nothing gets lost, branches included, and any provider works. The brand should feel calm and stress-free, with advanced features that stay easy.
@@ -106,7 +110,7 @@ Research first (`exploration/composer-round1.html`, Research tab): model and thi
 
 |                   | Decision                                                                                                                                                                                                                              |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Shape             | **Sheet**: one soft block, the material of your messages, with a writing area above its own bar. The original size: it does not grow taller when empty                                                                                |
+| Shape             | **Sheet**: one block of glass (Composer material), with a writing area above its own bar. The original size: it does not grow taller when empty                                                                                       |
 | Bar, left         | + (add files or photos, add a note, Tools, Run a workflow, Improve my wording), then the model and its thinking level as one word: “Sonnet 5.5 High”. Model in ink, level muted, no divider                                           |
 | Thinking          | One word per level. No descriptions. A model that can't think shows only its name                                                                                                                                                     |
 | Bar, right        | A small chevron for the occasional ways to send (Continue the last reply ⌥↵, Send without a reply ⌥⇧↵), then Send. While a reply is written: Stop, and Queue once you type                                                            |
@@ -351,6 +355,43 @@ Code in replies was Streamdown's default: a bordered box with a second bordered 
 
 Tool steps keep the legacy code block until their own round. Mermaid fences show as code: the app doesn't draw diagrams.
 
+## Settings · the container
+
+Settings open in a large dialog over the window, not as a page. This was decided before any drawing, because every settings round starts from it. Research: Smashing's modal-or-page decision tree (2026), Apple's guidelines on settings and modality, NN/g on modal dialogs and accidental dismissal, the EU component library, and how comparable apps do it. Writing and everyday-work apps (Notion, Slack, ChatGPT, Obsidian, Linear's preferences) use a large overlay with navigation on the left. Tools whose settings behave like documents (Chrome, VS Code, Cursor) use a page or a tab.
+
+|            | Decision                                                                                                                                                                                       |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Container  | **Dialog L** (Dialogs, round 1): the window less 32 px, at most 1240 px, Window scope, one scrim. The chat behind keeps its scroll, draft, tabs, splits and a reply that's still being written |
+| Inside     | Section navigation on the left, the section on the right. Deeper levels (a provider, a workspace, adding an MCP server) replace the section with a way back, never a dialog on top             |
+| On top     | Only a confirmation (S) or a short form (M), with Step back. Never settings over settings                                                                                                      |
+| Opening    | ⌘, and the rail's settings button open the last section shown. Links from elsewhere (Translation › “Your languages…”, adding a workspace) open their section directly                          |
+| Addressing | Each section has an address (a search parameter, such as `?settings=providers/openai`), so links, restarts and tests reach it without a route of its own                                       |
+| Saving     | Changes save as they are made. Forms with typing that isn't saved yet (a new API key) ask before closing (`onDismissAttempt`)                                                                  |
+| Scope      | App-wide settings only. What belongs to one chat stays in Chat settings in the right sidebar                                                                                                   |
+
+A page was dropped because it has no good place in Two rails: replacing the rails is today's jump away from the chat, a page between them puts a third column of navigation beside the left sidebar, and a tab mixes settings in with chats and notes. A separate native window, as Apple describes, was dropped too: a second Electron window has to keep theme and state in step for little gain. A page would win only if settings grew into an admin console (members, billing), which Hanoki is not.
+
+This amends Dialogs, round 1: L also holds Settings. It replaces the `/settings` route and its own window frame as each section is rebuilt.
+
+## Settings · round 1
+
+The dialog's frame, its navigation and a section's page, drawn on General with the app's real settings (`exploration/settings-round1.html`). Research (Notes, Research tab): macOS System Settings since Ventura (the list stays visible, search shows results in the sidebar, critics found the grouping hard to guess), KDE's list and detail with a way back, Baymard, CDC and UXmatters on labels beside or above a control, Shopify Polaris's settings layout, and NN/g and Primer on switches that act at once. Three frames (Stepped, One sheet, Toolbar) and three pages (Rows, Groups, Stacked) were compared with everyday and heavy data, search, both themes and a narrow window.
+
+|            | Decision                                                                                                                                                                                                                       |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Frame      | **Stepped**: the dialog is a small Hanoki window. The navigation sits on the frame's ground (`panel`), the section on a page card (`surface`, 12 px radius) 6 px in from the top, end and bottom, with × 12 px from its corner |
+| Navigation | 232 px. “Settings” 13 px semibold on the 20 px edge in a 52 px header (4 px below centre, so it clears the dialog's corner), then a search field (the library's filter, 28 px, ⌘F) with 10 px under it                         |
+| Groups     | The app's sections first with no heading (General, Appearance, Sumi, Web search, Tools and MCP), with icons. Then **Workspaces** and **Providers**, as today, each with a 12 px muted heading and + at its end                 |
+| Rows       | 30 px (Row size L), on the frame's 20 / 44 px edges: a 16 px icon, orb or provider mark, then the name. The open section is **Row current** (4% ink, ink text), as the library's open item                                     |
+| Search     | Searches every setting by title and description. The list keeps sections with matches (and a count), and workspaces and providers by name; the page shows the matching rows under “Section › Group”, still working             |
+| Page       | **Rows**: title 13 px ink and description 12 px muted at the left, the control at the right, 32 px between them. Groups are open, with a 12 px muted heading; no boxes, no dividers. The column is at most 640 px, centred     |
+| Title      | 18 px semibold, the description 4 px under it in soft ink; groups start 28 px below. Deeper levels (adding a provider, a new workspace) put a way back above the title                                                         |
+| Controls   | **M** (28 px), as in the frame. Selects 220 px. Switches for anything on or off, saved at once. Width stays **L**                                                                                                              |
+
+One sheet (one ground, space alone between list and page) blurred the two into one column on a wide dialog. Toolbar (Dialog L's bar with search in it) spent 44 px on a title the list already gives, and its search read as searching the page. Groups (rows in soft blocks, macOS's look) nested three grounds and needed hairlines. Stacked (label above, the sidebars' rule) doubled the page's length and left its right half empty; it stays the rule for narrow panels. A 10% current row read as a pressed toggle. On a narrow window a row's control moves under its text.
+
+The switch is drawn here before Buttons and fields designs it: a 32 × 18 px track, 15% ink when off and ink when on, with a 14 px knob. Superseded by Switch · round 1.
+
 ## Switch · round 1
 
 The switch's own look, and how it sits with a select when one thing is both “which” and “on or off” (`exploration/switch-round1.html`), drawn on Settings rows, sidebar rows and the Workflows sidebar. Research (Notes, Research tab): NN/g and Primer on switches that act at once, Apple's HIG on switches and checkboxes in macOS, GNOME and PatternFly, the WAI-ARIA switch pattern, WCAG 2.2's non-text contrast (1.4.11) and use of colour (1.4.1), and macOS's “Show toggle on/off labels”. Twenty-six looks were compared in every state, in both themes: five first (Ink, Lifted, Sage, Marked, Outline), then shape, colour, material and signal variants and their mixes. Five ways to pair a select with a switch were compared in the Workflows sidebar.
@@ -370,6 +411,35 @@ The switch's own look, and how it sits with a select when one thing is both “w
 
 Ink (the provisional switch) was the safe choice and stays the base: Squircle squares it to the 7 px fields so it reads as Hanoki's rather than iOS's, and Sweep gives it motion that belongs to ink. Lifted, Well and Gradient were raised or shiny in an app of flat grounds (Bezel was dropped for the same reason). Every sage variant spent the colour that means yours on “on”. Rail's knob overhangs its track and misaligns rows (Material dropped it in M3). Outline reached 3:1 at rest only with an edge; the knob already carries the state. Words was wide and breaks in other languages. Brush was the most memorable and too much repeated twenty times in Settings. A tick in the knob (Tick) is the candidate for increased contrast. Beside (today's) left the switch unnamed on screen; Inside put two targets in one field's shape; a joined toggle borrowed the segmented join and a power icon.
 
+## Composer material · round 1
+
+The composer's own material, so it stands apart from your messages and sits well on a new chat's glow (`exploration/composer-material-round1.html`).
+
+|                      | Decision                                                                                                       |
+| -------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Material             | **Glass**: the page's colour (`surface`) at 72%, an 18 px blur at 120% saturation. Your messages keep `raise`  |
+| Edge                 | 0.5 px ink, 9% in dark and 10% in light, with a 1 px highlight along the top inside                            |
+| Shadow               | Soft: a 2 px contact shadow and a 28 px (dark) or 24 px (light) drop below                                     |
+| Holding the caret    | The edge goes to 16% in dark and 18% in light, 120 ms. No ring                                                 |
+| Reduced transparency | Solid `surface`                                                                                                |
+| Tokens               | `--hk-composer`, `--hk-composer-shadow`, `--hk-composer-shadow-focus` (`bg-hk-composer`, `shadow-hk-composer`) |
+
+This amends the Composer round's “the material of your messages” and Menus' “grounds and cards stay solid” for the composer.
+
+## Send button · round 1
+
+The composer's send button (`exploration/send-button-round1.html`, D3).
+
+|                 | Decision                                                                                                            |
+| --------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Ground          | Light-theme ink (`#1D1C1A`) in both themes, a paper arrow, a 0.5 px edge of white at 10%                            |
+| Light           | Sage at 75% from the top left and earth at 95% from the bottom right, screen-blended at 85%                         |
+| Grain           | The canvas grain at 35%, overlay                                                                                    |
+| Hover           | The light goes to 100% and grows to 115%, 180 ms                                                                    |
+| Nothing to send | `active` ground and a muted arrow, no light, grain or edge                                                          |
+| Use             | `variant="send"` on Button, only for sending in the composer                                                        |
+| Tokens          | `--hk-send`, `--hk-on-send`, `--hk-send-edge`, `--hk-send-glow` (`bg-hk-send`, `text-hk-on-send`, `shadow-hk-send`) |
+
 ## Open
 
 - Activity: light mode, all workspaces at once, system notifications and the dock badge, snooze (until a time or until something new happens).
@@ -385,3 +455,4 @@ Ink (the provisional switch) was the safe choice and stays the base: Squircle sq
 - Switch: a tick in the knob under `prefers-contrast: more`; the select's value and the steps muted while a workflow is off (W2 drew both).
 - Context menus: Settings › Translation (your languages, the model used, translating automatically), the popover for a translated selection, and the icon set for key actions in Hugeicons.
 - Dialogs: light mode's scrim and dim (one dark value for now), the map's own look, the sidebar's small map.
+- Settings: each section's own round (Appearance, a provider, a workspace, Tools), Appearance behind the scrim (a lighter scrim or a preview inside), first run with no provider.
