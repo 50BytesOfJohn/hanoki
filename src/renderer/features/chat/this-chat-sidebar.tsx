@@ -222,9 +222,7 @@ function MessagesList() {
 // Prepaid credit left with the provider; nothing for those that don't report it.
 function ProviderCredit({ providerId }: { providerId: string }) {
   const { data: balance } = useQuery(providerBalanceQueryOptions(providerId));
-  return balance ? (
-    <span className="shrink-0 tabular-nums">· {formatBalance(balance)} left</span>
-  ) : null;
+  return balance ? <span className="shrink-0 tabular-nums">{formatBalance(balance)}</span> : null;
 }
 
 function messageText(message: UIMessage): string {
