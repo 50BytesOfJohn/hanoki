@@ -1,5 +1,6 @@
 // Command: a search field over a list, as in the model picker (DECISIONS.md, Model picker).
-// The field and the list are one page (--pop): the field is its first row, the list the rest.
+// The field and the list are one page: the field is its first row, the list the rest. The page is
+// `pop`; a container on another ground sets `--hk-command-page` (Popover `frame` does).
 // Focus stays in the field; arrows move the highlight, Enter runs it.
 // <Command filter={false} onAction={use}>
 //   <CommandInput aria-label="Search models" placeholder="Search models" end={<Island … />} />
@@ -9,8 +10,9 @@
 //   <CommandEmpty>No models match “x”</CommandEmpty>
 // </Command>
 // Items: `size` "m" (32 px), "l" (48 px, a second line), "tile" (a block in a grid).
-// `current` puts a tick in the item's gutter; the ground is for the pointer and keyboard. A tile
-// has no gutter, so a current tile takes the sidebar's 4% ground instead, under hover.
+// `current` puts a tick in the item's gutter; the ground is for the pointer and keyboard.
+// `mark="ground"` drops the gutter: a current item takes the sidebar's 4% ground instead, under
+// hover and the highlight. A tile always does.
 // CommandBar: controls between the field and the list, such as filters, on the same page.
 // CommandMatch: an item's name with the letters the search found in full ink and semibold.
 import { Search01Icon } from "@hugeicons/core-free-icons";
@@ -49,7 +51,7 @@ function CommandInput({ icon = Search01Icon, end, className, ...props }: Command
     <div
       data-slot="command-field"
       className={cn(
-        "flex h-11 shrink-0 items-center gap-2.5 rounded-t-hk-xl bg-hk-pop ps-3.5 pe-2",
+        "flex h-11 shrink-0 items-center gap-2.5 rounded-t-hk-xl bg-[var(--hk-command-page,var(--hk-pop))] ps-3.5 pe-2",
         className,
       )}
     >
@@ -67,7 +69,10 @@ function CommandBar({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-slot="command-bar"
-      className={cn("flex shrink-0 items-center bg-hk-pop px-1.5 pb-1", className)}
+      className={cn(
+        "flex shrink-0 items-center bg-[var(--hk-command-page,var(--hk-pop))] px-1.5 pb-1",
+        className,
+      )}
       {...props}
     />
   );
@@ -77,7 +82,7 @@ function CommandList({ className, ...props }: ComponentProps<typeof CommandListR
   return (
     <CommandListRoot
       className={withClassName(
-        "min-h-0 flex-1 scroll-py-1.5 overflow-y-auto [&:has(~[data-empty])]:hidden rounded-b-hk-xl bg-hk-pop px-1.5 pt-1.25 pb-2 outline-none",
+        "min-h-0 flex-1 scroll-py-1.5 overflow-y-auto [&:has(~[data-empty])]:hidden rounded-b-hk-xl bg-[var(--hk-command-page,var(--hk-pop))] px-1.5 pt-1.25 pb-2 outline-none",
         className,
       )}
       {...props}
@@ -90,26 +95,41 @@ type CommandItemSize = "m" | "l" | "tile";
 type CommandItemProps = Omit<ComponentProps<typeof CommandItemRoot>, "children"> & {
   size?: CommandItemSize;
   current?: boolean;
+  mark?: "tick" | "ground";
   children?: ReactNode;
 };
 
-function CommandItem({ size = "m", current, className, children, ...props }: CommandItemProps) {
+function CommandItem({
+  size = "m",
+  current,
+  mark = size === "tile" ? "ground" : "tick",
+  className,
+  children,
+  ...props
+}: CommandItemProps) {
   return (
     <CommandItemRoot
       data-current={current || undefined}
+      aria-current={current || undefined}
       className={withClassName(
         cn(
           "relative flex min-w-0 cursor-default rounded-hk-lg text-hk-ui whitespace-nowrap text-hk-soft outline-none select-none",
           "hover:bg-hk-hover data-highlighted:bg-hk-active data-highlighted:text-hk-ink data-disabled:opacity-40",
+          // Under :where() so hover and the highlight always win over it.
+          mark === "ground" && "[&:where([data-current])]:bg-hk-current data-current:text-hk-ink",
           size === "tile"
-            ? "h-21 flex-col [&:where([data-current])]:bg-hk-current data-current:text-hk-ink gap-0.5 rounded-hk-xl px-3 py-2.75"
-            : cn("items-center gap-2.5 ps-5.5 pe-2", size === "l" ? "h-12" : "h-8"),
+            ? "h-21 flex-col gap-0.5 rounded-hk-xl px-3 py-2.75"
+            : cn(
+                "items-center gap-2.5 pe-2",
+                mark === "ground" ? "ps-2" : "ps-5.5",
+                size === "l" ? "h-12" : "h-8",
+              ),
         ),
         className,
       )}
       {...props}
     >
-      {current && size !== "tile" ? (
+      {current && mark === "tick" ? (
         <Tick className="absolute start-1.5 top-[calc(50%-6px)]" />
       ) : null}
       {children}
@@ -143,7 +163,7 @@ function CommandEmpty({ className, ...props }: ComponentProps<typeof CommandEmpt
   return (
     <CommandEmptyRoot
       className={withClassName(
-        "flex-1 rounded-b-hk-xl bg-hk-pop px-4 py-10 text-center text-hk-ui text-hk-muted not-data-empty:hidden",
+        "flex-1 rounded-b-hk-xl bg-[var(--hk-command-page,var(--hk-pop))] px-4 py-10 text-center text-hk-ui text-hk-muted not-data-empty:hidden",
         className,
       )}
       {...props}

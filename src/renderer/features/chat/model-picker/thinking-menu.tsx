@@ -38,15 +38,20 @@ export function ThinkingMenuContent({
         onChoose(level);
       }}
     >
-      <MenuRadioGroup
-        value={value ?? "default"}
-        onValueChange={(next) => onChoose(next === "default" ? null : (next as ReasoningEffort))}
-      >
+      <MenuRadioGroup value={value ?? "default"}>
         {levels.map((level) => (
           <MenuRadioItem
             key={level ?? "default"}
             value={level ?? "default"}
             shortcut={keyOf(level)}
+            // Not the group's change: the ticked level is a choice too, and wouldn't report one.
+            // The menu runs an item on Enter and Space without a click.
+            onClick={() => onChoose(level)}
+            onKeyDown={(event) => {
+              if (event.key !== "Enter" && event.key !== " ") return;
+              event.preventDefault();
+              onChoose(level);
+            }}
           >
             {formatReasoningEffort(level)}
           </MenuRadioItem>

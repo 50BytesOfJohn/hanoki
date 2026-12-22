@@ -14,8 +14,9 @@ import { cn } from "../lib/cn";
 import { withClassName } from "../lib/class-name";
 import { popupClassName } from "../lib/popup";
 
-// `frame`: a small window, as the model picker. Its page (`--pop`) sits on a darker frame with one
-// 6 px gutter; sections and the footer sit flat on the frame.
+// `frame`: a small window, as the model picker, on the app window's own two grounds: a Command inside
+// is the page (`surface`) on the frame (`panel`), with one 6 px gutter; sections and the footer sit
+// flat on the frame.
 function PopoverContent({
   className,
   sideOffset = 6,
@@ -31,7 +32,7 @@ function PopoverContent({
           popupClassName,
           "select-auto",
           frame &&
-            "max-w-[calc(100vw-2rem)] rounded-[14px] bg-hk-panel p-1.5 pb-0 backdrop-blur-none",
+            "max-w-[calc(100vw-2rem)] rounded-[14px] bg-hk-panel p-1.5 pb-0 backdrop-blur-none [--hk-command-page:var(--hk-surface)]",
         ),
         className,
       )}
