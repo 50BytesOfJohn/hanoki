@@ -21,7 +21,7 @@ import {
 import { Row, RowLabel } from "./row";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "./select";
 import { Spacer, Stack } from "./stack";
-import { Toggle } from "./toggle";
+import { Toggle, ToggleGroup } from "./toggle";
 
 afterEach(cleanup);
 
@@ -98,6 +98,42 @@ describe("Button", () => {
     expect(onClick).toHaveBeenCalledTimes(1);
     await act(async () => finish());
     expect(button.hasAttribute("data-pending")).toBe(false);
+  });
+});
+
+describe("ToggleGroup", () => {
+  it("keeps one toggle on, with one tab stop and arrow keys between them", () => {
+    const onValueChange = vi.fn();
+    render(
+      <Scope>
+        <ToggleGroup
+          aria-label="View"
+          defaultValue={["preview"]}
+          deselectable={false}
+          onValueChange={onValueChange}
+        >
+          <Toggle value="preview" size="s" icon={Search01Icon} label="Preview" />
+          <Toggle value="source" size="s" icon={Copy01Icon} label="Markdown" />
+        </ToggleGroup>
+      </Scope>,
+    );
+    expect(screen.getByRole("group", { name: "View" })).toBeTruthy();
+    const preview = screen.getByRole("button", { name: "Preview" });
+    const source = screen.getByRole("button", { name: "Markdown" });
+    expect([preview.tabIndex, source.tabIndex]).toEqual([0, -1]);
+
+    fireEvent.click(preview);
+    expect(preview.getAttribute("aria-pressed")).toBe("true");
+    expect(onValueChange).not.toHaveBeenCalled();
+
+    act(() => preview.focus());
+    fireEvent.keyDown(preview, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(source);
+
+    fireEvent.click(source);
+    expect(onValueChange.mock.calls[0]?.[0]).toEqual(["source"]);
+    expect(preview.getAttribute("aria-pressed")).toBe("false");
+    expect(source.getAttribute("aria-pressed")).toBe("true");
   });
 });
 

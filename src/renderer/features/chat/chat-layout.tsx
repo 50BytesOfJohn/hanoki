@@ -25,7 +25,7 @@ import { Button } from "@hanoki/ui/components/button";
 import { Input } from "@hanoki/ui/components/input";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@hanoki/ui/components/menu";
 import { Page, PageHeader } from "@hanoki/ui/components/panel";
-import { Toggle } from "@hanoki/ui/components/toggle";
+import { Toggle, ToggleGroup } from "@hanoki/ui/components/toggle";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { toastManager } from "@/components/ui/toast";
 import { markdownApi } from "@/api/markdown";
@@ -38,6 +38,7 @@ import { AppShell } from "@/features/shell/app-shell";
 import { ChatViewHotkeys } from "@/features/chat/chat-view-hotkeys";
 import { getItemQueryOptions } from "@/queries/items";
 import {
+  isMarkdownMode,
   MARKDOWN_MODES,
   MARKDOWN_MODE_IDS,
   MarkdownPaneProvider,
@@ -523,7 +524,9 @@ function ItemPanelHeader({
       actions={
         <>
           {pane.itemType === "markdown" ? <MarkdownHeaderActions /> : null}
-          {onClose ? <Button icon={Cancel01Icon} label="Close pane" onClick={onClose} /> : null}
+          {onClose ? (
+            <Button size="s" icon={Cancel01Icon} label="Close pane" onClick={onClose} />
+          ) : null}
         </>
       }
     >
@@ -708,22 +711,31 @@ function ItemTitleRenameInput({ item, onDone }: { item: ItemInfo; onDone: () => 
   );
 }
 
+// How this pane shows its note. It stays in the head, not the status bar or the right sidebar:
+// those follow the focused pane, and two notes side by side can each have their own mode.
 function MarkdownHeaderActions() {
   const { mode, setMode } = useMarkdownPane();
   return (
-    <>
+    <ToggleGroup
+      aria-label="Note view"
+      value={[mode]}
+      deselectable={false}
+      onValueChange={([next]) => {
+        if (next && isMarkdownMode(next)) setMode(next);
+      }}
+    >
       {MARKDOWN_MODE_IDS.map((value) => {
         const option = MARKDOWN_MODES[value];
         return (
           <Toggle
             key={value}
+            value={value}
+            size="s"
             label={`${option.label}: ${option.description}`}
             icon={MARKDOWN_MODE_ICONS[value]}
-            pressed={mode === value}
-            onPressedChange={() => setMode(value)}
           />
         );
       })}
-    </>
+    </ToggleGroup>
   );
 }
