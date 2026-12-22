@@ -1,5 +1,6 @@
 import {
   FlowConnectionIcon,
+  Link01Icon,
   MessageMultiple02Icon,
   PinIcon,
   SidebarRightIcon,
@@ -9,20 +10,20 @@ import { Island, Rail } from "@hanoki/ui/components/island";
 import { Toggle } from "@hanoki/ui/components/toggle";
 
 import { useRightSidebar } from "./right-sidebar";
-import { RIGHT_PANEL_NAMES, useShellPreferences } from "./shell-store";
+import { useShellPreferences } from "./shell-store";
 
 /**
  * Right rail (DECISIONS.md, Composer round 2): the sidebar toggle, then the panels and tools for
  * the page in front: This chat, Pinned, Chat settings and Workflows. The map opens from This chat. Side chat and
- * Tools get their buttons with their rounds. Notes, terminals and workflows have no panels yet: the
- * toggle stays, disabled, to hold its place.
+ * Tools get their buttons with their rounds. A note has one panel, Backlinks. Terminals and
+ * workflows have none yet: the toggle stays, disabled, to hold its place.
  */
 export function RightRail() {
-  const { isAvailable, isOpen: rightOpen } = useRightSidebar();
+  const { kind, panelName, isOpen: rightOpen } = useRightSidebar();
+  const isAvailable = kind !== null;
   const toggleRight = useShellPreferences((s) => s.toggleRight);
   const rightPanel = useShellPreferences((s) => s.rightPanel);
   const toggleRightPanel = useShellPreferences((s) => s.toggleRightPanel);
-  const panelName = RIGHT_PANEL_NAMES[rightPanel];
 
   return (
     <Rail aria-label="Page tools">
@@ -42,7 +43,7 @@ export function RightRail() {
           onPressedChange={toggleRight}
         />
       </Island>
-      {isAvailable ? (
+      {kind === "chat" ? (
         <Island>
           <Toggle
             icon={MessageMultiple02Icon}
@@ -68,6 +69,15 @@ export function RightRail() {
             label="Workflows"
             pressed={rightOpen && rightPanel === "workflows"}
             onPressedChange={() => toggleRightPanel("workflows")}
+          />
+        </Island>
+      ) : kind === "note" ? (
+        <Island>
+          <Toggle
+            icon={Link01Icon}
+            label="Backlinks"
+            pressed={rightOpen}
+            onPressedChange={toggleRight}
           />
         </Island>
       ) : null}

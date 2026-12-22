@@ -13,7 +13,7 @@ import { LeftRail } from "./left-rail";
 import { RightRail } from "./right-rail";
 import { useRightSidebar } from "./right-sidebar";
 import { ShellSlotsProvider, useShellSlotRef } from "./shell-slots";
-import { RIGHT_PANEL_NAMES, useShellPreferences } from "./shell-store";
+import { useShellPreferences } from "./shell-store";
 
 const LEFT_WIDTH = 248;
 const RIGHT_WIDTH = 288;
@@ -46,8 +46,7 @@ function ShellFrame({
   children: React.ReactNode;
 }) {
   const leftOpen = useShellPreferences((s) => s.leftOpen);
-  const { isAvailable: hasRightSidebar, isOpen: rightOpen } = useRightSidebar();
-  const rightPanel = useShellPreferences((s) => s.rightPanel);
+  const { kind: rightKind, panelName, isOpen: rightOpen } = useRightSidebar();
   const toggleLeft = useShellPreferences((s) => s.toggleLeft);
   const toggleRight = useShellPreferences((s) => s.toggleRight);
   const setSearchOpen = useShellPreferences((s) => s.setSearchOpen);
@@ -58,7 +57,7 @@ function ShellFrame({
   const pageGround = usePageGround();
 
   useHotkey("Mod+B", toggleLeft, { ignoreInputs: false });
-  useHotkey("Mod+Alt+B", toggleRight, { enabled: hasRightSidebar, ignoreInputs: false });
+  useHotkey("Mod+Alt+B", toggleRight, { enabled: rightKind !== null, ignoreInputs: false });
   useHotkey("Mod+K", () => setSearchOpen(true), { ignoreInputs: false });
 
   const style = {
@@ -126,7 +125,7 @@ function ShellFrame({
 
       <aside
         ref={rightSlot}
-        aria-label={RIGHT_PANEL_NAMES[rightPanel]}
+        aria-label={panelName}
         hidden={!rightOpen}
         className="col-start-4 row-span-2 row-start-2 min-h-0 min-w-0 overflow-hidden"
       />

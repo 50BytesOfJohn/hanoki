@@ -1,25 +1,53 @@
+import type { ItemPaneState } from "@shared/ipc";
 import { useWorkspaceStore } from "../workspace/store";
-import { getPanes } from "../workspace/store/layout-tree";
+import { getFocusedPane, getPanes } from "../workspace/store/layout-tree";
 import type { WorkspaceStoreState } from "../workspace/store/types";
-import { useShellPreferences } from "./shell-store";
+import { RIGHT_PANEL_NAMES, useShellPreferences } from "./shell-store";
 
-/**
- * Whether the tab in front has something for the right sidebar. For now only chats do, and new
- * tabs, which set up a chat. A split with a chat in it counts whichever pane has focus, so the
- * page doesn't change width as focus moves between them.
- */
-export function selectHasRightSidebar({
-  tabs,
-  activeTabId,
-}: Pick<WorkspaceStoreState, "tabs" | "activeTabId">): boolean {
-  const tab = tabs.find((candidate) => candidate.id === activeTabId);
-  if (!tab) return true;
-  return getPanes(tab.layout).some((pane) => pane.itemType === "chat" || pane.itemType === "new");
+type TabsState = Pick<WorkspaceStoreState, "tabs" | "activeTabId">;
+
+/** Which set of panels shows: a chat's (new tabs set one up, so they count), or a note's. */
+export type RightSidebarKind = "chat" | "note";
+
+function getPaneKind(pane: ItemPaneState): RightSidebarKind | null {
+  if (pane.itemType === "chat" || pane.itemType === "new") return "chat";
+  return pane.itemType === "markdown" ? "note" : null;
 }
 
-/** `isOpen` is what shows. The preference stays as it was, so a chat brings the sidebar back. */
-export function useRightSidebar(): { isAvailable: boolean; isOpen: boolean } {
-  const isAvailable = useWorkspaceStore(selectHasRightSidebar);
+/**
+ * The pane in front that the right sidebar belongs to: the focused one, or when that has no panels
+ * (a terminal, a workflow), the first in the split that does, so the page doesn't change width as
+ * focus moves between them.
+ */
+function selectSidebarPane({ tabs, activeTabId }: TabsState): ItemPaneState | null {
+  const tab = tabs.find((candidate) => candidate.id === activeTabId);
+  if (!tab) return null;
+  return [getFocusedPane(tab), ...getPanes(tab.layout)].find(getPaneKind) ?? null;
+}
+
+/** Null when the tab in front has nothing for the sidebar. Without tabs, the new tab page shows. */
+export function selectRightSidebarKind(state: TabsState): RightSidebarKind | null {
+  if (!state.tabs.some((tab) => tab.id === state.activeTabId)) return "chat";
+  const pane = selectSidebarPane(state);
+  return pane && getPaneKind(pane);
+}
+
+export function selectRightSidebarPaneId(state: TabsState): string | null {
+  return selectSidebarPane(state)?.id ?? null;
+}
+
+/** `isOpen` is what shows. The preference stays as it was, so a chat or note brings the sidebar back. */
+export function useRightSidebar(): {
+  kind: RightSidebarKind | null;
+  panelName: string;
+  isOpen: boolean;
+} {
+  const kind = useWorkspaceStore(selectRightSidebarKind);
   const isPreferred = useShellPreferences((state) => state.rightOpen);
-  return { isAvailable, isOpen: isAvailable && isPreferred };
+  const rightPanel = useShellPreferences((state) => state.rightPanel);
+  return {
+    kind,
+    panelName: kind === "note" ? "Backlinks" : RIGHT_PANEL_NAMES[rightPanel],
+    isOpen: kind !== null && isPreferred,
+  };
 }

@@ -1,14 +1,12 @@
 import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowDown01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { PluginKey } from "@tiptap/pm/state";
 import { ReactNodeViewRenderer, ReactRenderer, type ReactNodeViewProps } from "@tiptap/react";
 import { NodeViewWrapper } from "@tiptap/react";
 import type { Editor } from "@tiptap/core";
 import Suggestion, { type SuggestionKeyDownProps, type SuggestionProps } from "@tiptap/suggestion";
 import { parseChatTitle } from "@shared/chat/chat-title";
-import type { MarkdownTitleOption, NoteBacklink } from "@shared/ipc";
+import type { MarkdownTitleOption } from "@shared/ipc";
 import { normalizeWikilinkTitle, oldestByItemId } from "@shared/markdown/wikilink";
 
 import { markdownApi } from "@/api/markdown";
@@ -19,7 +17,6 @@ import {
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { toastManager } from "@/components/ui/toast";
 import { subscribeToItemTitleUpdates } from "@/features/items/item-title-events";
 import { useWorkspaceStore } from "@/features/workspace/store";
@@ -321,57 +318,6 @@ const WikilinkPicker = React.forwardRef<
   );
 });
 
-export function BacklinksFooter({ itemId }: { itemId: string }) {
-  const [open, setOpen] = React.useState(true);
-  const query = useQuery({
-    queryKey: queryKeys.notes.backlinks(itemId),
-    queryFn: () => markdownApi.listBacklinks(itemId),
-  });
-  const links = query.data ?? [];
-
-  return (
-    <Collapsible open={open} onOpenChange={setOpen} className="border-t border-separator">
-      <CollapsibleTrigger className="flex w-full items-center gap-1.5 px-6 py-1.5 text-[10px] font-medium tracking-wider text-muted-foreground uppercase">
-        <HugeiconsIcon
-          icon={open ? ArrowDown01Icon : ArrowRight01Icon}
-          className="size-3 shrink-0"
-        />
-        Backlinks
-      </CollapsibleTrigger>
-      <CollapsibleContent>
-        {query.isPending ? null : query.isError ? (
-          <p className="px-6 py-2 text-[12px] text-muted-foreground">
-            Backlinks could not be loaded.
-          </p>
-        ) : links.length === 0 ? (
-          <p className="px-6 py-2 text-[12px] text-muted-foreground">Nothing links here yet</p>
-        ) : (
-          <div className="px-4 pb-2">
-            {links.map((link) => (
-              <BacklinkRow key={link.itemId} link={link} />
-            ))}
-          </div>
-        )}
-      </CollapsibleContent>
-    </Collapsible>
-  );
-}
-
-function BacklinkRow({ link }: { link: NoteBacklink }) {
-  return (
-    <button
-      type="button"
-      className="flex w-full flex-col items-start rounded-sm px-2 py-1.5 text-left hover:bg-hover"
-      onClick={() => openNoteBeside(link.itemId)}
-    >
-      <span className="text-[13px] text-foreground">{link.title}</span>
-      {link.snippet ? (
-        <span className="line-clamp-1 text-[12px] text-muted-foreground">{link.snippet}</span>
-      ) : null}
-    </button>
-  );
-}
-
 function filterNotes(notes: readonly MarkdownTitleOption[], query: string): MarkdownTitleOption[] {
   const needle = query.trim().toLowerCase();
   if (needle.length === 0) return [...notes];
@@ -425,7 +371,7 @@ async function createLinkedNote(
   }
 }
 
-function openNoteBeside(itemId: string): void {
+export function openNoteBeside(itemId: string): void {
   const { tabs, activeTabId, openTab, splitPane } = useWorkspaceStore.getState();
   const tab = tabs.find((candidate) => candidate.id === activeTabId);
   if (!tab) {

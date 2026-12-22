@@ -1,5 +1,5 @@
 import { useHotkey, useHotkeys } from "@tanstack/react-hotkeys";
-import { selectHasRightSidebar } from "../shell/right-sidebar";
+import { selectRightSidebarKind } from "../shell/right-sidebar";
 import { useShellPreferences } from "../shell/shell-store";
 import { useWorkspaceStore } from "../workspace/store";
 import { getFocusedPane } from "../workspace/store/layout-tree";
@@ -72,7 +72,7 @@ export function ChatViewHotkeys() {
 
   useHotkey("Mod+Shift+S", (event) => {
     event.preventDefault();
-    if (!selectHasRightSidebar({ tabs, activeTabId })) return;
+    if (selectRightSidebarKind({ tabs, activeTabId }) !== "chat") return;
     useShellPreferences.getState().toggleRightPanel("chat-settings");
   });
 

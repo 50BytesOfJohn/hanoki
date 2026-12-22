@@ -472,7 +472,7 @@ function PaneContent({ tabId, pane }: { tabId: string; pane: ItemPaneState }) {
   if (pane.itemType === "markdown") {
     return (
       <React.Suspense fallback={PANE_FALLBACK}>
-        <MarkdownPane itemId={pane.itemId} />
+        <MarkdownPane itemId={pane.itemId} paneId={pane.id} />
       </React.Suspense>
     );
   }

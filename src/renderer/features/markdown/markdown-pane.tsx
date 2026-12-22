@@ -22,7 +22,8 @@ import { markdownApi } from "@/api/markdown";
 import { generateSumiItemTitle } from "@/features/items/sumi-item-title-generation";
 import { useFlushMarkdownContent } from "@/mutations/markdown";
 import { registerMarkdownEditor, registerMarkdownSaver } from "./markdown-session";
-import { BacklinksFooter, setWikilinkEditorContext, WikilinkEditor } from "./wikilink-ui";
+import { BacklinksSlot } from "./backlinks-sidebar";
+import { setWikilinkEditorContext, WikilinkEditor } from "./wikilink-ui";
 import { useWorkspaceStore } from "@/features/workspace/store";
 import { getItemQueryOptions } from "@/queries/items";
 import { queryKeys } from "@/queries/keys";
@@ -60,7 +61,7 @@ const MARKDOWN_EXTENSIONS = [StarterKit, Markdown, WikilinkEditor];
 const MARKDOWN_PROSE_CLASS =
   "prose prose-sm prose-invert max-w-none break-words text-[0.9375rem] leading-[1.72] prose-p:leading-[1.72] prose-headings:font-heading prose-headings:tracking-tight prose-headings:mb-2 prose-headings:mt-6 prose-li:my-0.5 prose-pre:my-3 prose-pre:overflow-x-auto prose-pre:rounded-lg prose-pre:bg-background-secondary prose-pre:px-4 prose-pre:py-3 prose-code:font-mono prose-code:text-[0.875em] prose-a:text-link";
 
-export function MarkdownPane({ itemId }: { itemId: string }) {
+export function MarkdownPane({ itemId, paneId }: { itemId: string; paneId: string }) {
   const { mode, setMode } = useMarkdownPane();
   const { data: item, error } = useQuery(getItemQueryOptions(itemId));
   const queryClient = useQueryClient();
@@ -226,7 +227,7 @@ export function MarkdownPane({ itemId }: { itemId: string }) {
           </Empty>
         )}
       </div>
-      <BacklinksFooter itemId={itemId} />
+      <BacklinksSlot itemId={itemId} paneId={paneId} />
     </div>
   );
 }
