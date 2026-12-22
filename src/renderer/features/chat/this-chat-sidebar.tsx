@@ -4,12 +4,12 @@ import { LeafIcon, MapIcon, UserIcon } from "@hugeicons/core-free-icons";
 import type { UIMessage } from "ai";
 
 import { Button } from "@hanoki/ui/components/button";
+import { Empty } from "@hanoki/ui/components/empty";
 import { Meter } from "@hanoki/ui/components/meter";
 import {
   Panel,
   PanelHeader,
   PanelLabel,
-  PanelNote,
   PanelScroll,
   PanelSection,
 } from "@hanoki/ui/components/panel";
@@ -28,7 +28,13 @@ import {
   SelectTrigger,
 } from "@hanoki/ui/components/select";
 import { Stack } from "@hanoki/ui/components/stack";
-import { useChatContextUsage, useChatId, useChatMessages } from "@/features/chat/chat-context";
+import {
+  useChatContextUsage,
+  useChatHistoryError,
+  useChatId,
+  useChatIsHistoryLoading,
+  useChatMessages,
+} from "@/features/chat/chat-context";
 import { listProvidersQueryOptions } from "@/queries/providers";
 import { REASONING_EFFORT_LABELS, type ReasoningEffort } from "@shared/models/reasoning";
 import { ThisChatWorkflowField, WorkflowsSidebar } from "../workflow/workflows-sidebar";
@@ -156,6 +162,8 @@ function ToolsSection() {
 // message onto the page and lights it for a moment; "Back to where you are" returns.
 function MessagesList() {
   const messages = useChatMessages();
+  const isHistoryLoading = useChatIsHistoryLoading();
+  const historyError = useChatHistoryError();
   const [returnTo, setReturnTo] = React.useState<(() => void) | null>(null);
   const entries = messages
     .map((message) => ({ message, text: messageText(message) }))
@@ -164,7 +172,11 @@ function MessagesList() {
   return (
     <div>
       <PanelLabel>Messages</PanelLabel>
-      {entries.length === 0 ? <PanelNote>Nothing yet.</PanelNote> : null}
+      {entries.length === 0 && !isHistoryLoading && !historyError ? (
+        <Empty icons={[UserIcon, LeafIcon]} title="No messages yet">
+          Each message is listed here. Click one to jump to it.
+        </Empty>
+      ) : null}
       {entries.map(({ message, text }) => {
         const yours = message.role === "user";
         return (

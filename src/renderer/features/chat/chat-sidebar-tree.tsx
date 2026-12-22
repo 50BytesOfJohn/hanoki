@@ -28,6 +28,7 @@ import {
   AlertDialogTitle,
 } from "@hanoki/ui/components/alert-dialog";
 import { Button } from "@hanoki/ui/components/button";
+import { Empty } from "@hanoki/ui/components/empty";
 import { Icon } from "@hanoki/ui/components/icon";
 import {
   Menu,
@@ -545,6 +546,7 @@ function ChatSidebarTreeInner({
   const visibleItems = items.filter((item) => item.getId() !== ROOT_ITEM_ID);
   const openItemId = useWorkspaceStore(selectActiveItemId);
   const [filter, setFilter] = React.useState("");
+  const filterRef = React.useRef<HTMLInputElement>(null);
   const queryClient = useQueryClient();
   // Parents come from the whole library, so the path reaches into folders not loaded yet.
   const { data: parents } = useQuery({
@@ -814,6 +816,7 @@ function ChatSidebarTreeInner({
         </PanelHeader>
         <PanelSection className="pb-1.5">
           <Input
+            ref={filterRef}
             size="s"
             icon={Search01Icon}
             aria-label="Filter the library"
@@ -832,6 +835,11 @@ function ChatSidebarTreeInner({
             query={filter.trim()}
             openItemId={openItemId}
             onOpen={navigateToItem}
+            onClear={() => {
+              setFilter("");
+              // The button that was pressed goes away with the filter's text.
+              filterRef.current?.focus();
+            }}
           />
         ) : null}
 
@@ -1088,19 +1096,35 @@ function ChatTreeFilterResults({
   query,
   openItemId,
   onOpen,
+  onClear,
 }: {
   workspaceId: string;
   query: string;
   openItemId: string | null;
   onOpen: (item: ItemInfo) => void;
+  onClear: () => void;
 }) {
-  const { data: matches = [] } = useQuery({
+  const { data: matches = [], isPending } = useQuery({
     queryKey: queryKeys.chatTree.snapshot(workspaceId),
     queryFn: () => chatTreeApi.getTree(workspaceId),
     select: (snapshot) => findItems(snapshot, query),
   });
 
-  if (matches.length === 0) return <PanelNote>Nothing called “{query}”.</PanelNote>;
+  if (isPending) return null;
+  if (matches.length === 0) {
+    return (
+      <Empty
+        title={`Nothing called “${query}”`}
+        action={
+          <Button variant="secondary" onClick={onClear}>
+            Clear filter
+          </Button>
+        }
+      >
+        Try fewer letters, or another name.
+      </Empty>
+    );
+  }
   return (
     <PanelScroll>
       {matches.map(({ item, folder }) => (
@@ -1254,6 +1278,7 @@ function ChatSidebarActivity({ workspaceId }: { workspaceId: string }) {
   const renameReadyRef = React.useRef(false);
 
   const activityType = useShellPreferences((s) => s.activityType);
+  const setActivityType = useShellPreferences((s) => s.setActivityType);
   const { data: chats = [], isPending: isChatsPending } = useQuery({
     queryKey: queryKeys.chatTree.snapshot(workspaceId),
     queryFn: () => chatTreeApi.getTree(workspaceId),
@@ -1268,6 +1293,12 @@ function ChatSidebarActivity({ workspaceId }: { workspaceId: string }) {
   const invalidateSnapshot = React.useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: queryKeys.chatTree.snapshot(workspaceId) });
   }, [queryClient, workspaceId]);
+
+  const createChat = () => {
+    void createChatMutation
+      .mutateAsync({ workspaceId, title: "New chat", folderId: null })
+      .then(invalidateSnapshot);
+  };
 
   // Re-sort when the active chat finishes streaming, so it bubbles to the top.
   const currentChatStatus = useChatStatus(currentChatId ?? "");
@@ -1356,26 +1387,32 @@ function ChatSidebarActivity({ workspaceId }: { workspaceId: string }) {
         <ChatTabsSection />
 
         <PanelHeader title="Activity">
-          <Button
-            icon={ChatAdd01Icon}
-            label="New chat"
-            onClick={() => {
-              void createChatMutation
-                .mutateAsync({ workspaceId, title: "New chat", folderId: null })
-                .then(invalidateSnapshot);
-            }}
-          />
+          <Button icon={ChatAdd01Icon} label="New chat" onClick={createChat} />
           <ActivityOptionsMenu />
         </PanelHeader>
 
         {sections.length === 0 ? (
-          isChatsPending ? null : (
-            <Stack gap="label" className="px-5 py-2">
-              <span className="text-hk-ui font-semibold">Nothing here yet</span>
-              <span className="text-hk-list text-hk-muted">
-                Chats, notes, workflows and terminals you work on appear here, newest first.
-              </span>
-            </Stack>
+          isChatsPending ? null : activityType === "all" ? (
+            <Empty
+              icons={[ITEM_TYPE_ICONS.chat, ITEM_TYPE_ICONS.markdown]}
+              title="Nothing here yet"
+              action={
+                <Button variant="secondary" icon={ChatAdd01Icon} onClick={createChat}>
+                  New chat
+                </Button>
+              }
+            >
+              Chats, notes, workflows and terminals you work on appear here, newest first.
+            </Empty>
+          ) : (
+            <Empty
+              title="Nothing of this type yet"
+              action={
+                <Button variant="secondary" onClick={() => setActivityType("all")}>
+                  Show every type
+                </Button>
+              }
+            />
           )
         ) : (
           <PanelScroll>

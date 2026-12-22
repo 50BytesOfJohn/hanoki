@@ -1,6 +1,8 @@
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { LeafIcon, UserIcon } from "@hugeicons/core-free-icons";
+
 import {
   Dialog,
   DialogBar,
@@ -9,6 +11,7 @@ import {
   DialogFill,
   DialogTitle,
 } from "@hanoki/ui/components/dialog";
+import { Empty } from "@hanoki/ui/components/empty";
 import { Spinner } from "@hanoki/ui/components/spinner";
 import { messagesApi } from "@/api/messages";
 import { useChatStore } from "@/stores/chat-store";
@@ -92,7 +95,15 @@ function ChatMap({ chatId, onDone }: { chatId: string; onDone: () => void }) {
   const error = allMessages.error ?? branch.error ?? switchBranch.error;
   if (error) return <MapNote>The map couldn't load. {error.message}</MapNote>;
   if (allMessages.isLoading || branch.isLoading) return <MapNote busy />;
-  if (!allMessages.data?.length) return <MapNote>Nothing here yet.</MapNote>;
+  if (!allMessages.data?.length) {
+    return (
+      <div className="grid h-full p-6">
+        <Empty size="page" icons={[UserIcon, LeafIcon]} title="No map yet">
+          Each message and every branch you take is drawn here.
+        </Empty>
+      </div>
+    );
+  }
 
   return (
     <React.Suspense fallback={<MapNote busy />}>

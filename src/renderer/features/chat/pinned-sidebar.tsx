@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import { PinIcon } from "@hugeicons/core-free-icons";
+import { LeafIcon, PinIcon } from "@hugeicons/core-free-icons";
 
-import { Panel, PanelHeader, PanelNote, PanelScroll } from "@hanoki/ui/components/panel";
+import { Empty } from "@hanoki/ui/components/empty";
+import { Panel, PanelHeader, PanelScroll } from "@hanoki/ui/components/panel";
 import { Row, RowIcon, RowLabel } from "@hanoki/ui/components/row";
 import { useChatId, useChatMessages, useChatSwitchBranch } from "@/features/chat/chat-context";
 import { getPinnedBranchesQueryOptions } from "@/queries/chats";
@@ -27,7 +28,9 @@ export function PinnedSidebar() {
       <PanelHeader title="Pinned" />
       <PanelScroll className="flex flex-col gap-1">
         {!isPending && pinned.length === 0 ? (
-          <PanelNote>Nothing pinned yet. Pin a reply to keep its branch here.</PanelNote>
+          <Empty icons={[LeafIcon, PinIcon]} title="Nothing pinned yet">
+            Pin a reply to keep its branch here.
+          </Empty>
         ) : null}
         {pinned.map((summary) => {
           const onYourBranch = onBranch.has(summary.messageId);

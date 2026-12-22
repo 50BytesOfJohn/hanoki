@@ -467,6 +467,23 @@ A tint for the whole window, chosen by the person. Neutral stays the default. Th
 | Tokens            | `data-hk-tint`, `--hk-tint`, `--hk-tint-second` and `--hk-tint-strength` on the root; `--hk-page-ground` for the page                                                                                                              |
 | Component         | `ColorField`: a field with the colour and its hex, the picker in a popover                                                                                                                                                         |
 
+## Empty states · round 1
+
+Four directions in the right sidebar and in every other place (`exploration/empty-state-round1.html`): Words (a title and a line, nothing drawn), Outline (the list's shape fading out), **Stem** and Island (the words on a soft block with an icon). Stem won: it shows what the list will hold and is no taller than the words alone. Outline reads as loading; Island looks like one more field.
+
+|               | Decision                                                                                                                                     |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Drawing       | The list's own two icons, muted at 70%, joined by a 1 px line in the twig's grey: you and a reply for Messages, a reply and a pin for Pinned |
+| Place         | Icons in the rows' icon column (20 px), words on the name edge (44 px). Centred in dialogs and pages, the stem lying flat above the words    |
+| Words         | A title in ink that says what is empty; one muted line on what will appear, or how to fill it                                                |
+| Button        | Secondary, under the words, only when the next step can be taken right there: New chat in Activity, none in Pinned                           |
+| Nothing found | A filter without a match is passing: words and a way out (“Clear filter”, “Show every type” in Activity), no stem                            |
+| Loading       | Nothing is shown until the list is known to be empty                                                                                         |
+| Entrance      | The words rise 4 px, the line grows from the first icon to the second, once, about 0.7 s. None under reduced motion                          |
+| Component     | `Empty` in `@hanoki/ui`. In use: Messages, Pinned, Activity, the library's filter, the chat map                                              |
+
+This gives the grey line a second use beside the library's twig, which shows the way to the open item. The two never meet: a stem only shows where there are no rows.
+
 ## Open
 
 - Activity: light mode, all workspaces at once, system notifications and the dock badge, snooze (until a time or until something new happens).
