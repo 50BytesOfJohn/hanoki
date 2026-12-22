@@ -55,17 +55,12 @@ function DialogContent({
   ...props
 }: ComponentProps<typeof DialogContentRoot> & {
   size?: DialogSize;
-  ground?: "pop" | "frame" | "transparent";
+  ground?: "pop" | "frame";
   preview?: boolean;
 }) {
   return (
     <>
-      <DialogBackdrop
-        className={cn(
-          dialogBackdropClassName,
-          (preview || ground === "transparent") && "bg-transparent",
-        )}
-      />
+      <DialogBackdrop className={cn(dialogBackdropClassName, preview && "bg-transparent")} />
       <DialogContentRoot
         data-size={preview ? "m" : size}
         data-hk-canvas="solid"
@@ -74,7 +69,6 @@ function DialogContent({
           cn(
             dialogContentClassName,
             "data-[ground=frame]:bg-hk-panel",
-            ground === "transparent" && "bg-transparent",
             preview && "top-auto bottom-10 w-fit p-1 rounded-hk-lg",
           ),
           className,

@@ -1,4 +1,3 @@
-import { Canvas, useCanvasGround } from "@/features/appearance/canvas";
 import { useAppearance } from "@/features/appearance/store";
 import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -85,9 +84,6 @@ export function SettingsDialog() {
   const address = useSettingsAddress();
   const { open, close } = useSettingsNavigation();
   const preview = useAppearance((s) => s.preview);
-  const translucent = useAppearance((s) => s.preferences.material !== "opaque");
-  const showCanvas = address !== null && translucent && !preview;
-  const canvasGround = useCanvasGround();
   const [dirty, setDirty] = React.useState(false);
   const [asking, setAsking] = React.useState(false);
 
@@ -103,15 +99,7 @@ export function SettingsDialog() {
       dismissible={!dirty}
       onDismissAttempt={() => setAsking(true)}
     >
-      <DialogContent
-        size="l"
-        ground={showCanvas ? "transparent" : "frame"}
-        data-hk-canvas={preview ? "solid" : canvasGround}
-        data-canvas-preview={showCanvas ? "" : undefined}
-        preview={preview}
-        aria-label="Settings"
-      >
-        {!preview && !showCanvas ? <Canvas /> : null}
+      <DialogContent size="l" ground="frame" preview={preview} aria-label="Settings">
         {preview ? (
           <Button autoFocus onClick={() => useAppearance.setState({ preview: false })}>
             Back to Appearance

@@ -72,7 +72,7 @@ function ShellFrame({
       data-hk-page={pageGround["data-hk-page"]}
       style={{ ...style, ...pageGround.style }}
     >
-      <Canvas frame />
+      <Canvas />
       <header className="col-span-full flex min-w-0 items-center pe-2 [-webkit-app-region:drag]">
         <div
           aria-hidden

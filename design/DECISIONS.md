@@ -444,13 +444,13 @@ The composer's send button (`exploration/send-button-round1.html`, D3).
 
 Solid dark fields read as patches once an image or the desktop shows through the frame. They turn to glass there, and only there.
 
-|               | Decision                                                                                                                                                                     |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Where         | Fields and secondary buttons on the frame, and beside Settings' sections, while a background image or a window material shows                                                |
-| Material      | Ink at 9%, 13% on hover, 17% pressed or open; a 20 px blur at 130% saturation; a 1 px inner edge of ink at 5%. Over the bare panel it matches the solid fills                |
-| Stays solid   | The default window, pages (unless made see-through, Theme colour), dialogs and popovers, and everything under reduced transparency                                           |
-| Bright images | The panel's colour is laid over the image until its bright parts (95th percentile) are no lighter than `#474747`, where muted text reads at 4.5:1. Dark images are untouched |
-| Tokens        | `--hk-field*` choose between `--hk-solid-field*` and glass by `data-hk-canvas`; `--hk-field-backdrop`, `--hk-field-edge`                                                     |
+|               | Decision                                                                                                                                                                                            |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Where         | Fields and secondary buttons on the frame, while a background image or a window material shows                                                                                                      |
+| Material      | Ink at 9%, 13% on hover, 17% pressed or open; a 20 px blur at 130% saturation; a 1 px inner edge of ink at 5%. Over the bare panel it matches the solid fills                                       |
+| Stays solid   | The default window, pages (unless made see-through, Theme colour), dialogs (Settings too: the tint, but no image, grain or window material) and popovers, and everything under reduced transparency |
+| Bright images | The panel's colour is laid over the image until its bright parts (95th percentile) are no lighter than `#474747`, where muted text reads at 4.5:1. Dark images are untouched                        |
+| Tokens        | `--hk-field*` choose between `--hk-solid-field*` and glass by `data-hk-canvas`; `--hk-field-backdrop`, `--hk-field-edge`                                                                            |
 
 ## Theme colour
 

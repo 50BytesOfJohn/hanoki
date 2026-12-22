@@ -262,11 +262,6 @@
     background: transparent;
   }
 
-  /* Expose the native material behind Settings without unmounting the conversation. */
-  body:has([data-canvas-preview]) [data-window-canvas] ~ * {
-    visibility: hidden;
-  }
-
   ::selection {
     background: var(--accent-soft-hover);
   }

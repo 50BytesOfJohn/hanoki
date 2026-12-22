@@ -34,16 +34,16 @@ function pageStyle(ground: string) {
   return { style: { "--hk-page-canvas": ground } as CSSProperties };
 }
 
-export function Canvas({ frame = false }: { frame?: boolean }) {
+export function Canvas() {
   const preferences = useAppearance((s) => s.preferences);
   const { grain, strength, opacity, material } = preferences;
   const tint = preferences[tintKey(material)];
   const url = useAppearance((s) => s.url);
   const scrim = useAppearance((s) => scrimFor(s.glare, opacity));
-  const translucent = frame && material !== "opaque";
+  const translucent = material !== "opaque";
   return (
     <div
-      data-window-canvas={frame ? "" : undefined}
+      data-window-canvas=""
       aria-hidden
       className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-[inherit]"
       style={{

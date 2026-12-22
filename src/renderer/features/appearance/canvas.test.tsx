@@ -13,7 +13,7 @@ it.each(["blur", "frost"] as const)(
   "leaves the native %s material exposed even when clear mode has a solid tint",
   (material) => {
     previewCanvas({ material, tint: 100 });
-    const { container } = render(<Canvas frame />);
+    const { container } = render(<Canvas />);
     expect(
       container.querySelector<HTMLElement>("[data-window-canvas]")?.style.backgroundColor,
     ).toBe("transparent");
@@ -21,7 +21,7 @@ it.each(["blur", "frost"] as const)(
 );
 
 it("keeps the original panel in Default", () => {
-  const { container } = render(<Canvas frame />);
+  const { container } = render(<Canvas />);
   expect(container.querySelector<HTMLElement>("[data-window-canvas]")?.style.backgroundColor).toBe(
     "var(--hk-panel)",
   );
