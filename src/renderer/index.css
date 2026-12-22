@@ -76,6 +76,7 @@
   :is([data-slot="input"], [data-slot="textarea"], [data-slot="input-group"]).border-input {
   background-color: var(--hk-field);
   border-color: transparent;
+  backdrop-filter: var(--hk-field-backdrop);
 
   &:hover {
     background-color: var(--hk-field-hover);

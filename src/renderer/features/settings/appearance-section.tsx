@@ -163,6 +163,7 @@ export function AppearanceSection() {
             />
             <SettingsRow
               title="Image opacity"
+              description="Bright images are dimmed so text stays readable."
               keywords="background transparency"
               control={
                 <Slider

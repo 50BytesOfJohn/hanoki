@@ -68,6 +68,7 @@ function DialogContent({
       />
       <DialogContentRoot
         data-size={preview ? "m" : size}
+        data-hk-canvas="solid"
         data-ground={ground === "frame" ? "frame" : undefined}
         className={withClassName(
           cn(

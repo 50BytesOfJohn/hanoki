@@ -7,6 +7,7 @@ const fieldClassName = cn(
   "[--fs:13px] [--h:28px] [--px:14px] [--r:var(--hk-radius-md)]",
   "data-[size=s]:[--fs:12.5px] data-[size=s]:[--h:24px] data-[size=s]:[--px:8px] data-[size=s]:[--r:var(--hk-radius-sm)]",
   "data-[size=l]:[--fs:14px] data-[size=l]:[--h:36px] data-[size=l]:[--px:12px] data-[size=l]:[--r:var(--hk-radius-lg)]",
+  "[backdrop-filter:var(--hk-field-backdrop)] [box-shadow:var(--hk-field-edge)]",
   "transition-[background-color,box-shadow,outline-color,opacity] duration-(--hk-motion-fast) ease-hk motion-reduce:transition-none",
   "hover:bg-hk-field-hover focus-within:bg-hk-field data-open:bg-hk-field-open",
   "outline-0 outline-offset-2 outline-hk-ring focus-visible:outline-2 has-[input:focus-visible,textarea:focus-visible]:outline-2",

@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { isCanvasMaterial, type CanvasMaterial } from "@shared/canvas";
 import { background, makeBackground } from "./image";
+import { measureGlare } from "./scrim";
 
 export type ImageEffect = "none" | "pixel" | "dither" | "ascii" | "noise";
 
@@ -46,6 +47,8 @@ function load(): Preferences {
 interface Appearance {
   preferences: Preferences;
   url?: string;
+  // How light the image's bright parts are, 0–255. Sets the scrim.
+  glare: number;
   effect: ImageEffect;
   busy: boolean;
   error?: string;
@@ -56,6 +59,7 @@ const initial = load();
 export const useAppearance = create<Appearance>(() => ({
   preferences: initial,
   effect: "none",
+  glare: 0,
   busy: initial.hasImage,
   preview: false,
 }));
@@ -91,9 +95,10 @@ function applyMaterial(material: CanvasMaterial) {
   });
 }
 
-function display(blob?: Blob, effect: ImageEffect = "none") {
+async function display(blob?: Blob, effect: ImageEffect = "none") {
+  const glare = blob ? await measureGlare(blob) : 0;
   const old = getState().url;
-  setState({ url: blob ? URL.createObjectURL(blob) : undefined, effect });
+  setState({ url: blob ? URL.createObjectURL(blob) : undefined, effect, glare });
   if (old) URL.revokeObjectURL(old);
 }
 
@@ -107,7 +112,7 @@ export async function setImage(effect: ImageEffect, file?: File) {
     }
     const record = await makeBackground(file, effect);
     await background(record);
-    display(record.rendered, effect);
+    await display(record.rendered, effect);
     changeCanvas({ hasImage: true });
   } catch {
     setState({ error: "Couldn’t save this background. Try a smaller PNG, JPEG or WebP image." });
@@ -121,7 +126,7 @@ export async function removeImage(reset = false) {
   setState({ busy: true, error: undefined });
   try {
     if (getState().preferences.hasImage) await background(null);
-    display();
+    await display();
     changeCanvas(reset ? defaults : { hasImage: false });
   } catch {
     setState({ error: "Couldn’t remove the saved background." });
@@ -135,7 +140,7 @@ if (initial.hasImage) {
   void background()
     .then((record) => {
       if (!record) throw new Error("Missing background");
-      display(record.rendered, record.effect);
+      return display(record.rendered, record.effect);
     })
     .catch(() => {
       setState({ error: "Couldn’t load the saved background. Choose an image again." });

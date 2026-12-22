@@ -132,6 +132,7 @@ function Page({ className, ...props }: ComponentProps<"section">) {
   return (
     <section
       data-slot="page"
+      data-hk-canvas="solid"
       className={cn(
         "relative flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-hk-page bg-hk-surface",
         className,

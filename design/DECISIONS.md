@@ -440,6 +440,18 @@ The composer's send button (`exploration/send-button-round1.html`, D3).
 | Use             | `variant="send"` on Button, only for sending in the composer                                                        |
 | Tokens          | `--hk-send`, `--hk-on-send`, `--hk-send-edge`, `--hk-send-glow` (`bg-hk-send`, `text-hk-on-send`, `shadow-hk-send`) |
 
+## Controls on the canvas
+
+Solid dark fields read as patches once an image or the desktop shows through the frame. They turn to glass there, and only there.
+
+|               | Decision                                                                                                                                                                     |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Where         | Fields and secondary buttons on the frame, and beside Settings' sections, while a background image or a window material shows                                                |
+| Material      | Ink at 9%, 13% on hover, 17% pressed or open; a 20 px blur at 130% saturation; a 1 px inner edge of ink at 5%. Over the bare panel it matches the solid fills                |
+| Stays solid   | The default window, pages, dialogs and popovers, and everything under reduced transparency                                                                                   |
+| Bright images | The panel's colour is laid over the image until its bright parts (95th percentile) are no lighter than `#474747`, where muted text reads at 4.5:1. Dark images are untouched |
+| Tokens        | `--hk-field*` choose between `--hk-solid-field*` and glass by `data-hk-canvas`; `--hk-field-backdrop`, `--hk-field-edge`                                                     |
+
 ## Open
 
 - Activity: light mode, all workspaces at once, system notifications and the dock badge, snooze (until a time or until something new happens).

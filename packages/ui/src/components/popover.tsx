@@ -24,6 +24,7 @@ function PopoverContent({
 }: ComponentProps<typeof PopoverContentRoot> & { frame?: boolean }) {
   return (
     <PopoverContentRoot
+      data-hk-canvas="solid"
       sideOffset={sideOffset}
       className={withClassName(
         cn(

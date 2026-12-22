@@ -38,6 +38,7 @@ const buttonClassName = cn(
   "aria-disabled:opacity-42 data-disabled:opacity-42 aria-disabled:active:translate-y-0",
   "data-[variant=primary]:bg-hk-primary data-[variant=primary]:text-hk-on-primary data-[variant=primary]:hover:bg-hk-primary-hover data-[variant=primary]:active:bg-hk-primary-pressed",
   "data-[variant=secondary]:bg-hk-field data-[variant=secondary]:text-hk-ink data-[variant=secondary]:hover:bg-hk-field-hover data-[variant=secondary]:active:bg-hk-field-pressed",
+  "data-[variant=secondary]:[backdrop-filter:var(--hk-field-backdrop)] data-[variant=secondary]:[box-shadow:var(--hk-field-edge)]",
   "data-[variant=ghost]:text-hk-soft data-[variant=ghost]:hover:bg-hk-field data-[variant=ghost]:hover:text-hk-ink data-[variant=ghost]:active:bg-hk-active data-[variant=ghost]:data-square:text-hk-muted data-[variant=ghost]:data-square:hover:text-hk-ink",
   "data-[variant=quiet]:text-hk-muted data-[variant=quiet]:hover:bg-hk-field data-[variant=quiet]:hover:text-hk-ink data-[variant=quiet]:active:bg-hk-active data-[variant=quiet]:data-open:bg-hk-active data-[variant=quiet]:data-open:text-hk-ink",
   "data-[variant=toggle]:text-hk-muted data-[variant=toggle]:hover:bg-hk-field data-[variant=toggle]:hover:text-hk-ink data-[variant=toggle]:active:bg-hk-active",

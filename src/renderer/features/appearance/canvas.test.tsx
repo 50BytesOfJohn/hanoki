@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, render, renderHook } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
-import { Canvas } from "./canvas";
+import { Canvas, useCanvasGround } from "./canvas";
 import { previewCanvas, useAppearance } from "./store";
 
 afterEach(() => {
@@ -25,4 +25,15 @@ it("keeps the original panel in Default", () => {
   expect(container.querySelector<HTMLElement>("[data-window-canvas]")?.style.backgroundColor).toBe(
     "var(--hk-panel)",
   );
+});
+
+it("is clear only while something shows through the frame", () => {
+  const ground = () => renderHook(() => useCanvasGround()).result.current;
+  expect(ground()).toBe("solid");
+  useAppearance.setState({ url: "blob:test" });
+  expect(ground()).toBe("clear");
+  previewCanvas({ opacity: 0 });
+  expect(ground()).toBe("solid");
+  previewCanvas({ material: "blur" });
+  expect(ground()).toBe("clear");
 });

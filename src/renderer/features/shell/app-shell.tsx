@@ -1,4 +1,4 @@
-import { Canvas } from "@/features/appearance/canvas";
+import { Canvas, useCanvasGround } from "@/features/appearance/canvas";
 import type * as React from "react";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { cn } from "cn";
@@ -50,6 +50,7 @@ function ShellFrame({
   const tabsOnTop = useChatTabsPosition() !== "sidebar" || !leftOpen;
   const rightSlot = useShellSlotRef("right-sidebar");
   const statusSlot = useShellSlotRef("status-bar");
+  const ground = useCanvasGround();
 
   useHotkey("Mod+B", toggleLeft, { ignoreInputs: false });
   useHotkey("Mod+Alt+B", toggleRight, { ignoreInputs: false });
@@ -65,6 +66,7 @@ function ShellFrame({
       data-hk-scope=""
       data-hk-theme="dark"
       data-hk-density="compact"
+      data-hk-canvas={ground}
       className="relative isolate grid h-full w-full overflow-hidden bg-transparent"
       style={style}
     >
