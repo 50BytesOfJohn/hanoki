@@ -23,6 +23,7 @@ import { generateSumiItemTitle } from "@/features/items/sumi-item-title-generati
 import { useFlushMarkdownContent } from "@/mutations/markdown";
 import { registerMarkdownEditor, registerMarkdownSaver } from "./markdown-session";
 import { BacklinksSlot } from "./backlinks-sidebar";
+import { NoteStatusSlot } from "./note-status";
 import { setWikilinkEditorContext, WikilinkEditor } from "./wikilink-ui";
 import { useWorkspaceStore } from "@/features/workspace/store";
 import { getItemQueryOptions } from "@/queries/items";
@@ -228,6 +229,7 @@ export function MarkdownPane({ itemId, paneId }: { itemId: string; paneId: strin
         )}
       </div>
       <BacklinksSlot itemId={itemId} paneId={paneId} />
+      <NoteStatusSlot note={markdownItem} markdown={markdown} paneId={paneId} />
     </div>
   );
 }

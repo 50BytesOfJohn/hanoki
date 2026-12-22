@@ -8,7 +8,7 @@ import {
   PopoverTrigger,
   createPopoverController,
 } from "@ui-sdk/react/popover";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 import { cn } from "../lib/cn";
 import { withClassName } from "../lib/class-name";
@@ -60,12 +60,44 @@ function PopoverBody({ className, ...props }: ComponentProps<"div">) {
   );
 }
 
+// Names and their values, one a line: the values line up at the end.
+// <PopoverFacts><PopoverFact label="Words">1,204</PopoverFact></PopoverFacts>
+function PopoverFacts({ className, ...props }: ComponentProps<"dl">) {
+  return (
+    <dl
+      data-slot="popover-facts"
+      className={cn("min-w-52 px-2 py-1 text-hk-list", className)}
+      {...props}
+    />
+  );
+}
+
+function PopoverFact({
+  label,
+  className,
+  children,
+  ...props
+}: ComponentProps<"div"> & { label: ReactNode }) {
+  return (
+    <div
+      data-slot="popover-fact"
+      className={cn("flex min-h-6 items-center justify-between gap-6", className)}
+      {...props}
+    >
+      <dt className="text-hk-muted">{label}</dt>
+      <dd className="text-hk-ink tabular-nums">{children}</dd>
+    </div>
+  );
+}
+
 export {
   Popover,
   PopoverBody,
   PopoverClose,
   PopoverContent,
   PopoverDescription,
+  PopoverFact,
+  PopoverFacts,
   PopoverTitle,
   PopoverTrigger,
   createPopoverController,
