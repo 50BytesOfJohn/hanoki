@@ -32,8 +32,9 @@ export function createMainWindow(options: CreateMainWindowOptions): BrowserWindo
     // Electron restores the saved bounds and display mode over these defaults.
     name: "main",
     windowStatePersistence: true,
-    width: 800,
-    height: 600,
+    // Wide enough for the page with both sidebars open.
+    width: 1200,
+    height: 800,
     autoHideMenuBar: process.platform === "linux",
     ...(windowIconPath ? { icon: windowIconPath } : {}),
     ...(isMac

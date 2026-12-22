@@ -201,7 +201,7 @@ export function ChatComposerEditor({
   return (
     <div className="relative w-full" data-chat-composer-input="true">
       {isEmpty ? (
-        <span className="pointer-events-none absolute left-3 top-1 text-[0.9375rem] leading-7 text-muted-foreground">
+        <span className="pointer-events-none absolute inset-x-3 top-1 truncate text-[0.9375rem] leading-7 text-muted-foreground">
           {placeholder}
         </span>
       ) : null}

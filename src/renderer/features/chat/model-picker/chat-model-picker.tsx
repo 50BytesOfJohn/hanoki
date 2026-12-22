@@ -193,7 +193,7 @@ export function ModelPicker({
                 {model ? (
                   <span className="truncate">{getModelLabel(model)}</span>
                 ) : (
-                  <span>Select model</span>
+                  <span className="truncate">Select model</span>
                 )}
               </PopoverTrigger>
               <PopoverContent
