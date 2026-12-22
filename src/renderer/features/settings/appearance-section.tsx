@@ -286,7 +286,7 @@ function MascotSettings() {
       <SettingsRow
         inline
         title="Show a mascot"
-        keywords="pet companion bush pixel animation status bar bottom bar"
+        keywords="pet companion bush elf fire mage pixel animation status bar bottom bar"
         description="A small companion that wanders along the bottom bar. It stands still when your system reduces motion."
         control={
           <Switch
@@ -299,7 +299,7 @@ function MascotSettings() {
       {enabled ? (
         <SettingsRow
           title="Mascot"
-          keywords="pet companion bush pixel"
+          keywords="pet companion bush elf fire mage pixel"
           control={
             <div className="flex items-center gap-3">
               <MascotSprite mascot={mascot} />
