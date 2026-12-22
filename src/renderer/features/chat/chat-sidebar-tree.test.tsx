@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import "@hanoki/ui/lib/jsdom.test-setup";
 import type { ChatInfo, ChatTreeChildrenSlice } from "@shared/ipc";
 
 const getChildren = vi.fn<() => Promise<ChatTreeChildrenSlice>>();
@@ -132,5 +133,38 @@ describe("ChatSidebarTree reloads", () => {
 
     expect(row("First chat")?.getAttribute("aria-current")).toBe("page");
     expect(row("Second chat")?.getAttribute("aria-current")).toBeNull();
+  });
+});
+
+describe("ChatSidebarTree menus", () => {
+  it("keeps what a folder can hold in one New submenu", async () => {
+    getChildren.mockResolvedValue({
+      ...slice(chat("a", "First chat")),
+      folders: [
+        {
+          id: "f",
+          workspaceId: WORKSPACE_ID,
+          parentFolderId: null,
+          name: "Drafts",
+          childFolderCount: 0,
+          childItemCount: 0,
+          createdAt: 1,
+          updatedAt: 1,
+        } as unknown as ChatTreeChildrenSlice["folders"][number],
+      ],
+    });
+    await renderSidebar();
+
+    fireEvent.contextMenu(screen.getByText("Drafts"));
+    const trigger = await screen.findByRole("menuitem", { name: "New" });
+    expect(screen.queryByRole("menuitem", { name: "Note" })).toBeNull();
+
+    fireEvent.click(trigger);
+    for (const name of ["Chat", "Note", "Terminal", "Workflow", "Folder"]) {
+      expect(await screen.findByRole("menuitem", { name })).toBeDefined();
+    }
+
+    fireEvent.click(screen.getByRole("menuitem", { name: "Chat" }));
+    await waitFor(() => expect(useWorkspaceStore.getState().tabs.length).toBeGreaterThan(0));
   });
 });

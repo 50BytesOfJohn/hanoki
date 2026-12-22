@@ -16,6 +16,11 @@ import {
   ArrowDown01Icon,
   ArrowRight01Icon,
   ChatAdd01Icon,
+  Copy01Icon,
+  Delete02Icon,
+  Edit01Icon,
+  Folder01Icon,
+  LinkSquare02Icon,
   MoreHorizontalIcon,
   Search01Icon,
 } from "@hugeicons/core-free-icons";
@@ -158,7 +163,31 @@ function selectRenameInputText(event: React.FocusEvent<HTMLInputElement>) {
   event.currentTarget.select();
 }
 
-// Menus in the library are text only (DECISIONS.md, Library tree).
+// What can be made, the same list in the header's + and a folder's New submenu.
+function NewItemMenuItems() {
+  return (
+    <>
+      <MenuItem value="add-chat" icon={ITEM_TYPE_ICONS.chat}>
+        Chat
+      </MenuItem>
+      <MenuItem value="add-markdown" icon={ITEM_TYPE_ICONS.markdown}>
+        Note
+      </MenuItem>
+      <MenuItem value="add-terminal" icon={ITEM_TYPE_ICONS.terminal}>
+        Terminal
+      </MenuItem>
+      <MenuItem value="add-workflow" icon={ITEM_TYPE_ICONS.workflow}>
+        Workflow
+      </MenuItem>
+      <MenuSeparator />
+      <MenuItem value="add-folder" icon={Folder01Icon}>
+        Folder
+      </MenuItem>
+    </>
+  );
+}
+
+// Key actions get icons, the rest keep the column empty (DECISIONS.md, Context menus).
 function ChatTreeItemContextMenu({
   children,
   itemKind,
@@ -174,15 +203,18 @@ function ChatTreeItemContextMenu({
       <MenuContent>
         {itemKind === "folder" ? (
           <MenuGroup>
-            <MenuItem value="add-chat">New chat here</MenuItem>
-            <MenuItem value="add-markdown">New note here</MenuItem>
-            <MenuItem value="add-terminal">New terminal here</MenuItem>
-            <MenuItem value="add-workflow">New workflow here</MenuItem>
-            <MenuItem value="add-folder">New folder here</MenuItem>
+            <MenuSub>
+              <MenuSubTrigger icon={Add01Icon}>New</MenuSubTrigger>
+              <MenuSubContent>
+                <NewItemMenuItems />
+              </MenuSubContent>
+            </MenuSub>
           </MenuGroup>
         ) : (
           <MenuGroup>
-            <MenuItem value="open-in-new-tab">Open in new tab</MenuItem>
+            <MenuItem value="open-in-new-tab" icon={LinkSquare02Icon}>
+              Open in new tab
+            </MenuItem>
             <MenuItem value="open-in-focused-pane">Open here</MenuItem>
             <MenuSub>
               <MenuSubTrigger>Open beside</MenuSubTrigger>
@@ -195,14 +227,20 @@ function ChatTreeItemContextMenu({
             </MenuSub>
           </MenuGroup>
         )}
-        <MenuSeparator />
+        {itemKind === "folder" ? null : <MenuSeparator />}
         <MenuGroup>
-          {itemKind === "chat" ? <MenuItem value="clone">Duplicate</MenuItem> : null}
-          <MenuItem value="rename">Rename</MenuItem>
+          {itemKind === "chat" ? (
+            <MenuItem value="clone" icon={Copy01Icon}>
+              Duplicate
+            </MenuItem>
+          ) : null}
+          <MenuItem value="rename" icon={Edit01Icon}>
+            Rename
+          </MenuItem>
         </MenuGroup>
         <MenuSeparator />
         {/* “Move to trash” once Hanoki has a trash; until then deleting is permanent and asks. */}
-        <MenuItem value="delete" destructive>
+        <MenuItem value="delete" icon={Delete02Icon} destructive>
           Delete…
         </MenuItem>
       </MenuContent>
@@ -780,21 +818,16 @@ function ChatSidebarTreeInner({
           />
           <Menu
             onAction={(value) => {
-              if (value === "chat") openNewTab();
-              else if (value === "note") void createMarkdown(null);
-              else if (value === "terminal") void createTerminal(null);
-              else if (value === "workflow") void createWorkflow(null);
-              else if (value === "folder") void createFolder(null);
+              if (value === "add-chat") openNewTab();
+              else if (value === "add-markdown") void createMarkdown(null);
+              else if (value === "add-terminal") void createTerminal(null);
+              else if (value === "add-workflow") void createWorkflow(null);
+              else if (value === "add-folder") void createFolder(null);
             }}
           >
             <MenuTrigger render={<Button icon={Add01Icon} label="New" />} />
             <MenuContent align="end">
-              <MenuItem value="chat">Chat</MenuItem>
-              <MenuItem value="note">Note</MenuItem>
-              <MenuItem value="terminal">Terminal</MenuItem>
-              <MenuItem value="workflow">Workflow</MenuItem>
-              <MenuSeparator />
-              <MenuItem value="folder">Folder</MenuItem>
+              <NewItemMenuItems />
             </MenuContent>
           </Menu>
         </PanelHeader>

@@ -169,7 +169,7 @@ Research first (`exploration/tree-round1.html`, Research tab): Primer, Fluent 2,
 | States    | “Writing” as a muted word for a chat replying in the background; “Empty” under an open empty folder; one line with ellipsis, full name on hover                                                                       |
 | New       | Notes and folders appear in place with their name selected; a new chat opens and is named after its first exchange                                                                                                    |
 | Undo      | Every move, rename and trash shows one line at the sidebar's foot, beside the status bar, for 8 seconds; ⌘Z                                                                                                           |
-| Menus     | Text only, no icons; a tick marks the sort in use; one hairline between groups; red only for Move to trash                                                                                                            |
+| Menus     | Icons on key actions (see Context menus); what a folder can hold sits in one “New” submenu, with the tree's type icons; choices stay text, a tick marks the sort in use; red only for Move to trash                   |
 
 No counts, badges, borders, icon tiles or pills in the tree. Tried and dropped: Ledger (two icons on every folder row, nothing of Hanoki's own), Contents (fewer rows on screen, a wider sidebar for the dates) and Shelf (no overview of the whole library). Still open for the tree: light mode, and whether 16 px of indent is enough without guides in very deep libraries.
 
