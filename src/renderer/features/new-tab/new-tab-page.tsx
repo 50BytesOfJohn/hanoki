@@ -23,6 +23,7 @@ import { DEFAULT_WORKFLOW_TITLE } from "@shared/workflow/graph";
 import markUrl from "@/assets/hanoki-mark.png";
 import { chatTreeApi } from "@/api/chat-tree";
 import { formatAge, flattenSnapshotItems } from "@/features/chat/chat-sidebar-tree";
+import { useIsActiveChatPane } from "@/features/chat/chat-pane-context";
 import { ComposerPlusMenu } from "@/features/chat/composer-plus-menu";
 import { ModelPicker } from "@/features/chat/model-picker/chat-model-picker";
 import { useSumiPromptActions } from "@/features/chat/sumi-prompt-action";
@@ -40,6 +41,7 @@ import { enqueue, toQueuePreview } from "@/stores/chat-queue";
 import { updateChatQueue } from "@/stores/chat-queue-store";
 import { EmptyChatsOffer } from "./empty-chats-offer";
 import { useNewTabSettings } from "./new-tab-settings";
+import { NewTabSidebar } from "./new-tab-sidebar";
 
 const RECENT_LIMIT = 5;
 
@@ -83,6 +85,7 @@ export function NewTabPage({
   const inputText = parsedInput.ok ? parsedInput.value.displayText : "";
 
   const settings = useNewTabSettings(newTabId);
+  const isActivePane = useIsActiveChatPane();
   const { data: globalChatSettings } = useQuery(globalChatSettingsQueryOptions);
   const promptStickyPosition = globalChatSettings?.promptStickyPosition ?? true;
   const createChat = useCreateChat();
@@ -160,6 +163,7 @@ export function NewTabPage({
   return (
     <div className="relative flex min-h-0 flex-1">
       <Glow />
+      {isActivePane ? <NewTabSidebar newTabId={newTabId} settings={settings} /> : null}
       <div className="hk-under-head relative min-w-0 flex-1 overflow-auto pt-9.5">
         <div className="flex min-h-full flex-col justify-end">
           <img

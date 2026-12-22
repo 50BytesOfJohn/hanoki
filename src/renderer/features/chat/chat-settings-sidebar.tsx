@@ -23,7 +23,10 @@ import {
   DEFAULT_CHAT_EXPORT_FORMAT,
   isChatExportFormat,
 } from "@shared/chat/chat-export";
-import { useChatModelSelection } from "./model-picker/use-chat-model-selection";
+import {
+  useChatModelSelection,
+  type ChatModelSelection,
+} from "./model-picker/use-chat-model-selection";
 
 /**
  * Chat settings: the right sidebar's second panel, behind the sliders button in the rail. How the
@@ -35,8 +38,8 @@ export function ChatSettingsSidebar() {
       <PanelHeader title="Chat settings" />
       <PanelScroll>
         <Stack gap="section">
-          <SystemPromptField />
-          <TemperatureField />
+          <ChatSystemPromptField />
+          <ChatTemperatureField />
           <ExportField />
         </Stack>
       </PanelScroll>
@@ -44,15 +47,32 @@ export function ChatSettingsSidebar() {
   );
 }
 
-// Saved when the field lets go of focus; Esc undoes. An empty field means no system prompt.
 // Shown in This chat too, so the prompt in use is always in sight.
-export function SystemPromptField() {
+export function ChatSystemPromptField() {
   const chatId = useChatId();
   const { data: saved = "" } = useQuery({
     ...getChatQueryOptions(chatId),
     select: (chat) => chat.data.settings.systemPrompt ?? "",
   });
   const updateChatSettings = useUpdateChatSettings();
+  return (
+    <SystemPromptField
+      saved={saved}
+      onSave={(systemPrompt) =>
+        updateChatSettings.mutateAsync({ id: chatId, input: { systemPrompt } })
+      }
+    />
+  );
+}
+
+// Saved when the field lets go of focus; Esc undoes. An empty field means no system prompt.
+export function SystemPromptField({
+  saved,
+  onSave,
+}: {
+  saved: string;
+  onSave: (value: string | null) => unknown;
+}) {
   const [draft, setDraft] = React.useState<string | null>(null);
 
   return (
@@ -71,12 +91,9 @@ export function SystemPromptField() {
           }}
           onBlur={() => {
             if (draft === null || draft === saved) return setDraft(null);
-            void updateChatSettings
-              .mutateAsync({
-                id: chatId,
-                input: { systemPrompt: draft.trim().length === 0 ? null : draft },
-              })
-              .finally(() => setDraft(null));
+            void Promise.resolve(onSave(draft.trim().length === 0 ? null : draft)).finally(() =>
+              setDraft(null),
+            );
           }}
         />
       </PanelSection>
@@ -86,9 +103,7 @@ export function SystemPromptField() {
 
 const DEFAULT = "default";
 
-// Default leaves it to the provider. A model that sets its own temperature keeps the field, so a
-// saved value can still be cleared.
-function TemperatureField() {
+function ChatTemperatureField() {
   const chatId = useChatId();
   const { model } = useChatModelSelection();
   const { data: saved } = useQuery({
@@ -96,6 +111,28 @@ function TemperatureField() {
     select: (chat) => chat.data.settings.modelConfig?.temperature,
   });
   const updateChatSettings = useUpdateChatSettings();
+  return (
+    <TemperatureField
+      model={model}
+      saved={saved}
+      onChange={(temperature) =>
+        updateChatSettings.mutate({ id: chatId, input: { modelConfig: { temperature } } })
+      }
+    />
+  );
+}
+
+// Default leaves it to the provider. A model that sets its own temperature keeps the field, so a
+// saved value can still be cleared.
+export function TemperatureField({
+  model,
+  saved,
+  onChange,
+}: {
+  model: ChatModelSelection["model"];
+  saved: number | undefined;
+  onChange: (temperature: number | null) => void;
+}) {
   const supported = model?.temperatureMax !== null;
   const max = model?.temperatureMax ?? 1;
   const options = temperatureOptions(supported ? max : null, saved);
@@ -106,12 +143,7 @@ function TemperatureField() {
       <PanelSection>
         <Select
           value={saved === undefined ? DEFAULT : String(saved)}
-          onValueChange={(value) =>
-            updateChatSettings.mutate({
-              id: chatId,
-              input: { modelConfig: { temperature: value === DEFAULT ? null : Number(value) } },
-            })
-          }
+          onValueChange={(value) => onChange(value === DEFAULT ? null : Number(value))}
           disabled={!supported && saved === undefined}
         >
           <SelectTrigger aria-label="Temperature" />

@@ -5,6 +5,7 @@ import type { GlobalChatSettings } from "@shared/ipc";
 
 import { queryClient } from "@/lib/query-client";
 import { queryKeys } from "@/queries/keys";
+import { useNewTabSettingsStore } from "@/stores/new-tab-settings-store";
 import { getFocusedPane, getPanes } from "../layout-tree";
 import type { WorkspaceStoreState } from "../types";
 import { createTabsSlice } from "./tabs-slice";
@@ -263,6 +264,23 @@ describe("new tab", () => {
       expect(openItems()).toHaveLength(3);
     },
   );
+
+  it("is not blank once it has a system prompt", () => {
+    state().openNewTab();
+    const newTab = activeItem()!;
+    useNewTabSettingsStore.getState().update(newTab, { modelConfig: { temperature: 0.5 } });
+    useNewTabSettingsStore.getState().update(newTab, {
+      systemPrompt: "You are a pirate.",
+      modelConfig: { reasoningEffort: "high" },
+    });
+    state().openItem("a", "chat");
+
+    expect(openItems()).toEqual([newTab, "a"]);
+    expect(useNewTabSettingsStore.getState().byId[newTab]?.modelConfig).toEqual({
+      temperature: 0.5,
+      reasoningEffort: "high",
+    });
+  });
 
   it("becomes the chat it made, in place, and forgets its draft", () => {
     state().openTab({ type: "chat", itemId: "a" });

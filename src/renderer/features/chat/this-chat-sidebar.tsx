@@ -41,13 +41,16 @@ import { REASONING_EFFORT_LABELS, type ReasoningEffort } from "@shared/models/re
 import { ThisChatWorkflowField, WorkflowsSidebar } from "../workflow/workflows-sidebar";
 import { ShellPortal } from "../shell/shell-slots";
 import { useShellPreferences } from "../shell/shell-store";
-import { ChatSettingsSidebar, SystemPromptField } from "./chat-settings-sidebar";
+import { ChatSettingsSidebar, ChatSystemPromptField } from "./chat-settings-sidebar";
 import { jumpToMessage } from "./jump-to-message";
 import { ChatMapDialog } from "./modules/graph/chat-map-dialog";
 import { useChatMapOpen } from "./modules/graph/chat-map-store";
 import { getModelLabel } from "./model-picker/model-picker-data";
 import { useModelPickerOpen } from "./model-picker/model-picker-store";
-import { useChatModelSelection } from "./model-picker/use-chat-model-selection";
+import {
+  useChatModelSelection,
+  type ChatModelSelection,
+} from "./model-picker/use-chat-model-selection";
 import { PinnedSidebar } from "./pinned-sidebar";
 
 /**
@@ -79,18 +82,20 @@ export function ThisChatSlots() {
 }
 
 function ThisChatSidebar() {
+  const chatId = useChatId();
+  const selection = useChatModelSelection();
   return (
     <Panel>
       <PanelHeader title="This chat" />
       <PanelScroll>
         <Stack gap="section">
           <Stack gap="group" className="px-1.5">
-            <ModelField />
-            <ThinkingField />
+            <ModelField selection={selection} pickerId={chatId} />
+            <ThinkingField selection={selection} />
           </Stack>
           <ThisChatWorkflowField />
           <ToolsSection />
-          <SystemPromptField />
+          <ChatSystemPromptField />
           <MessagesList />
         </Stack>
       </PanelScroll>
@@ -99,13 +104,17 @@ function ThisChatSidebar() {
 }
 
 // Opens the full model picker, the same one the composer opens.
-function ModelField() {
-  const chatId = useChatId();
-  const { model } = useChatModelSelection();
+export function ModelField({
+  selection: { model },
+  pickerId,
+}: {
+  selection: ChatModelSelection;
+  pickerId: string;
+}) {
   return (
     <SelectButton
       aria-label="Model"
-      onClick={() => useModelPickerOpen.getState().setOpenChatId(chatId)}
+      onClick={() => useModelPickerOpen.getState().setOpenChatId(pickerId)}
     >
       {model ? getModelLabel(model) : "Choose a model"}
     </SelectButton>
@@ -113,8 +122,7 @@ function ModelField() {
 }
 
 // Always under the model, without a label: the value says what it is.
-function ThinkingField() {
-  const selection = useChatModelSelection();
+export function ThinkingField({ selection }: { selection: ChatModelSelection }) {
   const offered = selection.model?.reasoningEfforts ?? [];
 
   // No level stored means the model's own default, which is a choice too.

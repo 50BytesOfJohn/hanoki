@@ -1,35 +1,15 @@
 import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
-import { create } from "zustand";
 import type { ChatSettingsUpdateInput } from "@shared/ipc";
 
 import { resolveModelId } from "@/features/chat/chat-context";
 import { useModelSelection } from "@/features/chat/model-picker/use-chat-model-selection";
 import { listEnabledModelsQueryOptions, listRecentModelsQueryOptions } from "@/queries/models";
-
-interface NewTabSettingsState {
-  /** What was chosen on each new tab for the chat it may become. Not remembered after quitting. */
-  byId: Record<string, ChatSettingsUpdateInput>;
-  update: (newTabId: string, input: ChatSettingsUpdateInput) => void;
-  forget: (newTabId: string) => void;
-}
-
-const useNewTabSettingsStore = create<NewTabSettingsState>()((set) => ({
-  byId: {},
-  update: (newTabId, input) =>
-    set((state) => ({
-      byId: { ...state.byId, [newTabId]: { ...state.byId[newTabId], ...input } },
-    })),
-  forget: (newTabId) =>
-    set((state) => {
-      const { [newTabId]: _forgotten, ...byId } = state.byId;
-      return { byId };
-    }),
-}));
+import { useNewTabSettingsStore } from "@/stores/new-tab-settings-store";
 
 const NOTHING_CHOSEN: ChatSettingsUpdateInput = {};
 
-/** The model, thinking level and tools of a chat that doesn't exist yet. */
+/** The model, system prompt, tools and the rest of a chat that doesn't exist yet. */
 export function useNewTabSettings(newTabId: string) {
   const chosen = useNewTabSettingsStore((state) => state.byId[newTabId]) ?? NOTHING_CHOSEN;
   const update = React.useCallback(
@@ -48,9 +28,10 @@ export function useNewTabSettings(newTabId: string) {
   const latest = recents.find((recent) => enabledModelIds.includes(recent.modelId));
   const selection = useModelSelection({
     modelId: resolveModelId(enabledModelIds, chosen.modelId ?? latest?.modelId ?? null),
-    savedEffort: chosen.modelConfig
-      ? (chosen.modelConfig.reasoningEffort ?? null)
-      : (latest?.reasoningEffort ?? null),
+    savedEffort:
+      chosen.modelConfig?.reasoningEffort === undefined
+        ? (latest?.reasoningEffort ?? null)
+        : chosen.modelConfig.reasoningEffort,
     save: update,
   });
 
@@ -60,7 +41,7 @@ export function useNewTabSettings(newTabId: string) {
     ...(selection.model
       ? {
           modelId: selection.model.id,
-          modelConfig: { reasoningEffort: selection.effort },
+          modelConfig: { ...chosen.modelConfig, reasoningEffort: selection.effort },
         }
       : {}),
   });

@@ -8,6 +8,7 @@ import type {
   WorkspaceStoreState,
 } from "../types";
 import { NEW_TAB_ID_PREFIX } from "@shared/ipc";
+import { hasNewTabSystemPrompt } from "@/stores/new-tab-settings-store";
 import {
   createItemPane,
   createItemTab,
@@ -47,9 +48,11 @@ function insertTab(state: WorkspaceStoreState, tab: Tab) {
   state.tabs.splice(atEnd ? state.tabs.length : activeIndex + 1, 0, tab);
 }
 
-/** A new tab nobody has typed in. */
+/** A new tab nobody has written in: no message and no system prompt. */
 function isBlankNewPane(state: WorkspaceStoreState, pane: ReturnType<typeof getFocusedPane>) {
-  return pane.itemType === "new" && !state.chatDrafts[pane.itemId];
+  return (
+    pane.itemType === "new" && !state.chatDrafts[pane.itemId] && !hasNewTabSystemPrompt(pane.itemId)
+  );
 }
 
 /** A new tab with text in it is the only place that text lives, so nothing may take its pane. */

@@ -11,6 +11,7 @@ import { openNewTab } from "@/features/new-tab/open-new-tab";
 import { SettingsDialog } from "@/features/settings/settings-dialog";
 import { LeftRail } from "./left-rail";
 import { RightRail } from "./right-rail";
+import { useRightSidebar } from "./right-sidebar";
 import { ShellSlotsProvider, useShellSlotRef } from "./shell-slots";
 import { RIGHT_PANEL_NAMES, useShellPreferences } from "./shell-store";
 
@@ -45,7 +46,7 @@ function ShellFrame({
   children: React.ReactNode;
 }) {
   const leftOpen = useShellPreferences((s) => s.leftOpen);
-  const rightOpen = useShellPreferences((s) => s.rightOpen);
+  const { isAvailable: hasRightSidebar, isOpen: rightOpen } = useRightSidebar();
   const rightPanel = useShellPreferences((s) => s.rightPanel);
   const toggleLeft = useShellPreferences((s) => s.toggleLeft);
   const toggleRight = useShellPreferences((s) => s.toggleRight);
@@ -57,7 +58,7 @@ function ShellFrame({
   const pageGround = usePageGround();
 
   useHotkey("Mod+B", toggleLeft, { ignoreInputs: false });
-  useHotkey("Mod+Alt+B", toggleRight, { ignoreInputs: false });
+  useHotkey("Mod+Alt+B", toggleRight, { enabled: hasRightSidebar, ignoreInputs: false });
   useHotkey("Mod+K", () => setSearchOpen(true), { ignoreInputs: false });
 
   const style = {
