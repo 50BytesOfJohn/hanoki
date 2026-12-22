@@ -384,7 +384,7 @@ The dialog's frame, its navigation and a section's page, drawn on General with t
 | Groups     | The app's sections first with no heading (General, Appearance, Sumi, Web search, Tools and MCP), with icons. Then **Workspaces** and **Providers**, as today, each with a 12 px muted heading and + at its end                 |
 | Rows       | 30 px (Row size L), on the frame's 20 / 44 px edges: a 16 px icon, orb or provider mark, then the name. The open section is **Row current** (4% ink, ink text), as the library's open item                                     |
 | Search     | Searches every setting by title and description. The list keeps sections with matches (and a count), and workspaces and providers by name; the page shows the matching rows under “Section › Group”, still working             |
-| Page       | **Rows**: title 13 px ink and description 12 px muted at the left, the control at the right, 32 px between them. Groups are open, with a 12 px muted heading; no boxes, no dividers. The column is at most 640 px, centred     |
+| Page       | **Rows**: title 13 px ink and description 12 px muted at the left, the control at the right, 32 px between them. Groups are open, with a 12 px muted heading; no boxes, no dividers. The column is at most 800 px, centred     |
 | Title      | 18 px semibold, the description 4 px under it in soft ink; groups start 28 px below. Deeper levels (adding a provider, a new workspace) put a way back above the title                                                         |
 | Controls   | **M** (28 px), as in the frame. Selects 220 px. Switches for anything on or off, saved at once. Width stays **L**                                                                                                              |
 

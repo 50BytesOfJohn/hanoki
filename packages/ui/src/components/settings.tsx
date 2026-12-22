@@ -1,5 +1,5 @@
 // Settings parts (DECISIONS.md, Settings round 1): the navigation's header and group labels, and a
-// section's page: a 640 px column with its title, open groups with a muted heading, and rows with
+// section's page: an 800 px column with its title, open groups with a muted heading, and rows with
 // the title and description at the left and the control at the right.
 // <SettingsPage>
 //   <SettingsHeader title="General" description="Preferences that apply across every workspace." />
@@ -103,13 +103,13 @@ function SettingsNavLabel({
   );
 }
 
-// The section's column: at most 640 px, centred. Under 600 px a row's control moves under its text.
+// The section's column: at most 800 px, centred. Under 600 px a row's control moves under its text.
 function SettingsPage({ className, ...props }: ComponentProps<"div">) {
   return (
     <div data-slot="settings-page" className="@container">
       <div
         className={cn(
-          "mx-auto w-full max-w-160 px-10 pt-9 pb-16 text-hk-ui text-hk-ink @max-[600px]:px-6 @max-[600px]:pt-7",
+          "mx-auto w-full max-w-200 px-10 pt-9 pb-16 text-hk-ui text-hk-ink @max-[600px]:px-6 @max-[600px]:pt-7",
           className,
         )}
         {...props}
