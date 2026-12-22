@@ -271,6 +271,15 @@ export function registerChatsIpcModule(
       services.chatTree.createChat({ workspaceId, title, folderId }),
   });
 
+  registerInvokeHandler<[string], ChatInfo[]>(context, registeredChannels, {
+    channel: IPC_CHANNELS.chats.listEmpty,
+    parseArgs: (args) => {
+      expectArgCount(args, 1);
+      return [parseValidWorkspaceId(args[0])];
+    },
+    handler: ({ services }, _event, workspaceId) => services.chatTree.listEmptyChats(workspaceId),
+  });
+
   registerInvokeHandler<[string], ChatInfo>(context, registeredChannels, {
     channel: IPC_CHANNELS.chats.clone,
     parseArgs: (args) => {

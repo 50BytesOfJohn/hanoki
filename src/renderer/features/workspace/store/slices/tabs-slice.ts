@@ -7,13 +7,16 @@ import type {
   WorkspaceSliceCreator,
   WorkspaceStoreState,
 } from "../types";
+import { NEW_TAB_ID_PREFIX } from "@shared/ipc";
 import {
   createItemPane,
   createItemTab,
+  createNewTab,
   findPane,
   findPaneByItemId,
   getFocusedPane,
   getPanes,
+  HOME_NEW_TAB_ID,
   insertPane,
   movePane as movePaneInLayout,
   normalizeTab,
@@ -42,6 +45,25 @@ function insertTab(state: WorkspaceStoreState, tab: Tab) {
   const activeIndex = state.tabs.findIndex((candidate) => candidate.id === state.activeTabId);
   const atEnd = getTabPreferences().tabInsertPosition === "end" || activeIndex === -1;
   state.tabs.splice(atEnd ? state.tabs.length : activeIndex + 1, 0, tab);
+}
+
+/** A new tab nobody has typed in. */
+function isBlankNewPane(state: WorkspaceStoreState, pane: ReturnType<typeof getFocusedPane>) {
+  return pane.itemType === "new" && !state.chatDrafts[pane.itemId];
+}
+
+/** A new tab with text in it is the only place that text lives, so nothing may take its pane. */
+function holdsUnsentText(state: WorkspaceStoreState, pane: ReturnType<typeof getFocusedPane>) {
+  return pane.itemType === "new" && !isBlankNewPane(state, pane);
+}
+
+/** What opens while a blank new tab is in front opens in it, rather than leaving it behind. */
+function openInBlankNewTab(state: WorkspaceStoreState, { itemId, type }: TabContent): boolean {
+  const tab = state.tabs.find((candidate) => candidate.id === state.activeTabId);
+  if (!tab || !isBlankNewPane(state, getFocusedPane(tab))) return false;
+  tab.layout = replacePaneItem(tab.layout, tab.focusedPaneId, itemId, type);
+  activateTab(state, tab);
+  return true;
 }
 
 /** Finds the item in any tab, preferring the active one so splits aren't left needlessly. */
@@ -81,7 +103,9 @@ function dropTabs(
 
   if (remember) {
     state.tabs.forEach((tab, index) => {
-      if (closing.has(tab.id)) state.closedTabs.push({ tab, index });
+      // A blank new tab holds nothing to bring back.
+      const isBlank = getPanes(tab.layout).every((pane) => isBlankNewPane(state, pane));
+      if (closing.has(tab.id) && !isBlank) state.closedTabs.push({ tab, index });
     });
     state.closedTabs = state.closedTabs.slice(-MAX_CLOSED_TABS);
   }
@@ -109,9 +133,16 @@ export const createTabsSlice: WorkspaceSliceCreator<TabsSlice> = (set) => ({
         return;
       }
 
+      if (openInBlankNewTab(state, { itemId, type: itemType })) return;
+
       const { tabOpenBehavior } = getTabPreferences();
       const activeTab = state.tabs.find((tab) => tab.id === state.activeTabId);
-      if (tabOpenBehavior === "current-tab" && activeTab && !options?.newTab) {
+      if (
+        tabOpenBehavior === "current-tab" &&
+        activeTab &&
+        !holdsUnsentText(state, getFocusedPane(activeTab)) &&
+        !options?.newTab
+      ) {
         activeTab.layout = replacePaneItem(
           activeTab.layout,
           activeTab.focusedPaneId,
@@ -156,9 +187,54 @@ export const createTabsSlice: WorkspaceSliceCreator<TabsSlice> = (set) => ({
         return;
       }
 
+      if (activate && openInBlankNewTab(state, content)) return;
+
       const newTab = createItemTab(content.itemId, content.type);
       insertTab(state, newTab);
       if (activate) activateTab(state, newTab);
+    });
+  },
+
+  openNewTab: (options) => {
+    const folderId = options?.folderId ?? null;
+    set((state) => {
+      for (const tab of state.tabs) {
+        const pane = getPanes(tab.layout).find((candidate) => isBlankNewPane(state, candidate));
+        if (pane?.itemType !== "new") continue;
+        if (folderId) pane.folderId = folderId;
+        else delete pane.folderId;
+        tab.focusedPaneId = pane.id;
+        activateTab(state, tab);
+        return;
+      }
+
+      const itemId =
+        state.tabs.length === 0 ? HOME_NEW_TAB_ID : `${NEW_TAB_ID_PREFIX}${crypto.randomUUID()}`;
+      const newTab = createNewTab(itemId, folderId);
+      insertTab(state, newTab);
+      activateTab(state, newTab);
+    });
+  },
+
+  fillNewTab: (newTabId, content) => {
+    set((state) => {
+      delete state.chatDrafts[newTabId];
+      const place = findOpenItem(state, newTabId);
+      if (!place) {
+        // The page without tabs, or a tab closed while its first message was on its way.
+        const tab = createItemTab(content.itemId, content.type);
+        insertTab(state, tab);
+        activateTab(state, tab);
+        return;
+      }
+      place.tab.layout = replacePaneItem(
+        place.tab.layout,
+        place.pane.id,
+        content.itemId,
+        content.type,
+      );
+      // Someone who moved on to another tab meanwhile stays there.
+      if (place.tab.id === state.activeTabId) activateTab(state, place.tab);
     });
   },
 
@@ -216,6 +292,11 @@ export const createTabsSlice: WorkspaceSliceCreator<TabsSlice> = (set) => ({
       const existingPane = findPaneByItemId(activeTab.layout, itemId);
       if (existingPane) {
         activeTab.focusedPaneId = existingPane.id;
+      } else if (holdsUnsentText(state, getFocusedPane(activeTab))) {
+        const newTab = createItemTab(itemId, itemType);
+        insertTab(state, newTab);
+        activateTab(state, newTab);
+        return;
       } else {
         activeTab.layout = replacePaneItem(
           activeTab.layout,

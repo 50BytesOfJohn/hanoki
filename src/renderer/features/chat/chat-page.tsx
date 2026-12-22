@@ -4,26 +4,13 @@ import { Sheet, SheetBar } from "@hanoki/ui/components/sheet";
 import { Spacer } from "@hanoki/ui/components/stack";
 import { Glow } from "@hanoki/ui/components/glow";
 import type { HanokiUiMessage } from "@shared/chat/message-metadata";
-import {
-  Menu,
-  MenuCheckboxItem,
-  MenuContent,
-  MenuGroupLabel,
-  MenuItem,
-  MenuRadioGroup,
-  MenuRadioItem,
-  MenuSeparator,
-  MenuSub,
-  MenuSubContent,
-  MenuSubTrigger,
-  MenuTrigger,
-} from "@hanoki/ui/components/menu";
+import { Menu, MenuContent, MenuItem, MenuTrigger } from "@hanoki/ui/components/menu";
 import { ThisChatSlots } from "./this-chat-sidebar";
 import type { Editor } from "@tiptap/core";
 import { useQuery } from "@tanstack/react-query";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { useDebouncedCallback } from "@tanstack/react-pacer";
-import { Add01Icon, ArrowDown01Icon, ArrowUp02Icon, StopIcon } from "@hugeicons/core-free-icons";
+import { ArrowDown01Icon, ArrowUp02Icon, StopIcon } from "@hugeicons/core-free-icons";
 import { toastManager } from "@/components/ui/toast";
 import {
   useChatCanStop,
@@ -57,6 +44,7 @@ import {
   enqueue,
   moveToFront,
   removeItem,
+  EMPTY_CHAT_QUEUE,
   restoreItem,
   toQueuePreview,
   updateItem,
@@ -81,8 +69,7 @@ import { ChatMessageHotkeys } from "./chat-message-hotkeys";
 import { useWorkspaceStore } from "../workspace/store";
 import { Conversation } from "./conversation";
 import { useSumiPromptActions } from "./sumi-prompt-action";
-import { listWorkflowsQueryOptions } from "@/queries/workflows";
-import { MentionItemsMenu } from "./mention-context";
+import { ComposerPlusMenu } from "./composer-plus-menu";
 import { ChatComposerEditor } from "./tiptap-editor";
 import { ChatModelPicker } from "./model-picker/chat-model-picker";
 import { useToolApprovalActions } from "./tool-approval-actions";
@@ -350,6 +337,10 @@ function ActiveChatContent() {
   const continueMessage = useChatContinueMessage();
   const isHistoryLoading = useChatIsHistoryLoading();
   const historyError = useChatHistoryError();
+  // A new tab's first message arrives through the queue. Until it goes out, a moment after the
+  // chat mounts, the chat is neither empty nor waiting on anything worth a row.
+  const isFirstMessageLeaving =
+    !lastMessage && queue.items.length > 0 && queue.pausedBy === null && !isWorkflowBlocked;
   const isEmpty = !lastMessage && !isHistoryLoading && !historyError;
 
   const promptStickyPosition = globalChatSettings?.promptStickyPosition ?? true;
@@ -635,7 +626,7 @@ function ActiveChatContent() {
 
           <div className="flex flex-col min-h-full justify-end">
             <React.Activity mode={isActiveTab ? "visible" : "hidden"}>
-              <Conversation />
+              <Conversation isStarting={isFirstMessageLeaving} />
             </React.Activity>
 
             <div
@@ -653,7 +644,7 @@ function ActiveChatContent() {
               >
                 <Sheet>
                   <ChatMessageQueue
-                    queue={queue}
+                    queue={isFirstMessageLeaving ? EMPTY_CHAT_QUEUE : queue}
                     isBusy={canStop}
                     blockReason={workflowBlockReason}
                     onSendNow={sendQueuedNow}
@@ -752,141 +743,24 @@ function ActiveChatContent() {
   );
 }
 
-// The + menu (DECISIONS.md, Composer): add a note, the chat's tools, a workflow, and Sumi's help
-// with your wording. Adding files or photos comes with attachments.
 function ChatPlusMenu({ sumi }: { sumi: ReturnType<typeof useSumiPromptActions> }) {
   const chatId = useChatId();
   const isInteractionLocked = useChatIsInteractionLocked();
-  const workspaceId = useWorkspaceStore((state) => state.workspace?.id ?? null);
   const { data: chat } = useQuery(getChatQueryOptions(chatId));
-  const { data: workflows = [] } = useQuery(listWorkflowsQueryOptions(workspaceId));
   const updateChatSettings = useUpdateChatSettings();
   const approvalActions = useToolApprovalActions();
-  const plusButtonRef = React.useRef<HTMLButtonElement>(null);
-  const [mentionOpen, setMentionOpen] = React.useState(false);
-  const settings = chat?.data.settings;
-  const approvalMode = settings?.toolApprovalMode ?? "ask";
-  const allowedTools = settings?.allowedTools ?? [];
-  const isSaving = updateChatSettings.isPending || approvalActions.isSaving;
-  const setSettings = (input: Parameters<typeof updateChatSettings.mutate>[0]["input"]) =>
-    updateChatSettings.mutate({ id: chatId, input });
 
   return (
-    <>
-      <Menu>
-        <MenuTrigger
-          render={
-            <HkButton
-              ref={plusButtonRef}
-              type="button"
-              icon={Add01Icon}
-              label="Add"
-              disabled={isInteractionLocked}
-            />
-          }
-        />
-        <MenuContent side="top" align="start">
-          <MenuItem onSelect={() => window.setTimeout(() => setMentionOpen(true), 0)}>
-            Add a note…
-          </MenuItem>
-          <MenuSub>
-            <MenuSubTrigger>Tools</MenuSubTrigger>
-            <MenuSubContent>
-              <MenuCheckboxItem
-                value="web"
-                checked={settings?.webEnabled ?? false}
-                disabled={isSaving}
-                onCheckedChange={(checked) => setSettings({ webEnabled: checked })}
-              >
-                Web
-              </MenuCheckboxItem>
-              <MenuCheckboxItem
-                value="hanoki"
-                checked={settings?.hanokiEnabled ?? false}
-                disabled={isSaving}
-                onCheckedChange={(checked) => setSettings({ hanokiEnabled: checked })}
-              >
-                Hanoki
-              </MenuCheckboxItem>
-              <MenuCheckboxItem
-                value="terminal"
-                checked={settings?.terminalEnabled ?? false}
-                disabled={isSaving}
-                onCheckedChange={(checked) => setSettings({ terminalEnabled: checked })}
-              >
-                Terminal
-              </MenuCheckboxItem>
-              <MenuSeparator />
-              <MenuRadioGroup
-                value={approvalMode}
-                onValueChange={(next) => {
-                  if (next === "allow-all") approvalActions.allowAllForChat();
-                  else approvalActions.askBeforeActions();
-                }}
-              >
-                <MenuGroupLabel>Approvals</MenuGroupLabel>
-                <MenuRadioItem value="ask" disabled={isSaving}>
-                  Ask before actions
-                </MenuRadioItem>
-                <MenuRadioItem value="allow-all" disabled={isSaving}>
-                  Allow all actions
-                </MenuRadioItem>
-              </MenuRadioGroup>
-              {approvalMode === "ask" && allowedTools.length > 0 ? (
-                <MenuItem disabled={isSaving} onSelect={approvalActions.forgetAllowedTools}>
-                  Ask again for everything
-                </MenuItem>
-              ) : null}
-            </MenuSubContent>
-          </MenuSub>
-          <MenuSub>
-            <MenuSubTrigger>Run a workflow</MenuSubTrigger>
-            <MenuSubContent>
-              <MenuRadioGroup
-                value={settings?.workflowId ?? ""}
-                onValueChange={(value) => setSettings({ workflowId: value || null })}
-              >
-                <MenuRadioItem value="">None</MenuRadioItem>
-                {workflows.map((workflow) => (
-                  <MenuRadioItem key={workflow.id} value={workflow.id}>
-                    {workflow.title}
-                  </MenuRadioItem>
-                ))}
-              </MenuRadioGroup>
-            </MenuSubContent>
-          </MenuSub>
-          {sumi.isAvailable ? (
-            <MenuSub>
-              <MenuSubTrigger disabled={!sumi.canRun}>Improve my wording</MenuSubTrigger>
-              <MenuSubContent>
-                <MenuItem onSelect={sumi.fixGrammar}>Fix language and grammar</MenuItem>
-                <MenuItem disabled={!sumi.canShorten} onSelect={sumi.shorten}>
-                  Shorten
-                </MenuItem>
-              </MenuSubContent>
-            </MenuSub>
-          ) : null}
-        </MenuContent>
-      </Menu>
-      {approvalMode === "allow-all" ? (
-        // Said in a word while it lasts: every action in this chat runs without asking.
-        <HkButton
-          type="button"
-          variant="ghost"
-          size="s"
-          className="text-hk-warn"
-          disabled={isSaving}
-          onClick={approvalActions.askBeforeActions}
-        >
-          Auto-approve
-        </HkButton>
-      ) : null}
-      <MentionItemsMenu
-        anchorRef={plusButtonRef}
-        open={mentionOpen}
-        onOpenChange={setMentionOpen}
-      />
-    </>
+    <ComposerPlusMenu
+      sumi={sumi}
+      settings={chat?.data.settings}
+      disabled={isInteractionLocked}
+      isSaving={updateChatSettings.isPending || approvalActions.isSaving}
+      onChange={(input) => updateChatSettings.mutate({ id: chatId, input })}
+      onAllowAll={approvalActions.allowAllForChat}
+      onAskBeforeActions={approvalActions.askBeforeActions}
+      onForgetAllowedTools={approvalActions.forgetAllowedTools}
+    />
   );
 }
 

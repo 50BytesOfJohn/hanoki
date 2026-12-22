@@ -2,6 +2,7 @@ import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { DndContext, PointerSensor, closestCenter, useSensor, useSensors } from "@dnd-kit/core";
 import type { DragEndEvent } from "@dnd-kit/core";
+import { PencilEdit02Icon } from "@hugeicons/core-free-icons";
 import {
   SortableContext,
   horizontalListSortingStrategy,
@@ -168,8 +169,9 @@ const ChatTabItem = React.memo(function ChatTabItem({
   const status = useChatStatus(focusedPane.itemType === "chat" ? focusedPane.itemId : "");
   const isWriting = status === "streaming" || status === "submitted";
   const paneCount = getPanes(tab.layout).length;
-  const { data: item } = useQuery(getItemQueryOptions(focusedPane.itemId));
-  const title = item?.title ?? "";
+  const isNewTab = focusedPane.itemType === "new";
+  const { data: item } = useQuery(getItemQueryOptions(isNewTab ? null : focusedPane.itemId));
+  const title = isNewTab ? "New tab" : (item?.title ?? "");
   const onClose = () => store().closeTab(tab.id);
 
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
@@ -216,7 +218,11 @@ const ChatTabItem = React.memo(function ChatTabItem({
             data-window-no-drag
             tabIndex={0}
             active={isActive}
-            icon={ITEM_TYPE_ICONS[focusedPane.itemType]}
+            icon={
+              focusedPane.itemType === "new"
+                ? PencilEdit02Icon
+                : ITEM_TYPE_ICONS[focusedPane.itemType]
+            }
             lead={isWriting ? <ChatActivityIndicator className="text-hk-muted" /> : undefined}
             preview={tab.preview}
             vertical={orientation === "vertical"}

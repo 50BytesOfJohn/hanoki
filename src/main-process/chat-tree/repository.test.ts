@@ -44,6 +44,7 @@ import {
   getFolderById,
   deleteItem,
   getItemById,
+  listEmptyChats,
   moveChatTreeItems,
   searchWorkspaceChats,
   updateChatSettings,
@@ -1730,5 +1731,52 @@ describe("cloneChat", () => {
     const workspace = updateWorkspaceSettings("preview-tab-workspace", { tabs: [tab] });
 
     expect(workspace.settings?.tabs?.[0]?.preview).toBe(true);
+  });
+});
+
+describe("listEmptyChats", () => {
+  it("lists only chats nothing was ever done with", () => {
+    createWorkspace({ id: "empty-chats", name: "Empty chats" });
+    createWorkspace({ id: "empty-chats-other", name: "Other" });
+    const make = (title: string, workspaceId = "empty-chats") =>
+      createChat({ workspaceId, title, folderId: null });
+
+    const empty = make("New chat");
+    make("Named by hand");
+    make("New chat", "empty-chats-other");
+    const prompted = make("New chat");
+    updateChatSettings(prompted.id, { systemPrompt: "You are a pirate." });
+    const written = make("New chat");
+    upsertMessage({
+      id: "empty-chats-message",
+      chatId: written.id,
+      parentId: null,
+      role: "user",
+      parts: [{ type: "text", text: "Hello" }],
+      metadata: { parentId: null },
+    });
+    createMarkdown({ workspaceId: "empty-chats", title: "New chat", folderId: null });
+
+    expect(listEmptyChats("empty-chats").map((chat) => chat.id)).toEqual([empty.id]);
+  });
+});
+
+describe("new tabs", () => {
+  it("survive saving and loading, though they have no item", () => {
+    createWorkspace({ id: "new-tab-workspace", name: "New tabs" });
+    const pane = {
+      id: "pane",
+      type: "pane" as const,
+      itemId: "new:1",
+      itemType: "new" as const,
+      view: "/new" as const,
+      folderId: "folder",
+    };
+    const tab = { id: "tab", type: "item" as const, layout: pane, focusedPaneId: "pane" };
+    updateWorkspaceSettings("new-tab-workspace", { tabs: [tab] });
+
+    const service = createChatTreeService();
+    expect(service.getTabsUiState("new-tab-workspace").tabs).toEqual([tab]);
+    expect(service.setTabsUiState("new-tab-workspace", [tab]).tabs).toEqual([tab]);
   });
 });

@@ -60,11 +60,12 @@ import {
 import {
   findPaneByItemId,
   getPanes,
+  HOME_NEW_TAB_ID,
   type PaneDropPosition,
 } from "@/features/workspace/store/layout-tree";
 import { CHAT_DRAG_FORMAT } from "./chat-tabs";
 import { PaneDropOverlay, type PaneDropIntent } from "./chat-pane-drop-overlay";
-import { ChatNewTabPage } from "./chat-new-tab-page";
+import { NewTabPage } from "../new-tab/new-tab-page";
 import { ChatPaneProvider } from "./chat-pane-context";
 import { ActiveChatView } from "./chat-page";
 import { isReplaceableItemTitle } from "@shared/markdown/title-source";
@@ -223,7 +224,7 @@ function ChatLayoutFrame() {
             })}
           </div>
         ) : isHydrated ? (
-          <ChatNewTabPage drag={nativeDrag} />
+          <HomePage drag={nativeDrag} />
         ) : null}
       </AppShell>
       <DragOverlay dropAnimation={null}>
@@ -238,6 +239,37 @@ function ChatLayoutFrame() {
         ) : null}
       </DragOverlay>
     </DndContext>
+  );
+}
+
+// With no tabs open: the new tab page, without a tab. Items dragged from the sidebar open here.
+function HomePage({ drag }: { drag: NativeChatDrag | null }) {
+  const openTab = useWorkspaceStore((state) => state.openTab);
+  const isArmed = drag?.kind === "item";
+
+  return (
+    <Page>
+      <NewTabPage newTabId={HOME_NEW_TAB_ID} />
+      {/* Stays mounted: the drag is over by the time the drop reaches it. */}
+      <div
+        aria-hidden
+        className={cn(
+          "absolute inset-0 z-30 grid place-items-center rounded-hk-page bg-hk-active text-hk-ui text-hk-ink",
+          !isArmed && "pointer-events-none opacity-0",
+        )}
+        onDragOver={(event) => {
+          event.preventDefault();
+          event.dataTransfer.dropEffect = "copy";
+        }}
+        onDrop={(event) => {
+          event.preventDefault();
+          const item = readChatDrag(event.nativeEvent);
+          if (item?.kind === "item") openTab({ type: item.itemType, itemId: item.itemId });
+        }}
+      >
+        Drop to open
+      </div>
+    </Page>
   );
 }
 
@@ -415,7 +447,7 @@ function ItemPane({
       </Page>
     </ChatScrollActionsProvider>
   );
-  return pane.itemType === "chat" ? (
+  return pane.itemType === "chat" || pane.itemType === "new" ? (
     <ChatPaneProvider value={paneContextValue}>{panel}</ChatPaneProvider>
   ) : pane.itemType === "markdown" ? (
     <MarkdownPaneProvider key={pane.itemId}>{panel}</MarkdownPaneProvider>
@@ -427,6 +459,9 @@ function ItemPane({
 const PANE_FALLBACK = <div className="flex-1" />;
 
 function PaneContent({ tabId, pane }: { tabId: string; pane: ItemPaneState }) {
+  if (pane.itemType === "new") {
+    return <NewTabPage key={pane.itemId} newTabId={pane.itemId} folderId={pane.folderId} />;
+  }
   if (pane.itemType === "terminal") {
     return (
       <React.Suspense fallback={PANE_FALLBACK}>
@@ -477,13 +512,14 @@ function ItemPanelHeader({
   dragHandleProps: React.HTMLAttributes<HTMLElement>;
   onClose?: () => void;
 }) {
-  const { data: item } = useQuery(getItemQueryOptions(pane.itemId));
+  const isNewTab = pane.itemType === "new";
+  const { data: item } = useQuery(getItemQueryOptions(isNewTab ? null : pane.itemId));
   const [renamingItemId, setRenamingItemId] = React.useState<string | null>(null);
   const renaming = renamingItemId === pane.itemId;
 
   return (
     <PageHeader
-      overlay={pane.itemType === "chat"}
+      overlay={pane.itemType === "chat" || isNewTab}
       actions={
         <>
           {pane.itemType === "markdown" ? <MarkdownHeaderActions /> : null}
@@ -494,7 +530,9 @@ function ItemPanelHeader({
       <div
         ref={renaming ? undefined : dragHandleRef}
         data-window-no-drag
-        aria-label={renaming ? undefined : `Move ${item?.title ?? "item"} pane`}
+        aria-label={
+          renaming ? undefined : `Move ${item?.title ?? (isNewTab ? "new tab" : "item")} pane`
+        }
         className={cn("flex min-w-0 flex-1 items-center", !isFocused && "opacity-60")}
         {...(renaming ? {} : dragHandleProps)}
         tabIndex={-1}

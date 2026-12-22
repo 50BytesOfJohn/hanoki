@@ -81,7 +81,7 @@ import {
   useRenameChatTreeItem,
   useSetChatTreeUiState,
 } from "@/mutations/chat-tree";
-import { useCreateChat, useCloneChat } from "@/mutations/chats";
+import { useCloneChat } from "@/mutations/chats";
 import { useCreateFolder } from "@/mutations/folders";
 import { useCreateTerminal } from "@/mutations/terminals";
 import { useCreateWorkflow } from "@/mutations/workflows";
@@ -93,7 +93,6 @@ import {
 } from "@/mutations/markdown";
 
 import type {
-  ChatInfo,
   ItemInfo,
   ItemType,
   ChatSidebarViewMode,
@@ -121,6 +120,7 @@ import { subscribeToChatTreeChanges } from "../items/item-title-events";
 import { clearSidebarFolderReveal, subscribeSidebarFolderReveal } from "./sidebar-reveal";
 import { useIsWorkspaceHydrated, useWorkspaceStore } from "../workspace/store";
 import { getFocusedPane } from "../workspace/store/layout-tree";
+import { openNewTab } from "../new-tab/open-new-tab";
 import type { WorkspaceStoreState } from "../workspace/store/types";
 
 type ChatTreeNodeData =
@@ -338,7 +338,6 @@ function ChatSidebarTreeInner({
   const renameChatTreeItem = useRenameChatTreeItem();
   const moveFolderMutation = useMoveFolder();
   const moveItemMutation = useMoveItem();
-  const createChatMutation = useCreateChat();
   const cloneChatMutation = useCloneChat();
   const createFolderMutation = useCreateFolder();
   const createTerminalMutation = useCreateTerminal();
@@ -646,18 +645,6 @@ function ChatSidebarTreeInner({
     setPendingDeleteItems(itemRefs);
   }, []);
 
-  const createChat = React.useCallback(
-    async (folderId: string | null) => {
-      await createChatMutation.mutateAsync({
-        workspaceId,
-        title: "New chat",
-        folderId,
-      });
-      void reloadTree();
-    },
-    [createChatMutation, reloadTree, workspaceId],
-  );
-
   const createFolder = React.useCallback(
     async (parentId: string | null) => {
       const folder = await createFolderMutation.mutateAsync({
@@ -796,7 +783,7 @@ function ChatSidebarTreeInner({
           />
           <Menu
             onAction={(value) => {
-              if (value === "chat") void createChat(null);
+              if (value === "chat") openNewTab();
               else if (value === "note") void createMarkdown(null);
               else if (value === "terminal") void createTerminal(null);
               else if (value === "workflow") void createWorkflow(null);
@@ -883,7 +870,7 @@ function ChatSidebarTreeInner({
                     void createFolder(item.getId().slice("folder:".length));
                   } else if (action === "add-chat" && itemKind === "folder") {
                     ensureFolderExpanded();
-                    void createChat(item.getId().slice("folder:".length));
+                    openNewTab({ folderId: item.getId().slice("folder:".length) });
                   } else if (action === "add-terminal" && itemKind === "folder") {
                     ensureFolderExpanded();
                     void createTerminal(item.getId().slice("folder:".length));
@@ -1176,22 +1163,8 @@ function getTreeParents(snapshot: ChatTreeSnapshot): Map<string, string | null> 
 
 /* ── Activity view ── */
 
-export function flattenSnapshotChats(snapshot: ChatTreeSnapshot): ChatInfo[] {
-  const chats: ChatInfo[] = [];
-
-  const walk = (folders: ChatTreeFolderNode[], folderItems: ItemInfo[]) => {
-    chats.push(...folderItems.filter((item): item is ChatInfo => item.type === "chat"));
-    for (const folder of folders) {
-      walk(folder.folders, folder.items);
-    }
-  };
-
-  walk(snapshot.rootFolders, snapshot.rootItems);
-  return chats.sort((a, b) => b.updatedAt - a.updatedAt);
-}
-
 /** Every item in the library, most recently changed first. */
-function flattenSnapshotItems(snapshot: ChatTreeSnapshot): ItemInfo[] {
+export function flattenSnapshotItems(snapshot: ChatTreeSnapshot): ItemInfo[] {
   const items: ItemInfo[] = [];
   const walk = (folders: ChatTreeFolderNode[], folderItems: ItemInfo[]) => {
     items.push(...folderItems);
@@ -1261,7 +1234,6 @@ function ChatSidebarActivity({ workspaceId }: { workspaceId: string }) {
   const currentChatId = useWorkspaceStore((s) => s.currentChatId);
   const openItemId = useWorkspaceStore(selectActiveItemId);
 
-  const createChatMutation = useCreateChat();
   const cloneChatMutation = useCloneChat();
   const deleteItemsMutation = useDeleteChatTreeItems();
   const renameChatTreeItem = useRenameChatTreeItem();
@@ -1293,12 +1265,6 @@ function ChatSidebarActivity({ workspaceId }: { workspaceId: string }) {
   const invalidateSnapshot = React.useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: queryKeys.chatTree.snapshot(workspaceId) });
   }, [queryClient, workspaceId]);
-
-  const createChat = () => {
-    void createChatMutation
-      .mutateAsync({ workspaceId, title: "New chat", folderId: null })
-      .then(invalidateSnapshot);
-  };
 
   // Re-sort when the active chat finishes streaming, so it bubbles to the top.
   const currentChatStatus = useChatStatus(currentChatId ?? "");
@@ -1387,7 +1353,7 @@ function ChatSidebarActivity({ workspaceId }: { workspaceId: string }) {
         <ChatTabsSection />
 
         <PanelHeader title="Activity">
-          <Button icon={ChatAdd01Icon} label="New chat" onClick={createChat} />
+          <Button icon={ChatAdd01Icon} label="New chat" onClick={() => openNewTab()} />
           <ActivityOptionsMenu />
         </PanelHeader>
 
@@ -1397,7 +1363,7 @@ function ChatSidebarActivity({ workspaceId }: { workspaceId: string }) {
               icons={[ITEM_TYPE_ICONS.chat, ITEM_TYPE_ICONS.markdown]}
               title="Nothing here yet"
               action={
-                <Button variant="secondary" icon={ChatAdd01Icon} onClick={createChat}>
+                <Button variant="secondary" icon={ChatAdd01Icon} onClick={() => openNewTab()}>
                   New chat
                 </Button>
               }
@@ -1580,7 +1546,7 @@ function ChatActivityTime({ chat }: { chat: ItemInfo }) {
   );
 }
 
-function formatAge(timestamp: number): string {
+export function formatAge(timestamp: number): string {
   const minutes = Math.max(0, Math.round((Date.now() - timestamp) / 60_000));
   if (minutes < 1) return "now";
   if (minutes < 60) return `${minutes} min`;

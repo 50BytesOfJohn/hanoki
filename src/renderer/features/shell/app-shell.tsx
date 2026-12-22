@@ -1,10 +1,13 @@
 import { Canvas, useCanvasGround, usePageGround } from "@/features/appearance/canvas";
 import type * as React from "react";
 import { useHotkey } from "@tanstack/react-hotkeys";
+import { Add01Icon } from "@hugeicons/core-free-icons";
+import { Button } from "@hanoki/ui/components/button";
 import { cn } from "cn";
 
 import { ChatTabsBar, useChatTabsPosition } from "@/features/chat/chat-tabs";
 import { WINDOW_TRAFFIC_LIGHTS_SPACER } from "@shared/window-chrome";
+import { openNewTab } from "@/features/new-tab/open-new-tab";
 import { SettingsDialog } from "@/features/settings/settings-dialog";
 import { LeftRail } from "./left-rail";
 import { RightRail } from "./right-rail";
@@ -81,7 +84,17 @@ function ShellFrame({
             width: window.electronAPI.platform === "darwin" ? WINDOW_TRAFFIC_LIGHTS_SPACER + 6 : 8,
           }}
         />
-        <div className="flex h-full min-w-0 flex-1 ps-3 [&_[role=tablist]]:[-webkit-app-region:no-drag]">
+        {/* Before the tabs, not after them: it keeps its place however many are open, and stays
+            here when the tabs are in the sidebar. */}
+        <Button
+          size="s"
+          icon={Add01Icon}
+          label="New tab"
+          shortcut="mod+t"
+          className="ms-1.5 [-webkit-app-region:no-drag]"
+          onClick={() => openNewTab()}
+        />
+        <div className="flex h-full min-w-0 flex-1 ps-1.5 [&_[role=tablist]]:[-webkit-app-region:no-drag]">
           {tabsOnTop ? <ChatTabsBar /> : null}
         </div>
       </header>

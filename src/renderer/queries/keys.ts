@@ -26,6 +26,7 @@ export const queryKeys = {
       [...queryKeys.chats.all, "messages", chatId, branchId] as const,
     detail: (workspaceId: string, chatId: string) =>
       [...queryKeys.chats.all, "detail", workspaceId, chatId] as const,
+    empty: (workspaceId: string) => [...queryKeys.chats.all, "empty", workspaceId] as const,
     pinnedBranches: () => [...queryKeys.chats.all, "pinned-branches"] as const,
   },
   items: {

@@ -30,6 +30,7 @@ import { broadcastMarkdownBodiesRewritten } from "../broadcast-markdown-bodies";
 import { reindexNoteLinks, resolveOpenNoteLinks, rewriteNoteLinkTargets } from "./note-links";
 import { getAppDatabase } from "../db/database";
 import { createUuidV7 } from "../db/uuidv7";
+import { DEFAULT_CHAT_TITLE } from "@shared/markdown/title-source";
 import { folders, items, messages } from "../db/schema";
 import { getWorkspaceById } from "../workspaces/repository";
 import { listAllMessagesByChatId, upsertMessage } from "../messages/repository";
@@ -1493,6 +1494,26 @@ export function createChat(input: {
     .run();
 
   return requireChatById(id);
+}
+
+/** Chats never written in: no messages, still on the default title, nothing set up in them. */
+export function listEmptyChats(workspaceId: string): ChatRow[] {
+  requireWorkspaceExists(workspaceId);
+  return getAppDatabase()
+    .select({ id: items.id })
+    .from(items)
+    .where(
+      and(
+        eq(items.workspaceId, workspaceId),
+        eq(items.type, "chat"),
+        eq(items.title, DEFAULT_CHAT_TITLE),
+        sql`not exists (select 1 from ${messages} where ${messages.chatId} = ${items.id})`,
+      ),
+    )
+    .orderBy(desc(items.createdAt))
+    .all()
+    .map((row) => requireChatById(row.id))
+    .filter(({ data }) => !data.settings.systemPrompt?.trim() && !data.settings.workflowId);
 }
 
 export function updateChatTitle(id: string, title: string): ChatRow {

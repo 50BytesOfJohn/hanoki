@@ -1,4 +1,5 @@
 import {
+  dropClosedNewTabDrafts,
   normalizePersistedTabs,
   syncWorkspaceSettingsStateToSqlite,
 } from "../storage/sqlite-storage";
@@ -69,7 +70,7 @@ export const createWorkspaceSlice: WorkspaceSliceCreator<WorkspaceSlice> = (set)
 
       state.expandedTreeNodes = newSettings.chatTreeExpandedFolderIds ?? [];
       state.sidebarViewMode = newSettings.sidebarViewMode ?? null;
-      state.chatDrafts = newSettings.chatDrafts ?? {};
+      state.chatDrafts = dropClosedNewTabDrafts(newSettings.chatDrafts, normalizedTabs);
     });
 
     /**

@@ -1,7 +1,12 @@
 import { asc, eq } from "drizzle-orm";
 
 import { DEFAULT_WORKSPACE_ID } from "@shared/workspace/workspace-id";
-import type { ItemLayoutNode, WorkspaceSettings, WorkspaceSettingsPatch } from "@shared/ipc";
+import {
+  NEW_TAB_ID_PREFIX,
+  type ItemLayoutNode,
+  type WorkspaceSettings,
+  type WorkspaceSettingsPatch,
+} from "@shared/ipc";
 import { isChatTreeFolderPlacement, isChatTreeSortOrder } from "@shared/chat/chat-tree-sort";
 import { parseTiptapDocument } from "@shared/tiptap/document";
 import { getAppDatabase } from "../db/database";
@@ -149,6 +154,19 @@ function isChatLayoutNode(value: unknown, depth = 0): value is ItemLayoutNode {
     if (record.itemType === "chat" && record.view !== "/chat") {
       record.view = "/chat";
       delete record.graphMessageId;
+    }
+    if (record.itemType === "new") {
+      return (
+        Object.keys(record).every((key) =>
+          ["id", "type", "itemId", "itemType", "view", "folderId"].includes(key),
+        ) &&
+        typeof record.id === "string" &&
+        record.id.trim().length > 0 &&
+        typeof record.itemId === "string" &&
+        record.itemId.startsWith(NEW_TAB_ID_PREFIX) &&
+        record.view === "/new" &&
+        (record.folderId === undefined || typeof record.folderId === "string")
+      );
     }
     return (
       Object.keys(record).every((key) =>

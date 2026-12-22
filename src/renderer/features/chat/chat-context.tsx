@@ -779,6 +779,7 @@ function InitializedChatContextProvider({
     // If the Chat already has messages (e.g. returning to a tab that was
     // already loaded), skip re-loading so we don't lose streaming state.
     if (chat.messages.length > 0) {
+      setChatQueueHold(chatId, "history-loading", false);
       store.setState((current) =>
         current.isHistoryLoading ? { ...current, isHistoryLoading: false } : current,
       );
@@ -792,6 +793,9 @@ function InitializedChatContextProvider({
 
       return { ...current, historyError: null };
     });
+
+    // A new tab's first message is queued before its chat mounts; letting go of it sends it.
+    setChatQueueHold(chatId, "history-loading", true);
 
     void loadChatHistory(chat)
       .then(() => {
@@ -816,12 +820,16 @@ function InitializedChatContextProvider({
           isHistoryLoading: false,
           historyError: message,
         }));
+      })
+      .finally(() => {
+        if (!isDisposed) setChatQueueHold(chatId, "history-loading", false);
       });
 
     return () => {
       isDisposed = true;
+      setChatQueueHold(chatId, "history-loading", false);
     };
-  }, [chat, store]);
+  }, [chat, chatId, store]);
 
   return (
     <ChatSessionContext.Provider value={chat}>

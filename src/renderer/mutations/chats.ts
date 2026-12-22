@@ -1,31 +1,45 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
 import type { ChatInfo, ChatSettings, ChatSettingsUpdateInput } from "@shared/ipc";
 
+import { DEFAULT_CHAT_TITLE } from "@shared/markdown/title-source";
+
 import { chatsApi } from "../api/chats";
-import { useWorkspaceStore } from "../features/workspace/store";
+import { toastManager } from "../components/ui/toast";
+import { notifyChatTreeChanged } from "../features/items/item-title-events";
 import { seedItemCache } from "../queries/items";
 import { queryKeys } from "../queries/keys";
 
+/** Makes a chat. Showing it is the caller's, which knows the tab it belongs in. */
 export function useCreateChat() {
-  const navigate = useNavigate();
-  const openItem = useWorkspaceStore((state) => state.openItem);
-
   return useMutation({
-    mutationFn: ({
+    mutationFn: async ({
       workspaceId,
-      title,
       folderId,
+      settings,
     }: {
       workspaceId: string;
-      title: string;
-      folderId?: string | null;
-      newTab?: boolean;
-    }) => chatsApi.create(workspaceId, title, folderId),
-    onSuccess: (chat, { newTab }) => {
+      folderId: string | null;
+      settings: ChatSettingsUpdateInput;
+    }) => {
+      const chat = await chatsApi.create(workspaceId, DEFAULT_CHAT_TITLE, folderId);
+      try {
+        return await chatsApi.updateSettings(chat.id, settings);
+      } catch (error) {
+        // Without what was chosen for it, it would only be one more empty chat.
+        await chatsApi.delete(chat.id).catch(() => {});
+        throw error;
+      }
+    },
+    onSuccess: (chat) => {
       seedItemCache(chat);
-      openItem(chat.id, "chat", { newTab });
-      void navigate({ to: "/chat" });
+      notifyChatTreeChanged(chat.workspaceId);
+    },
+    onError: (error) => {
+      toastManager.add({
+        type: "error",
+        title: "The chat could not be created",
+        description: error.message,
+      });
     },
   });
 }

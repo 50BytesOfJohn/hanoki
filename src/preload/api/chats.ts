@@ -5,6 +5,7 @@ type ChatsApi = Pick<
   IpcApi,
   | "getChat"
   | "createChat"
+  | "listEmptyChats"
   | "cloneChat"
   | "exportChat"
   | "updateChatTitle"
@@ -18,6 +19,7 @@ export function createChatsApi(): ChatsApi {
     getChat: (id) => invokeIpc(IPC_CHANNELS.chats.get, id),
     createChat: (workspaceId, title, folderId) =>
       invokeIpc(IPC_CHANNELS.chats.create, workspaceId, title, folderId),
+    listEmptyChats: (workspaceId) => invokeIpc(IPC_CHANNELS.chats.listEmpty, workspaceId),
     cloneChat: (chatId) => invokeIpc(IPC_CHANNELS.chats.clone, chatId),
     exportChat: (chatId, format) => invokeIpc(IPC_CHANNELS.chats.export, chatId, format),
     updateChatTitle: (id, title) => invokeIpc(IPC_CHANNELS.chats.updateTitle, id, title),

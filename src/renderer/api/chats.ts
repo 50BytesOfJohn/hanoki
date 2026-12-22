@@ -17,6 +17,10 @@ export const chatsApi = {
     return window.electronAPI.createChat(parsedWorkspaceId.value, title, folderId);
   },
 
+  listEmpty(workspaceId: string) {
+    return window.electronAPI.listEmptyChats(workspaceId);
+  },
+
   clone(id: string) {
     return window.electronAPI.cloneChat(id);
   },

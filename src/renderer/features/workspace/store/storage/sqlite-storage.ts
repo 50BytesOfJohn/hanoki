@@ -4,8 +4,27 @@ import { seedItemCache } from "@/queries/items";
 import type { PersistStorage } from "zustand/middleware";
 import type { WorkspaceStoreValues } from "../types";
 import { AsyncDebouncer } from "@tanstack/react-pacer";
-import type { TabStateItem } from "@shared/ipc";
-import { getFocusedPane, getPanes, normalizeTab, removeItems } from "../layout-tree";
+import { NEW_TAB_ID_PREFIX, type TabStateItem } from "@shared/ipc";
+import {
+  getFocusedPane,
+  getPanes,
+  HOME_NEW_TAB_ID,
+  normalizeTab,
+  removeItems,
+} from "../layout-tree";
+
+/** Drops the drafts of new tabs that were closed: only this session could have reopened them. */
+export function dropClosedNewTabDrafts(
+  drafts: WorkspaceStoreValues["chatDrafts"] | undefined,
+  tabs: readonly TabStateItem[],
+): WorkspaceStoreValues["chatDrafts"] {
+  const openIds = new Set(tabs.flatMap((tab) => getPanes(tab.layout).map((pane) => pane.itemId)));
+  return Object.fromEntries(
+    Object.entries(drafts ?? {}).filter(
+      ([id]) => !id.startsWith(NEW_TAB_ID_PREFIX) || id === HOME_NEW_TAB_ID || openIds.has(id),
+    ),
+  );
+}
 
 export async function normalizePersistedTabs(
   tabs: readonly TabStateItem[] | undefined,
@@ -13,7 +32,13 @@ export async function normalizePersistedTabs(
 ): Promise<TabStateItem[]> {
   const normalized = tabs?.map(normalizeTab).filter((tab) => tab !== null) ?? [];
   const itemIds = [
-    ...new Set(normalized.flatMap((tab) => getPanes(tab.layout).map((pane) => pane.itemId))),
+    ...new Set(
+      normalized.flatMap((tab) =>
+        getPanes(tab.layout)
+          .filter((pane) => pane.itemType !== "new")
+          .map((pane) => pane.itemId),
+      ),
+    ),
   ];
   const itemResults = await Promise.allSettled(itemIds.map((itemId) => itemsApi.get(itemId)));
   const unavailableItemIds = new Set(
@@ -115,7 +140,7 @@ export const sqliteStorage: PersistStorage<WorkspaceStoreValues> = {
 
           expandedTreeNodes: settings?.chatTreeExpandedFolderIds ?? [],
           sidebarViewMode: settings?.sidebarViewMode ?? null,
-          chatDrafts: settings?.chatDrafts ?? {},
+          chatDrafts: dropClosedNewTabDrafts(settings?.chatDrafts, tabs),
         } satisfies WorkspaceStoreValues,
       };
     } catch (e) {

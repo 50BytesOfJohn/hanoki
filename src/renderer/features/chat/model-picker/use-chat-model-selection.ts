@@ -1,6 +1,6 @@
 import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
-import type { ProviderModelInfo } from "@shared/ipc";
+import type { ChatSettingsUpdateInput, ProviderModelInfo } from "@shared/ipc";
 import { resolveReasoningEffortForModel, type ReasoningEffort } from "@shared/models/reasoning";
 
 import { useChatId, useChatModelId, useSetChatModelId } from "@/features/chat/chat-context";
@@ -30,12 +30,39 @@ export function useChatModelSelection(): ChatModelSelection {
   const modelId = useChatModelId();
   const setModelId = useSetChatModelId();
   const { data: chat } = useQuery(getChatQueryOptions(chatId));
+  const { mutate: mutateChatSettings } = useUpdateChatSettings();
+
+  const save = React.useCallback(
+    (input: ModelSettingsInput) => {
+      setModelId(input.modelId);
+      mutateChatSettings({ id: chatId, input }, { onError: () => setModelId(modelId) });
+    },
+    [chatId, modelId, mutateChatSettings, setModelId],
+  );
+
+  return useModelSelection({
+    modelId,
+    savedEffort: chat?.data.settings.modelConfig?.reasoningEffort ?? null,
+    save,
+  });
+}
+
+type ModelSettingsInput = { modelId: string } & Pick<ChatSettingsUpdateInput, "modelConfig">;
+
+/** The pair's rules, wherever it is kept: in a chat's settings, or in a new tab that has no chat. */
+export function useModelSelection({
+  modelId,
+  savedEffort,
+  save,
+}: {
+  modelId: string | null;
+  savedEffort: ReasoningEffort | null;
+  save: (input: ModelSettingsInput) => void;
+}): ChatModelSelection {
   const { data: models = [] } = useQuery(listEnabledModelsQueryOptions);
-  const updateChatSettings = useUpdateChatSettings();
   const updateModel = useUpdateModel();
 
   const model = models.find((candidate) => candidate.id === modelId) ?? null;
-  const savedEffort = chat?.data.settings.modelConfig?.reasoningEffort ?? null;
   // Mirrors the server, which drops a saved level the model does not offer.
   const effort = savedEffort && model?.reasoningEfforts?.includes(savedEffort) ? savedEffort : null;
 
@@ -52,7 +79,6 @@ export function useChatModelSelection(): ChatModelSelection {
     [effort, model?.id, savedEffort],
   );
 
-  const { mutate: mutateChatSettings } = updateChatSettings;
   const { mutate: mutateModel } = updateModel;
 
   const selectModel = React.useCallback(
@@ -66,17 +92,10 @@ export function useChatModelSelection(): ChatModelSelection {
         return;
       }
 
-      setModelId(candidate.id);
-      mutateChatSettings(
-        {
-          id: chatId,
-          input: {
-            modelId: candidate.id,
-            ...(offersEffort ? { modelConfig: { reasoningEffort: nextEffort } } : {}),
-          },
-        },
-        { onError: () => setModelId(modelId) },
-      );
+      save({
+        modelId: candidate.id,
+        ...(offersEffort ? { modelConfig: { reasoningEffort: nextEffort } } : {}),
+      });
 
       if (offersEffort && candidate.rememberedEffort !== nextEffort) {
         mutateModel({
@@ -86,7 +105,7 @@ export function useChatModelSelection(): ChatModelSelection {
         });
       }
     },
-    [chatId, effort, getEffortFor, modelId, mutateChatSettings, mutateModel, setModelId],
+    [effort, getEffortFor, modelId, mutateModel, save],
   );
 
   const setEffort = React.useCallback(

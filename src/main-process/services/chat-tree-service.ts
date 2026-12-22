@@ -1,5 +1,6 @@
 import {
   createChat,
+  listEmptyChats,
   createMarkdown,
   createWorkflow,
   listWorkflowSummaries,
@@ -97,6 +98,7 @@ export interface ChatTreeService {
   deleteFolder(id: string): void;
   deleteChatTreeItems(workspaceId: string, items: ChatTreeItemRef[]): DeleteChatTreeItemsResult;
   createChat(input: { workspaceId: string; title: string; folderId: string | null }): ChatInfo;
+  listEmptyChats(workspaceId: string): ChatInfo[];
   createMarkdown(input: {
     workspaceId: string;
     title: string;
@@ -264,6 +266,19 @@ function normalizeLayout(value: unknown, depth = 0): ItemLayoutNode | null {
   const id = normalizeTabId(record.id);
   if (!id) return null;
   if (record.type === "pane") {
+    if (record.itemType === "new") {
+      const newTabId = normalizeTabId(record.itemId);
+      return newTabId
+        ? {
+            id,
+            type: "pane",
+            itemId: newTabId,
+            itemType: "new",
+            view: "/new",
+            ...(typeof record.folderId === "string" ? { folderId: record.folderId } : {}),
+          }
+        : null;
+    }
     const itemId = parseChatId(record.itemId);
     if (
       !itemId.ok ||
@@ -398,7 +413,9 @@ function pruneTabsForWorkspace(workspaceId: string, tabs: readonly TabStateItem[
 }
 
 function pruneLayout(node: ItemLayoutNode, itemIds: ReadonlySet<string>): ItemLayoutNode | null {
-  if (node.type === "pane") return itemIds.has(node.itemId) ? node : null;
+  // A new tab has no item yet, so there is nothing of it to be missing.
+  if (node.type === "pane")
+    return node.itemType === "new" || itemIds.has(node.itemId) ? node : null;
   const children = node.children
     .map((child) => pruneLayout(child, itemIds))
     .filter((child): child is ItemLayoutNode => child !== null);
@@ -631,6 +648,10 @@ export function createChatTreeService(): ChatTreeService {
       const deletionResult = deleteChatTreeItemsInRepo(workspaceId, items);
       applyDeletionUiCleanup(deletionResult);
       return toDeleteChatTreeItemsResult(deletionResult);
+    },
+
+    listEmptyChats(workspaceId): ChatInfo[] {
+      return listEmptyChats(workspaceId).map(toChatInfo);
     },
 
     createChat(input): ChatInfo {

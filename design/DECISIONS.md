@@ -54,17 +54,17 @@ The twig was rebuilt for craft only: one continuous tapered trunk and fine branc
 
 Four concepts were compared (`exploration/layout-concepts.html`): Two rails, Desk, Folio and Native. Folio and Native looked fine with friendly mock data but struggled with more workspaces, more item types and long lists, so Two rails was taken forward and stress-tested with heavy data (`exploration/layout-round2.html`).
 
-|                   | Decision                                                                                                                                                                                           |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Layout            | Two rails, two resizable sidebars, page in the middle                                                                                                                                              |
-| Left rail         | Sidebar toggle, New (⌘N), Search (⌘K); Library and Activity; up to 4 item types, the rest behind “More types”; tabs-in-sidebar switch; 3 workspaces then “More” below them; settings at the bottom |
-| Left sidebar      | Title, view options, + for the type in view, a filter field for the list shown                                                                                                                     |
-| Right rail        | This chat (model, system prompt, pinned branches, mini map, stacked), Map, Side chat, Scratch note, Tools, Context, Outline; Sumi at the bottom. New tools add a button, not a section             |
-| Tabs              | In the top bar, starting right after the traffic lights. Shrink, then scroll; an “All tabs” list when many are open. Closing the sidebar brings tabs from the sidebar back to the top bar          |
-| Sizing            | Top bar 38 px, rails 40 px with 28 px buttons and 14 px icons, rows and tabs 26 px, 13 px text, 6 px gaps, 12 px card radius                                                                       |
-| Material          | Solid by default. Translucency, if added, is one opt-in setting (tinted window with lightly frosted cards), never a set of materials                                                               |
-| Grounds (dark)    | **Stepped**: window `#0E0D0C` (`bg`), sidebars `#1A1917` (`panel`), page `#252321` (`surface`). Same hue as Sumi, bigger steps so the layers read at a glance                                      |
-| Borders and shade | Sidebars one step darker than the page. No card borders on solid grounds; a 1 px hairline only on translucent ones                                                                                 |
+|                   | Decision                                                                                                                                                                                  |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Layout            | Two rails, two resizable sidebars, page in the middle                                                                                                                                     |
+| Left rail         | Sidebar toggle, Search (⌘K); Library and Activity; up to 4 item types, the rest behind “More types”; tabs-in-sidebar switch; 3 workspaces then “More” below them; settings at the bottom  |
+| Left sidebar      | Title, view options, + for the type in view, a filter field for the list shown                                                                                                            |
+| Right rail        | This chat (model, system prompt, pinned branches, mini map, stacked), Map, Side chat, Scratch note, Tools, Context, Outline; Sumi at the bottom. New tools add a button, not a section    |
+| Tabs              | In the top bar, starting right after the traffic lights. Shrink, then scroll; an “All tabs” list when many are open. Closing the sidebar brings tabs from the sidebar back to the top bar |
+| Sizing            | Top bar 38 px, rails 40 px with 28 px buttons and 14 px icons, rows and tabs 26 px, 13 px text, 6 px gaps, 12 px card radius                                                              |
+| Material          | Solid by default. Translucency, if added, is one opt-in setting (tinted window with lightly frosted cards), never a set of materials                                                      |
+| Grounds (dark)    | **Stepped**: window `#0E0D0C` (`bg`), sidebars `#1A1917` (`panel`), page `#252321` (`surface`). Same hue as Sumi, bigger steps so the layers read at a glance                             |
+| Borders and shade | Sidebars one step darker than the page. No card borders on solid grounds; a 1 px hairline only on translucent ones                                                                        |
 
 Moss (a trace of sage) and Hinoki (a touch of wood) were close, but tinted grounds break the rule that the app never turns green or brown, and sage in the grounds weakens what sage marks. They are candidates for optional themes later. An in-app wallpaper behind the page is a later idea; the layout leaves room for it.
 
@@ -165,7 +165,7 @@ Research first (`exploration/tree-round1.html`, Research tab): Primer, Fluent 2,
 | Pinned    | Above the tree under a plain “Pinned” label, Hide or Show on hover; dropping an item there pins it                                                                                                                    |
 | Pointer   | Click opens an item; a folder toggles from anywhere; ⌥-click toggles everything inside. ⌘ and ⇧ click select. Right-click or … on hover for the menu                                                                  |
 | Drag      | A line for “between”, a ground for “into”. On the last row of a group, how far left the pointer is picks the level. Closed folders open after 0.6 s. Illegal drops refused. Sorted by name or date: into folders only |
-| Keyboard  | The WAI-ARIA tree pattern, plus type-ahead, F2 rename in place, ⌘⌫ move to trash, * open siblings, ⌘N and ⇧⌘N into the current folder                                                                                 |
+| Keyboard  | The WAI-ARIA tree pattern, plus type-ahead, F2 rename in place, ⌘⌫ move to trash, * open siblings                                                                                                                     |
 | States    | “Writing” as a muted word for a chat replying in the background; “Empty” under an open empty folder; one line with ellipsis, full name on hover                                                                       |
 | New       | Notes and folders appear in place with their name selected; a new chat opens and is named after its first exchange                                                                                                    |
 | Undo      | Every move, rename and trash shows one line at the sidebar's foot, beside the status bar, for 8 seconds; ⌘Z                                                                                                           |
@@ -476,13 +476,31 @@ Four directions in the right sidebar and in every other place (`exploration/empt
 | Drawing       | The list's own two icons, muted at 70%, joined by a 1 px line in the twig's grey: you and a reply for Messages, a reply and a pin for Pinned |
 | Place         | Icons in the rows' icon column (20 px), words on the name edge (44 px). Centred in dialogs and pages, the stem lying flat above the words    |
 | Words         | A title in ink that says what is empty; one muted line on what will appear, or how to fill it                                                |
-| Button        | Secondary, under the words, only when the next step can be taken right there: New chat in Activity, none in Pinned                           |
+| Button        | Secondary, under the words, only when the next step can be taken right there: New chat in Activity (opens a new tab), none in Pinned         |
 | Nothing found | A filter without a match is passing: words and a way out (“Clear filter”, “Show every type” in Activity), no stem                            |
 | Loading       | Nothing is shown until the list is known to be empty                                                                                         |
 | Entrance      | The words rise 4 px, the line grows from the first icon to the second, once, about 0.7 s. None under reduced motion                          |
 | Component     | `Empty` in `@hanoki/ui`. In use: Messages, Pinned, Activity, the library's filter, the chat map                                              |
 
 This gives the grey line a second use beside the library's twig, which shows the way to the open item. The two never meet: a stem only shows where there are no rows.
+
+## New tab
+
+Making a chat used to save it at once, so trying the button twice left two empty chats in the library. Now nothing is saved until there is something to save.
+
+| Part            | Decision                                                                                                                                                   |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| New tab button  | + at the start of the top bar, before the tabs, so it never moves. Stays there when the tabs are in the sidebar. Not in the rail                           |
+| Keys            | ⌘T and ⌘N both open it                                                                                                                                     |
+| The page        | The normal composer with the cursor in it; under it Note, Terminal, Workflow and Empty chat; then five recent items                                        |
+| Sending         | Makes the chat in the same tab and sends the message                                                                                                       |
+| Picking a type  | The tab becomes that item. With text in the composer, it opens in a tab of its own and the text stays                                                      |
+| Empty chat      | For setting a chat up before writing. Takes the text and the chosen model along                                                                            |
+| Only one blank  | Opening a new tab goes to the blank one if there is one. Anything opened from a blank new tab takes its place                                              |
+| Unsent text     | Belongs to the tab: kept through a restart, back with ⇧⌘T after closing. A tab with text is never replaced                                                 |
+| From a folder   | “New chat” in a folder's menu opens the page and says where the chat goes                                                                                  |
+| No tabs open    | The same page, without a tab                                                                                                                               |
+| Old empty chats | With three or more, the page offers once per workspace to clear them out, listing them first. Only chats with no messages, no draft, no title and no setup |
 
 ## Open
 

@@ -53,15 +53,20 @@ const COMPOSER_INPUT_SELECTOR = '[data-chat-composer-input="true"] [contentedita
  * Nothing locks them: a pick made mid-reply or while editing a message applies
  * to the next request, including the one saving an edit as a new branch sends.
  */
-export function ChatModelPicker() {
-  const selection = useChatModelSelection();
+export function ModelPicker({
+  selection,
+  pickerId,
+}: {
+  selection: ChatModelSelection;
+  /** Tells this picker from the others on screen: the chat's id, or the new tab's. */
+  pickerId: string;
+}) {
   const formatForDisplay = useFormatForDisplay();
   const isActivePane = useIsActiveChatPane();
-  const chatId = useChatId();
   // Open from the composer or from This chat's Model field; only the focused pane's picker opens.
-  const isOpen = useModelPickerOpen((state) => state.openChatId === chatId) && isActivePane;
+  const isOpen = useModelPickerOpen((state) => state.openChatId === pickerId) && isActivePane;
   const setIsOpen = (open: boolean) =>
-    useModelPickerOpen.getState().setOpenChatId(open ? chatId : null);
+    useModelPickerOpen.getState().setOpenChatId(open ? pickerId : null);
   const [isLibraryOpen, setIsLibraryOpen] = React.useState(false);
   const [isThinkingOpen, setIsThinkingOpen] = React.useState(false);
   const triggerRef = React.useRef<HTMLButtonElement>(null);
@@ -253,6 +258,11 @@ export function ChatModelPicker() {
       />
     </>
   );
+}
+
+/** The picker for the chat around it. */
+export function ChatModelPicker() {
+  return <ModelPicker selection={useChatModelSelection()} pickerId={useChatId()} />;
 }
 
 /** Right-click on the model: switch without searching, or change the effort. */

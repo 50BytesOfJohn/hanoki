@@ -4,7 +4,7 @@ import { useWorkspaceStore } from "../workspace/store";
 import { getFocusedPane } from "../workspace/store/layout-tree";
 import { useChatMapOpen } from "./modules/graph/chat-map-store";
 import { useOpenChatView } from "./use-chat-view";
-import { useNewChatTab } from "./use-new-chat-tab";
+import { openNewTab } from "../new-tab/open-new-tab";
 
 export function ChatViewHotkeys() {
   const openChatView = useOpenChatView();
@@ -15,7 +15,6 @@ export function ChatViewHotkeys() {
   const focusAdjacentPane = useWorkspaceStore((s) => s.focusAdjacentPane);
   const closePane = useWorkspaceStore((s) => s.closePane);
   const reopenClosedTab = useWorkspaceStore((s) => s.reopenClosedTab);
-  const openNewChat = useNewChatTab();
 
   const selectAdjacentTab = (delta: 1 | -1) => {
     const currentIndex = tabs.findIndex((tab) => tab.id === activeTabId);
@@ -97,8 +96,8 @@ export function ChatViewHotkeys() {
     { ignoreInputs: false },
   );
 
-  useHotkey("Mod+N", openNewChat, { ignoreInputs: false });
-  useHotkey("Mod+T", openNewChat, { ignoreInputs: false });
+  useHotkey("Mod+N", () => openNewTab(), { ignoreInputs: false });
+  useHotkey("Mod+T", () => openNewTab(), { ignoreInputs: false });
   useHotkey("Mod+Shift+T", reopenClosedTab, { ignoreInputs: false });
 
   useHotkey(

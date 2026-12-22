@@ -20,6 +20,7 @@ import {
   mentionBridge,
   type MentionPickerHandle,
 } from "./mention-context";
+import { useIsActiveChatPane } from "./chat-pane-context";
 import { createEditorMention } from "./mention-node";
 import type { ChatFormSubmitBehavior } from "@shared/ipc";
 
@@ -165,7 +166,10 @@ export function ChatComposerEditor({
     editor?.setEditable(!disabled);
   }, [disabled, editor]);
 
+  // Every tab keeps its composer mounted, so only the one in front may take what a picker inserts.
+  const isActivePane = useIsActiveChatPane();
   React.useEffect(() => {
+    if (!isActivePane) return;
     mentionBridge.insertItemMention = (item) => {
       editor?.chain().focus().insertContent(itemMentionContent(item)).run();
     };
@@ -179,7 +183,7 @@ export function ChatComposerEditor({
         ])
         .run();
     };
-  }, [editor]);
+  }, [editor, isActivePane]);
 
   React.useEffect(() => {
     if (!editor || JSON.stringify(editor.getJSON()) === JSON.stringify(document)) {

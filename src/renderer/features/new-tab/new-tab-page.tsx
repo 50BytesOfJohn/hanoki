@@ -1,0 +1,292 @@
+import * as React from "react";
+import type { Editor } from "@tiptap/core";
+import { useQuery } from "@tanstack/react-query";
+import { ArrowUp02Icon } from "@hugeicons/core-free-icons";
+import { Button } from "@hanoki/ui/components/button";
+import { Glow } from "@hanoki/ui/components/glow";
+import { PanelLabel } from "@hanoki/ui/components/panel";
+import { Row, RowEnd, RowIcon, RowLabel } from "@hanoki/ui/components/row";
+import { Sheet, SheetBar } from "@hanoki/ui/components/sheet";
+import { Spacer } from "@hanoki/ui/components/stack";
+import type { ChatTreeFolderNode, ItemType } from "@shared/ipc";
+import { DEFAULT_MARKDOWN_TITLE } from "@shared/markdown/title-source";
+import {
+  createEmptyTiptapDocument,
+  createTiptapDocumentFromText,
+  parseTiptapDocument,
+  type TiptapDocument,
+} from "@shared/tiptap/document";
+import { createUuidV7 } from "@shared/uuidv7";
+import { DEFAULT_WORKFLOW_TITLE } from "@shared/workflow/graph";
+
+import { chatTreeApi } from "@/api/chat-tree";
+import { formatAge, flattenSnapshotItems } from "@/features/chat/chat-sidebar-tree";
+import { ChatWelcome } from "@/features/chat/chat-welcome";
+import { ComposerPlusMenu } from "@/features/chat/composer-plus-menu";
+import { ModelPicker } from "@/features/chat/model-picker/chat-model-picker";
+import { useSumiPromptActions } from "@/features/chat/sumi-prompt-action";
+import { ChatComposerEditor } from "@/features/chat/tiptap-editor";
+import { notifyChatTreeChanged } from "@/features/items/item-title-events";
+import { ITEM_TYPE_ICONS } from "@/features/items/item-type-icon";
+import { useWorkspaceStore } from "@/features/workspace/store";
+import { useCreateChat } from "@/mutations/chats";
+import { useCreateMarkdown } from "@/mutations/markdown";
+import { useCreateTerminal } from "@/mutations/terminals";
+import { useCreateWorkflow } from "@/mutations/workflows";
+import { queryKeys } from "@/queries/keys";
+import { globalChatSettingsQueryOptions } from "@/queries/settings";
+import { enqueue, toQueuePreview } from "@/stores/chat-queue";
+import { updateChatQueue } from "@/stores/chat-queue-store";
+import { EmptyChatsOffer } from "./empty-chats-offer";
+import { useNewTabSettings } from "./new-tab-settings";
+
+const RECENT_LIMIT = 5;
+
+/**
+ * Where everything new starts (DECISIONS.md, New tab). Writing makes a chat when it is sent;
+ * the buttons make the other types. Until then nothing is in the library, however many times the
+ * page is opened. What was made takes this tab's place.
+ */
+export function NewTabPage({
+  newTabId,
+  folderId = null,
+}: {
+  newTabId: string;
+  folderId?: string | null;
+}) {
+  const workspaceId = useWorkspaceStore((state) => state.workspace?.id ?? null);
+  const openItem = useWorkspaceStore((state) => state.openItem);
+  const { data: snapshot } = useQuery({
+    queryKey: queryKeys.chatTree.snapshot(workspaceId ?? ""),
+    queryFn: () => chatTreeApi.getTree(workspaceId ?? ""),
+    enabled: workspaceId !== null,
+  });
+  const recents = React.useMemo(
+    () => (snapshot ? flattenSnapshotItems(snapshot).slice(0, RECENT_LIMIT) : []),
+    [snapshot],
+  );
+  const folder = folderId && snapshot ? findFolder(snapshot.rootFolders, folderId) : null;
+  // A folder deleted since the page was opened from it: the top of the library instead.
+  const targetFolderId = snapshot ? (folder?.id ?? null) : folderId;
+
+  const [input, setInput] = React.useState<TiptapDocument>(() => readDraft(newTabId));
+  const updateInput = React.useCallback(
+    (document: TiptapDocument) => {
+      setInput(document);
+      // Straight away, not debounced: whether this tab may be reused depends on it.
+      useWorkspaceStore.getState().setChatDraft(newTabId, document);
+    },
+    [newTabId],
+  );
+  const parsedInput = React.useMemo(() => parseTiptapDocument(input), [input]);
+  const inputText = parsedInput.ok ? parsedInput.value.displayText : "";
+
+  const settings = useNewTabSettings(newTabId);
+  const { data: globalChatSettings } = useQuery(globalChatSettingsQueryOptions);
+  const createChat = useCreateChat();
+  const createMarkdown = useCreateMarkdown();
+  const createTerminal = useCreateTerminal();
+  const createWorkflow = useCreateWorkflow();
+  const [isCreating, setIsCreating] = React.useState(false);
+  const isCreatingRef = React.useRef(false);
+  const editorRef = React.useRef<Editor | null>(null);
+  const sumi = useSumiPromptActions({
+    prompt: inputText,
+    isDisabled: isCreating,
+    canShorten: parsedInput.ok && parsedInput.value.isTextOnly,
+    editorRef,
+    onReplace: (text) => updateInput(createTiptapDocumentFromText(text)),
+  });
+
+  /** One thing at a time: a second Enter or click while the first is being made does nothing. */
+  const make = (run: (workspaceId: string) => Promise<unknown>) => {
+    if (!workspaceId || isCreatingRef.current) return false;
+    isCreatingRef.current = true;
+    setIsCreating(true);
+    void run(workspaceId)
+      // Each mutation says what went wrong itself; the page stays as it was, text included.
+      .catch(() => {})
+      .finally(() => {
+        isCreatingRef.current = false;
+        setIsCreating(false);
+      });
+    return true;
+  };
+
+  const makeChat = (send: boolean) =>
+    make(async (workspace) => {
+      const chat = await createChat.mutateAsync({
+        workspaceId: workspace,
+        folderId: targetFolderId,
+        settings: settings.toChatSettings(),
+      });
+      if (send) {
+        // Its chat sends this as soon as it is ready.
+        updateChatQueue(chat.id, (queue) =>
+          enqueue(queue, {
+            id: createUuidV7(),
+            document: input,
+            preview: toQueuePreview(inputText),
+          }),
+        );
+      } else {
+        useWorkspaceStore.getState().setChatDraft(chat.id, input);
+      }
+      useWorkspaceStore.getState().fillNewTab(newTabId, { type: "chat", itemId: chat.id });
+      settings.forget();
+    });
+
+  // These open in this tab, or beside it if there is text here that would otherwise be lost.
+  const makeItem = (type: Exclude<ItemType, "chat">) =>
+    make(async (workspace) => {
+      const target = { workspaceId: workspace, folderId: targetFolderId };
+      if (type === "markdown") {
+        await createMarkdown.mutateAsync({ ...target, title: DEFAULT_MARKDOWN_TITLE });
+      } else {
+        const item =
+          type === "terminal"
+            ? await createTerminal.mutateAsync({ ...target, title: "New terminal" })
+            : await createWorkflow.mutateAsync({ ...target, title: DEFAULT_WORKFLOW_TITLE });
+        useWorkspaceStore.getState().openTab({ type, itemId: item.id });
+      }
+      notifyChatTreeChanged(workspace);
+    });
+
+  const canSend = Boolean(settings.selection.model && inputText.trim() && !isCreating);
+  const submit = () => canSend && makeChat(true);
+
+  return (
+    <div className="relative flex min-h-0 flex-1">
+      <Glow />
+      <div className="hk-under-head relative min-w-0 flex-1 overflow-auto pt-9.5">
+        <div className="mx-auto flex min-h-full w-full max-w-3xl flex-col justify-center px-6 pb-9.5">
+          <ChatWelcome />
+
+          <form
+            data-chat-composer-shell="true"
+            onSubmit={(event) => {
+              event.preventDefault();
+              submit();
+            }}
+          >
+            <Sheet>
+              <ChatComposerEditor
+                ref={editorRef}
+                document={input}
+                disabled={isCreating}
+                submitBehavior={globalChatSettings?.formSubmitBehavior ?? "enter"}
+                workspaceId={workspaceId}
+                placeholder="Write a message"
+                onChange={updateInput}
+                onSubmit={submit}
+              />
+              <SheetBar>
+                <ComposerPlusMenu
+                  sumi={sumi}
+                  settings={settings.chosen}
+                  disabled={isCreating}
+                  onChange={settings.update}
+                  onAllowAll={() => settings.update({ toolApprovalMode: "allow-all" })}
+                  onAskBeforeActions={() => settings.update({ toolApprovalMode: "ask" })}
+                />
+                <ModelPicker selection={settings.selection} pickerId={newTabId} />
+                <Spacer />
+                <Button
+                  type="submit"
+                  variant="send"
+                  icon={ArrowUp02Icon}
+                  label="Send"
+                  focusableWhenDisabled
+                  disabled={!canSend}
+                />
+              </SheetBar>
+            </Sheet>
+          </form>
+          {sumi.dialog}
+
+          <div
+            role="group"
+            aria-label="Start something else"
+            className="mt-3 flex flex-wrap items-center justify-center gap-1"
+          >
+            <Button
+              variant="ghost"
+              icon={ITEM_TYPE_ICONS.markdown}
+              disabled={isCreating}
+              onClick={() => makeItem("markdown")}
+            >
+              Note
+            </Button>
+            <Button
+              variant="ghost"
+              icon={ITEM_TYPE_ICONS.terminal}
+              disabled={isCreating}
+              onClick={() => makeItem("terminal")}
+            >
+              Terminal
+            </Button>
+            <Button
+              variant="ghost"
+              icon={ITEM_TYPE_ICONS.workflow}
+              disabled={isCreating}
+              onClick={() => makeItem("workflow")}
+            >
+              Workflow
+            </Button>
+            <Button
+              variant="ghost"
+              icon={ITEM_TYPE_ICONS.chat}
+              disabled={isCreating}
+              onClick={() => makeChat(false)}
+            >
+              Empty chat
+            </Button>
+          </div>
+
+          {folder || settings.hasNoModels ? (
+            <p className="mt-2 text-center text-hk-ui text-hk-muted">
+              {settings.hasNoModels
+                ? "Enable a model in Settings to start chatting."
+                : `Goes into “${folder?.name}”`}
+            </p>
+          ) : null}
+
+          {recents.length > 0 ? (
+            <section aria-label="Recent" className="mx-auto mt-8 w-full max-w-md">
+              <PanelLabel>Recent</PanelLabel>
+              {recents.map((item) => (
+                <Row
+                  key={item.id}
+                  render={<button type="button" onClick={() => openItem(item.id, item.type)} />}
+                >
+                  <RowIcon icon={ITEM_TYPE_ICONS[item.type]} />
+                  <RowLabel>{item.title}</RowLabel>
+                  <RowEnd className="pe-2.5">{formatAge(item.updatedAt)}</RowEnd>
+                </Row>
+              ))}
+            </section>
+          ) : null}
+
+          {workspaceId ? (
+            <div className="mt-4 flex justify-center">
+              <EmptyChatsOffer key={workspaceId} workspaceId={workspaceId} />
+            </div>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function readDraft(newTabId: string): TiptapDocument {
+  const parsed = parseTiptapDocument(useWorkspaceStore.getState().chatDrafts[newTabId]);
+  return parsed.ok ? parsed.value.document : createEmptyTiptapDocument();
+}
+
+function findFolder(folders: readonly ChatTreeFolderNode[], id: string): ChatTreeFolderNode | null {
+  for (const folder of folders) {
+    const found = folder.id === id ? folder : findFolder(folder.folders, id);
+    if (found) return found;
+  }
+  return null;
+}

@@ -3,7 +3,6 @@ import {
   Activity01Icon,
   LibrariesIcon,
   MoreHorizontalIcon,
-  PencilEdit02Icon,
   Search01Icon,
   Setting07Icon,
   SidebarLeftIcon,
@@ -23,7 +22,6 @@ import { Spacer } from "@hanoki/ui/components/stack";
 import { Toggle } from "@hanoki/ui/components/toggle";
 
 import { listWorkspacesQueryOptions } from "@/queries/workspaces";
-import { useNewChatTab } from "@/features/chat/use-new-chat-tab";
 import { useWorkspaceStore } from "@/features/workspace/store";
 import type { ChatSidebarViewMode } from "@shared/ipc";
 import { useShellPreferences } from "./shell-store";
@@ -31,7 +29,7 @@ import { useSettingsNavigation } from "@/features/settings/settings-address";
 
 const VISIBLE_WORKSPACES = 3;
 
-/** Left rail: the sidebar, new and search; the library's views; workspaces; settings in the corner. */
+/** Left rail: the sidebar and search; the library's views; workspaces; settings in the corner. */
 export function LeftRail() {
   const leftOpen = useShellPreferences((s) => s.leftOpen);
   const toggleLeft = useShellPreferences((s) => s.toggleLeft);
@@ -39,7 +37,6 @@ export function LeftRail() {
   const setSearchOpen = useShellPreferences((s) => s.setSearchOpen);
   const viewMode = useWorkspaceStore((s) => s.sidebarViewMode) ?? "tree";
   const setSidebarViewMode = useWorkspaceStore((s) => s.setSidebarViewMode);
-  const openNewChat = useNewChatTab();
   const { open: openSettings } = useSettingsNavigation();
 
   const showView = (mode: ChatSidebarViewMode) => {
@@ -61,7 +58,6 @@ export function LeftRail() {
           pressed={leftOpen}
           onPressedChange={toggleLeft}
         />
-        <Button icon={PencilEdit02Icon} label="New chat" shortcut="mod+n" onClick={openNewChat} />
         <Button
           icon={Search01Icon}
           label="Search"

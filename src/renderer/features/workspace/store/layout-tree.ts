@@ -1,10 +1,12 @@
-import type {
-  ItemLayoutNode,
-  ItemPaneState,
-  ItemType,
-  ChatPaneView,
-  ItemSplitState,
-  TabStateItem,
+import {
+  NEW_TAB_ID_PREFIX,
+  type NewTabPaneState,
+  type ItemLayoutNode,
+  type ItemPaneState,
+  type ItemType,
+  type ChatPaneView,
+  type ItemSplitState,
+  type TabStateItem,
 } from "@shared/ipc";
 
 export type PaneDropPosition = "center" | "left" | "right" | "top" | "bottom";
@@ -28,6 +30,21 @@ export function createItemTab(itemId: string, itemType: ItemType): TabStateItem 
     layout: pane,
     focusedPaneId: pane.id,
   };
+}
+
+/** The page shown with no tabs open. A first new tab takes its id, and with it what was typed. */
+export const HOME_NEW_TAB_ID = `${NEW_TAB_ID_PREFIX}home`;
+
+export function createNewTab(itemId: string, folderId: string | null): TabStateItem {
+  const pane: NewTabPaneState = {
+    id: crypto.randomUUID(),
+    type: "pane",
+    itemId,
+    itemType: "new",
+    view: "/new",
+    ...(folderId ? { folderId } : {}),
+  };
+  return { id: crypto.randomUUID(), type: "item", layout: pane, focusedPaneId: pane.id };
 }
 
 export function createChatTab(chatId: string): TabStateItem {

@@ -22,7 +22,12 @@ import { cn } from "cn";
 import { ChatMessage } from "./message";
 import { ChatWelcome } from "./chat-welcome";
 
-export function Conversation() {
+export function Conversation({
+  isStarting = false,
+}: {
+  /** Its first message is on the way, so an empty chat has nothing to welcome. */
+  isStarting?: boolean;
+}) {
   const chatId = useChatId();
   const messages = useChatMessages();
   const modelId = useChatModelId();
@@ -50,7 +55,7 @@ export function Conversation() {
     >
       {messages.length === 0 ? (
         // Saying the chat is empty while its history is on the way would flash on every open.
-        isHistoryLoading || historyError ? null : (
+        isHistoryLoading || historyError || isStarting ? null : (
           <ChatWelcome />
         )
       ) : (

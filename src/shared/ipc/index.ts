@@ -59,6 +59,7 @@ export const IPC_CHANNELS = {
   chats: {
     get: "chats:get",
     create: "chats:create",
+    listEmpty: "chats:listEmpty",
     clone: "chats:clone",
     export: "chats:export",
     updateTitle: "chats:updateTitle",
@@ -546,7 +547,22 @@ export interface WorkflowItemPaneState {
   view: "/workflow";
 }
 
+/** A tab with no item yet. Nothing is in the library until a message is sent or a type is picked. */
+export interface NewTabPaneState {
+  id: string;
+  type: "pane";
+  /** Not a library item: names the page's unsent draft in `chatDrafts`. Starts with `new:`. */
+  itemId: string;
+  itemType: "new";
+  view: "/new";
+  /** The folder what is made here goes into. Absent = the top of the library. */
+  folderId?: string;
+}
+
+export const NEW_TAB_ID_PREFIX = "new:";
+
 export type ItemPaneState =
+  | NewTabPaneState
   | ChatItemPaneState
   | TerminalItemPaneState
   | MarkdownItemPaneState
@@ -788,6 +804,8 @@ export interface IpcApi {
   moveFolder: (id: string, parentId: string | null) => Promise<FolderInfo>;
   deleteFolder: (id: string) => Promise<void>;
   createChat: (workspaceId: string, title: string, folderId?: string | null) => Promise<ChatInfo>;
+  /** Chats never written in: no messages, the default title, nothing set up in them. */
+  listEmptyChats: (workspaceId: string) => Promise<ChatInfo[]>;
   cloneChat: (chatId: string) => Promise<ChatInfo>;
   exportChat: (chatId: string, format: ChatExportFormat) => Promise<ChatExportResult>;
   updateChatTitle: (id: string, title: string) => Promise<ChatInfo>;

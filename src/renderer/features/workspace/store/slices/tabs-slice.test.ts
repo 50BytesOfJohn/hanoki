@@ -208,3 +208,107 @@ describe("closing", () => {
     expect(state().tabs).toHaveLength(0);
   });
 });
+
+describe("new tab", () => {
+  const typeIn = (itemId: string) =>
+    store.setState((draft) => {
+      draft.chatDrafts[itemId] = "Once upon a time";
+    });
+
+  it("goes to the blank one already open instead of opening another", () => {
+    state().openTab({ type: "chat", itemId: "a" });
+    state().openNewTab();
+    const newTab = activeItem()!;
+    state().openTab({ type: "chat", itemId: "a" });
+    state().openNewTab();
+    state().openNewTab({ folderId: "folder" });
+
+    expect(openItems()).toEqual(["a", newTab]);
+    expect(activeItem()).toBe(newTab);
+    expect(getFocusedPane(tabOf(newTab))).toMatchObject({ itemType: "new", folderId: "folder" });
+  });
+
+  it("opens another when the first has text in it", () => {
+    state().openNewTab();
+    const first = activeItem()!;
+    typeIn(first);
+    state().openNewTab();
+
+    expect(state().tabs).toHaveLength(2);
+    expect(activeItem()).not.toBe(first);
+  });
+
+  it.each(["preview", "new-tab", "current-tab"] as const)(
+    "is replaced by what opens while it is blank and in front (%s)",
+    (tabOpenBehavior) => {
+      setPreferences({ tabOpenBehavior });
+      state().openNewTab();
+      state().openItem("a", "chat");
+      expect(openItems()).toEqual(["a"]);
+    },
+  );
+
+  it.each(["preview", "new-tab", "current-tab"] as const)(
+    "keeps its text when something else opens (%s)",
+    (tabOpenBehavior) => {
+      setPreferences({ tabOpenBehavior });
+      state().openNewTab();
+      const newTab = activeItem()!;
+      typeIn(newTab);
+      state().openItem("a", "chat");
+      state().selectTab(tabOf(newTab).id);
+      state().openItemInFocusedPane("b", "markdown");
+
+      expect(openItems()).toContain(newTab);
+      expect(openItems()).toHaveLength(3);
+    },
+  );
+
+  it("becomes the chat it made, in place, and forgets its draft", () => {
+    state().openTab({ type: "chat", itemId: "a" });
+    state().openNewTab();
+    const newTab = activeItem()!;
+    const tabId = state().activeTabId;
+    typeIn(newTab);
+    state().fillNewTab(newTab, { type: "chat", itemId: "made" });
+
+    expect(state().activeTabId).toBe(tabId);
+    expect(state().currentChatId).toBe("made");
+    expect(tabOf("made").preview).toBeUndefined();
+    expect(state().chatDrafts).toEqual({});
+  });
+
+  it("does not pull back someone who moved to another tab while it was made", () => {
+    state().openTab({ type: "chat", itemId: "a" });
+    state().openNewTab();
+    const newTab = activeItem()!;
+    typeIn(newTab);
+    state().openTab({ type: "chat", itemId: "a" });
+    state().fillNewTab(newTab, { type: "chat", itemId: "made" });
+
+    expect(activeItem()).toBe("a");
+    expect(openItems()).toEqual(["a", "made"]);
+  });
+
+  it("comes back with its text after closing, but not when it was blank", () => {
+    state().openTab({ type: "chat", itemId: "a" });
+    state().openNewTab();
+    state().closeTab(state().activeTabId!);
+    expect(state().closedTabs).toHaveLength(0);
+
+    state().openNewTab();
+    const newTab = activeItem()!;
+    typeIn(newTab);
+    state().closeTab(state().activeTabId!);
+    state().reopenClosedTab();
+
+    expect(activeItem()).toBe(newTab);
+    expect(state().chatDrafts[newTab]).toBe("Once upon a time");
+  });
+
+  it("takes over what was typed on the page without tabs", () => {
+    typeIn("new:home");
+    state().openNewTab();
+    expect(openItems()).toEqual(["new:home"]);
+  });
+});

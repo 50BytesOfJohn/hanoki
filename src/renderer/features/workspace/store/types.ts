@@ -57,6 +57,10 @@ export interface TabsSlice extends TabsSliceValue {
   openItem: (itemId: string, itemType: ItemType, options?: OpenItemOptions) => void;
   /** Explicit "keep this" intent: opens the item in a tab of its own and never as a preview. */
   openTab: (content: TabContent, options?: OpenTabOptions) => void;
+  /** Goes to the blank new tab if there is one, else opens one. Nothing is added to the library. */
+  openNewTab: (options?: { folderId?: string | null }) => void;
+  /** Puts what was just made where the new tab stood, and drops the tab's draft. */
+  fillNewTab: (newTabId: string, content: TabContent) => void;
   keepTab: (tabId: string) => void;
   keepItem: (itemId: string) => void;
   reopenClosedTab: () => void;
