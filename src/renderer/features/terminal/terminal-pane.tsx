@@ -116,7 +116,7 @@ export function TerminalPane({ itemId }: { itemId: string }) {
       ref={containerRef}
       role="application"
       aria-label="Terminal"
-      className="h-full min-h-0 w-full overflow-hidden bg-surface px-2 py-1.5 [&_.xterm]:h-full [&_.xterm-viewport]:!bg-transparent"
+      className="h-full min-h-0 w-full overflow-hidden px-2 py-1.5 [&_.xterm]:h-full [&_.xterm-viewport]:!bg-transparent"
       onPointerDown={() =>
         containerRef.current?.querySelector<HTMLTextAreaElement>("textarea")?.focus()
       }

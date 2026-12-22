@@ -100,3 +100,8 @@
     --hk-scroll-thumb: var(--hk-scrollbar);
   }
 }
+
+/* The scroller under an overlay PageHeader. */
+@utility hk-under-head {
+  mask-image: var(--hk-page-mask);
+}

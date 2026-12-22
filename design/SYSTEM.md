@@ -85,6 +85,8 @@ The contract is three attributes, plus `data-hk-canvas` for what is behind the c
 | `data-hk-density` | `compact` (default is comfortable) | Compact: controls 28 px, rows 26 px, the decided window frame (sidebars, rails, menus, tabs). Comfortable: controls 36 px, rows 32 px, for the page (forms, dialogs); not designed yet |
 | `data-hk-canvas`  | `solid` (default) · `clear`        | Clear: an image or the desktop shows through, so fields and secondary buttons turn to glass. Pages, dialogs and popovers set `solid` themselves                                        |
 
+The person's tint is separate: `data-hk-tint` sits on the root only, set by `features/appearance/theme.ts`, and recolours every dark scope. A new dark ground needs a line in the Tinted theme block of `semantic.css`.
+
 - Never use `data-theme` or the `.dark` class for the new system. The legacy CSS styles every `[data-theme]` element and forces `color-scheme: dark` on it.
 - `:root` carries the `--hk-*` variables (following the OS) but no `color-scheme`, so the legacy app's native scrollbars and controls are unaffected until the shell migrates.
 - When the app shell migrates, the user's choice (light, dark or system) is stored in settings and mirrored to Electron's `nativeTheme.themeSource`, so window chrome and web content agree.

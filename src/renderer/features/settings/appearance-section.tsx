@@ -7,6 +7,7 @@ import {
   SettingsRow,
   SettingsValue,
 } from "@hanoki/ui/components/settings";
+import { ColorField } from "@hanoki/ui/components/color-field";
 import { Slider } from "@hanoki/ui/components/slider";
 import { Switch } from "@hanoki/ui/components/switch";
 import {
@@ -25,6 +26,12 @@ const effects = [
   { id: "ascii", label: "ASCII" },
   { id: "pixel", label: "Pixelate" },
   { id: "noise", label: "Noise" },
+] as const;
+
+const themes = [
+  { id: "neutral", label: "Neutral" },
+  { id: "image", label: "From background image" },
+  { id: "custom", label: "Custom" },
 ] as const;
 
 const percent = (value: number) => `${value}%`;
@@ -56,7 +63,7 @@ export function AppearanceSection() {
           keywords="transparent canvas blur frosted glass mica acrylic"
           description={
             window.electronAPI.canvasMaterialsSupported
-              ? "Behind the sidebars and tabs. Reading pages stay solid."
+              ? "Behind the sidebars and tabs. Pages stay solid unless you make them see-through."
               : "Window effects need macOS or Windows 11 22H2 or later."
           }
           control={
@@ -83,6 +90,27 @@ export function AppearanceSection() {
                 format={percent}
                 onValueChange={(tint) => previewCanvas({ [tintSetting]: tint })}
                 onValueCommit={(tint) => changeCanvas({ [tintSetting]: tint })}
+              />
+            }
+          />
+        ) : null}
+        {preferences.material !== "opaque" || preferences.hasImage ? (
+          <SettingsRow
+            title="Page transparency"
+            keywords="background chat see-through"
+            description={
+              preferences.material === "opaque"
+                ? "Lets a soft blur of the image into chats and notes."
+                : "Lets what’s behind the window into chats and notes. Dark backgrounds read best."
+            }
+            control={
+              <Slider
+                label="Page transparency"
+                max={30}
+                value={preferences.pageTransparency}
+                format={percent}
+                onValueChange={(pageTransparency) => previewCanvas({ pageTransparency })}
+                onValueCommit={(pageTransparency) => changeCanvas({ pageTransparency })}
               />
             }
           />
@@ -115,6 +143,57 @@ export function AppearanceSection() {
             />
           }
         />
+      </SettingsGroup>
+      <SettingsGroup title="Theme colour">
+        <SettingsRow
+          title="Tint"
+          keywords="theme color colour accent wallpaper personalise"
+          description={
+            preferences.theme === "image" && !preferences.imageColor
+              ? "This image has no strong colour, so the theme stays neutral."
+              : "Colours the window, pages and menus. Text stays as easy to read."
+          }
+          control={
+            <OptionSelect
+              label="Tint"
+              value={preferences.theme}
+              options={
+                preferences.hasImage ? themes : themes.filter((theme) => theme.id !== "image")
+              }
+              onChange={(theme) => changeCanvas({ theme })}
+            />
+          }
+        />
+        {preferences.theme === "custom" ? (
+          <SettingsRow
+            title="Tint colour"
+            keywords="theme color custom hex"
+            description="Hanoki uses its hue and keeps its own brightness."
+            control={
+              <ColorField
+                label="Tint colour"
+                value={preferences.themeColor}
+                onValueChange={(themeColor) => previewCanvas({ themeColor })}
+                onValueCommit={(themeColor) => changeCanvas({ themeColor })}
+              />
+            }
+          />
+        ) : null}
+        {preferences.theme !== "neutral" ? (
+          <SettingsRow
+            title="Tint strength"
+            keywords="theme color colour"
+            control={
+              <Slider
+                label="Tint strength"
+                value={preferences.themeStrength}
+                format={percent}
+                onValueChange={(themeStrength) => previewCanvas({ themeStrength })}
+                onValueCommit={(themeStrength) => changeCanvas({ themeStrength })}
+              />
+            }
+          />
+        ) : null}
       </SettingsGroup>
       <SettingsGroup title="Background image">
         <SettingsRow
@@ -181,7 +260,7 @@ export function AppearanceSection() {
       <SettingsGroup>
         <SettingsRow
           title="Reset appearance"
-          description="Restore the default canvas and original grain, and remove the saved image."
+          description="Restore the default canvas, grain and neutral theme, and remove the saved image."
           control={
             <Button disabled={busy} onClick={() => void removeImage(true)}>
               Reset to defaults

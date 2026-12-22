@@ -134,7 +134,7 @@ function Page({ className, ...props }: ComponentProps<"section">) {
       data-slot="page"
       data-hk-canvas="solid"
       className={cn(
-        "relative flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-hk-page bg-hk-surface",
+        "relative flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-hk-page [background:var(--hk-page-ground)] forced-colors:[background:Canvas]",
         className,
       )}
       {...props}
@@ -143,7 +143,8 @@ function Page({ className, ...props }: ComponentProps<"section">) {
 }
 
 // overlay: the head floats over a page that scrolls beneath it, fading from the surface to
-// clear. The fade runs past the head and lets pointers through; the content pads its own top.
+// clear. The fade runs past the head and lets pointers through; the content pads its own top and
+// takes `hk-under-head`, which does the fading where the page is see-through.
 function PageHeader({
   actions,
   overlay = false,
@@ -158,7 +159,7 @@ function PageHeader({
       className={cn(
         "flex h-9.5 shrink-0 items-center gap-0.5 ps-2.5 pe-1.5",
         "data-overlay:absolute data-overlay:inset-x-0 data-overlay:top-0 data-overlay:z-10",
-        "data-overlay:before:pointer-events-none data-overlay:before:absolute data-overlay:before:inset-x-0 data-overlay:before:top-0 data-overlay:before:-z-10 data-overlay:before:h-13 data-overlay:before:bg-linear-to-b data-overlay:before:from-hk-surface data-overlay:before:from-55% data-overlay:before:to-transparent data-overlay:before:content-['']",
+        "data-overlay:before:pointer-events-none data-overlay:before:absolute data-overlay:before:inset-x-0 data-overlay:before:top-0 data-overlay:before:-z-10 data-overlay:before:h-13 data-overlay:before:[background:var(--hk-page-head)] data-overlay:before:[mask-image:linear-gradient(to_bottom,#000_55%,transparent)] data-overlay:before:content-['']",
         className,
       )}
       {...props}

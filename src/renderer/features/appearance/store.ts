@@ -1,11 +1,14 @@
 import { create } from "zustand";
 import { isCanvasMaterial, type CanvasMaterial } from "@shared/canvas";
 import { background, makeBackground } from "./image";
-import { measureGlare } from "./scrim";
+import { applyTheme } from "./theme";
+import { readWallpaper } from "./wallpaper";
 
 export type ImageEffect = "none" | "pixel" | "dither" | "ascii" | "noise";
 
-interface Preferences {
+export type ThemeColor = "neutral" | "image" | "custom";
+
+export interface Preferences {
   material: CanvasMaterial;
   tint: number;
   glassTint: number;
@@ -13,6 +16,14 @@ interface Preferences {
   strength: number;
   opacity: number;
   hasImage: boolean;
+  // Percent of the wallpaper that shows through the page.
+  pageTransparency: number;
+  theme: ThemeColor;
+  themeColor: string;
+  themeStrength: number;
+  // Kept from the image, so the theme is right before the image has loaded.
+  imageColor: string | null;
+  imageSecondColor: string | null;
 }
 
 const defaults: Preferences = {
@@ -23,6 +34,12 @@ const defaults: Preferences = {
   strength: 100,
   opacity: 25,
   hasImage: false,
+  pageTransparency: 0,
+  theme: "neutral",
+  themeColor: "#5b7fb0",
+  themeStrength: 50,
+  imageColor: null,
+  imageSecondColor: null,
 };
 // Native materials already tint the backdrop. Keep the clear window's tint separate.
 export function tintKey(material: CanvasMaterial) {
@@ -47,6 +64,8 @@ function load(): Preferences {
 interface Appearance {
   preferences: Preferences;
   url?: string;
+  // The blurred copy behind the page.
+  softUrl?: string;
   // How light the image's bright parts are, 0–255. Sets the scrim.
   glare: number;
   effect: ImageEffect;
@@ -96,10 +115,20 @@ function applyMaterial(material: CanvasMaterial) {
 }
 
 async function display(blob?: Blob, effect: ImageEffect = "none") {
-  const glare = blob ? await measureGlare(blob) : 0;
-  const old = getState().url;
-  setState({ url: blob ? URL.createObjectURL(blob) : undefined, effect, glare });
-  if (old) URL.revokeObjectURL(old);
+  const wallpaper = blob ? await readWallpaper(blob) : undefined;
+  const { url, softUrl } = getState();
+  setState({
+    url: blob ? URL.createObjectURL(blob) : undefined,
+    softUrl: wallpaper?.soft ? URL.createObjectURL(wallpaper.soft) : undefined,
+    glare: wallpaper?.glare ?? 0,
+    effect,
+  });
+  if (url) URL.revokeObjectURL(url);
+  if (softUrl) URL.revokeObjectURL(softUrl);
+  const [imageColor = null, imageSecondColor = null] = wallpaper?.colors ?? [];
+  const saved = getState().preferences;
+  if (imageColor !== saved.imageColor || imageSecondColor !== saved.imageSecondColor)
+    changeCanvas({ imageColor, imageSecondColor });
 }
 
 export async function setImage(effect: ImageEffect, file?: File) {
@@ -127,13 +156,21 @@ export async function removeImage(reset = false) {
   try {
     if (getState().preferences.hasImage) await background(null);
     await display();
-    changeCanvas(reset ? defaults : { hasImage: false });
+    const { theme } = getState().preferences;
+    changeCanvas(
+      reset ? defaults : { hasImage: false, theme: theme === "image" ? "neutral" : theme },
+    );
   } catch {
     setState({ error: "Couldn’t remove the saved background." });
   } finally {
     setState({ busy: false });
   }
 }
+
+applyTheme(initial);
+useAppearance.subscribe(({ preferences }, previous) => {
+  if (preferences !== previous.preferences) applyTheme(preferences);
+});
 
 if (initial.material !== "opaque") applyMaterial(initial.material);
 if (initial.hasImage) {

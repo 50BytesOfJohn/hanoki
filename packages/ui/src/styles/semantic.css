@@ -193,6 +193,50 @@
     0 10px 28px -10px color-mix(in oklab, #000 55%, transparent);
 }
 
+/* Tinted theme (DECISIONS.md, Theme colour): each dark ground keeps its lightness, so contrast
+   holds, and takes the tint's hue with chroma in step. A near-grey tint adds next to none. Text,
+   sage and danger stay as they are. */
+:root[data-hk-tint][data-hk-theme="dark"],
+:root[data-hk-tint] [data-hk-theme="dark"] {
+  /* The new chat's glow: the icon's two lights in the tint and a second hue, a little
+     stronger since the page is already tinted.
+     That is the image's other colour, or one as far from the tint as earth is from sage. */
+  --hk-glow-sage: oklch(
+    from var(--hk-tint) 0.8 calc((0.06 + 0.1 * var(--hk-tint-strength)) * min(1, c / 0.04)) h / 0.17
+  );
+  --hk-glow-earth: oklch(
+    from var(--hk-tint-second, oklch(from var(--hk-tint) l c calc(h - 50))) 0.61
+      calc((0.07 + 0.1 * var(--hk-tint-strength)) * min(1, c / 0.04)) h / 0.22
+  );
+  --hk-bg: oklch(
+    from var(--hk-tint) 0.1684 calc(0.1684 * 0.2 * var(--hk-tint-strength) * min(1, c / 0.04)) h
+  );
+  --hk-panel: oklch(
+    from var(--hk-tint) 0.1684 calc(0.1684 * 0.2 * var(--hk-tint-strength) * min(1, c / 0.04)) h
+  );
+  --hk-surface: oklch(
+    from var(--hk-tint) 0.2046 calc(0.2046 * 0.2 * var(--hk-tint-strength) * min(1, c / 0.04)) h
+  );
+  --hk-pop: oklch(
+    from var(--hk-tint) 0.2727 calc(0.2727 * 0.2 * var(--hk-tint-strength) * min(1, c / 0.04)) h
+  );
+  --hk-line: oklch(
+    from var(--hk-tint) 0.3052 calc(0.3052 * 0.2 * var(--hk-tint-strength) * min(1, c / 0.04)) h
+  );
+  --hk-raise: oklch(
+    from var(--hk-tint) 0.2645 calc(0.2645 * 0.2 * var(--hk-tint-strength) * min(1, c / 0.04)) h
+  );
+  --hk-solid-field: oklch(
+    from var(--hk-tint) 0.2562 calc(0.2562 * 0.2 * var(--hk-tint-strength) * min(1, c / 0.04)) h
+  );
+  --hk-solid-field-hover: oklch(
+    from var(--hk-tint) 0.2891 calc(0.2891 * 0.2 * var(--hk-tint-strength) * min(1, c / 0.04)) h
+  );
+  --hk-solid-field-pressed: oklch(
+    from var(--hk-tint) 0.3211 calc(0.3211 * 0.2 * var(--hk-tint-strength) * min(1, c / 0.04)) h
+  );
+}
+
 /* Fields and secondary buttons (DECISIONS.md, Controls on the canvas). Solid by default. */
 :where(:root),
 [data-hk-theme],
@@ -205,16 +249,31 @@
   --hk-field-edge: none;
 }
 
+:where(:root),
+[data-hk-theme] {
+  --hk-page-ground: var(--hk-surface);
+  --hk-page-head: var(--hk-page-ground);
+  --hk-page-mask: none;
+}
+
 /* Where an image or the desktop shows through, a solid grey reads as a patch. The ink strengths
    land on the solid dark fills when the panel is behind them. */
 @media not (prefers-reduced-transparency: reduce) {
   [data-hk-canvas="clear"] {
+    --hk-page-ground: var(--hk-page-canvas, var(--hk-surface));
+    --hk-page-head: var(--hk-page-ground);
     --hk-field: color-mix(in oklab, var(--hk-ink) 9%, transparent);
     --hk-field-hover: color-mix(in oklab, var(--hk-ink) 13%, transparent);
     --hk-field-pressed: color-mix(in oklab, var(--hk-ink) 17%, transparent);
     --hk-field-open: var(--hk-field-pressed);
     --hk-field-backdrop: blur(20px) saturate(1.3);
     --hk-field-edge: inset 0 0 0 1px color-mix(in oklab, var(--hk-ink) 5%, transparent);
+  }
+
+  /* A see-through page can't cover what scrolls under its head, so the content fades out instead. */
+  [data-hk-page="clear"] {
+    --hk-page-head: none;
+    --hk-page-mask: linear-gradient(to bottom, transparent 29px, #000 52px);
   }
 }
 

@@ -35,3 +35,23 @@ it("keeps the previous background on failure, then restores the original window 
     vi.unstubAllGlobals();
   }
 });
+
+it("tints the root only for a chosen colour, and drops the image's when the image goes", async () => {
+  const root = document.documentElement;
+  changeCanvas({ theme: "image", imageColor: null });
+  expect(root.hasAttribute("data-hk-tint")).toBe(false);
+  changeCanvas({ imageColor: "#3366cc", imageSecondColor: "#cc8833", themeStrength: 40 });
+  expect(root.hasAttribute("data-hk-tint")).toBe(true);
+  expect(root.style.getPropertyValue("--hk-tint")).toBe("#3366cc");
+  expect(root.style.getPropertyValue("--hk-tint-strength")).toBe("0.4");
+  expect(root.style.getPropertyValue("--hk-tint-second")).toBe("#cc8833");
+  changeCanvas({ theme: "custom" });
+  expect(root.style.getPropertyValue("--hk-tint-second")).toBe("");
+  changeCanvas({ theme: "image" });
+  await removeImage();
+  expect(useAppearance.getState().preferences).toMatchObject({
+    theme: "neutral",
+    imageColor: null,
+  });
+  expect(root.hasAttribute("data-hk-tint")).toBe(false);
+});

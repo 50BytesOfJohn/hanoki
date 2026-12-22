@@ -629,7 +629,7 @@ function ActiveChatContent() {
           role="region"
           aria-label="Conversation"
           data-chat-conversation=""
-          className="relative min-w-0 flex-1 overflow-auto pt-9.5"
+          className="hk-under-head relative min-w-0 flex-1 overflow-auto pt-9.5"
         >
           <ChatMessageHotkeys />
 

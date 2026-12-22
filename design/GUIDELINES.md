@@ -37,7 +37,7 @@ The approved master is `brand/src/bush.png`. Both release and development use th
 
 ## Colour
 
-Grounds, surfaces and text are neutral paper and ink, so the app never turns brown or green. **Sage marks what is yours**: the current branch, kept versions and success. The seal belongs to the logo only; the interface never draws it (DECISIONS.md, The open item, round 3). **Red is used only for danger.** Everything else is ink at different strengths.
+Grounds, surfaces and text are neutral paper and ink by default. People can tint the grounds ([Theme colour](DECISIONS.md#theme-colour)); text, sage and red never change. **Sage marks what is yours**: the current branch, kept versions and success. The seal belongs to the logo only; the interface never draws it (DECISIONS.md, The open item, round 3). **Red is used only for danger.** Everything else is ink at different strengths.
 
 | Token     | Light     | Dark      | Use                                                                 |
 | --------- | --------- | --------- | ------------------------------------------------------------------- |

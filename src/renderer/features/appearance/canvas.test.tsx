@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, renderHook } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
-import { Canvas, useCanvasGround } from "./canvas";
+import { Canvas, useCanvasGround, usePageGround } from "./canvas";
 import { previewCanvas, useAppearance } from "./store";
 
 afterEach(() => {
@@ -37,3 +37,26 @@ it("is clear only while something shows through the frame", () => {
   previewCanvas({ material: "blur" });
   expect(ground()).toBe("clear");
 });
+
+it("keeps the page solid until asked, then lets the blurred image in", () => {
+  const ground = () => renderHook(() => usePageGround()).result.current;
+  useAppearance.setState({ softUrl: "blob:soft" });
+  expect(ground()).toEqual({});
+  previewCanvas({ pageTransparency: 12 });
+  expect(JSON.stringify(ground())).toContain("blob:soft");
+  expect(ground()["data-hk-page"]).toBeUndefined();
+});
+
+it.each(["transparent", "blur", "frost"] as const)(
+  "makes the page see-through over the %s material, with or without an image",
+  (material) => {
+    previewCanvas({ material, pageTransparency: 12 });
+    const { result } = renderHook(() => usePageGround());
+    expect(result.current).toEqual({
+      "data-hk-page": "clear",
+      style: {
+        "--hk-page-canvas": "color-mix(in srgb, var(--hk-surface) 88.0%, transparent)",
+      },
+    });
+  },
+);

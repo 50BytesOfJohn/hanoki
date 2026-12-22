@@ -448,9 +448,24 @@ Solid dark fields read as patches once an image or the desktop shows through the
 | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Where         | Fields and secondary buttons on the frame, and beside Settings' sections, while a background image or a window material shows                                                |
 | Material      | Ink at 9%, 13% on hover, 17% pressed or open; a 20 px blur at 130% saturation; a 1 px inner edge of ink at 5%. Over the bare panel it matches the solid fills                |
-| Stays solid   | The default window, pages, dialogs and popovers, and everything under reduced transparency                                                                                   |
+| Stays solid   | The default window, pages (unless made see-through, Theme colour), dialogs and popovers, and everything under reduced transparency                                           |
 | Bright images | The panel's colour is laid over the image until its bright parts (95th percentile) are no lighter than `#474747`, where muted text reads at 4.5:1. Dark images are untouched |
 | Tokens        | `--hk-field*` choose between `--hk-solid-field*` and glass by `data-hk-canvas`; `--hk-field-backdrop`, `--hk-field-edge`                                                     |
+
+## Theme colour
+
+A tint for the whole window, chosen by the person. Neutral stays the default. This amends “the app never turns green or brown” (Layout, Moss and Hinoki): neutral by default, tinted only by choice.
+
+|                   | Decision                                                                                                                                                                                                                           |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Choices           | Neutral, From background image, Custom. Custom works without an image                                                                                                                                                              |
+| Method            | Every dark ground keeps its OKLCH lightness and takes the tint's hue, with chroma in step with lightness (up to 20% of it, 10% by default). Contrast stays within 2% of neutral                                                    |
+| Colour from image | Material Color Utilities ranks the image's colours; the first tints the grounds, never its palettes. An image without colour leaves the theme neutral                                                                              |
+| New chat glow     | Follows the tint, a little stronger than sage and earth so it shows on a tinted page: the tint from the top left, the image's second colour (or a hue 50° away) from the bottom right. Neutral keeps sage and earth                |
+| Never tinted      | Text, sage and red. Sage means yours and red means danger, whatever the theme                                                                                                                                                      |
+| Page transparency | 0% by default, up to 30%: a copy of the image blurred once in advance, dimmed as the canvas dims it. Over a window material the page itself is see-through, and content fades out under its head. Solid under reduced transparency |
+| Tokens            | `data-hk-tint`, `--hk-tint`, `--hk-tint-second` and `--hk-tint-strength` on the root; `--hk-page-ground` for the page                                                                                                              |
+| Component         | `ColorField`: a field with the colour and its hex, the picker in a popover                                                                                                                                                         |
 
 ## Open
 

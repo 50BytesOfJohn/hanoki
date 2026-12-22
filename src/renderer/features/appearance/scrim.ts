@@ -21,24 +21,6 @@ export function glareOf(data: Uint8ClampedArray) {
   return light[Math.floor(light.length * 0.95)] ?? 0;
 }
 
-/** Measured small, so fine texture (dither, ASCII) counts as the tone it averages to. */
-export async function measureGlare(image: Blob) {
-  try {
-    const size = 64;
-    const bitmap = await createImageBitmap(image, {
-      resizeWidth: size,
-      resizeHeight: size,
-      resizeQuality: "high",
-    });
-    const ctx = new OffscreenCanvas(size, size).getContext("2d")!;
-    ctx.drawImage(bitmap, 0, 0);
-    bitmap.close();
-    return glareOf(ctx.getImageData(0, 0, size, size).data);
-  } catch {
-    return 0;
-  }
-}
-
 /** How much panel to lay over an image at `opacity` percent. Dark images need none. */
 export function scrimFor(glare: number, opacity: number) {
   const lift = ((glare - PANEL) * opacity) / 100;

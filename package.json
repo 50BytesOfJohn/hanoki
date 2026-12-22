@@ -70,6 +70,7 @@
     "@hono/node-server": "^2.1.11",
     "@hugeicons/core-free-icons": "^4.4.0",
     "@hugeicons/react": "^1.1.10",
+    "@material/material-color-utilities": "^0.4.0",
     "@openrouter/ai-sdk-provider": "^3.1.0",
     "@streamdown/code": "^2.0.1",
     "@tanstack/react-form": "^1.33.5",

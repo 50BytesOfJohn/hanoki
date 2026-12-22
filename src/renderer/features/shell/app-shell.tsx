@@ -1,4 +1,4 @@
-import { Canvas, useCanvasGround } from "@/features/appearance/canvas";
+import { Canvas, useCanvasGround, usePageGround } from "@/features/appearance/canvas";
 import type * as React from "react";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { cn } from "cn";
@@ -51,6 +51,7 @@ function ShellFrame({
   const rightSlot = useShellSlotRef("right-sidebar");
   const statusSlot = useShellSlotRef("status-bar");
   const ground = useCanvasGround();
+  const pageGround = usePageGround();
 
   useHotkey("Mod+B", toggleLeft, { ignoreInputs: false });
   useHotkey("Mod+Alt+B", toggleRight, { ignoreInputs: false });
@@ -68,7 +69,8 @@ function ShellFrame({
       data-hk-density="compact"
       data-hk-canvas={ground}
       className="relative isolate grid h-full w-full overflow-hidden bg-transparent"
-      style={style}
+      data-hk-page={pageGround["data-hk-page"]}
+      style={{ ...style, ...pageGround.style }}
     >
       <Canvas frame />
       <header className="col-span-full flex min-w-0 items-center pe-2 [-webkit-app-region:drag]">

@@ -1,5 +1,5 @@
 // Glow: the app icon's light behind an empty page. Sage from the top left, earth from the bottom
-// right, under a fine grain. Decoration only: it fills the nearest positioned parent, so later
+// right, under a fine grain; in a tinted theme, the tint's colours. Decoration only: it fills the nearest positioned parent, so later
 // siblings need `relative` to paint above it.
 import type { ComponentProps } from "react";
 
