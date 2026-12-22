@@ -21,6 +21,8 @@
 // </DialogContent>
 // A small window (Settings): <DialogContent size="l" ground="frame"> takes the frame's ground, and a
 // Page inside it is the lighter card.
+// Search: <DialogContent size="command" ground="frame"> holds a Command as its page, 640 px wide with
+// the picker's 6 px gutter, and KeyHints under it.
 // A Dialog or AlertDialog inside another's content opens above it, and the one below steps back.
 import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import {
@@ -44,7 +46,7 @@ import {
 } from "../lib/dialog";
 import { ButtonContent, buttonClassName, buttonLook, type ButtonVariant } from "./button";
 
-type DialogSize = "m" | "l";
+type DialogSize = "m" | "l" | "command";
 
 function DialogContent({
   size = "m",

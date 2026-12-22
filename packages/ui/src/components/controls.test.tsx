@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { Button } from "./button";
+import { CommandMatch } from "./command";
 import { Input } from "./input";
 import {
   Menu,
@@ -32,6 +33,25 @@ function Scope({ children }: { children: ReactNode }) {
     </div>
   );
 }
+
+describe("CommandMatch", () => {
+  it("marks the ranges and keeps the whole name", () => {
+    const { container } = render(
+      <CommandMatch
+        text="Letter to Hana"
+        ranges={[
+          [0, 3],
+          [10, 14],
+        ]}
+      />,
+    );
+    expect(container.textContent).toBe("Letter to Hana");
+    expect([...container.querySelectorAll("mark")].map((mark) => mark.textContent)).toEqual([
+      "Let",
+      "Hana",
+    ]);
+  });
+});
 
 describe("Button", () => {
   it("defaults to a secondary M button and keeps a caller's class", () => {

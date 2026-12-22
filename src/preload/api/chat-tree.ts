@@ -8,6 +8,7 @@ type ChatTreeApi = Pick<
   | "getChatTreeUiState"
   | "setChatTreeUiState"
   | "deleteChatTreeItems"
+  | "searchText"
 >;
 
 export function createChatTreeApi(): ChatTreeApi {
@@ -20,5 +21,7 @@ export function createChatTreeApi(): ChatTreeApi {
       invokeIpc(IPC_CHANNELS.chatTree.setUiState, workspaceId, expandedFolderIds),
     deleteChatTreeItems: (workspaceId, items) =>
       invokeIpc(IPC_CHANNELS.chatTree.deleteItems, workspaceId, items),
+    searchText: (workspaceId, query, type) =>
+      invokeIpc(IPC_CHANNELS.chatTree.searchText, workspaceId, query, type),
   };
 }

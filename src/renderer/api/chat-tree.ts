@@ -1,4 +1,4 @@
-import type { ChatTreeItemRef } from "@shared/ipc";
+import type { ChatTreeItemRef, TextSearchItemType } from "@shared/ipc";
 import "../lib/electron-api";
 import { parseWorkspaceId } from "@shared/workspace/workspace-id";
 
@@ -19,6 +19,15 @@ export const chatTreeApi = {
     }
 
     return window.electronAPI.getChatTreeChildren(parsedWorkspaceId.value, parentFolderId);
+  },
+
+  searchText(workspaceId: string, query: string, type: TextSearchItemType | null) {
+    const parsedWorkspaceId = parseWorkspaceId(workspaceId);
+    if (!parsedWorkspaceId.ok) {
+      throw new Error(parsedWorkspaceId.error);
+    }
+
+    return window.electronAPI.searchText(parsedWorkspaceId.value, query, type);
   },
 
   getUiState(workspaceId: string) {

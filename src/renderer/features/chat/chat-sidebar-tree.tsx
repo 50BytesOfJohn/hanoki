@@ -85,7 +85,7 @@ import { useCloneChat } from "@/mutations/chats";
 import { useCreateFolder } from "@/mutations/folders";
 import { useCreateTerminal } from "@/mutations/terminals";
 import { useCreateWorkflow } from "@/mutations/workflows";
-import { ITEM_TYPE_ICONS } from "@/features/items/item-type-icon";
+import { ITEM_TYPE_ICONS, ITEM_TYPE_PLURALS } from "@/features/items/item-type-icon";
 import {
   useCreateMarkdown,
   useExportMarkdownNotesFolder,
@@ -113,7 +113,6 @@ import { DEFAULT_MARKDOWN_TITLE } from "@shared/markdown/title-source";
 import { DEFAULT_WORKFLOW_TITLE } from "@shared/workflow/graph";
 import { preloadChatHistory } from "./chat-messages-events";
 import { useChatTreeSort } from "./use-chat-tree-sort";
-import { ChatSearchDialog } from "./chat-search-dialog";
 import { getTwig, type Twig } from "./chat-tree-twig";
 import { CHAT_DRAG_FORMAT, ChatTabsSidebarList, useChatTabsPosition } from "./chat-tabs";
 import { subscribeToChatTreeChanges } from "../items/item-title-events";
@@ -360,8 +359,6 @@ function ChatSidebarTreeInner({
   const [pendingDeleteItems, setPendingDeleteItems] = React.useState<ChatTreeItemRef[] | null>(
     null,
   );
-  const searchOpen = useShellPreferences((s) => s.searchOpen);
-  const setSearchOpen = useShellPreferences((s) => s.setSearchOpen);
   const [isRootLoaded, setIsRootLoaded] = React.useState(false);
   const selectedItemIdSet = React.useMemo(() => new Set(selectedItems), [selectedItems]);
 
@@ -1057,12 +1054,6 @@ function ChatSidebarTreeInner({
           </PanelScroll>
         )}
       </>
-      <ChatSearchDialog
-        workspaceId={workspaceId}
-        open={searchOpen}
-        onOpenChange={setSearchOpen}
-        onSelectChat={(chatId) => openItem(chatId, "chat")}
-      />
       <DeleteTreeItemsDialog
         items={pendingDeleteItems}
         isPending={deleteItemsMutation.isPending}
@@ -1176,10 +1167,10 @@ export function flattenSnapshotItems(snapshot: ChatTreeSnapshot): ItemInfo[] {
 
 const ACTIVITY_TYPES: { value: ActivityType; label: string }[] = [
   { value: "all", label: "Everything" },
-  { value: "chat", label: "Chats" },
-  { value: "markdown", label: "Notes" },
-  { value: "workflow", label: "Workflows" },
-  { value: "terminal", label: "Terminals" },
+  { value: "chat", label: ITEM_TYPE_PLURALS.chat },
+  { value: "markdown", label: ITEM_TYPE_PLURALS.markdown },
+  { value: "workflow", label: ITEM_TYPE_PLURALS.workflow },
+  { value: "terminal", label: ITEM_TYPE_PLURALS.terminal },
 ];
 
 // Activity's view options: one type at a time, remembered. Text only, a tick on the choice.
@@ -1238,8 +1229,6 @@ function ChatSidebarActivity({ workspaceId }: { workspaceId: string }) {
   const deleteItemsMutation = useDeleteChatTreeItems();
   const renameChatTreeItem = useRenameChatTreeItem();
 
-  const searchOpen = useShellPreferences((s) => s.searchOpen);
-  const setSearchOpen = useShellPreferences((s) => s.setSearchOpen);
   const [pendingDeleteItems, setPendingDeleteItems] = React.useState<ChatTreeItemRef[] | null>(
     null,
   );
@@ -1439,12 +1428,6 @@ function ChatSidebarActivity({ workspaceId }: { workspaceId: string }) {
           </PanelScroll>
         )}
       </>
-      <ChatSearchDialog
-        workspaceId={workspaceId}
-        open={searchOpen}
-        onOpenChange={setSearchOpen}
-        onSelectChat={(chatId) => openItem(chatId, "chat")}
-      />
       <DeleteTreeItemsDialog
         items={pendingDeleteItems}
         isPending={deleteItemsMutation.isPending}
@@ -1597,7 +1580,7 @@ function ChatTreeItemRow({
   );
 }
 
-function selectActiveItemId(state: WorkspaceStoreState): string | null {
+export function selectActiveItemId(state: WorkspaceStoreState): string | null {
   const activeTab = state.tabs.find((tab) => tab.id === state.activeTabId);
   return activeTab ? getFocusedPane(activeTab).itemId : null;
 }

@@ -120,6 +120,29 @@ export const messages = sqliteTable(
   ],
 );
 
+/**
+ * What text search can find: a row for each message and note, newest last. The words themselves
+ * are in `search_texts_fts`, an FTS5 table with the same row ids that Drizzle can't describe.
+ *
+ * Triggers on `messages` and `items` keep both up to date. SQLite drops a table's triggers with
+ * the table, so a migration that rebuilds either one has to create them again (0005_search_texts).
+ */
+export const searchTexts = sqliteTable(
+  "search_texts",
+  {
+    id: integer("id").primaryKey(),
+    itemId: text("item_id")
+      .notNull()
+      .references(() => items.id, { onDelete: "cascade" }),
+    // Null for a note: its text is the item's.
+    messageId: text("message_id").references(() => messages.id, { onDelete: "cascade" }),
+  },
+  (table) => [
+    index("search_texts_item_id_idx").on(table.itemId),
+    uniqueIndex("search_texts_message_id_idx").on(table.messageId),
+  ],
+);
+
 export const assets = sqliteTable(
   "assets",
   {

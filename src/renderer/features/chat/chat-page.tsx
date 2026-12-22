@@ -10,6 +10,7 @@ import type { Editor } from "@tiptap/core";
 import { useQuery } from "@tanstack/react-query";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { useDebouncedCallback } from "@tanstack/react-pacer";
+
 import { ArrowDown01Icon, ArrowUp02Icon, StopIcon } from "@hugeicons/core-free-icons";
 import { toastManager } from "@/components/ui/toast";
 import {
@@ -68,6 +69,7 @@ import { ChatMessageQueue } from "./chat-message-queue";
 import { ChatMessageHotkeys } from "./chat-message-hotkeys";
 import { useWorkspaceStore } from "../workspace/store";
 import { Conversation } from "./conversation";
+import { useAnswerMessageReveal } from "./message-reveal";
 import { useSumiPromptActions } from "./sumi-prompt-action";
 import { ComposerPlusMenu } from "./composer-plus-menu";
 import { ChatComposerEditor } from "./tiptap-editor";
@@ -252,6 +254,7 @@ function ActiveChatContent() {
   const isStreaming = useChatIsStreaming();
   const isActiveTab = useIsActiveChatTab();
   const isActivePane = useIsActiveChatPane();
+  useAnswerMessageReveal(isActivePane);
   const { containerRef, anchorRef, scrollToBottom } = useScrollToBottom(
     chatId,
     isStreaming,

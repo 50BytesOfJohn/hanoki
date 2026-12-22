@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { fuzzySearch } from "./fuzzy-search";
+import { fuzzySearch, getMatchRanges } from "./fuzzy-search";
 
 const models = [
   { name: "DeepSeek V4 Pro", id: "deepseek/deepseek-v4-pro" },
@@ -63,5 +63,46 @@ describe("fuzzySearch", () => {
 
   it("returns nothing when nothing is close", () => {
     expect(search("llama")).toEqual([]);
+  });
+});
+
+describe("accents", () => {
+  const find = (query: string) =>
+    fuzzySearch([{ name: "Żółw i łódź" }, { name: "Café notes" }], query, (item) => [
+      { text: item.name },
+    ]).map((item) => item.name);
+
+  it("finds accented names without them, and the reverse", () => {
+    expect(find("zolw")).toEqual(["Żółw i łódź"]);
+    expect(find("cafe")).toEqual(["Café notes"]);
+    expect(find("nótes")).toEqual(["Café notes"]);
+  });
+});
+
+describe("getMatchRanges", () => {
+  const marked = (text: string, query: string) =>
+    getMatchRanges(text, query).map(([start, end]) => text.slice(start, end));
+
+  it("marks each word of the query, in the order of the name", () => {
+    expect(marked("Letter to Hana", "hana let")).toEqual(["Let", "Hana"]);
+  });
+
+  it("prefers the start of a word", () => {
+    expect(getMatchRanges("Smart art", "art")).toEqual([[6, 9]]);
+    expect(getMatchRanges("Smart", "art")).toEqual([[2, 5]]);
+  });
+
+  it("joins overlapping words", () => {
+    expect(marked("Notebook", "note notebook")).toEqual(["Notebook"]);
+  });
+
+  it("marks accented letters, composed or not", () => {
+    expect(marked("Mój Żółw", "zolw")).toEqual(["Żółw"]);
+    expect(marked("Cafe\u0301 notes", "cafe")).toEqual(["Cafe\u0301"]);
+  });
+
+  it("marks nothing for a misspelling or an empty query", () => {
+    expect(marked("Sonnet", "sonet")).toEqual([]);
+    expect(marked("Sonnet", " ")).toEqual([]);
   });
 });

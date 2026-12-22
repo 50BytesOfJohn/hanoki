@@ -13,3 +13,18 @@ export const ITEM_TYPE_ICONS: Record<ItemType, IconSvgElement> = {
   markdown: FileScriptIcon,
   workflow: FlowConnectionIcon,
 };
+
+export const ITEM_TYPE_NAMES: Record<ItemType, string> = {
+  chat: "Chat",
+  terminal: "Terminal",
+  markdown: "Note",
+  workflow: "Workflow",
+};
+
+/** What a list of them is called. */
+export const ITEM_TYPE_PLURALS: Record<ItemType, string> = {
+  chat: "Chats",
+  terminal: "Terminals",
+  markdown: "Notes",
+  workflow: "Workflows",
+};

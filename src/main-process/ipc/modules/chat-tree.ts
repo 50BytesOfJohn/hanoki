@@ -5,6 +5,8 @@ import {
   type ChatTreeSnapshot,
   type ChatTreeUiState,
   type DeleteChatTreeItemsResult,
+  type TextSearchItemType,
+  type TextSearchMatch,
 } from "@shared/ipc";
 import { parseChatId } from "@shared/chat/chat-id";
 import { parseFolderId } from "@shared/folder/folder-id";
@@ -100,6 +102,20 @@ function parseChatTreeItemRefs(input: unknown): ChatTreeItemRef[] {
   return items;
 }
 
+const MAX_TEXT_QUERY_LENGTH = 500;
+
+function parseTextQuery(input: unknown): string {
+  if (typeof input !== "string" || input.length > MAX_TEXT_QUERY_LENGTH) {
+    throw AppError.badRequest(`Search query must be up to ${MAX_TEXT_QUERY_LENGTH} characters.`);
+  }
+  return input;
+}
+
+function parseTextSearchItemType(input: unknown): TextSearchItemType | null {
+  if (input === null || input === "chat" || input === "markdown") return input;
+  throw AppError.badRequest("Text search type must be 'chat', 'markdown' or null.");
+}
+
 export function registerChatTreeIpcModule(
   context: IpcHandlerContext,
   registeredChannels: Set<string>,
@@ -161,6 +177,24 @@ export function registerChatTreeIpcModule(
         await services.terminals.pruneMissingItems();
         return result;
       },
+    },
+  );
+
+  registerInvokeHandler<[string, string, TextSearchItemType | null], TextSearchMatch[]>(
+    context,
+    registeredChannels,
+    {
+      channel: IPC_CHANNELS.chatTree.searchText,
+      parseArgs: (args) => {
+        expectArgCount(args, 3);
+        return [
+          parseValidWorkspaceId(args[0]),
+          parseTextQuery(args[1]),
+          parseTextSearchItemType(args[2]),
+        ];
+      },
+      handler: ({ services }, _event, workspaceId, query, type) =>
+        services.chatTree.searchText(workspaceId, query, type),
     },
   );
 }

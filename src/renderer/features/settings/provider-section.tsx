@@ -232,7 +232,7 @@ function ModelsGroup({ providerId, catalogId }: { providerId: string; catalogId:
   );
   const visible = useMemo(() => {
     // While searching, the best matches lead and the chosen order breaks ties.
-    const ranked = searchIndex.search(deferredSearch, compareBy(sortOrder));
+    const ranked = searchIndex.search(deferredSearch, { compareTies: compareBy(sortOrder) });
     return onlyOn ? ranked.filter((entry) => entry.model.isEnabled) : ranked;
   }, [deferredSearch, searchIndex, onlyOn, sortOrder]);
 

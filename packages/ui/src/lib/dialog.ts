@@ -6,6 +6,7 @@ import { cn } from "./cn";
 const dialogContentClassName = cn(
   "fixed inset-0 m-auto flex h-fit max-h-[calc(100dvh-48px)] w-(--hk-dialog-width) max-w-[calc(100vw-32px)] flex-col rounded-hk-sheet bg-hk-pop text-hk-ui text-hk-ink shadow-hk-dialog outline-none",
   "[--hk-dialog-width:480px] [--hk-dialog-title:15px] data-[size=s]:[--hk-dialog-width:360px] data-[size=s]:[--hk-dialog-title:14px]",
+  "data-[size=command]:[--hk-dialog-width:640px] data-[size=command]:h-116 data-[size=command]:p-1.5 data-[size=command]:pb-0",
   "data-[size=l]:inset-8 data-[size=l]:my-0 data-[size=l]:h-auto data-[size=l]:max-h-none data-[size=l]:w-auto data-[size=l]:max-w-310",
   // Pop: opacity and scale .96 → 1; a large dialog from .985, so a big surface doesn't zoom.
   "transition-[opacity,scale,translate] duration-(--hk-motion-dialog-in) ease-hk",

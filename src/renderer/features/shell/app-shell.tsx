@@ -9,6 +9,7 @@ import { ChatTabsBar, useChatTabsPosition } from "@/features/chat/chat-tabs";
 import { WINDOW_TRAFFIC_LIGHTS_SPACER } from "@shared/window-chrome";
 import { openNewTab } from "@/features/new-tab/open-new-tab";
 import { StatusBarMascot } from "@/features/mascot/status-bar-mascot";
+import { SearchDialog } from "@/features/search/search-dialog";
 import { SettingsDialog } from "@/features/settings/settings-dialog";
 import { LeftRail } from "./left-rail";
 import { RightRail } from "./right-rail";
@@ -35,6 +36,7 @@ export function AppShell({
     <ShellSlotsProvider>
       <ShellFrame leftSidebar={leftSidebar}>{children}</ShellFrame>
       <SettingsDialog />
+      <SearchDialog />
     </ShellSlotsProvider>
   );
 }
@@ -50,7 +52,6 @@ function ShellFrame({
   const { kind: rightKind, panelName, isOpen: rightOpen } = useRightSidebar();
   const toggleLeft = useShellPreferences((s) => s.toggleLeft);
   const toggleRight = useShellPreferences((s) => s.toggleRight);
-  const setSearchOpen = useShellPreferences((s) => s.setSearchOpen);
   const tabsOnTop = useChatTabsPosition() !== "sidebar" || !leftOpen;
   const rightSlot = useShellSlotRef("right-sidebar");
   const statusSlot = useShellSlotRef("status-bar");
@@ -59,7 +60,6 @@ function ShellFrame({
 
   useHotkey("Mod+B", toggleLeft, { ignoreInputs: false });
   useHotkey("Mod+Alt+B", toggleRight, { enabled: rightKind !== null, ignoreInputs: false });
-  useHotkey("Mod+K", () => setSearchOpen(true), { ignoreInputs: false });
 
   const style = {
     gridTemplateColumns: `40px ${leftOpen ? LEFT_WIDTH : 0}px minmax(0, 1fr) ${rightOpen ? RIGHT_WIDTH : 0}px 40px`,

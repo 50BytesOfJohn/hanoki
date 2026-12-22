@@ -11,6 +11,8 @@
 // Items: `size` "m" (32 px), "l" (48 px, a second line), "tile" (a block in a grid).
 // `current` puts a tick in the item's gutter; the ground is for the pointer and keyboard. A tile
 // has no gutter, so a current tile takes the sidebar's 4% ground instead, under hover.
+// CommandBar: controls between the field and the list, such as filters, on the same page.
+// CommandMatch: an item's name with the letters the search found in full ink and semibold.
 import { Search01Icon } from "@hugeicons/core-free-icons";
 import {
   Command as CommandRoot,
@@ -19,7 +21,7 @@ import {
   CommandItem as CommandItemRoot,
   CommandList as CommandListRoot,
 } from "@ui-sdk/react/command";
-import type { ComponentProps, ReactNode } from "react";
+import { Fragment, type ComponentProps, type ReactNode } from "react";
 
 import { cn } from "../lib/cn";
 import { withClassName } from "../lib/class-name";
@@ -58,6 +60,16 @@ function CommandInput({ icon = Search01Icon, end, className, ...props }: Command
       />
       {end}
     </div>
+  );
+}
+
+function CommandBar({ className, ...props }: ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="command-bar"
+      className={cn("flex shrink-0 items-center bg-hk-pop px-1.5 pb-1", className)}
+      {...props}
+    />
   );
 }
 
@@ -105,6 +117,28 @@ function CommandItem({ size = "m", current, className, children, ...props }: Com
   );
 }
 
+type MatchRange = readonly [start: number, end: number];
+
+// `ranges`: where the search matched, in order and apart. None leaves the name plain.
+function CommandMatch({
+  text,
+  ranges,
+  className,
+  ...props
+}: Omit<ComponentProps<"span">, "children"> & { text: string; ranges: readonly MatchRange[] }) {
+  return (
+    <span data-slot="command-match" className={cn("truncate", className)} {...props}>
+      {ranges.map(([start, end], index) => (
+        <Fragment key={start}>
+          {text.slice(ranges[index - 1]?.[1] ?? 0, start)}
+          <mark className="bg-transparent font-semibold text-hk-ink">{text.slice(start, end)}</mark>
+        </Fragment>
+      ))}
+      {text.slice(ranges.at(-1)?.[1] ?? 0)}
+    </span>
+  );
+}
+
 function CommandEmpty({ className, ...props }: ComponentProps<typeof CommandEmptyRoot>) {
   return (
     <CommandEmptyRoot
@@ -140,5 +174,15 @@ function KeyHint({ keys, children }: { keys: string; children: ReactNode }) {
   );
 }
 
-export { Command, CommandEmpty, CommandInput, CommandItem, CommandList, KeyHint, KeyHints };
-export type { CommandInputProps, CommandItemProps, CommandItemSize };
+export {
+  Command,
+  CommandBar,
+  CommandEmpty,
+  CommandInput,
+  CommandItem,
+  CommandList,
+  CommandMatch,
+  KeyHint,
+  KeyHints,
+};
+export type { CommandInputProps, CommandItemProps, CommandItemSize, MatchRange };

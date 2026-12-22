@@ -467,6 +467,30 @@ A tint for the whole window, chosen by the person. Neutral stays the default. Th
 | Tokens            | `data-hk-tint`, `--hk-tint`, `--hk-tint-second` and `--hk-tint-strength` on the root; `--hk-page-ground` for the page                                                                                                              |
 | Component         | `ColorField`: a field with the colour and its hex, the picker in a popover                                                                                                                                                         |
 
+## Search
+
+⌘K searched chats only, by exact letters, in a legacy dialog that didn't open with the sidebar closed. Built straight in the app from decided parts (the model picker's Frame and page, Dialogs, Empty states), without an exploration page, so its look is open to a round. Research: Superhuman, Retool and Mobbin on command palettes, Raycast and Linear on ranking and filters, and lists of generic AI-made design (pills, badges, icon tiles, gradients, accents as decoration), none of which it uses.
+
+|                      | Decision                                                                                                                                                                                                      |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Size                 | A dialog of its own size, 640 × 464 px, not L: it is glanced at, not worked in. The height never changes, so the field stays put                                                                              |
+| Finds                | Every item and folder in the workspace, by name. A folder's name also finds what is inside, last                                                                                                              |
+| Matching             | Forgives typos, accents (“zolw” finds “Żółw”) and word order. Best match first, whatever its type; the most recent on a tie. Names with only some of the words show when nothing has them all                 |
+| Marks                | The letters found are semibold in full ink. No colour. A misspelling marks nothing                                                                                                                            |
+| Row                  | Type icon, name, folder path in muted, age at the end. A tick for the open item. No type label: the icon says it (and names it for screen readers)                                                            |
+| Filters              | Words under the field: Everything, Chats, Notes, Workflows, Terminals, Folders. ⇥ and ⇧⇥ step through them. Filters without a match dim. No counts: they pushed the filters about while typing                |
+| At rest              | The most recent items. The first that isn't already open is highlighted, so ⌘K ↵ goes back                                                                                                                    |
+| Keys                 | ↵ opens, ⌘↵ or ⌘-click in a new tab. ⌘K closes it again; Esc clears the text first. The cursor lands in what was opened                                                                                       |
+| A folder             | Shows in the library, opening the sidebar if it is closed                                                                                                                                                     |
+| Nothing              | Says so, and leads back to Everything when only the filter hides the matches                                                                                                                                  |
+| Scope                | Doesn't open over another dialog, as nothing behind one may change                                                                                                                                            |
+| Inside text          | Off each time search opens: it finds far more than names do and would bury them. “Inside text” at the end of the filters or ⌘F turns it on, and so does a button when no name matches. Never mixed with names |
+| Text rows            | Two lines: the name, and the line with the words, semibold. One row a chat or note, its newest match, newest first. Only Everything, Chats and Notes are left as filters                                      |
+| Text matching        | Every word in the same message or note, from its start (“light” finds “lighthouse”). Forgives accents, not typos. From two letters. Reasoning and tool results are left out                                   |
+| Opening a text match | Scrolls the chat to the word and lights the message, switching to its branch. A note opens at its top                                                                                                         |
+
+Grouping results by type was rejected: it pushes the best match below weaker ones. Open: finding the word in an opened note, all workspaces at once, actions and settings.
+
 ## Empty states · round 1
 
 Four directions in the right sidebar and in every other place (`exploration/empty-state-round1.html`): Words (a title and a line, nothing drawn), Outline (the list's shape fading out), **Stem** and Island (the words on a soft block with an icon). Stem won: it shows what the list will hold and is no taller than the words alone. Outline reads as loading; Island looks like one more field.

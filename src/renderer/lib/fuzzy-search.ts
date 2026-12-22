@@ -8,6 +8,8 @@
  * runs over the distinct words rather than over every item.
  */
 
+import { foldForSearch } from "@shared/search/fold";
+
 export interface SearchField {
   text: string | null | undefined;
   /** How much a match here counts; the name is 1, secondary fields less. */
@@ -32,15 +34,25 @@ interface IndexedItem {
   compact: string;
 }
 
+export interface SearchOptions<T> {
+  /** Orders equally good matches; without it they keep the input order. */
+  compareTies?: (a: T, b: T) => number;
+  /**
+   * Items matching only most of the query: listed below the complete matches,
+   * or only when nothing matches completely.
+   */
+  partialMatches?: "below" | "fallback";
+}
+
 export interface SearchIndex<T> {
   items: readonly T[];
   /** Scores one query word against every item, aligned with `items`. */
   scoreToken: (token: string, options?: { allowTypos?: boolean }) => Float32Array;
   /**
-   * Filters and orders the items by how well they match the query. Ties keep
-   * the order from `compareTies`, or the input order without one.
+   * Filters and orders the items by how well they match the query. An empty
+   * query lists everything.
    */
-  search: (query: string, compareTies?: (a: T, b: T) => number) => T[];
+  search: (query: string, options?: SearchOptions<T>) => T[];
 }
 
 // Dots stay inside a token so "4.5" reads as one version, not "4" and "5".
@@ -53,7 +65,7 @@ const NUMERIC = /^[\d.]+$/;
 const TOKEN_CACHE_SIZE = 32;
 
 export function tokenizeSearchQuery(query: string): string[] {
-  return query.toLowerCase().split(QUERY_SEPARATOR).filter(Boolean);
+  return foldForSearch(query).split(QUERY_SEPARATOR).filter(Boolean);
 }
 
 export function createSearchIndex<T>(
@@ -66,7 +78,7 @@ export function createSearchIndex<T>(
     const fields: IndexedField[] = [];
     let compactText = "";
     for (const { text, weight = 1 } of getFields(item)) {
-      const normalized = text?.trim().toLowerCase();
+      const normalized = text ? foldForSearch(text.trim()) : "";
       if (!normalized) {
         continue;
       }
@@ -114,7 +126,7 @@ export function createSearchIndex<T>(
   const index: SearchIndex<T> = {
     items,
     scoreToken,
-    search: (query, compareTies) => rankItems(index, query, compareTies),
+    search: (query, options) => rankItems(index, query, options),
   };
   return index;
 }
@@ -159,7 +171,7 @@ export function compareSearchSummaries(a: SearchSummary, b: SearchSummary): numb
 function rankItems<T>(
   index: SearchIndex<T>,
   query: string,
-  compareTies?: (a: T, b: T) => number,
+  { compareTies, partialMatches = "below" }: SearchOptions<T> = {},
 ): T[] {
   const tokens = tokenizeSearchQuery(query);
   if (tokens.length === 0) {
@@ -179,7 +191,12 @@ function rankItems<T>(
     }
   }
 
-  return results
+  const listed =
+    partialMatches === "fallback" && results.some((result) => result.summary.isComplete)
+      ? results.filter((result) => result.summary.isComplete)
+      : results;
+
+  return listed
     .sort(
       (a, b) =>
         compareSearchSummaries(a.summary, b.summary) ||
@@ -189,6 +206,56 @@ function rankItems<T>(
     .map((result) => result.item);
 }
 
+/**
+ * Where the query's words appear in `text`, for marking them: the start of a word when there is
+ * one, else anywhere. In order, overlaps joined. A misspelled word marks nothing.
+ */
+export function getMatchRanges(text: string, query: string): [start: number, end: number][] {
+  const tokens = tokenizeSearchQuery(query);
+  if (tokens.length === 0) return [];
+
+  // Folding can change a letter's length, so each folded unit remembers where it came from.
+  let folded = "";
+  const starts: number[] = [];
+  const ends: number[] = [];
+  let offset = 0;
+  for (const letter of text) {
+    const end = offset + letter.length;
+    const foldedLetter = foldForSearch(letter);
+    for (let unit = 0; unit < foldedLetter.length; unit += 1) {
+      starts.push(offset);
+      ends.push(end);
+    }
+    // A combining mark belongs to the letter before it.
+    if (foldedLetter === "" && ends.length > 0) ends[ends.length - 1] = end;
+    folded += foldedLetter;
+    offset = end;
+  }
+
+  const ranges: [number, number][] = [];
+  for (const token of tokens) {
+    const at = findToken(folded, token);
+    if (at !== -1) ranges.push([starts[at]!, ends[at + token.length - 1]!]);
+  }
+  ranges.sort((a, b) => a[0] - b[0]);
+
+  const joined: [number, number][] = [];
+  for (const range of ranges) {
+    const last = joined.at(-1);
+    if (last && range[0] <= last[1]) last[1] = Math.max(last[1], range[1]);
+    else joined.push(range);
+  }
+  return joined;
+}
+
+function findToken(folded: string, token: string): number {
+  const first = folded.indexOf(token);
+  for (let at = first; at !== -1; at = folded.indexOf(token, at + 1)) {
+    if (at === 0 || WORD_SEPARATOR.test(folded[at - 1]!)) return at;
+  }
+  return first;
+}
+
 /** One-off search; build an index instead when the list outlives a keystroke. */
 export function fuzzySearch<T>(
   items: readonly T[],
@@ -196,7 +263,7 @@ export function fuzzySearch<T>(
   getFields: (item: T) => readonly SearchField[],
   compareTies?: (a: T, b: T) => number,
 ): T[] {
-  return createSearchIndex(items, getFields).search(query, compareTies);
+  return createSearchIndex(items, getFields).search(query, { compareTies });
 }
 
 /**

@@ -61,12 +61,15 @@ import type {
   NoteBacklink,
   TabsUiState,
   TabStateItem,
+  TextSearchItemType,
+  TextSearchMatch,
 } from "@shared/ipc";
 import {
   listMarkdownTitleOptions,
   listNoteBacklinks as listNoteBacklinksInRepo,
   rebuildWorkspaceNoteLinks,
 } from "../chat-tree/note-links";
+import { searchWorkspaceText } from "../search/text-search";
 import { getWorkspaceSettings, updateWorkspaceSettings } from "../workspaces/repository";
 import { getLatestUsableModelUsage } from "../models/repository";
 import { isReasoningEffort } from "@shared/models/reasoning";
@@ -88,6 +91,11 @@ export interface ChatTreeService {
   getChat(id: string): ChatInfo;
   getChatTree(workspaceId: string): ChatTreeSnapshot;
   getChatTreeChildren(workspaceId: string, parentFolderId: string | null): ChatTreeChildrenSlice;
+  searchText(
+    workspaceId: string,
+    query: string,
+    type: TextSearchItemType | null,
+  ): TextSearchMatch[];
   getChatTreeUiState(workspaceId: string): ChatTreeUiState;
   setChatTreeUiState(workspaceId: string, expandedFolderIds: string[]): ChatTreeUiState;
   getTabsUiState(workspaceId: string): TabsUiState;
@@ -602,6 +610,12 @@ export function createChatTreeService(): ChatTreeService {
 
     getChatTreeChildren(workspaceId: string, parentFolderId: string | null): ChatTreeChildrenSlice {
       return toChatTreeChildrenSlice(getChatTreeChildren(workspaceId, parentFolderId));
+    },
+
+    searchText(workspaceId, query, type): TextSearchMatch[] {
+      // A note is saved a moment after typing; search what is written, not what was.
+      flushAllPendingMarkdownContent();
+      return searchWorkspaceText(workspaceId, query, type);
     },
 
     getChatTreeUiState(workspaceId: string): ChatTreeUiState {

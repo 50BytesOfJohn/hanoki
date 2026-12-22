@@ -17,6 +17,8 @@ export const queryKeys = {
     uiState: (workspaceId: string) => [...queryKeys.chatTree.all, "uiState", workspaceId] as const,
     snapshot: (workspaceId: string) =>
       [...queryKeys.chatTree.all, "snapshot", workspaceId] as const,
+    text: (workspaceId: string, query: string, type: string | null) =>
+      [...queryKeys.chatTree.all, "text", workspaceId, query, type] as const,
   },
   chats: {
     all: ["chats"] as const,

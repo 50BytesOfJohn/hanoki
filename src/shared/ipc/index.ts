@@ -43,6 +43,7 @@ export const IPC_CHANNELS = {
     getUiState: "chatTree:getUiState",
     setUiState: "chatTree:setUiState",
     deleteItems: "chatTree:deleteItems",
+    searchText: "chatTree:searchText",
   },
   items: {
     get: "items:get",
@@ -496,6 +497,18 @@ export interface ChatTreeChildrenSlice {
   items: ItemInfo[];
 }
 
+export type TextSearchItemType = "chat" | "markdown";
+
+/** A chat or note with the words in its text, and the line they are in. */
+export interface TextSearchMatch {
+  itemId: string;
+  /** The message with the words; null in a note. */
+  messageId: string | null;
+  excerpt: string;
+  /** Where the words are in `excerpt`, in order and apart. */
+  ranges: [start: number, end: number][];
+}
+
 export interface ChatTreeUiState {
   expandedFolderIds: string[];
 }
@@ -755,6 +768,12 @@ export interface IpcApi {
     workspaceId: string,
     parentFolderId?: string | null,
   ) => Promise<ChatTreeChildrenSlice>;
+  /** Looks inside chats and notes, not at their names. */
+  searchText: (
+    workspaceId: string,
+    query: string,
+    type: TextSearchItemType | null,
+  ) => Promise<TextSearchMatch[]>;
   getChatTreeUiState: (workspaceId: string) => Promise<ChatTreeUiState>;
   setChatTreeUiState: (
     workspaceId: string,

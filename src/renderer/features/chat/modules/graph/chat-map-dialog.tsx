@@ -23,7 +23,7 @@ import {
 import { getItemQueryOptions } from "@/queries/items";
 import { queryKeys } from "@/queries/keys";
 import { useChatId } from "../../chat-context";
-import { jumpToMessage } from "../../jump-to-message";
+import { jumpWhenShown } from "../../jump-to-message";
 import { useChatMapOpen } from "./chat-map-store";
 
 const LazyChatGraphCanvas = React.lazy(() =>
@@ -124,13 +124,4 @@ function MapNote({ busy, children }: { busy?: boolean; children?: React.ReactNod
       {busy ? <Spinner /> : children}
     </div>
   );
-}
-
-// The branch the map switched to renders a moment later; look for the message for a few frames.
-function jumpWhenShown(messageId: string, frames = 30) {
-  requestAnimationFrame(() => {
-    const shown = document.querySelector(`[data-chat-message-id="${CSS.escape(messageId)}"]`);
-    if (shown) jumpToMessage(messageId);
-    else if (frames > 0) jumpWhenShown(messageId, frames - 1);
-  });
 }
