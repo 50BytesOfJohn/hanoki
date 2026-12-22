@@ -15,6 +15,11 @@ export function useUpdateProviderSecrets() {
         queryKey: queryKeys.providers.models(variables.providerId),
         exact: true,
       });
+      // Another key can mean another account.
+      void queryClient.resetQueries({
+        queryKey: queryKeys.providers.balance(variables.providerId),
+        exact: true,
+      });
     },
   });
 }

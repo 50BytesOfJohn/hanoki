@@ -35,7 +35,8 @@ import {
   useChatIsHistoryLoading,
   useChatMessages,
 } from "@/features/chat/chat-context";
-import { listProvidersQueryOptions } from "@/queries/providers";
+import { formatBalance } from "@/lib/format-balance";
+import { listProvidersQueryOptions, providerBalanceQueryOptions } from "@/queries/providers";
 import { REASONING_EFFORT_LABELS, type ReasoningEffort } from "@shared/models/reasoning";
 import { ThisChatWorkflowField, WorkflowsSidebar } from "../workflow/workflows-sidebar";
 import { ShellPortal } from "../shell/shell-slots";
@@ -218,6 +219,14 @@ function MessagesList() {
   );
 }
 
+// Prepaid credit left with the provider; nothing for those that don't report it.
+function ProviderCredit({ providerId }: { providerId: string }) {
+  const { data: balance } = useQuery(providerBalanceQueryOptions(providerId));
+  return balance ? (
+    <span className="shrink-0 tabular-nums">· {formatBalance(balance)} left</span>
+  ) : null;
+}
+
 function messageText(message: UIMessage): string {
   return message.parts
     .flatMap((part) => (part.type === "text" ? [part.text] : []))
@@ -226,7 +235,7 @@ function messageText(message: UIMessage): string {
     .trim();
 }
 
-// The status bar: which provider answers, and how full the context is.
+// The status bar: which provider answers, what credit is left there, and how full the context is.
 function ChatStatus() {
   const chatId = useChatId();
   const selection = useChatModelSelection();
@@ -248,6 +257,7 @@ function ChatStatus() {
           onClick={() => useModelPickerOpen.getState().setOpenChatId(chatId)}
         >
           <span className="truncate">{provider.displayName}</span>
+          <ProviderCredit providerId={provider.id} />
         </Button>
       ) : null}
       {percent !== null ? (

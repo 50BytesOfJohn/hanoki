@@ -54,6 +54,7 @@ import {
   buildOpenAiCompatibleModelsRequest,
   getSdkProviderRegistryEntry,
   parseOpenAiCompatibleModels,
+  ProviderHttpError,
   type ApiKeyProviderId,
   type ProviderRequestSpec,
 } from "../server/providers/sdk-provider-registry";
@@ -264,17 +265,15 @@ export function createProviderService(options?: ProviderServiceOptions): Provide
 
       const { providerDef, parsedConfig } = await resolveProviderRuntimeContext(providerRow);
       const providerEntry = getSdkProviderRegistryEntry(providerDef.id);
-      if (!providerEntry?.buildBalanceRequest || !providerEntry.parseBalance) {
+      if (!providerEntry?.fetchBalance) {
         return null;
       }
 
-      const body = await fetchJsonWithTimeout(
-        providerEntry.buildBalanceRequest(
-          getRequiredParsedSecretConfigValue(parsedConfig, "apiKey"),
-        ),
-        `${getProviderName(providerDef.id)} balance fetch`,
+      return providerEntry.fetchBalance(
+        getRequiredParsedSecretConfigValue(parsedConfig, "apiKey"),
+        (request) =>
+          fetchJsonWithTimeout(request, `${getProviderName(providerDef.id)} balance fetch`),
       );
-      return providerEntry.parseBalance(body);
     },
 
     async syncProvidersOnStartup() {
@@ -1094,7 +1093,10 @@ async function fetchJsonWithTimeout(
     });
 
     if (!response.ok) {
-      throw new Error(`${operationName} failed with status ${response.status}.`);
+      throw new ProviderHttpError(
+        `${operationName} failed with status ${response.status}.`,
+        response.status,
+      );
     }
 
     return (await response.json()) as unknown;

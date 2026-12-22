@@ -26,9 +26,24 @@ interface SdkProviderRegistryEntry {
   buildCatalogRequest?: () => ProviderRequestSpec;
   /** `catalogBody` is absent during credential tests and when the catalog fetch failed. */
   parseModels: (body: unknown, catalogBody?: unknown) => SyncProviderModelInput[];
-  /** For prepaid providers that report the key's remaining credit. */
-  buildBalanceRequest?: (apiKey: string) => ProviderRequestSpec;
-  parseBalance?: (body: unknown) => ProviderBalance;
+  /**
+   * For prepaid providers that report the key's remaining credit. Null when this
+   * key isn't allowed to see it.
+   */
+  fetchBalance?: (apiKey: string, fetchJson: FetchProviderJson) => Promise<ProviderBalance | null>;
+}
+
+/** Resolves with the JSON body; a non-2xx answer throws `ProviderHttpError`. */
+type FetchProviderJson = (request: ProviderRequestSpec) => Promise<unknown>;
+
+export class ProviderHttpError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+    this.name = "ProviderHttpError";
+  }
 }
 
 export const sdkProviderRegistry = {
@@ -58,6 +73,7 @@ export const sdkProviderRegistry = {
         },
       );
     },
+    fetchBalance: fetchOpenRouterBalance,
   },
   openai: {
     async createLanguageModel(apiKey, providerModelId) {
@@ -215,6 +231,12 @@ export const sdkProviderRegistry = {
     parseModels(body) {
       return normalizeModelList("deepseek", extractArrayFromResponse(body, ["data"], "DeepSeek"));
     },
+    async fetchBalance(apiKey, fetchJson) {
+      const body = await fetchJson(
+        buildBearerRequest("https://api.deepseek.com/user/balance", apiKey),
+      );
+      return parseDeepSeekBalance(body);
+    },
   },
   cohere: {
     async createLanguageModel(apiKey, providerModelId) {
@@ -329,6 +351,16 @@ export const sdkProviderRegistry = {
     parseModels(body, catalogBody?: unknown) {
       return parseOutrunModels(body, catalogBody);
     },
+    async fetchBalance(apiKey, fetchJson) {
+      const body = readRecord(
+        await fetchJson(buildBearerRequest(`${OUTRUN_API_URL}/account`, apiKey)),
+      );
+      return {
+        balance: readAmount(body?.credit, "Outrun"),
+        currency: readTrimmedString(body?.currency) ?? "USD",
+        spent: null,
+      };
+    },
   },
   saygm: {
     createLanguageModel(apiKey, providerModelId) {
@@ -341,11 +373,9 @@ export const sdkProviderRegistry = {
     parseModels(body) {
       return parseSayGmModels(body);
     },
-    buildBalanceRequest(apiKey) {
-      return buildBearerRequest(`${SAYGM_API_ORIGIN}/v1/credits`, apiKey);
-    },
-    parseBalance(body) {
-      return parseSayGmCreditBalance(body);
+    async fetchBalance(apiKey, fetchJson) {
+      const body = await fetchJson(buildBearerRequest(`${SAYGM_API_ORIGIN}/v1/credits`, apiKey));
+      return { ...parseSayGmCreditBalance(body), currency: "USD" };
     },
   },
 } satisfies Record<ApiKeyProviderId, SdkProviderRegistryEntry>;
@@ -460,6 +490,77 @@ function parseSayGmModels(body: unknown): SyncProviderModelInput[] {
       return rawModel.confidential === true ? `${name} (TEE)` : name;
     },
   });
+}
+
+/**
+ * A key can carry its own spending cap below the account's credit, so the lower
+ * of the two is what is really left. Keys that may not read the account's
+ * credits (403, organization members) fall back to the cap.
+ */
+async function fetchOpenRouterBalance(
+  apiKey: string,
+  fetchJson: FetchProviderJson,
+): Promise<ProviderBalance | null> {
+  const [creditsBody, keyBody] = await Promise.all([
+    fetchJson(buildBearerRequest("https://openrouter.ai/api/v1/credits", apiKey)).catch(
+      (error: unknown) => {
+        if (error instanceof ProviderHttpError && error.status === 403) return null;
+        throw error;
+      },
+    ),
+    fetchJson(buildBearerRequest("https://openrouter.ai/api/v1/key", apiKey)),
+  ]);
+
+  const key = readRecord(readRecord(keyBody)?.data);
+  const keyBalance: ProviderBalance | null =
+    typeof key?.limit_remaining === "number"
+      ? {
+          balance: key.limit_remaining,
+          currency: "USD",
+          spent: typeof key.usage === "number" ? key.usage : null,
+        }
+      : null;
+  if (creditsBody === null) {
+    return keyBalance;
+  }
+
+  const credits = readRecord(readRecord(creditsBody)?.data);
+  const spent = readAmount(credits?.total_usage, "OpenRouter");
+  const accountBalance: ProviderBalance = {
+    balance: readAmount(credits?.total_credits, "OpenRouter") - spent,
+    currency: "USD",
+    spent,
+  };
+  return keyBalance && keyBalance.balance < accountBalance.balance ? keyBalance : accountBalance;
+}
+
+/** An account can hold USD and CNY side by side; show USD unless only CNY has money in it. */
+function parseDeepSeekBalance(body: unknown): ProviderBalance {
+  const balances = extractArrayFromResponse(body, ["balance_infos"], "DeepSeek")
+    .map((entry) => {
+      const record = readRecord(entry);
+      return {
+        balance: readAmount(record?.total_balance, "DeepSeek"),
+        currency: readTrimmedString(record?.currency) ?? "USD",
+        spent: null,
+      };
+    })
+    .sort((a, b) => Number(b.currency === "USD") - Number(a.currency === "USD"));
+
+  const balance = balances.find((entry) => entry.balance > 0) ?? balances[0];
+  if (!balance) {
+    throw new Error("DeepSeek response does not contain a balance.");
+  }
+  return balance;
+}
+
+/** Amounts arrive as numbers or, from DeepSeek, as decimal strings. */
+function readAmount(value: unknown, providerName: string): number {
+  const amount = typeof value === "string" && value.trim() ? Number(value) : value;
+  if (typeof amount !== "number" || !Number.isFinite(amount)) {
+    throw new Error(`${providerName} response does not contain a balance.`);
+  }
+  return amount;
 }
 
 const OUTRUN_API_URL = "https://api.outrun.to/v1";

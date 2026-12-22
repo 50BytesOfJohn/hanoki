@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { queryClient } from "@/lib/query-client";
 import { queryKeys } from "@/queries/keys";
+import { scheduleBalanceRefresh } from "@/queries/providers";
 import { updatesApi } from "@/api/updates";
 import { toastManager } from "@/components/ui/toast";
 import {
@@ -55,6 +56,7 @@ export function SystemEventListener() {
 
       if (event.type === "chat:cost-updated") {
         applyChatCostUpdate(event);
+        scheduleBalanceRefresh();
         return;
       }
 

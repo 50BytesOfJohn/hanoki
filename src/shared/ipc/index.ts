@@ -600,9 +600,11 @@ export interface ProviderCredentialTestResult {
   message: string;
 }
 
-/** Remaining prepaid credit, in USD. `spent` is null when the provider doesn't report it. */
+/** Remaining prepaid credit. `spent` is null when the provider doesn't report it. */
 export interface ProviderBalance {
   balance: number;
+  /** ISO 4217 code; DeepSeek accounts can be in CNY, the rest are in USD. */
+  currency: string;
   spent: number | null;
 }
 

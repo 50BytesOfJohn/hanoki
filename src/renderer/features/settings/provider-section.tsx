@@ -38,6 +38,7 @@ import {
   SettingsValue,
 } from "@hanoki/ui/components/settings";
 import { Spinner } from "@hanoki/ui/components/spinner";
+import { formatPreciseAmount } from "@/lib/format-balance";
 import { createSearchIndex } from "@/lib/fuzzy-search";
 import { getProviderIconById } from "@/lib/provider-icons";
 import { useSetProviderModelsEnabled, useUpdateModel } from "@/mutations/models";
@@ -414,20 +415,12 @@ function RemoveGroup({ providerId, name }: { providerId: string; name: string })
 function Balance({ balance }: { balance: ProviderBalance }) {
   return (
     <span className="tabular-nums">
-      {formatUsd(balance.balance)} left
-      {balance.spent !== null ? ` · ${formatUsd(balance.spent)} spent` : null}
+      {formatPreciseAmount(balance.balance, balance.currency)} left
+      {balance.spent !== null
+        ? ` · ${formatPreciseAmount(balance.spent, balance.currency)} spent`
+        : null}
     </span>
   );
-}
-
-/** Cents are too coarse for a key topped up with a dollar, so small amounts keep four places. */
-function formatUsd(amount: number): string {
-  return new Intl.NumberFormat(undefined, {
-    style: "currency",
-    currency: "USD",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: Math.abs(amount) < 10 ? 4 : 2,
-  }).format(amount);
 }
 
 function compareBy(sortOrder: SortOrder): (a: DecoratedModel, b: DecoratedModel) => number {
