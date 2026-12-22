@@ -8,6 +8,7 @@ import { cn } from "cn";
 import { ChatTabsBar, useChatTabsPosition } from "@/features/chat/chat-tabs";
 import { WINDOW_TRAFFIC_LIGHTS_SPACER } from "@shared/window-chrome";
 import { openNewTab } from "@/features/new-tab/open-new-tab";
+import { StatusBarMascot } from "@/features/mascot/status-bar-mascot";
 import { SettingsDialog } from "@/features/settings/settings-dialog";
 import { LeftRail } from "./left-rail";
 import { RightRail } from "./right-rail";
@@ -134,13 +135,17 @@ function ShellFrame({
       </div>
 
       <footer
-        ref={statusSlot}
         className={cn(
-          "col-start-3 row-start-3 flex min-w-0 items-center justify-end gap-1 px-1.5 text-hk-label whitespace-nowrap text-hk-muted",
+          "col-start-3 row-start-3 flex min-w-0 items-center justify-end px-1.5 text-hk-label whitespace-nowrap text-hk-muted",
           leftOpen && "ms-1.5",
           rightOpen && "me-1.5",
         )}
-      />
+      >
+        {/* Beside the slot, not in it: the mascot is the window's, and walks where the page's text
+            leaves room. */}
+        <StatusBarMascot />
+        <div ref={statusSlot} className="flex min-w-0 items-center justify-end gap-1" />
+      </footer>
     </div>
   );
 }

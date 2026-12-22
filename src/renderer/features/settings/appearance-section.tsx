@@ -18,6 +18,9 @@ import {
   tintKey,
   useAppearance,
 } from "@/features/appearance/store";
+import { MascotSprite } from "@/features/mascot/mascot-sprite";
+import { getMascot, mascots } from "@/features/mascot/registry";
+import { useMascotPreferences } from "@/features/mascot/store";
 import { OptionSelect } from "./option-select";
 
 const effects = [
@@ -33,6 +36,8 @@ const themes = [
   { id: "image", label: "From background image" },
   { id: "custom", label: "Custom" },
 ] as const;
+
+const mascotOptions = mascots.map(({ id, name }) => ({ id, label: name }));
 
 const percent = (value: number) => `${value}%`;
 
@@ -257,6 +262,7 @@ export function AppearanceSection() {
           </>
         ) : null}
       </SettingsGroup>
+      <MascotSettings />
       <SettingsGroup>
         <SettingsRow
           title="Reset appearance"
@@ -269,5 +275,44 @@ export function AppearanceSection() {
         />
       </SettingsGroup>
     </>
+  );
+}
+
+function MascotSettings() {
+  const { enabled, mascotId } = useMascotPreferences();
+  const mascot = getMascot(mascotId);
+  return (
+    <SettingsGroup title="Mascot">
+      <SettingsRow
+        inline
+        title="Show a mascot"
+        keywords="pet companion bush pixel animation status bar bottom bar"
+        description="A small companion that wanders along the bottom bar. It stands still when your system reduces motion."
+        control={
+          <Switch
+            aria-label="Show a mascot"
+            checked={enabled}
+            onCheckedChange={(next) => useMascotPreferences.setState({ enabled: next })}
+          />
+        }
+      />
+      {enabled ? (
+        <SettingsRow
+          title="Mascot"
+          keywords="pet companion bush pixel"
+          control={
+            <div className="flex items-center gap-3">
+              <MascotSprite mascot={mascot} />
+              <OptionSelect
+                label="Mascot"
+                value={mascot.id}
+                options={mascotOptions}
+                onChange={(id) => useMascotPreferences.setState({ mascotId: id })}
+              />
+            </div>
+          }
+        />
+      ) : null}
+    </SettingsGroup>
   );
 }
