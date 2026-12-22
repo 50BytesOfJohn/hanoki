@@ -27,7 +27,7 @@ type ButtonSize = "xs" | "s" | "m" | "l";
 // Shared by every control that looks like a button (Toggle, triggers rendered as buttons), keyed
 // on data-variant, data-size and data-square so the look lives in one place.
 const buttonClassName = cn(
-  "relative inline-flex h-(--h) min-w-(--h) shrink-0 select-none items-center justify-center gap-(--gap) rounded-(--r) px-(--px) text-(length:--fs) leading-none font-medium whitespace-nowrap",
+  "relative inline-flex h-(--h) min-w-(--h) shrink-0 select-none items-center justify-center gap-(--gap) rounded-(--r) px-(--px) text-(length:--fs) leading-normal font-medium whitespace-nowrap",
   "[--fs:13px] [--gap:6px] [--h:28px] [--px:12px] [--r:var(--hk-radius-md)]",
   "data-[size=xs]:[--fs:12px] data-[size=xs]:[--gap:4px] data-[size=xs]:[--h:20px] data-[size=xs]:[--px:6px] data-[size=xs]:[--r:var(--hk-radius-sm)]",
   "data-[size=s]:[--fs:12.5px] data-[size=s]:[--gap:4px] data-[size=s]:[--h:24px] data-[size=s]:[--px:8px] data-[size=s]:[--r:var(--hk-radius-sm)]",

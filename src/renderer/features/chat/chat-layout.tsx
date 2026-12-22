@@ -564,11 +564,11 @@ function ItemPath({ item }: { item: ItemInfo }) {
   const hidden = folders.length > 2 ? folders.slice(1, -1) : [];
   const shown = folders.length > 2 ? [folders[0], null, folders.at(-1)] : folders;
   return (
-    <span className="flex min-w-0 shrink items-center ps-2.5 text-hk-muted">
+    <span className="flex min-w-0 shrink items-center gap-1 ps-1.5 text-hk-muted">
       {shown.map((folder, index) => (
         <React.Fragment key={folder?.id ?? "more"}>
           {folder ? (
-            <span className="min-w-0 truncate">{folder.name}</span>
+            <span className="min-w-0 truncate px-1">{folder.name}</span>
           ) : (
             <Menu>
               <MenuTrigger
@@ -592,10 +592,18 @@ function ItemPath({ item }: { item: ItemInfo }) {
               </MenuContent>
             </Menu>
           )}
-          {index < shown.length - 1 ? <span className="px-1.5">/</span> : null}
+          {index < shown.length - 1 ? <PathSlash /> : null}
         </React.Fragment>
       ))}
-      <span className="ps-1.5">/</span>
+      <PathSlash />
+    </span>
+  );
+}
+
+function PathSlash() {
+  return (
+    <span aria-hidden className="shrink-0">
+      /
     </span>
   );
 }
@@ -648,7 +656,7 @@ function ItemTitleMenu({ item, onRename }: { item: ItemInfo; onRename: () => voi
           <Button
             variant="ghost"
             iconEnd={ArrowDown01Icon}
-            className="min-w-0 font-semibold"
+            className="ms-1 min-w-0 shrink ps-1.5 pe-2 font-semibold"
             onDoubleClick={canRename ? onRename : undefined}
             onPointerDown={(event) => event.stopPropagation()}
           />
@@ -686,7 +694,7 @@ function ItemTitleRenameInput({ item, onDone }: { item: ItemInfo; onDone: () => 
     <Input
       autoFocus
       aria-label="Item title"
-      className="max-w-80 min-w-0 flex-1"
+      className="ms-1 max-w-80 min-w-0 flex-1 px-1.5 font-semibold"
       value={value}
       onChange={(event) => setValue(event.target.value)}
       onPointerDown={(event) => event.stopPropagation()}
