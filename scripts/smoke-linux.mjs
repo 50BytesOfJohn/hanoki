@@ -96,7 +96,9 @@ try {
   await send("Runtime.enable");
   let ready = false;
   for (let attempt = 0; attempt < 40; attempt++) {
-    ready = await evaluate('!!document.querySelector("[data-slot=window-chrome]")');
+    ready = await evaluate(
+      `!!document.querySelector('[data-slot="rail"]') && !!document.querySelector('[data-slot="sheet"] [aria-label="Model"]')`,
+    );
     if (ready) break;
     await delay(500);
   }
@@ -104,16 +106,20 @@ try {
 
   const chat = await evaluate(`(async () => ({
     platform: window.electronAPI.platform,
-    spacer: getComputedStyle(document.querySelector('[data-slot="window-chrome"]'))
-      .getPropertyValue('--window-traffic-lights-spacer').trim(),
-    searchShortcut: document.body.innerText.includes('Ctrl+K'),
-    settingsButton: !!document.querySelector('[aria-label="Settings"]'),
+    spacer: getComputedStyle(document.querySelector('[data-slot="traffic-lights-spacer"]')).width,
+    searchShortcut: document.querySelector('button[aria-label="Search"]')
+      ?.getAttribute('aria-keyshortcuts'),
+    settingsButton: !!document.querySelector('button[aria-label="Settings"]'),
+    composerFits: document.querySelector('[data-slot="sheet"] [aria-label="Model"]')
+      .getBoundingClientRect().right <=
+      document.querySelector('[data-slot="sheet"] [aria-label="Send"]').getBoundingClientRect().left,
     aiServer: (await window.electronAPI.getSystemState()).aiServer.status,
   }))()`);
   assert.equal(chat.platform, "linux");
-  assert.equal(chat.spacer, "0px");
-  assert.equal(chat.searchShortcut, true);
+  assert.equal(chat.spacer, "8px");
+  assert.equal(chat.searchShortcut, "Control+K");
   assert.equal(chat.settingsButton, true);
+  assert.equal(chat.composerFits, true);
   assert.equal(chat.aiServer, "ready");
 
   const command = "printf 'HANOKI_%s_%s\\n' LINUX PTY_OK\r";
@@ -132,11 +138,11 @@ try {
   })()`);
   assert.equal(terminal, "running");
 
-  await evaluate("document.querySelector('[aria-label=\"Settings\"]').click()");
+  await evaluate("document.querySelector('button[aria-label=\"Settings\"]').click()");
   let settings = false;
   for (let attempt = 0; attempt < 20; attempt++) {
     settings = await evaluate(
-      'document.querySelector("[data-slot=window-chrome-toolbar]")?.innerText.includes("Settings")',
+      `!!document.querySelector('[role="dialog"][aria-label="Settings"]')?.innerText.includes("General")`,
     );
     if (settings) break;
     await delay(250);

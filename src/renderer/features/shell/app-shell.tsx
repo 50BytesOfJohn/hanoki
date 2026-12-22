@@ -80,6 +80,7 @@ function ShellFrame({
       <header className="col-span-full flex min-w-0 items-center pe-2 [-webkit-app-region:drag]">
         <div
           aria-hidden
+          data-slot="traffic-lights-spacer"
           className="shrink-0"
           style={{
             width: window.electronAPI.platform === "darwin" ? WINDOW_TRAFFIC_LIGHTS_SPACER + 6 : 8,
