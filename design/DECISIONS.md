@@ -488,19 +488,19 @@ This gives the grey line a second use beside the library's twig, which shows the
 
 Making a chat used to save it at once, so trying the button twice left two empty chats in the library. Now nothing is saved until there is something to save.
 
-| Part            | Decision                                                                                                                                                   |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| New tab button  | + at the start of the top bar, before the tabs, so it never moves. Stays there when the tabs are in the sidebar. Not in the rail                           |
-| Keys            | ⌘T and ⌘N both open it                                                                                                                                     |
-| The page        | The normal composer with the cursor in it; under it Note, Terminal, Workflow and Empty chat; then five recent items                                        |
-| Sending         | Makes the chat in the same tab and sends the message                                                                                                       |
-| Picking a type  | The tab becomes that item. With text in the composer, it opens in a tab of its own and the text stays                                                      |
-| Empty chat      | For setting a chat up before writing. Takes the text and the chosen model along                                                                            |
-| Only one blank  | Opening a new tab goes to the blank one if there is one. Anything opened from a blank new tab takes its place                                              |
-| Unsent text     | Belongs to the tab: kept through a restart, back with ⇧⌘T after closing. A tab with text is never replaced                                                 |
-| From a folder   | “New chat” in a folder's menu opens the page and says where the chat goes                                                                                  |
-| No tabs open    | The same page, without a tab                                                                                                                               |
-| Old empty chats | With three or more, the page offers once per workspace to clear them out, listing them first. Only chats with no messages, no draft, no title and no setup |
+| Part            | Decision                                                                                                                                                                                                              |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| New tab button  | + at the start of the top bar, before the tabs, so it never moves. Stays there when the tabs are in the sidebar. Not in the rail                                                                                      |
+| Keys            | ⌘T and ⌘N both open it                                                                                                                                                                                                |
+| The page        | The composer at the bottom, exactly where a chat has it, with the cursor in it. Above it Note, Terminal, Workflow and Empty chat, and above those five recent items. The small mark, without words, in the space left |
+| Sending         | Makes the chat in the same tab and sends the message                                                                                                                                                                  |
+| Picking a type  | The tab becomes that item. With text in the composer, it opens in a tab of its own and the text stays                                                                                                                 |
+| Empty chat      | For setting a chat up before writing. Takes the text and the chosen model along                                                                                                                                       |
+| Only one blank  | Opening a new tab goes to the blank one if there is one. Anything opened from a blank new tab takes its place                                                                                                         |
+| Unsent text     | Belongs to the tab: kept through a restart, back with ⇧⌘T after closing. A tab with text is never replaced                                                                                                            |
+| From a folder   | “New chat” in a folder's menu opens the page and says where the chat goes                                                                                                                                             |
+| No tabs open    | The same page, without a tab                                                                                                                                                                                          |
+| Old empty chats | With three or more, the page offers once per workspace to clear them out, listing them first. Only chats with no messages, no draft, no title and no setup                                                            |
 
 ## Open
 

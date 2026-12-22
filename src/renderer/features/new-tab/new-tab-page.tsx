@@ -2,6 +2,7 @@ import * as React from "react";
 import type { Editor } from "@tiptap/core";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUp02Icon } from "@hugeicons/core-free-icons";
+import { cn } from "cn";
 import { Button } from "@hanoki/ui/components/button";
 import { Glow } from "@hanoki/ui/components/glow";
 import { PanelLabel } from "@hanoki/ui/components/panel";
@@ -19,9 +20,9 @@ import {
 import { createUuidV7 } from "@shared/uuidv7";
 import { DEFAULT_WORKFLOW_TITLE } from "@shared/workflow/graph";
 
+import markUrl from "@/assets/hanoki-mark.png";
 import { chatTreeApi } from "@/api/chat-tree";
 import { formatAge, flattenSnapshotItems } from "@/features/chat/chat-sidebar-tree";
-import { ChatWelcome } from "@/features/chat/chat-welcome";
 import { ComposerPlusMenu } from "@/features/chat/composer-plus-menu";
 import { ModelPicker } from "@/features/chat/model-picker/chat-model-picker";
 import { useSumiPromptActions } from "@/features/chat/sumi-prompt-action";
@@ -83,6 +84,7 @@ export function NewTabPage({
 
   const settings = useNewTabSettings(newTabId);
   const { data: globalChatSettings } = useQuery(globalChatSettingsQueryOptions);
+  const promptStickyPosition = globalChatSettings?.promptStickyPosition ?? true;
   const createChat = useCreateChat();
   const createMarkdown = useCreateMarkdown();
   const createTerminal = useCreateTerminal();
@@ -159,119 +161,135 @@ export function NewTabPage({
     <div className="relative flex min-h-0 flex-1">
       <Glow />
       <div className="hk-under-head relative min-w-0 flex-1 overflow-auto pt-9.5">
-        <div className="mx-auto flex min-h-full w-full max-w-3xl flex-col justify-center px-6 pb-9.5">
-          <ChatWelcome />
+        <div className="flex min-h-full flex-col justify-end">
+          <img
+            src={markUrl}
+            alt=""
+            width={64}
+            height={64}
+            draggable={false}
+            className="m-auto size-16 shrink-0 select-none"
+          />
 
-          <form
-            data-chat-composer-shell="true"
-            onSubmit={(event) => {
-              event.preventDefault();
-              submit();
-            }}
-          >
-            <Sheet>
-              <ChatComposerEditor
-                ref={editorRef}
-                document={input}
+          <div className="mx-auto w-full max-w-3xl px-6">
+            {recents.length > 0 ? (
+              <section aria-label="Recent" className="mb-4">
+                <div className="flex flex-wrap items-end justify-between pe-2.5">
+                  <PanelLabel>Recent</PanelLabel>
+                  {workspaceId ? (
+                    <EmptyChatsOffer key={workspaceId} workspaceId={workspaceId} />
+                  ) : null}
+                </div>
+                {recents.map((item) => (
+                  <Row
+                    key={item.id}
+                    render={<button type="button" onClick={() => openItem(item.id, item.type)} />}
+                  >
+                    <RowIcon icon={ITEM_TYPE_ICONS[item.type]} />
+                    <RowLabel>{item.title}</RowLabel>
+                    <RowEnd className="pe-2.5">{formatAge(item.updatedAt)}</RowEnd>
+                  </Row>
+                ))}
+              </section>
+            ) : null}
+
+            <div
+              role="group"
+              aria-label="Start something else"
+              className="flex flex-wrap items-center gap-1 ps-2.5"
+            >
+              <Button
+                variant="ghost"
+                icon={ITEM_TYPE_ICONS.markdown}
                 disabled={isCreating}
-                submitBehavior={globalChatSettings?.formSubmitBehavior ?? "enter"}
-                workspaceId={workspaceId}
-                placeholder="Write a message"
-                onChange={updateInput}
-                onSubmit={submit}
-              />
-              <SheetBar>
-                <ComposerPlusMenu
-                  sumi={sumi}
-                  settings={settings.chosen}
-                  disabled={isCreating}
-                  onChange={settings.update}
-                  onAllowAll={() => settings.update({ toolApprovalMode: "allow-all" })}
-                  onAskBeforeActions={() => settings.update({ toolApprovalMode: "ask" })}
-                />
-                <ModelPicker selection={settings.selection} pickerId={newTabId} />
-                <Spacer />
-                <Button
-                  type="submit"
-                  variant="send"
-                  icon={ArrowUp02Icon}
-                  label="Send"
-                  focusableWhenDisabled
-                  disabled={!canSend}
-                />
-              </SheetBar>
-            </Sheet>
-          </form>
-          {sumi.dialog}
+                onClick={() => makeItem("markdown")}
+              >
+                Note
+              </Button>
+              <Button
+                variant="ghost"
+                icon={ITEM_TYPE_ICONS.terminal}
+                disabled={isCreating}
+                onClick={() => makeItem("terminal")}
+              >
+                Terminal
+              </Button>
+              <Button
+                variant="ghost"
+                icon={ITEM_TYPE_ICONS.workflow}
+                disabled={isCreating}
+                onClick={() => makeItem("workflow")}
+              >
+                Workflow
+              </Button>
+              <Button
+                variant="ghost"
+                icon={ITEM_TYPE_ICONS.chat}
+                disabled={isCreating}
+                onClick={() => makeChat(false)}
+              >
+                Empty chat
+              </Button>
+            </div>
 
-          <div
-            role="group"
-            aria-label="Start something else"
-            className="mt-3 flex flex-wrap items-center justify-center gap-1"
-          >
-            <Button
-              variant="ghost"
-              icon={ITEM_TYPE_ICONS.markdown}
-              disabled={isCreating}
-              onClick={() => makeItem("markdown")}
-            >
-              Note
-            </Button>
-            <Button
-              variant="ghost"
-              icon={ITEM_TYPE_ICONS.terminal}
-              disabled={isCreating}
-              onClick={() => makeItem("terminal")}
-            >
-              Terminal
-            </Button>
-            <Button
-              variant="ghost"
-              icon={ITEM_TYPE_ICONS.workflow}
-              disabled={isCreating}
-              onClick={() => makeItem("workflow")}
-            >
-              Workflow
-            </Button>
-            <Button
-              variant="ghost"
-              icon={ITEM_TYPE_ICONS.chat}
-              disabled={isCreating}
-              onClick={() => makeChat(false)}
-            >
-              Empty chat
-            </Button>
+            {folder || settings.hasNoModels ? (
+              <p className="mt-2 px-2.5 text-hk-ui text-hk-muted">
+                {settings.hasNoModels
+                  ? "Enable a model in Settings to start chatting."
+                  : `Goes into “${folder?.name}”`}
+              </p>
+            ) : null}
           </div>
 
-          {folder || settings.hasNoModels ? (
-            <p className="mt-2 text-center text-hk-ui text-hk-muted">
-              {settings.hasNoModels
-                ? "Enable a model in Settings to start chatting."
-                : `Goes into “${folder?.name}”`}
-            </p>
-          ) : null}
-
-          {recents.length > 0 ? (
-            <section aria-label="Recent" className="mx-auto mt-8 w-full max-w-md">
-              <PanelLabel>Recent</PanelLabel>
-              {recents.map((item) => (
-                <Row
-                  key={item.id}
-                  render={<button type="button" onClick={() => openItem(item.id, item.type)} />}
-                >
-                  <RowIcon icon={ITEM_TYPE_ICONS[item.type]} />
-                  <RowLabel>{item.title}</RowLabel>
-                  <RowEnd className="pe-2.5">{formatAge(item.updatedAt)}</RowEnd>
-                </Row>
-              ))}
-            </section>
-          ) : null}
-
-          {workspaceId ? (
-            <div className="mt-4 flex justify-center">
-              <EmptyChatsOffer key={workspaceId} workspaceId={workspaceId} />
-            </div>
-          ) : null}
+          {/* The same place as in a chat, so the prompt stays put when the first message goes. */}
+          <div
+            data-chat-composer-shell="true"
+            className={cn(
+              "mx-auto mt-3 mb-3 w-full max-w-3xl px-6",
+              promptStickyPosition ? "sticky bottom-3" : null,
+            )}
+          >
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                submit();
+              }}
+            >
+              <Sheet>
+                <ChatComposerEditor
+                  ref={editorRef}
+                  document={input}
+                  disabled={isCreating}
+                  submitBehavior={globalChatSettings?.formSubmitBehavior ?? "enter"}
+                  workspaceId={workspaceId}
+                  placeholder="Write a message"
+                  onChange={updateInput}
+                  onSubmit={submit}
+                />
+                <SheetBar>
+                  <ComposerPlusMenu
+                    sumi={sumi}
+                    settings={settings.chosen}
+                    disabled={isCreating}
+                    onChange={settings.update}
+                    onAllowAll={() => settings.update({ toolApprovalMode: "allow-all" })}
+                    onAskBeforeActions={() => settings.update({ toolApprovalMode: "ask" })}
+                  />
+                  <ModelPicker selection={settings.selection} pickerId={newTabId} />
+                  <Spacer />
+                  <Button
+                    type="submit"
+                    variant="send"
+                    icon={ArrowUp02Icon}
+                    label="Send"
+                    focusableWhenDisabled
+                    disabled={!canSend}
+                  />
+                </SheetBar>
+              </Sheet>
+            </form>
+          </div>
+          {sumi.dialog}
         </div>
       </div>
     </div>
