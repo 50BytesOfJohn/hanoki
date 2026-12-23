@@ -6,7 +6,7 @@
 <title>Hanoki Brand Studio</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..650,0..100,0..1&family=Gelasio:wght@400..600&family=Instrument+Sans:wght@400..600&family=Source+Serif+4:opsz,wght@8..60,400..600&family=Newsreader:opsz,wght@6..72,400..600&family=Literata:opsz,wght@7..72,400..600&family=Inter:wght@400..650&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Gelasio:wght@400..600&family=Instrument+Sans:wght@400..600&family=Source+Serif+4:opsz,wght@8..60,400..600&family=Newsreader:opsz,wght@6..72,400..600&family=Literata:opsz,wght@7..72,400..600&family=Inter:wght@400..650&display=swap" rel="stylesheet">
 <style>
 /* Layout: studio notebook — reading column for reasoning, wide trays for marks and palettes, a working board, then the sketchbook of everything tried. */
 :root{
@@ -154,7 +154,7 @@ summary{cursor:pointer;font-weight:600}
 <div class="wrap">
 
 <header class="stack">
-  <div class="eyebrow">Hanoki · brand foundation · v0.3</div>
+  <div class="eyebrow">Hanoki · brand foundation · v0.4</div>
   <h1>A bush in sage and warm earth</h1>
   <p class="lede prose">Hanoki comes from <b>ha</b>nashi (話, talk), <b>nō</b>to (note) and <b>ki</b> (木, tree). Three rounded lobes form one quiet silhouette. Ink and paper carry the interface. Sage is the only accent.</p>
 </header>
@@ -170,10 +170,10 @@ summary{cursor:pointer;font-weight:600}
     <div class="stack">
       <ul class="clean">
         <li><b>Mark.</b> A grainy bush with a flat base and a taller central lobe.</li>
-        <li><b>Wordmark.</b> Lowercase <i>hanoki</i> in Fraunces. The dot on the <i>i</i> is a square sage seal.</li>
+        <li><b>Wordmark.</b> Lowercase <i>hanoki</i> in Outfit with its natural round dot.</li>
         <li><b>Texture.</b> Use the PNG for grain and the SVG for a smooth gradient.</li>
-        <li><b>One colour.</b> Where colour is not available, the whole logo goes ink or paper, seal included.</li>
-        <li><b>Spacing.</b> Mark height is about 1.2× the wordmark’s x-height. The gap to the <i>h</i> is half an x-height, with one x-height of clear space all round.</li>
+        <li><b>One colour.</b> Where colour is not available, the whole logo goes ink or paper.</li>
+        <li><b>Spacing.</b> Mark height is about 1.1× the wordmark’s x-height. The gap to the <i>h</i> is just over half an x-height, with one x-height of clear space all round.</li>
       </ul>
     </div>
   </div>
@@ -191,29 +191,26 @@ summary{cursor:pointer;font-weight:600}
 
 <section>
   <header><div class="eyebrow">Colour</div><h2>Sumi grounds, sage accent</h2>
-  <p class="muted prose">Grounds, surfaces and text are neutral paper and ink, so the app never turns brown or green. Sage marks what is yours: the seal, the current branch, kept versions, success. Red is used only for danger. Every text colour meets WCAG AA (4.5:1) against its background in both themes; the light sage accent is for shapes and marks, and text in sage uses the darker success tone.</p></header>
+  <p class="muted prose">Grounds, surfaces and text are neutral paper and ink, so the app never turns brown or green. Sage marks what is yours: the current branch, kept versions, success. Red is used only for danger. Every text colour meets WCAG AA (4.5:1) against its background in both themes; the light sage accent is for shapes and marks, and text in sage uses the darker success tone.</p></header>
   <div class="tokens" id="tokens"></div>
   <div class="copyrow" style="margin-top:14px"><button type="button" id="cp-css">Copy CSS variables</button></div>
 </section>
 
 <section>
-  <header><div class="eyebrow">Type</div><h2>Fraunces for the name, a quiet face for the app</h2></header>
+  <header><div class="eyebrow">Type</div><h2>Outfit for the name, a quiet face for the app</h2></header>
   <div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px">
     <div class="spec">
       <div class="specwm" id="wmSpec"></div>
       <dl>
-        <dt>Family</dt><dd>Fraunces (variable, SIL Open Font License)</dd>
-        <dt>Weight</dt><dd>520</dd>
-        <dt>Soft</dt><dd>30</dd>
-        <dt>Optical size</dt><dd>48</dd>
-        <dt>Wonk</dt><dd>0</dd>
-        <dt>Tracking</dt><dd>−0.015em</dd>
-        <dt>i-dot</dt><dd>Square seal, 0.15em, corner radius 0.028em, in sage</dd>
+        <dt>Family</dt><dd>Outfit (SIL Open Font License)</dd>
+        <dt>Weight</dt><dd>515</dd>
+        <dt>Spacing</dt><dd>Custom gaps for each letter pair</dd>
+        <dt>i-dot</dt><dd>Round, in the same colour as the letters</dd>
       </dl>
     </div>
     <div class="stack" style="gap:10px">
-      <p class="prose">Fraunces is for the wordmark and occasional display moments, like chapter titles or empty states. The interface type is not chosen yet. That belongs with the UI work, where we pick a calm, readable text face for writing and a UI face for controls.</p>
-      <p class="muted prose">The wordmark ships as outlined Fraunces glyphs.</p>
+      <p class="prose">Outfit is for the wordmark and social preview. The app uses the system font with Inter as a fallback.</p>
+      <p class="muted prose">The wordmark ships as outlined Outfit glyphs.</p>
     </div>
   </div>
 </section>
@@ -230,9 +227,9 @@ summary{cursor:pointer;font-weight:600}
 <script>
 const PAL={light:{bg:'#F6F5F1',surface:'#FDFCFA',line:'#E0DDD6',ink:'#1D1C1A',muted:'#605D57',primary:'#1D1C1A',accent:'#5E7F62',success:'#4F6E53',warn:'#7A5A00',danger:'#B0352B'},
          dark:{bg:'#171614',surface:'#211F1D',line:'#34312D',ink:'#ECE9E3',muted:'#A29D95',primary:'#ECE9E3',accent:'#A3C3A6',success:'#A3C3A6',warn:'#DCB866',danger:'#E8796C'}};
-const ROLE={bg:'App background',surface:'Editor, cards',line:'Borders, dividers',ink:'Text, logo',muted:'Secondary text',primary:'Main buttons',accent:'Seal, current branch',success:'Kept, saved',warn:'Warnings',danger:'Delete, errors'};
+const ROLE={bg:'App background',surface:'Editor, cards',line:'Borders, dividers',ink:'Text, logo',muted:'Secondary text',primary:'Main buttons',accent:'Current branch, kept versions',success:'Kept, saved',warn:'Warnings',danger:'Delete, errors'};
 const mark=s=>`<img src="../brand/logo/png/mark.png" width="${s}" height="${s}" alt="">`;
-const wordmark=(accent,s)=>`<img src="../brand/logo/wordmark${accent===PAL.dark.accent?'-dark':''}.svg" height="${s}" alt="hanoki">`;
+const wordmark=(p,s)=>`<img src="../brand/logo/wordmark${p===PAL.dark?'-dark':''}.svg" height="${s}" alt="hanoki">`;
 const SQ='M300 100H724C870 100 924 154 924 300V724C924 870 870 924 724 924H300C154 924 100 870 100 724V300C100 154 154 100 300 100Z';
 const iconSVG=(s,label=true)=>`<img src="../brand/icon/png/icon-${s===58?128:s}.png" width="${s}" height="${s}" alt="${label?'Hanoki app icon':''}">`;
 
@@ -256,11 +253,11 @@ document.getElementById('tokens').innerHTML=`<div class="ttable" role="table" ar
 const CSS=`:root {\n${keys.map(k=>`  --${k}: ${PAL.light[k]};`).join('\n')}\n}\n@media (prefers-color-scheme: dark) {\n  :root {\n${keys.map(k=>`    --${k}: ${PAL.dark[k]};`).join('\n')}\n  }\n}`;
 
 /* type spec */
-document.getElementById('wmSpec').innerHTML=wordmark(PAL.light.accent,72);
+document.getElementById('wmSpec').innerHTML=wordmark(PAL.light,72);
 
 /* apps */
 function app(p,mode){const on=mode==='light'?'#FFFFFF':p.bg;return `<div class="app" style="background:${p.surface};border-color:${p.line};color:${p.ink}">
- <aside style="background:${p.bg};border-color:${p.line}"><div class="h">${mark(20,p.ink,p.bg,p.accent)}${wordmark(p.accent,20)}</div>
+ <aside style="background:${p.bg};border-color:${p.line}"><div class="h">${mark(20,p.ink,p.bg,p.accent)}${wordmark(p,20)}</div>
   <a style="color:${p.muted}">Today</a><a style="background:${p.surface};box-shadow:inset 0 0 0 1px ${p.line}">The Lighthouse Keeper</a><a style="color:${p.muted}">Morning pages</a><a style="color:${p.muted}">Tavern scene · Mira</a><a style="color:${p.muted}">Weekly plan</a></aside>
  <main><div class="t">The Lighthouse Keeper · ch. 3</div><div>The fog came in at noon, and Edda stopped counting the ships.</div>
   <div class="msg" style="background:${p.bg};border:1px solid ${p.line}">Try a version where she hears a bell instead, quieter and stranger.</div>

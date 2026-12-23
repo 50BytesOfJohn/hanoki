@@ -9,7 +9,7 @@
     "ink": "Body text and the logo",
     "muted": "Secondary text",
     "primary": "Main buttons (ink on light, paper on dark)",
-    "accent": "The seal: current branch, kept, yours. Shapes and marks, not running text",
+    "accent": "Current branch, kept, yours. Shapes and marks, not running text",
     "success": "Kept, saved, done. Use for sage-coloured text",
     "warn": "Warnings",
     "danger": "Delete and errors only"

@@ -4,7 +4,7 @@ A short record of the 2026 rebrand, so later decisions can build on the reasonin
 
 ## Current identity · Bush
 
-The Dock comparison settled the mark. A single grainy bush sits on a dark tile with sage and brown light at opposite corners. Both development and release use the same artwork. The Fraunces wordmark keeps its square dot. Earlier rounds below document the exploration.
+The Dock comparison settled the mark. A single grainy bush sits on a dark tile with sage and brown light at opposite corners. Both development and release use the same artwork. The wordmark uses lowercase Outfit at weight 515 with custom spacing (proposal B). The round dot on the _i_ shares the ink of the letters. This supersedes the earlier Fraunces and square seal decisions. Earlier rounds below document the exploration.
 
 ## Brief
 
@@ -531,7 +531,6 @@ Making a chat used to save it at once, so trying the button twice left two empty
 ## Open
 
 - Activity: light mode, all workspaces at once, system notifications and the dock badge, snooze (until a time or until something new happens).
-- Hand-kerning of the outlined wordmark (_ok_, _ki_, seal position).
 - Bundle Inter (`@fontsource-variable/inter`) and Geist Mono with `@hanoki/ui`, so the fallbacks exist on Linux.
 - Design rounds for tool steps and workflow runs.
 - Flat sidebars in light mode, and what `bg` is for now that the dark window uses `panel`.

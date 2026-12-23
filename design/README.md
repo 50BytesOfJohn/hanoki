@@ -20,14 +20,14 @@ design/
 ├── brand/
 │   ├── logo/              ← mark, wordmark, lockup (light, dark, mono, small)
 │   ├── icon/              ← app icon SVGs, PNG sizes, .icns, .ico, favicon
-│   └── src/               ← bush.png, media background and Fraunces outlines
+│   └── src/               ← bush.png, media background and Outfit font and outlines
 ├── tokens/
 │   └── colors.json        ← colour tokens with roles, light and dark (the CSS is generated
 │                            into packages/ui/src/styles/brand.gen.css)
 ├── scripts/
 │   ├── build-assets.mjs   ← single source of truth: writes every SVG and token file
 │   ├── export-icons.sh    ← native icons, logo PNGs and web assets
-│   └── outline_wordmark.py← re-outlines the wordmark from the Fraunces font
+│   └── outline_wordmark.py← re-outlines the wordmark from the Outfit font
 └── exploration/          ← working pages, open in a browser
     ├── brand-studio.html  ← the final brand foundation page
     ├── layout-*.html      ← layout rounds (Two rails)
@@ -55,22 +55,24 @@ node design/scripts/build-assets.mjs
 design/scripts/export-icons.sh
 ```
 
-`export-icons.sh` uses ImageMagick 7 and macOS `iconutil` (for ICNS). It also refreshes the packaged assets, renderer mark and web icons, lockups, banners and social preview. The tagline uses Georgia on macOS. Set `BRAND_FONT` to a local serif font path elsewhere.
+`export-icons.sh` uses ImageMagick 7 and macOS `iconutil` (for ICNS). It also refreshes the packaged assets, renderer mark and web icons, lockups, banners and social preview.
 
-The wordmark outlines only need regenerating if its type settings change. That step needs `fonttools` and `uharfbuzz` in Python, plus the variable font `Fraunces[SOFT,WONK,opsz,wght].ttf` from [google/fonts](https://github.com/google/fonts/tree/main/ofl/fraunces):
+To refresh only the wordmarks, lockups, banners and social preview, use `bash design/scripts/export-icons.sh --wordmarks-only` after the SVG build. The social tagline and wordmark use the same static instance of [Outfit 1.100](https://github.com/google/fonts/tree/main/ofl/outfit), generated at weight 515 with FontTools and stored with its license in `brand/src/outfit/`.
+
+Only changes to the lettering require rebuilding the outlines first (Python 3.10+ and `fonttools`).
 
 ```bash
-python design/scripts/outline_wordmark.py path/to/Fraunces.ttf design/brand/src/wordmark.json
+python3 design/scripts/outline_wordmark.py
 ```
 
 ## Status
 
 | Area                       | State                                              |
 | -------------------------- | -------------------------------------------------- |
-| Name story, mark, wordmark | Decided (v0.3)                                     |
+| Name story, mark, wordmark | Decided (v0.4)                                     |
 | App icon                   | Bush on a sage and brown gradient                  |
 | Colour                     | Decided: Sumi grounds, Sage accent, light and dark |
-| Wordmark type              | Fraunces, outlined. Final hand-kerning still to do |
+| Wordmark type              | Outfit 515, outlined with custom spacing           |
 | Interface type             | Decided: system font, Inter as fallback            |
 | Design system foundation   | Done: `packages/ui`, see SYSTEM.md and ROADMAP.md  |
 | Layout                     | Decided: Two rails, flat sidebars, rail islands    |
