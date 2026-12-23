@@ -24,6 +24,7 @@ import { buildChatProviderOptions } from "../providers/chat-provider-options";
 import { createLanguageModel } from "../providers/language-model-factory";
 import { buildResponseMetadata, mergeLanguageModelUsage } from "../providers/metadata-extractor";
 import { getChatStreamErrorMessage } from "../chat-stream-error";
+import { getFirstChunkTimeoutMs, ReplyTimeoutError } from "../reply-recovery";
 import type {
   WorkflowDecisionCall,
   WorkflowDecisionResult,
@@ -84,6 +85,7 @@ export function createWorkflowModelCaller(temperature: number | undefined) {
       ),
       // Provider limits are retried by the runner, which can show the wait.
       maxRetries: 0,
+      timeout: { firstChunkMs: getFirstChunkTimeoutMs(step.providerId, step.model.metadata) },
       abortSignal: call.signal,
     });
 
@@ -92,7 +94,12 @@ export function createWorkflowModelCaller(temperature: number | undefined) {
       if (part.type === "text-delta") call.onText(part.text);
       else if (part.type === "finish") usage = part.totalUsage;
       else if (part.type === "error") throw part.error;
-      else if (part.type === "abort") throw new DOMException("Stopped", "AbortError");
+      else if (part.type === "abort") {
+        // An abort the user didn't ask for is the timeout above.
+        throw call.signal.aborted
+          ? new DOMException("Stopped", "AbortError")
+          : new ReplyTimeoutError();
+      }
     }
 
     const metadata = buildResponseMetadata(

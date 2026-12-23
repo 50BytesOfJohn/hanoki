@@ -3,7 +3,7 @@ import {
   consumeStream,
   isStepCount,
   smoothStream,
-  ToolLoopAgent,
+  streamText,
   type LanguageModelUsage,
   type ToolApprovalStatus,
 } from "ai";
@@ -69,6 +69,11 @@ import { getChatStreamErrorMessage } from "../chat-stream-error";
 import { beginChatGeneration, endChatGeneration } from "../chat-generation-gate";
 import { resolveRevisionContext } from "../chat-revision";
 import { toModelMessages } from "../chat-model-messages";
+import {
+  createReplyRecoveryTransform,
+  getFirstChunkTimeoutMs,
+  isRetryableReplyError,
+} from "../reply-recovery";
 import { logModelRequest } from "../context-debug";
 import { workflowRequestSchema } from "@shared/workflow/run";
 import { handleWorkflowChatRequest, resolveWorkflowSetup } from "../workflow/chat-workflow";
@@ -451,9 +456,32 @@ export function createChatRoute(options?: CreateChatRouteOptions) {
       ]
         .filter((part) => part.length > 0)
         .join("\n\n") || undefined;
-    const agent = new ToolLoopAgent({
+    const modelMessages = await toModelMessages(modelInputMessages);
+    logModelRequest({
+      source:
+        mode === "continue-message" ? "chat:continue" : revisionMetadata ? "chat:revision" : "chat",
+      chatId: chat.id,
+      modelId: model.id,
+      system: instructions,
+      messages: modelMessages,
+      extra: { activeTools },
+    });
+    const userSignal = c.req.raw.signal;
+    // `streamText` rather than `ToolLoopAgent`: the agent has no `streamRetries`.
+    const result = streamText({
       model: languageModel,
       instructions,
+      messages: modelMessages,
+      abortSignal: userSignal,
+      timeout: {
+        firstChunkMs: getFirstChunkTimeoutMs(provider.catalogId as ProviderId, model.metadata),
+      },
+      // 0 leaves retries to `onError`, which can ask for one per step.
+      streamRetries: 0,
+      experimental_transform: [
+        createReplyRecoveryTransform<typeof tools>(userSignal),
+        smoothStream<typeof tools>({ chunking: "line" }),
+      ],
       temperature,
       reasoning: reasoningEffort,
       providerOptions: buildChatProviderOptions(
@@ -491,6 +519,16 @@ export function createChatRoute(options?: CreateChatRouteOptions) {
           activeTools,
           revision: Boolean(revisionMetadata),
         });
+      },
+      // Errors that end the reply are logged by the response's `onError` below.
+      onError: ({ error }) => {
+        if (!isRetryableReplyError(error)) return;
+        console.warn(
+          "[ai] Provider failed mid-reply.",
+          { callId: currentCallId, chatId: chat.id },
+          error,
+        );
+        return { retry: true };
       },
       onToolExecutionStart: ({ callId: generationCallId, toolCall }) => {
         console.info("[ai] Tool started.", {
@@ -535,22 +573,6 @@ export function createChatRoute(options?: CreateChatRouteOptions) {
           });
         }
       },
-    });
-
-    const modelMessages = await toModelMessages(modelInputMessages);
-    logModelRequest({
-      source:
-        mode === "continue-message" ? "chat:continue" : revisionMetadata ? "chat:revision" : "chat",
-      chatId: chat.id,
-      modelId: model.id,
-      system: instructions,
-      messages: modelMessages,
-      extra: { activeTools },
-    });
-    const result = await agent.stream({
-      abortSignal: c.req.raw.signal,
-      experimental_transform: smoothStream({ chunking: "line" }),
-      messages: modelMessages,
     });
 
     // The stream reports failures as an `error` chunk rather than by rejecting,
