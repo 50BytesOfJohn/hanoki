@@ -6,7 +6,7 @@
   its generator declares the urlset as `https://www.sitemaps.org/...` while the
   protocol's namespace is the literal string `http://www.sitemaps.org/...`, and
   it emits <image:image> without ever declaring the image namespace. Namespaces
-  compare as exact strings, so strict validators reject both. Three routes are
+  compare as exact strings, so strict validators reject both. A few routes are
   cheaper to keep by hand than to patch post-build.
 
   Google ignores <changefreq> and <priority>, so they aren't here.
@@ -19,11 +19,42 @@
     <lastmod>2026-12-23</lastmod>
     <image:image>
       <image:loc>https://hanoki.app/app/hero-2400.webp</image:loc>
-      <image:title>Hanoki with a novel in progress, beside its library of chats and notes</image:title>
     </image:image>
     <image:image>
-      <image:loc>https://hanoki.app/og-image.png</image:loc>
-      <image:title>Hanoki — Good things grow in quiet places.</image:title>
+      <image:loc>https://hanoki.app/app/novel-2400.webp</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://hanoki.app/app/roleplay-2400.webp</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://hanoki.app/app/journal-2400.webp</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://hanoki.app/app/learning-2400.webp</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://hanoki.app/og-image.jpg</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://hanoki.app/writing</loc>
+    <lastmod>2026-12-23</lastmod>
+    <image:image>
+      <image:loc>https://hanoki.app/app/novel-2400.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://hanoki.app/role-play</loc>
+    <lastmod>2026-12-23</lastmod>
+    <image:image>
+      <image:loc>https://hanoki.app/app/roleplay-2400.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://hanoki.app/journal</loc>
+    <lastmod>2026-12-23</lastmod>
+    <image:image>
+      <image:loc>https://hanoki.app/app/journal-2400.webp</image:loc>
     </image:image>
   </url>
   <url>

@@ -14,7 +14,7 @@ export const EMAIL = "hello@hanoki.app";
 export const LICENSE_URL = `${GITHUB}/blob/main/LICENSE`;
 
 export const SITE_NAME = "Hanoki";
-export const OG_IMAGE = `${SITE_URL}/og-image.png`;
+export const OG_IMAGE = `${SITE_URL}/og-image.jpg`;
 export const OG_IMAGE_ALT = "Hanoki — Good things grow in quiet places.";
 
 /** `https://hanoki.app` + `/download`. Home is `/` with the trailing slash so
@@ -93,6 +93,7 @@ export const siteGraph = {
       "@id": WEBSITE,
       url: `${SITE_URL}/`,
       name: SITE_NAME,
+      alternateName: ["Hanoki app", "hanoki.app"],
       description: DESCRIPTION,
       inLanguage: "en",
       publisher: { "@id": ORG },
@@ -101,11 +102,10 @@ export const siteGraph = {
       "@type": "SoftwareApplication",
       "@id": APP,
       name: SITE_NAME,
-      alternateName: "Hanoki AI Chat",
       url: `${SITE_URL}/`,
       description: DESCRIPTION,
-      applicationCategory: ["ProductivityApplication", "CommunicationApplication"],
-      applicationSubCategory: "AI chat client",
+      applicationCategory: "ProductivityApplication",
+      applicationSubCategory: "AI writing and chat app",
       operatingSystem: "macOS, Linux",
       softwareVersion: VERSION,
       releaseNotes: RELEASES,
@@ -129,7 +129,7 @@ export const siteGraph = {
           caption: "A journal page beside chats and notes",
         },
       ],
-      downloadUrl: RELEASES,
+      downloadUrl: url("/download"),
       installUrl: url("/download"),
       softwareHelp: { "@id": `${SITE_URL}/download#webpage` },
       discussionUrl: DISCORD,

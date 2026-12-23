@@ -365,6 +365,7 @@
 /* On a phone, show a readable part of the window instead of all of it. */
 @media (max-width: 640px) {
   .hero-window,
+  .story-hero .app-window,
   .evening .app-window {
     width: 175%;
     max-width: none;
@@ -727,6 +728,137 @@
     height: 15rem;
     object-fit: cover;
     object-position: 0 50%;
+  }
+}
+
+/* ── one kind of work each: writing, role-play, journal ─────────────── */
+
+.story-hero {
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
+  padding: 3rem 0 calc(var(--hedge-height) + 5rem);
+}
+/* The sky starts behind the navbar, with no hedge along the top. */
+.story-hero .landscape {
+  inset: -4rem 0 0;
+  mask: none;
+}
+.story-hero .landscape svg {
+  inset: 0;
+  height: 100%;
+}
+.story-hero h1 {
+  font-size: clamp(2.4rem, 4.2vw, 3.9rem);
+  line-height: 1.02;
+}
+.story-hero .moon {
+  top: 6rem;
+}
+.story-hero .actions {
+  margin-top: 2rem;
+}
+.story-body {
+  position: relative;
+  isolation: isolate;
+  background: var(--color-ground);
+}
+.story-body::before {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--hedge-height)) 0 auto;
+  z-index: -1;
+  height: calc(var(--hedge-height) + 4px);
+  background: var(--color-ground);
+  mask: var(--hedge) 30% 0 / auto var(--hedge-height) no-repeat;
+}
+.story-parts {
+  display: grid;
+  gap: 2.75rem clamp(2rem, 6vw, 5.5rem);
+  margin-top: 3rem;
+}
+.story-body h3 {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 500;
+  line-height: 1.25;
+}
+.story-parts p,
+.story-picture p,
+.story-starts li p {
+  margin-top: 0.7rem;
+  color: var(--color-muted);
+  font-size: 1.05rem;
+}
+.story-picture {
+  display: grid;
+  gap: 2.5rem;
+  align-items: center;
+  margin-block: clamp(5rem, 10vw, 8rem);
+}
+.story-picture h2 {
+  font-size: clamp(2.1rem, 3.7vw, 3.3rem);
+}
+.story-picture img {
+  width: 100%;
+  height: auto;
+}
+.story-starts {
+  display: grid;
+  gap: 2.5rem;
+  padding-bottom: clamp(4rem, 7vw, 6.5rem);
+}
+.story-starts li {
+  padding-block: 1.5rem;
+  border-top: 1px solid var(--color-line);
+}
+.story-starts li:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.story-more {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1rem 3rem;
+  margin-top: 3rem;
+}
+.story-more span,
+.evening-more {
+  text-decoration: underline;
+  text-decoration-color: rgb(240 236 230 / 0.35);
+  text-underline-offset: 0.3em;
+}
+.story-more a:hover span,
+.evening-more:hover {
+  text-decoration-color: currentColor;
+}
+.story-more small {
+  display: block;
+  margin-top: 0.35rem;
+  color: var(--color-muted);
+  font-size: 0.9rem;
+}
+.evening-more {
+  display: inline-block;
+  margin-top: 1.4rem;
+}
+@media (max-width: 999px) {
+  .story-hero {
+    padding-top: 4.5rem;
+  }
+}
+@media (min-width: 860px) {
+  .story-parts {
+    grid-template-columns: 1fr 1fr;
+  }
+  .story-picture:not(:has([data-wide="true"])),
+  .story-starts {
+    grid-template-columns: 1fr 1.25fr;
+    gap: 5rem;
+  }
+  .story-picture:has([data-wide="true"]) > div {
+    max-width: 36rem;
   }
 }
 

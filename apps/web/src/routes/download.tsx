@@ -9,7 +9,7 @@ import { DISCORD, GITHUB, RELEASES, VERSION, jsonLd, pageGraph, seo, url } from 
 
 const TITLE = "Download Hanoki for Mac and Linux — Free and Open Source";
 const DESCRIPTION =
-  "Download the latest Hanoki release for macOS or Linux. Free and MIT-licensed, no account needed. Includes what you need before your first chat.";
+  "Download Hanoki, the free AI app for writing and everyday work, for Mac (Apple silicon) or Linux (.deb and .rpm). Open source, with no account needed.";
 
 /** Kept as data so the page copy and the JSON-LD can never drift apart. */
 const steps = [

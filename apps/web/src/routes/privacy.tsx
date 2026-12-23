@@ -5,7 +5,7 @@ import { DISCORD, EMAIL, GITHUB, jsonLd, pageGraph, seo } from "#/lib/seo";
 
 const TITLE = "Privacy — What Hanoki Stores and What It Sends";
 const DESCRIPTION =
-  "Hanoki has no server, no account and no analytics. Chats live in a local SQLite file, API keys are encrypted by the operating system, and the only network requests are the ones you make to your own model providers.";
+  "Hanoki has no server, no account and no analytics. Chats stay in a file on your computer, API keys are encrypted, and messages go straight to your model provider.";
 const UPDATED = "2026-12-23";
 
 /** Bumping this is the whole maintenance burden of this page. */

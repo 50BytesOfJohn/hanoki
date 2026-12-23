@@ -5,21 +5,27 @@ import { HugeiconsIcon } from "@hugeicons/react";
 
 import { AppWindow } from "#/components/app-window";
 import { DownloadButton } from "#/components/download-button";
+import { FaqList, faqNode } from "#/components/faq-list";
 import { GrainScene } from "#/components/grain-scene";
 import type { GrainShape } from "#/components/grain-shapes";
 import { Landscape, type Evening } from "#/components/landscape";
 import { MascotWalk } from "#/components/mascot";
 import { Footer, Nav, Reveal } from "#/components/site-chrome";
 import { Button } from "#/components/ui/button";
-import { DISCORD, GITHUB, jsonLd, pageGraph, seo, url } from "#/lib/seo";
+import type { UseCase } from "#/lib/use-cases";
+import { DISCORD, GITHUB, jsonLd, pageGraph, seo } from "#/lib/seo";
 
-const TITLE = "Hanoki — A Calm AI App for Stories, Notes and Everyday Work";
+const TITLE = "Hanoki — Calm AI App for Writing, Role-Play and Notes";
 const DESCRIPTION =
-  "Hanoki is a free, open-source desktop app for creative and everyday work with AI: novels, role-play, journals, documents and questions. Use any model, and keep everything on your own machine.";
+  "A free, open-source AI desktop app for Mac and Linux. Write novels, role-play, keep a journal and ask anything, with any model. Your work stays on your computer.";
 const SOCIAL_DESCRIPTION =
   "A calm desktop app for stories, role-play, notes and everyday work with any AI model.";
 
 const faq = [
+  {
+    q: "What is Hanoki?",
+    a: "Hanoki is a free, open-source desktop app for writing and everyday work with AI on Mac and Linux. It keeps chats, notes, journals and stories side by side in one library, works with models from Anthropic, OpenAI, Google and others, and saves everything on your own computer.",
+  },
   {
     q: "Is Hanoki free?",
     a: "Yes. It's MIT-licensed, with no account and no subscription. You pay your model providers directly with your own API keys, or nothing at all if you run local models.",
@@ -31,6 +37,10 @@ const faq = [
   {
     q: "Which models can I use?",
     a: "Anthropic, OpenAI, Google, OpenRouter, Groq, xAI, Mistral, DeepSeek, Together AI, Cohere and Hugging Face out of the box, plus local runtimes like Ollama and any OpenAI-compatible endpoint. You can change model in the middle of a conversation.",
+  },
+  {
+    q: "Can I use it offline?",
+    a: "Yes, with a local model. Run one through Ollama or another local runtime and your messages never leave your computer. Your notes and past chats open without a connection either way.",
   },
   {
     q: "Where does my writing live?",
@@ -63,17 +73,7 @@ export const Route = createFileRoute("/")({
             path: "/",
             name: TITLE,
             description: DESCRIPTION,
-            extra: [
-              {
-                "@type": "FAQPage",
-                "@id": `${url("/")}#faq`,
-                mainEntity: faq.map((f) => ({
-                  "@type": "Question",
-                  name: f.q,
-                  acceptedAnswer: { "@type": "Answer", text: f.a },
-                })),
-              },
-            ],
+            extra: [faqNode("/", faq)],
           }),
         ),
       ],
@@ -199,13 +199,21 @@ function Opening() {
 
 /* -------------------------------------------------------------- evenings */
 
-const scenes = [
+const scenes: ReadonlyArray<{
+  evening: Evening;
+  shot: string;
+  title: string;
+  body: string;
+  alt: string;
+  more?: { to: UseCase["path"]; label: string };
+}> = [
   {
     evening: "plum",
     shot: "novel",
     title: "Write the long thing",
     body: "Keep the chapter and the character sheet side by side. Talk a scene through, ask for it another way, and hold on to both versions until you know which one is right.",
     alt: "A chapter conversation next to a character sheet for Mara, who repairs old maps",
+    more: { to: "/writing", label: "Writing fiction with Hanoki" },
   },
   {
     evening: "ember",
@@ -213,6 +221,7 @@ const scenes = [
     title: "Walk into a story",
     body: "Set the scene once, choose a model with a good voice, and push open the door. The inn, the badger and the river will still be there next week.",
     alt: "A role-play set in an inn, where a river has just been handed a pencil",
+    more: { to: "/role-play", label: "Role-play with Hanoki" },
   },
   {
     evening: "moss",
@@ -220,6 +229,7 @@ const scenes = [
     title: "Keep a page for yourself",
     body: "Journals, documents and lists sit right beside your chats and can link to each other. Write on your own first, and ask for a hand when you want one.",
     alt: "A journal page called Small good things, with a line for each day of the week",
+    more: { to: "/journal", label: "Journaling with Hanoki" },
   },
   {
     evening: "sea",
@@ -228,19 +238,24 @@ const scenes = [
     body: "Why the night sky is dark. Why the sourdough is flat. What to see in four slow days in Lisbon, and how to turn down an invitation kindly.",
     alt: "A conversation about why the night sky is dark",
   },
-] as const satisfies ReadonlyArray<{ evening: Evening } & Record<string, string>>;
+];
 
 /** Four evenings, each rising over the last. Stacking is plain `position: sticky`. */
 function Evenings() {
   return (
     <div id="features" className="evenings">
-      {scenes.map(({ evening, shot, title, body, alt }) => (
+      {scenes.map(({ evening, shot, title, body, alt, more }) => (
         <section key={shot} className="evening">
           <Landscape evening={evening} />
           <div className="evening-body">
             <div className="evening-copy">
               <h2>{title}</h2>
               <p>{body}</p>
+              {more && (
+                <Link className="evening-more" to={more.to}>
+                  {more.label}
+                </Link>
+              )}
             </div>
             <AppWindow
               shot={shot}
@@ -449,17 +464,7 @@ function Faq() {
           .
         </p>
       </Reveal>
-      <Reveal i={1} className="faq">
-        {faq.map((item) => (
-          <details key={item.q} name="faq">
-            <summary>
-              {item.q}
-              <span className="faq-mark" aria-hidden />
-            </summary>
-            <p>{item.a}</p>
-          </details>
-        ))}
-      </Reveal>
+      <FaqList items={faq} />
     </section>
   );
 }

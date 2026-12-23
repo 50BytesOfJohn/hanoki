@@ -19,7 +19,7 @@ export function AppWindow({
     <img
       {...rest}
       src={`/app/${shot}-1200.webp`}
-      srcSet={`/app/${shot}-1200.webp 1200w, /app/${shot}-2400.webp 2400w`}
+      srcSet={[1200, 1600, 2400].map((w) => `/app/${shot}-${w}.webp ${w}w`).join(", ")}
       sizes={sizes}
       alt={alt}
       width={2400}

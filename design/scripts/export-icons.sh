@@ -88,6 +88,10 @@ for mode in light dark; do
   magick "$TMP/$mode.png" -resize 1600x -strip "$LOGO/png/lockup$suffix.png"
   cp "$LOGO/png/lockup$suffix.png" "$WEB/wordmark-$mode.png"
   magick "$WEB/wordmark-$mode.png" -define webp:lossless=true "$WEB/wordmark-$mode.webp"
+  # The site header shows it 140 px wide.
+  if [[ "$mode" == dark ]]; then
+    magick "$WEB/wordmark-$mode.png" -resize 480x -quality 90 "$WEB/wordmark-$mode-480.webp"
+  fi
   magick "$TMP/$mode.png" -gravity center -background none -extent 2172x724 \
     -strip "assets/logo-and-text-$mode-bg.png"
 done
@@ -101,4 +105,6 @@ magick "$backdrop" -resize 1200x630! \( "$TMP/dark.png" -resize 770x \) \
   -gravity center -geometry +0-48 -composite \
   -font design/brand/src/outfit/Outfit-515.ttf -pointsize 42 -fill '#ECE9E3' \
   -annotate +0+115 'Good things grow in quiet places.' -strip "$WEB/og-image.png"
+# What the site shares: some chat apps skip previews over 300 KB.
+magick "$WEB/og-image.png" -quality 86 -sampling-factor 4:4:4 -interlace JPEG "$WEB/og-image.jpg"
 echo "Exported Hanoki logos and media"

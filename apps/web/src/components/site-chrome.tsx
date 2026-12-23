@@ -6,6 +6,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { DownloadButton } from "#/components/download-button";
 import { Button } from "#/components/ui/button";
 import { DISCORD, GITHUB, LICENSE_URL, RELEASES } from "#/lib/seo";
+import { useCases, type UseCase } from "#/lib/use-cases";
 
 /** Scroll-linked reveal, done with a native `animation-timeline: view()` in
  *  styles.css. Browsers without it simply render the content — unlike a JS
@@ -62,7 +63,7 @@ export function JumpLink({
 export function Wordmark({ className }: { className?: string }) {
   return (
     <Link to="/" className={`wordmark ${className ?? ""}`} aria-label="Hanoki home">
-      <img src="/wordmark-dark.webp" alt="Hanoki" width={1600} height={284} draggable={false} />
+      <img src="/wordmark-dark-480.webp" alt="Hanoki" width={480} height={85} draggable={false} />
     </Link>
   );
 }
@@ -115,7 +116,7 @@ export function Nav() {
 
 type FooterLink =
   /** A route of this site — rendered with the router's `Link`. */
-  | { label: string; to: "/" | "/download" | "/privacy" }
+  | { label: string; to: "/" | "/download" | "/privacy" | UseCase["path"] }
   /** An anchor on the home page, or an off-site URL. */
   | { label: string; href: string };
 
@@ -128,6 +129,10 @@ const footerLinks: Array<{ title: string; links: Array<FooterLink> }> = [
       { label: "Questions", href: "/#faq" },
       { label: "Download Hanoki", to: "/download" },
     ],
+  },
+  {
+    title: "Made for",
+    links: useCases.map(({ label, path }) => ({ label, to: path })),
   },
   {
     title: "Project",
@@ -144,8 +149,8 @@ const footerLinks: Array<{ title: string; links: Array<FooterLink> }> = [
 export function Footer() {
   return (
     <footer className="site-footer">
-      <div className="page-wrap grid gap-10 py-14 sm:grid-cols-[1.4fr_1fr_1fr]">
-        <div>
+      <div className="page-wrap grid gap-10 py-14 grid-cols-2 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
+        <div className="col-span-2 md:col-span-1">
           <Wordmark />
           <p className="mt-4 max-w-xs text-[0.92rem] leading-relaxed text-muted">
             A calm place to write and think with AI. Built in the open, one release at a time.

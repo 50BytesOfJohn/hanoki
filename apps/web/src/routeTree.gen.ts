@@ -11,7 +11,10 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as DownloadRouteImport } from './routes/download'
+import { Route as JournalRouteImport } from './routes/journal'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as RolePlayRouteImport } from './routes/role-play'
+import { Route as WritingRouteImport } from './routes/writing'
 import { Route as ApiReleasesRouteImport } from './routes/api/releases'
 
 const IndexRoute = IndexRouteImport.update({
@@ -24,9 +27,24 @@ const DownloadRoute = DownloadRouteImport.update({
   path: '/download',
   getParentRoute: () => rootRouteImport,
 } as any)
+const JournalRoute = JournalRouteImport.update({
+  id: '/journal',
+  path: '/journal',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RolePlayRoute = RolePlayRouteImport.update({
+  id: '/role-play',
+  path: '/role-play',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WritingRoute = WritingRouteImport.update({
+  id: '/writing',
+  path: '/writing',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiReleasesRoute = ApiReleasesRouteImport.update({
@@ -38,34 +56,68 @@ const ApiReleasesRoute = ApiReleasesRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/download': typeof DownloadRoute
+  '/journal': typeof JournalRoute
   '/privacy': typeof PrivacyRoute
+  '/role-play': typeof RolePlayRoute
+  '/writing': typeof WritingRoute
   '/api/releases': typeof ApiReleasesRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/download': typeof DownloadRoute
+  '/journal': typeof JournalRoute
   '/privacy': typeof PrivacyRoute
+  '/role-play': typeof RolePlayRoute
+  '/writing': typeof WritingRoute
   '/api/releases': typeof ApiReleasesRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/download': typeof DownloadRoute
+  '/journal': typeof JournalRoute
   '/privacy': typeof PrivacyRoute
+  '/role-play': typeof RolePlayRoute
+  '/writing': typeof WritingRoute
   '/api/releases': typeof ApiReleasesRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/download' | '/privacy' | '/api/releases'
+  fullPaths:
+    | '/'
+    | '/download'
+    | '/journal'
+    | '/privacy'
+    | '/role-play'
+    | '/writing'
+    | '/api/releases'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/download' | '/privacy' | '/api/releases'
-  id: '__root__' | '/' | '/download' | '/privacy' | '/api/releases'
+  to:
+    | '/'
+    | '/download'
+    | '/journal'
+    | '/privacy'
+    | '/role-play'
+    | '/writing'
+    | '/api/releases'
+  id:
+    | '__root__'
+    | '/'
+    | '/download'
+    | '/journal'
+    | '/privacy'
+    | '/role-play'
+    | '/writing'
+    | '/api/releases'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   DownloadRoute: typeof DownloadRoute
+  JournalRoute: typeof JournalRoute
   PrivacyRoute: typeof PrivacyRoute
+  RolePlayRoute: typeof RolePlayRoute
+  WritingRoute: typeof WritingRoute
   ApiReleasesRoute: typeof ApiReleasesRoute
 }
 
@@ -85,11 +137,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DownloadRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/journal': {
+      id: '/journal'
+      path: '/journal'
+      fullPath: '/journal'
+      preLoaderRoute: typeof JournalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/privacy': {
       id: '/privacy'
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/role-play': {
+      id: '/role-play'
+      path: '/role-play'
+      fullPath: '/role-play'
+      preLoaderRoute: typeof RolePlayRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/writing': {
+      id: '/writing'
+      path: '/writing'
+      fullPath: '/writing'
+      preLoaderRoute: typeof WritingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/releases': {
@@ -105,7 +178,10 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DownloadRoute: DownloadRoute,
+  JournalRoute: JournalRoute,
   PrivacyRoute: PrivacyRoute,
+  RolePlayRoute: RolePlayRoute,
+  WritingRoute: WritingRoute,
   ApiReleasesRoute: ApiReleasesRoute,
 }
 export const routeTree = rootRouteImport

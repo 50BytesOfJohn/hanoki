@@ -20,10 +20,14 @@ export const Route = createFileRoute("/api/releases")({
           if (!response.ok) throw new Error(`GitHub answered ${response.status}`);
           const releases = readReleases(await response.json());
           if (!releases.length) throw new Error("No releases with files");
-          return Response.json(releases, { headers: { "Cache-Control": "public, max-age=600" } });
+          return Response.json(releases, {
+            headers: { "Cache-Control": "public, max-age=600", "X-Robots-Tag": "noindex" },
+          });
         } catch (error) {
           console.error("Could not list releases", error);
-          return Response.json(knownReleases, { headers: { "Cache-Control": "no-store" } });
+          return Response.json(knownReleases, {
+            headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" },
+          });
         }
       },
     },
