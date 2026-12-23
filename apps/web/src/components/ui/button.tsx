@@ -5,22 +5,19 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-semibold transition-all disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40",
+  "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full font-medium transition-[background-color,border-color,color,scale] duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
-        default:
-          "bg-primary text-primary-foreground shadow-sm hover:bg-primary/90 active:translate-y-px",
+        default: "bg-ink text-ground hover:bg-white",
         outline:
-          "border border-[var(--line)] bg-[var(--chip-bg)] text-[var(--sumi)] hover:bg-[var(--link-bg-hover)] hover:border-[color-mix(in_oklab,var(--moss)_40%,var(--line))]",
-        ghost: "text-[var(--sumi-soft)] hover:bg-[var(--link-bg-hover)] hover:text-[var(--sumi)]",
-        link: "text-[var(--moss-deep)] underline-offset-4 hover:underline",
+          "border border-ink/20 bg-ground/30 text-ink hover:border-ink/35 hover:bg-ground/50",
+        ghost: "text-muted hover:text-ink",
       },
       size: {
-        default: "h-10 px-5 py-2 has-[>svg]:px-4",
-        sm: "h-9 rounded-md px-3.5",
-        lg: "h-12 rounded-lg px-7 text-[0.95rem]",
-        icon: "size-10",
+        default: "h-10 px-5 text-sm",
+        sm: "h-9 px-4 text-sm",
+        lg: "h-12 px-6 text-base",
       },
     },
     defaultVariants: {

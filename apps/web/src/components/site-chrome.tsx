@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { GithubIcon, Moon02Icon, Sun03Icon } from "@hugeicons/core-free-icons";
+import { GithubIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
+import { DownloadButton } from "#/components/download-button";
 import { Button } from "#/components/ui/button";
 import { DISCORD, GITHUB, LICENSE_URL, RELEASES } from "#/lib/seo";
 
@@ -25,43 +26,6 @@ export function Reveal({
     <Tag className={`reveal ${className ?? ""}`} style={{ "--i": i } as React.CSSProperties}>
       {children}
     </Tag>
-  );
-}
-
-function useTheme() {
-  const [theme, setTheme] = useState<"light" | "dark">("light");
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => {
-    setTheme(document.documentElement.classList.contains("dark") ? "dark" : "light");
-    setMounted(true);
-  }, []);
-  const toggle = () => {
-    const next = theme === "dark" ? "light" : "dark";
-    document.documentElement.classList.toggle("dark", next === "dark");
-    try {
-      localStorage.setItem("hanoki-theme", next);
-    } catch {}
-    setTheme(next);
-  };
-  return { theme, toggle, mounted };
-}
-
-function ThemeToggle() {
-  const { theme, toggle, mounted } = useTheme();
-  return (
-    <Button
-      variant="ghost"
-      size="icon"
-      onClick={toggle}
-      aria-label="Toggle colour theme"
-      className="size-9 rounded-full"
-    >
-      {mounted && theme === "dark" ? (
-        <HugeiconsIcon icon={Sun03Icon} className="size-[1.05rem]" />
-      ) : (
-        <HugeiconsIcon icon={Moon02Icon} className="size-[1.05rem]" />
-      )}
-    </Button>
   );
 }
 
@@ -95,25 +59,10 @@ export function JumpLink({
   );
 }
 
-export function Wordmark({ className, height = "h-8" }: { className?: string; height?: string }) {
+export function Wordmark({ className }: { className?: string }) {
   return (
-    <Link to="/" className={`inline-flex items-center ${className ?? ""}`} aria-label="Hanoki home">
-      <img
-        src="/wordmark-light.webp"
-        alt="Hanoki"
-        width={1600}
-        height={280}
-        className={`${height} w-auto select-none dark:hidden`}
-        draggable={false}
-      />
-      <img
-        src="/wordmark-dark.webp"
-        alt="Hanoki"
-        width={1600}
-        height={280}
-        className={`hidden ${height} w-auto select-none dark:block`}
-        draggable={false}
-      />
+    <Link to="/" className={`wordmark ${className ?? ""}`} aria-label="Hanoki home">
+      <img src="/wordmark-dark.webp" alt="Hanoki" width={1600} height={284} draggable={false} />
     </Link>
   );
 }
@@ -129,36 +78,35 @@ export function Nav() {
 
   return (
     <header id="top" className="site-nav" data-scrolled={scrolled}>
-      <div className="washi drop-in mx-auto grid w-[min(1120px,calc(100%-1.5rem))] grid-cols-[1fr_auto_1fr] items-center rounded-full py-2 pl-5 pr-2.5">
-        <Wordmark height="h-6" />
-        <nav
-          aria-label="Main"
-          className="hidden items-center justify-center gap-7 text-[0.9rem] font-medium md:flex"
-        >
+      <div aria-hidden className="nav-blur">
+        <span />
+        <span />
+        <span />
+        <span />
+        <span />
+        <span />
+      </div>
+      <div className="site-nav-bar">
+        <Wordmark />
+        <nav aria-label="Main">
           <JumpLink className="nav-link" href="/#features">
-            Features
+            What it's for
           </JumpLink>
           <JumpLink className="nav-link" href="/#models">
             Models
           </JumpLink>
           <JumpLink className="nav-link" href="/#faq">
-            FAQ
+            Questions
           </JumpLink>
-          <Link className="nav-link" to="/download">
-            Download
-          </Link>
         </nav>
-        <div className="flex items-center justify-end gap-1.5">
-          <ThemeToggle />
+        <div className="site-nav-actions">
           <Button variant="ghost" size="sm" asChild className="hidden sm:inline-flex">
             <a href={GITHUB} target="_blank" rel="noreferrer">
               <HugeiconsIcon icon={GithubIcon} />
               GitHub
             </a>
           </Button>
-          <Button size="sm" asChild className="rounded-full">
-            <Link to="/download">Download</Link>
-          </Button>
+          <DownloadButton size="sm" />
         </div>
       </div>
     </header>
@@ -175,10 +123,10 @@ const footerLinks: Array<{ title: string; links: Array<FooterLink> }> = [
   {
     title: "Product",
     links: [
-      { label: "Features", href: "/#features" },
+      { label: "What it's for", href: "/#features" },
       { label: "Models", href: "/#models" },
-      { label: "FAQ", href: "/#faq" },
-      { label: "Download for macOS", to: "/download" },
+      { label: "Questions", href: "/#faq" },
+      { label: "Download Hanoki", to: "/download" },
     ],
   },
   {
@@ -199,14 +147,13 @@ export function Footer() {
       <div className="page-wrap grid gap-10 py-14 sm:grid-cols-[1.4fr_1fr_1fr]">
         <div>
           <Wordmark />
-          <p className="mt-4 max-w-xs text-[0.92rem] leading-relaxed text-[var(--sumi-soft)]">
-            A local-first desktop app for AI chat that branches. Built in the open, one release at a
-            time.
+          <p className="mt-4 max-w-xs text-[0.92rem] leading-relaxed text-muted">
+            A calm place to write and think with AI. Built in the open, one release at a time.
           </p>
         </div>
         {footerLinks.map((group) => (
           <nav key={group.title} aria-label={group.title}>
-            <p className="text-[0.82rem] font-semibold text-[var(--sumi-faint)]">{group.title}</p>
+            <p className="text-[0.82rem] font-semibold text-faint">{group.title}</p>
             <ul className="mt-4 space-y-2.5 text-[0.92rem]">
               {group.links.map((link) => (
                 <li key={link.label}>
@@ -229,7 +176,7 @@ export function Footer() {
           </nav>
         ))}
       </div>
-      <div className="page-wrap flex flex-col items-center justify-between gap-2 border-t border-[var(--hairline)] py-6 text-[0.82rem] text-[var(--sumi-faint)] sm:flex-row">
+      <div className="page-wrap flex flex-col items-center justify-between gap-2 border-t border-line py-6 text-[0.82rem] text-faint sm:flex-row">
         <p>MIT licensed · made with care</p>
         <p>hanoki.app</p>
       </div>

@@ -16,22 +16,22 @@
   xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://hanoki.app/</loc>
-    <lastmod>2026-07-26</lastmod>
+    <lastmod>2026-12-23</lastmod>
     <image:image>
-      <image:loc>https://hanoki.app/shot-graph.webp</image:loc>
-      <image:title>Hanoki showing one conversation as a branching graph</image:title>
+      <image:loc>https://hanoki.app/app/hero-2400.webp</image:loc>
+      <image:title>Hanoki with a novel in progress, beside its library of chats and notes</image:title>
     </image:image>
     <image:image>
       <image:loc>https://hanoki.app/og-image.png</image:loc>
-      <image:title>Hanoki — Where AI chat feels calm again.</image:title>
+      <image:title>Hanoki — Good things grow in quiet places.</image:title>
     </image:image>
   </url>
   <url>
     <loc>https://hanoki.app/download</loc>
-    <lastmod>2026-07-26</lastmod>
+    <lastmod>2026-12-23</lastmod>
   </url>
   <url>
     <loc>https://hanoki.app/privacy</loc>
-    <lastmod>2026-07-26</lastmod>
+    <lastmod>2026-12-23</lastmod>
   </url>
 </urlset>

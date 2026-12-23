@@ -6,10 +6,10 @@ import { DISCORD, EMAIL, GITHUB, jsonLd, pageGraph, seo } from "#/lib/seo";
 const TITLE = "Privacy — What Hanoki Stores and What It Sends";
 const DESCRIPTION =
   "Hanoki has no server, no account and no analytics. Chats live in a local SQLite file, API keys are encrypted by the operating system, and the only network requests are the ones you make to your own model providers.";
-const UPDATED = "2026-07-26";
+const UPDATED = "2026-12-23";
 
 /** Bumping this is the whole maintenance burden of this page. */
-const UPDATED_LABEL = "26 July 2026";
+const UPDATED_LABEL = "23 December 2026";
 
 export const Route = createFileRoute("/privacy")({
   head: () => {
@@ -41,30 +41,26 @@ export const Route = createFileRoute("/privacy")({
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <Reveal as="section" className="mt-12">
-      <h2 className="font-serif text-[1.6rem] font-semibold leading-tight tracking-tight">
+      <h2 className="font-display text-[1.6rem] font-semibold leading-tight tracking-tight">
         {title}
       </h2>
-      <div className="mt-4 space-y-4 text-[1rem] leading-relaxed text-[var(--sumi-soft)]">
-        {children}
-      </div>
+      <div className="mt-4 space-y-4 text-[1rem] leading-relaxed text-muted">{children}</div>
     </Reveal>
   );
 }
 
 function Privacy() {
   return (
-    <div className="min-h-screen text-[var(--sumi)]">
+    <div className="min-h-screen text-ink">
       <Nav />
       <main className="page-wrap pb-20 pt-20 md:pt-24">
         <article className="mx-auto max-w-2xl">
           <Reveal>
-            <p className="text-[0.82rem] font-semibold uppercase tracking-[0.18em] text-[var(--sumi-faint)]">
-              Last updated {UPDATED_LABEL}
-            </p>
-            <h1 className="mt-4 text-balance font-serif text-[2.6rem] font-semibold leading-[1.05] tracking-[-0.02em]">
+            <p className="text-[0.82rem] font-medium text-faint">Last updated {UPDATED_LABEL}</p>
+            <h1 className="mt-4 text-balance font-display text-[2.6rem] font-medium leading-[1.05] tracking-[-0.02em]">
               Privacy
             </h1>
-            <p className="mt-6 text-pretty text-[1.08rem] leading-relaxed text-[var(--sumi-soft)]">
+            <p className="mt-6 text-pretty text-[1.08rem] leading-relaxed text-muted">
               The short version: there is no Hanoki server, so there is no Hanoki database with your
               conversations in it. Everything below is checkable — the app is{" "}
               <a href={GITHUB} target="_blank" rel="noreferrer">
@@ -93,11 +89,12 @@ function Privacy() {
 
           <Section title="What the app sends over the network">
             <p>
-              Only the requests you cause. When you send a message, it goes to the provider you
-              selected for that message — Anthropic, OpenAI, Google, OpenRouter, Groq, xAI, Mistral,
-              Together AI, DeepSeek, Cohere, Hugging Face, or an OpenAI-compatible endpoint you
-              configured. When you list available models, Hanoki asks that provider's models
-              endpoint. That's the extent of it.
+              The requests you cause, and a check for updates. When you send a message, it goes to
+              the provider you selected for that message — Anthropic, OpenAI, Google, OpenRouter,
+              Groq, xAI, Mistral, Together AI, DeepSeek, Cohere, Hugging Face, or an
+              OpenAI-compatible endpoint you configured. When you list available models, Hanoki asks
+              that provider's models endpoint. For some providers it also asks for your remaining
+              credit, to show it in the status bar.
             </p>
             <p>
               Those requests are subject to the privacy policy of whichever provider you chose, and
@@ -105,9 +102,9 @@ function Privacy() {
               point Hanoki at a local runtime such as Ollama and nothing will.
             </p>
             <p>
-              There is no telemetry, no analytics SDK, no crash reporter and no update check. The
-              app does not phone home — which is also why{" "}
-              <Link to="/download">updates are manual</Link>.
+              On a Mac, the app also asks GitHub once an hour whether there is a new version, and
+              downloads it if there is. That request carries nothing about you or your chats. There
+              is no telemetry, no analytics SDK and no crash reporter.
             </p>
           </Section>
 
@@ -119,8 +116,10 @@ function Privacy() {
             </p>
             <p>
               It is hosted on Cloudflare, which processes ordinary server logs (including IP
-              addresses) to serve and protect the site. Following a link to GitHub or Discord hands
-              you over to those services and their own policies.
+              addresses) to serve and protect the site. The list of versions on the download button
+              is fetched by the site, not by your browser. The files themselves come from GitHub, so
+              GitHub sees your request when you start a download. Following a link to GitHub or
+              Discord hands you over to those services and their own policies.
             </p>
           </Section>
 

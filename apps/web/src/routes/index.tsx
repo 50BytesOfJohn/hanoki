@@ -1,16 +1,23 @@
+import { useEffect, useState } from "react";
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { ArrowRight01Icon, GithubIcon } from "@hugeicons/core-free-icons";
+import { GithubIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
-import { Button } from "#/components/ui/button";
+import { AppWindow } from "#/components/app-window";
+import { DownloadButton } from "#/components/download-button";
+import { GrainScene } from "#/components/grain-scene";
+import type { GrainShape } from "#/components/grain-shapes";
+import { Landscape, type Evening } from "#/components/landscape";
+import { MascotWalk } from "#/components/mascot";
 import { Footer, Nav, Reveal } from "#/components/site-chrome";
+import { Button } from "#/components/ui/button";
 import { DISCORD, GITHUB, jsonLd, pageGraph, seo, url } from "#/lib/seo";
 
-const TITLE = "Hanoki — Local-First AI Chat Desktop App for macOS";
+const TITLE = "Hanoki — A Calm AI App for Stories, Notes and Everyday Work";
 const DESCRIPTION =
-  "Hanoki is a free, open-source desktop AI chat app for macOS. Branch any message, organize chats into workspaces, and keep your conversations and API keys on your own machine.";
+  "Hanoki is a free, open-source desktop app for creative and everyday work with AI: novels, role-play, journals, documents and questions. Use any model, and keep everything on your own machine.";
 const SOCIAL_DESCRIPTION =
-  "A calm, local-first desktop app for chatting, writing, and creative work with cloud or local AI models.";
+  "A calm desktop app for stories, role-play, notes and everyday work with any AI model.";
 
 const faq = [
   {
@@ -18,24 +25,24 @@ const faq = [
     a: "Yes. It's MIT-licensed, with no account and no subscription. You pay your model providers directly with your own API keys, or nothing at all if you run local models.",
   },
   {
-    q: "Where do my chats actually live?",
-    a: "In a SQLite database on your machine. API keys are encrypted by the operating system — the macOS Keychain — rather than sitting in a plaintext config file. There is no Hanoki server, so there is nothing to sync and nothing to leak.",
+    q: "What is it good for?",
+    a: "Writing of any kind, role-play, journals and notes, planning, learning, and the everyday questions you'd ask an AI anyway. It isn't a coding tool, and it isn't trying to become one.",
   },
   {
     q: "Which models can I use?",
-    a: "Anthropic, OpenAI, Google, OpenRouter, Groq, xAI, Mistral, DeepSeek, Together AI, Cohere and Hugging Face out of the box, plus local runtimes like Ollama and any OpenAI-compatible endpoint. Enable the models you care about per provider and switch between them mid-conversation.",
+    a: "Anthropic, OpenAI, Google, OpenRouter, Groq, xAI, Mistral, DeepSeek, Together AI, Cohere and Hugging Face out of the box, plus local runtimes like Ollama and any OpenAI-compatible endpoint. You can change model in the middle of a conversation.",
   },
   {
-    q: "What does branching a chat mean?",
-    a: "Every message in Hanoki is a node in a tree rather than a line in a scroll. Edit a prompt or re-run a reply with a different model and you get a new branch instead of overwriting what was there. Both paths stay, and you can jump between them or pin the ones worth keeping.",
+    q: "Where does my writing live?",
+    a: "In a database file on your own machine. API keys are encrypted by the operating system, which on a Mac means the Keychain. There is no Hanoki server. When you send a message, it goes straight to the provider you picked.",
   },
   {
     q: "Windows or Linux?",
-    a: "Hanoki is a normal Electron app and the build config already covers Windows and Linux, but macOS is the only platform with published builds today. Follow the repo or the Discord if you want a ping when that changes.",
+    a: "Linux, yes: every release comes as a .deb and an .rpm. Windows, not yet. On a Mac you need Apple silicon.",
   },
   {
-    q: "Why does macOS warn me on first launch?",
-    a: "Builds are still unsigned, because there's no Apple Developer licence yet. Right-click the app and choose Open, or allow it under System Settings → Privacy & Security. It also means no auto-updates for now.",
+    q: "How does it update?",
+    a: "On a Mac, Hanoki looks for a new version on GitHub, downloads it in the background and asks before it restarts. On Linux, download the new package here and install it over the old one.",
   },
 ];
 
@@ -75,19 +82,19 @@ export const Route = createFileRoute("/")({
   component: Home,
 });
 
-/* ------------------------------------------------------------------ page */
-
 function Home() {
   return (
-    <div className="min-h-screen text-[var(--sumi)]">
+    <div className="min-h-screen">
       <Nav />
       <main>
         <Hero />
-        <Providers />
-        <Bento />
-        <Honest />
+        <Opening />
+        <Evenings />
+        <Looks />
+        <Details />
+        <Ownership />
         <Faq />
-        <CallToAction />
+        <Closing />
       </main>
       <Footer />
     </div>
@@ -96,72 +103,229 @@ function Home() {
 
 /* ------------------------------------------------------------------ hero */
 
+const kinds = [
+  { word: "novels", shape: "lighthouse" },
+  { word: "adventures", shape: "inn" },
+  { word: "journals", shape: "book" },
+  { word: "recipes", shape: "pot" },
+  { word: "big questions", shape: "night" },
+] as const satisfies ReadonlyArray<{ word: string; shape: GrainShape }>;
+
+const KIND_MS = 5200;
+
 function Hero() {
+  // Goes through every kind once and ends as the bush again. Picking a word stops the tour.
+  const [step, setStep] = useState(-1);
+  const [isTouring, setIsTouring] = useState(true);
+  const shape = kinds[step]?.shape ?? "bush";
+
+  useEffect(() => {
+    if (!isTouring || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = window.setTimeout(() => {
+      const isLast = step + 1 >= kinds.length;
+      setStep(isLast ? -1 : step + 1);
+      if (isLast) setIsTouring(false);
+    }, KIND_MS);
+    return () => window.clearTimeout(timer);
+  }, [step, isTouring]);
+
+  const word = (index: number) => {
+    const kind = kinds[index];
+    if (!kind) return null;
+    const show = () => {
+      setIsTouring(false);
+      setStep(index);
+    };
+    return (
+      <button
+        type="button"
+        className="kind"
+        aria-pressed={step === index}
+        onClick={show}
+        onPointerEnter={(event) => event.pointerType === "mouse" && show()}
+      >
+        {kind.word}
+      </button>
+    );
+  };
+
   return (
-    <section className="page-wrap relative pb-4 pt-20 text-center md:pt-24">
-      <h1
-        style={{ "--i": 0 } as React.CSSProperties}
-        className="rise mx-auto max-w-4xl text-balance font-serif text-[2.9rem] font-semibold leading-[1.03] tracking-[-0.02em] sm:text-[3.7rem] lg:text-[4.4rem]"
-      >
-        Where AI chat feels{" "}
-        <span className="ink-underline italic text-[var(--moss-deep)]">calm</span> again.
-      </h1>
-
-      <p
-        style={{ "--i": 1 } as React.CSSProperties}
-        className="rise mx-auto mt-6 max-w-[38rem] text-pretty text-[1.08rem] leading-relaxed text-[var(--sumi-soft)]"
-      >
-        A local-first desktop app for chatting with any model, cloud or local. Fork any message to
-        try another angle, keep every path, and file the whole thing into workspaces that match how
-        you work.
-      </p>
-
-      <div
-        style={{ "--i": 2 } as React.CSSProperties}
-        className="rise mt-9 flex flex-wrap items-center justify-center gap-3"
-      >
-        <Button size="lg" asChild>
-          <Link to="/download">
-            Download for macOS
-            <HugeiconsIcon icon={ArrowRight01Icon} />
-          </Link>
-        </Button>
-        <Button size="lg" variant="outline" asChild>
-          <a href={GITHUB} target="_blank" rel="noreferrer">
-            <HugeiconsIcon icon={GithubIcon} />
-            Star on GitHub
-          </a>
-        </Button>
+    <section className="hero">
+      <div className="hero-copy">
+        <h1 className="rise">Good things grow in quiet places.</h1>
+        <p className="rise lede" style={{ "--i": 1 } as React.CSSProperties}>
+          Hanoki is a calm desktop app for {word(0)}, {word(1)}, {word(2)}, {word(3)} and {word(4)}.
+          Everything you do with AI that isn't code.
+        </p>
+        <div className="rise actions" style={{ "--i": 2 } as React.CSSProperties}>
+          <DownloadButton />
+          <Button size="lg" variant="outline" asChild>
+            <a href={GITHUB} target="_blank" rel="noreferrer">
+              <HugeiconsIcon icon={GithubIcon} />
+              Free and open source
+            </a>
+          </Button>
+        </div>
       </div>
+      <GrainScene shape={shape} />
+      <AppWindow
+        shot="hero"
+        alt="Hanoki with a novel open: a library of stories, recipes and notes on the left, and a conversation about a character called Mara on the right"
+        sizes="(min-width: 1240px) 1180px, (min-width: 641px) 94vw, 175vw"
+        priority
+        className="hero-window"
+      />
+    </section>
+  );
+}
 
-      <ul
-        style={{ "--i": 3 } as React.CSSProperties}
-        className="rise mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 text-[0.82rem] text-[var(--sumi-faint)]"
-      >
-        <li>Free &amp; MIT-licensed</li>
-        <li className="dotted">No account</li>
-        <li className="dotted">Bring your own keys</li>
-        <li className="dotted">Nothing leaves your machine</li>
-      </ul>
+/* --------------------------------------------------------------- opening */
 
-      {/* the money shot: a real conversation, branched */}
-      <div className="rise-shot relative mx-auto mt-16 max-w-5xl">
-        <div className="app-frame">
-          <img
-            src="/shot-graph.webp"
-            alt="The Hanoki desktop app showing one conversation as a graph, branching into several assistant and user replies"
-            width={3364}
-            height={2044}
-            fetchPriority="high"
-            decoding="async"
-          />
+function Opening() {
+  return (
+    <section className="page-wrap opening">
+      <Reveal>
+        <p>
+          There are plenty of AI apps for writing code.{" "}
+          <span>
+            This one is for the chapter you're stuck on, the character who won't talk, the letter
+            you keep putting off, and dinner for six on Saturday.
+          </span>
+        </p>
+      </Reveal>
+    </section>
+  );
+}
+
+/* -------------------------------------------------------------- evenings */
+
+const scenes = [
+  {
+    evening: "plum",
+    shot: "novel",
+    title: "Write the long thing",
+    body: "Keep the chapter and the character sheet side by side. Talk a scene through, ask for it another way, and hold on to both versions until you know which one is right.",
+    alt: "A chapter conversation next to a character sheet for Mara, who repairs old maps",
+  },
+  {
+    evening: "ember",
+    shot: "roleplay",
+    title: "Walk into a story",
+    body: "Set the scene once, choose a model with a good voice, and push open the door. The inn, the badger and the river will still be there next week.",
+    alt: "A role-play set in an inn, where a river has just been handed a pencil",
+  },
+  {
+    evening: "moss",
+    shot: "journal",
+    title: "Keep a page for yourself",
+    body: "Journals, documents and lists sit right beside your chats and can link to each other. Write on your own first, and ask for a hand when you want one.",
+    alt: "A journal page called Small good things, with a line for each day of the week",
+  },
+  {
+    evening: "sea",
+    shot: "learning",
+    title: "Ask, just because",
+    body: "Why the night sky is dark. Why the sourdough is flat. What to see in four slow days in Lisbon, and how to turn down an invitation kindly.",
+    alt: "A conversation about why the night sky is dark",
+  },
+] as const satisfies ReadonlyArray<{ evening: Evening } & Record<string, string>>;
+
+/** Four evenings, each rising over the last. Stacking is plain `position: sticky`. */
+function Evenings() {
+  return (
+    <div id="features" className="evenings">
+      {scenes.map(({ evening, shot, title, body, alt }) => (
+        <section key={shot} className="evening">
+          <Landscape evening={evening} />
+          <div className="evening-body">
+            <div className="evening-copy">
+              <h2>{title}</h2>
+              <p>{body}</p>
+            </div>
+            <AppWindow
+              shot={shot}
+              alt={alt}
+              sizes="(min-width: 1000px) 64vw, (min-width: 641px) 94vw, 165vw"
+            />
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+/* ----------------------------------------------------------------- looks */
+
+const looks = [
+  { id: "greenhouse", name: "Greenhouse", note: "Your own picture" },
+  { id: "jellyfish", name: "Deep space", note: "Your own picture" },
+  { id: "canyon", name: "Paper canyon", note: "Your own picture" },
+  { id: "noodles", name: "Midnight noodles", note: "Your own picture" },
+  { id: "glass", name: "Frosted glass", note: "Your desktop, softly" },
+  { id: "ink", name: "Ink", note: "Nothing at all" },
+] as const;
+
+function Looks() {
+  const [look, setLook] = useState<(typeof looks)[number]["id"]>("greenhouse");
+  // Only fetch the other windows once somebody shows interest in them.
+  const [isCurious, setIsCurious] = useState(false);
+
+  return (
+    <section className="looks">
+      <div className="looks-body">
+        <Reveal className="section-head">
+          <h2>Make it look like yours</h2>
+          <p>
+            Put a picture you love behind your words. Hanoki takes its colours from it and keeps the
+            text easy to read.
+          </p>
+        </Reveal>
+        <div
+          className="look-list"
+          role="group"
+          aria-label="Choose a look"
+          onPointerEnter={() => setIsCurious(true)}
+          onFocus={() => setIsCurious(true)}
+        >
+          {looks.map(({ id, name, note }) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={look === id}
+              onClick={() => {
+                setIsCurious(true);
+                setLook(id);
+              }}
+            >
+              <img src={`/app/thumb-${id}.webp`} alt="" width={192} height={119} loading="lazy" />
+              <span>
+                {name}
+                <small>{note}</small>
+              </span>
+            </button>
+          ))}
+        </div>
+        <div className="look-stage">
+          <MascotWalk />
+          {looks.map(({ id, name }) =>
+            id === look || isCurious ? (
+              <AppWindow
+                key={id}
+                shot={`theme-${id}`}
+                alt={id === look ? `Hanoki in the ${name} look` : ""}
+                sizes="(min-width: 1000px) 70vw, 94vw"
+                className="look"
+                data-current={id === look}
+              />
+            ) : null,
+          )}
         </div>
       </div>
     </section>
   );
 }
 
-/* -------------------------------------------------------------- providers */
+/* --------------------------------------------------------------- details */
 
 const providers = [
   "Anthropic",
@@ -176,346 +340,151 @@ const providers = [
   "Cohere",
   "Hugging Face",
   "Ollama",
-  "Any OpenAI-compatible endpoint",
 ];
 
-function Providers() {
+function Details() {
   return (
-    <section id="models" className="page-wrap pt-10">
-      <Reveal className="provider-strip">
-        <p className="whitespace-nowrap text-[0.9rem] text-[var(--sumi-faint)]">Works with</p>
-        <ul className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[0.95rem] font-medium text-[var(--sumi-soft)]">
-          {providers.map((p) => (
-            <li key={p}>{p}</li>
+    <section id="models" className="page-wrap details">
+      <Reveal className="detail detail-models">
+        <div>
+          <h2>Any model, one place</h2>
+          <p>
+            Bring your own keys, or run a model on your own machine. Pick a poet for the poem and a
+            pedant for the edit, and swap them in the middle of a conversation.
+          </p>
+          <p className="providers">
+            Works with {providers.join(", ")} and anything that speaks the OpenAI format.
+          </p>
+        </div>
+        <img
+          src="/app/models.webp"
+          alt="The model picker, listing models from several providers"
+          width={1400}
+          height={875}
+          loading="lazy"
+          decoding="async"
+        />
+      </Reveal>
+      <Reveal className="detail detail-map">
+        <img
+          src="/app/map.webp"
+          alt="A map of a conversation where the first question has two different replies"
+          width={1200}
+          height={1081}
+          loading="lazy"
+          decoding="async"
+        />
+        <div>
+          <h2>Nothing you liked gets lost</h2>
+          <p>
+            Ask for another version and the first one stays. The map shows every path a conversation
+            has taken, so you can always walk back.
+          </p>
+        </div>
+      </Reveal>
+      <Reveal className="detail detail-workflow">
+        <img
+          src="/app/workflow.webp"
+          alt="A workflow that drafts a reply, reviews it, then rewrites it"
+          width={1800}
+          height={512}
+          loading="lazy"
+          decoding="async"
+        />
+        <h2>Small routines for big drafts</h2>
+        <p>
+          Draw the steps you'd take anyway: draft, review, rewrite. Then send a message and let it
+          go through all of them.
+        </p>
+      </Reveal>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------- ownership */
+
+function Ownership() {
+  return (
+    <section className="page-wrap ownership">
+      <Reveal>
+        <h2>It's your writing. It stays with you.</h2>
+        <p>
+          There is no Hanoki account and no Hanoki server. Your chats and notes are a file on your
+          computer, and messages go straight to the model you chose.{" "}
+          <Link to="/privacy">Read exactly what is stored and sent</Link>.
+        </p>
+      </Reveal>
+      <Reveal i={1}>
+        <dl className="spec-list">
+          {[
+            ["Chats and notes", "A file on your computer"],
+            ["API keys", "Encrypted by your system"],
+            ["Account", "None"],
+            ["Tracking", "None"],
+            ["Price", "Free, MIT licence"],
+          ].map(([k, v]) => (
+            <div key={k} className="spec-row">
+              <dt>{k}</dt>
+              <dd>{v}</dd>
+            </div>
           ))}
-        </ul>
+        </dl>
       </Reveal>
     </section>
   );
 }
 
-/* ------------------------------------------------------------------ shots */
+/* ------------------------------------------------------------------- faq */
 
-/** A pre-cropped detail of the app, sitting flush with the card's bottom edge
- *  so it reads as a window peeking up. The crops live in `public/crop-*.webp`
- *  — cutting them at build time beats scaling a 3364px screenshot down in the
- *  browser, both in bytes and in paint cost. */
-function Shot({
-  src,
-  alt,
-  width,
-  height,
-}: {
-  src: string;
-  alt: string;
-  width: number;
-  height: number;
-}) {
+function Faq() {
   return (
-    <img
-      src={src}
-      alt={alt}
-      width={width}
-      height={height}
-      loading="lazy"
-      decoding="async"
-      draggable={false}
-      className="shot mx-7 mt-auto block h-auto w-[calc(100%-3.5rem)] select-none rounded-t-xl"
-    />
-  );
-}
-
-/* ------------------------------------------------------------------ bento */
-
-function BranchDiagram() {
-  return (
-    <svg
-      viewBox="0 0 320 170"
-      fill="none"
-      className="branch-svg w-full max-w-[23rem]"
-      role="img"
-      aria-label="A message branching into two replies, one of which continues"
-    >
-      {/* the road not taken — dashed, like the app's own inactive graph edges */}
-      <path
-        d="M96 85 C 124 85 124 34 152 34"
-        stroke="var(--branch-line)"
-        strokeWidth="1.5"
-        className="branch-edge-idle"
-      />
-      <path d="M96 85 C 124 85 124 136 152 136" stroke="var(--branch-active)" strokeWidth="1.5" />
-      <path d="M240 136 H 262" stroke="var(--branch-active)" strokeWidth="1.5" />
-
-      {/* nodes */}
-      <rect x="8" y="70" width="88" height="30" rx="8" className="branch-node" />
-      <rect x="152" y="19" width="88" height="30" rx="8" className="branch-node" />
-      <rect x="152" y="121" width="88" height="30" rx="8" className="branch-node is-active" />
-      <rect x="262" y="121" width="50" height="30" rx="8" className="branch-node is-active" />
-
-      <text x="22" y="89" className="branch-text">
-        your prompt
-      </text>
-      <text x="166" y="38" className="branch-text">
-        model A
-      </text>
-      <text x="166" y="140" className="branch-text">
-        model B
-      </text>
-      <text x="276" y="140" className="branch-text">
-        …
-      </text>
-    </svg>
-  );
-}
-
-function CardHead({ title, body }: { title: string; body: string }) {
-  return (
-    <>
-      <span className="card-rule" aria-hidden />
-      <h3 className="mt-5 font-serif text-[1.32rem] font-semibold tracking-tight">{title}</h3>
-      <p className="mt-2.5 text-pretty text-[0.97rem] leading-relaxed opacity-80">{body}</p>
-    </>
-  );
-}
-
-function Bento() {
-  return (
-    <section id="features" className="page-wrap pb-20 pt-16 sm:pt-20">
-      <Reveal className="mb-12 max-w-2xl">
-        <h2 className="text-balance font-serif text-[2.1rem] font-semibold leading-tight tracking-tight sm:text-[2.5rem]">
-          What a single scrolling thread can't give you.
-        </h2>
-        <p className="mt-4 max-w-lg text-[1.02rem] leading-relaxed text-[var(--sumi-soft)]">
-          Six things Hanoki does differently, none of which require you to change how you type a
-          message.
+    <section id="faq" className="page-wrap questions">
+      <Reveal>
+        <h2>Before you download</h2>
+        <p>
+          Something missing? Ask on{" "}
+          <a href={DISCORD} target="_blank" rel="noreferrer">
+            Discord
+          </a>
+          .
         </p>
       </Reveal>
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-6">
-        <Reveal i={0} className="ink-card flex flex-col p-7 sm:col-span-2 lg:col-span-3">
-          <CardHead
-            title="Every message can fork"
-            body="Edit a reply, try a second model, chase a side thought. Each attempt becomes its own branch instead of overwriting the last one, so the answer you liked is still there tomorrow."
-          />
-          <div className="flex flex-1 items-center justify-center pt-6">
-            <BranchDiagram />
-          </div>
-        </Reveal>
-
-        <Reveal i={1} className="ink-card flex flex-col sm:col-span-2 lg:col-span-3">
-          <div className="p-7">
-            <CardHead
-              title="Workspaces & nested folders"
-              body="Group chats the way you already think about them: by project, by client, by whatever you're chasing this week. Not one flat list of half-remembered titles."
-            />
-          </div>
-          <Shot
-            src="/crop-sidebar.webp"
-            alt="Hanoki's sidebar with chats grouped into nested folders"
-            width={830}
-            height={622}
-          />
-        </Reveal>
-
-        <Reveal i={2} className="paper-card flex flex-col overflow-hidden lg:col-span-2">
-          <div className="p-7">
-            <CardHead
-              title="Bring your own models"
-              body="Add your keys, switch on the models you actually use, and change provider mid-conversation without changing how you chat."
-            />
-          </div>
-          <Shot
-            src="/crop-models.webp"
-            alt="Hanoki provider settings with a searchable list of models to enable"
-            width={639}
-            height={400}
-          />
-        </Reveal>
-
-        <Reveal i={3} className="paper-card flex flex-col overflow-hidden lg:col-span-2">
-          <div className="p-7">
-            <CardHead
-              title="Sumi, woven in"
-              body="Small AI-assisted actions live in the composer: refine a draft, name a chat. Off by default, and powered by whichever model you point them at."
-            />
-          </div>
-          <Shot
-            src="/crop-sumi.webp"
-            alt="Hanoki's Sumi settings with toggles for prompt actions and title generation"
-            width={639}
-            height={400}
-          />
-        </Reveal>
-
-        <Reveal i={4} className="paper-card flex flex-col overflow-hidden lg:col-span-2">
-          <div className="p-7">
-            <CardHead
-              title="Pin the good branches"
-              body="Bookmark the turns worth keeping. Jump the whole chat back to any of them in one click."
-            />
-          </div>
-          <Shot
-            src="/crop-pinned.webp"
-            alt="Hanoki's pinned branches panel listing bookmarked points in a conversation"
-            width={639}
-            height={400}
-          />
-        </Reveal>
-
-        <Reveal
-          i={5}
-          className="paper-card grid gap-8 p-7 sm:col-span-2 md:grid-cols-[1.1fr_1fr] md:items-center lg:col-span-6 lg:p-9"
-        >
-          <div>
-            <CardHead
-              title="Local-first, and honest about it"
-              body="There is no Hanoki server. Chats and settings live in a SQLite file on your disk, API keys go to the OS keychain, and the only requests Hanoki makes are the ones you send to your own providers."
-            />
-            <p className="mt-4 text-[0.95rem]">
-              <Link to="/privacy" className="nav-link">
-                What Hanoki does and doesn't collect →
-              </Link>
-            </p>
-          </div>
-          <dl className="spec-list">
-            {[
-              ["API keys", "OS keychain"],
-              ["Chats & folders", "Local SQLite file"],
-              ["Telemetry", "None"],
-              ["Accounts", "None"],
-              ["Source", "MIT on GitHub"],
-            ].map(([k, v]) => (
-              <div key={k} className="spec-row">
-                <dt className="opacity-65">{k}</dt>
-                <dd className="font-medium">{v}</dd>
-              </div>
-            ))}
-          </dl>
-        </Reveal>
-      </div>
+      <Reveal i={1} className="faq">
+        {faq.map((item) => (
+          <details key={item.q} name="faq">
+            <summary>
+              {item.q}
+              <span className="faq-mark" aria-hidden />
+            </summary>
+            <p>{item.a}</p>
+          </details>
+        ))}
+      </Reveal>
     </section>
   );
 }
 
-/* ----------------------------------------------------------------- honest */
+/* --------------------------------------------------------------- closing */
 
-function Honest() {
+function Closing() {
   return (
-    <section className="page-wrap pb-4">
-      <Reveal className="mx-auto max-w-3xl text-center">
-        <span className="rule" aria-hidden />
-        <h2 className="mt-10 text-balance font-serif text-[1.8rem] font-semibold leading-tight tracking-tight sm:text-[2.15rem]">
-          It's pre-alpha. Things move fast and break sometimes.
-        </h2>
-        <p className="mx-auto mt-5 max-w-xl text-pretty text-[1.02rem] leading-relaxed text-[var(--sumi-soft)]">
-          There's no Apple Developer licence yet, so macOS builds are unsigned: the first launch
-          needs a right-click → Open, and updates are manual. The{" "}
-          <Link to="/download">install guide</Link> walks through it. If that sounds fun rather than
-          scary, you're exactly the right kind of early.
+    <section className="closing">
+      <Landscape evening="dusk" />
+      <div className="closing-copy">
+        <h2>Start with a blank page.</h2>
+        <p>
+          Hanoki is young, so expect a rough edge here and there. If you like watching things grow,
+          this is a good time to arrive.
         </p>
-        <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-          <Button variant="outline" asChild>
+        <div className="actions">
+          <DownloadButton />
+          <Button size="lg" variant="outline" asChild>
             <a href={DISCORD} target="_blank" rel="noreferrer">
               Join the Discord
             </a>
           </Button>
-          <Button variant="ghost" asChild>
-            <a href={`${GITHUB}/issues`} target="_blank" rel="noreferrer">
-              Report a bug
-              <HugeiconsIcon icon={ArrowRight01Icon} />
-            </a>
-          </Button>
         </div>
-      </Reveal>
-    </section>
-  );
-}
-
-/* -------------------------------------------------------------------- faq */
-
-function Faq() {
-  return (
-    <section id="faq" className="page-wrap py-20">
-      <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr]">
-        <Reveal>
-          <h2 className="text-balance font-serif text-[2.1rem] font-semibold leading-tight tracking-tight">
-            Before you download.
-          </h2>
-          <p className="mt-4 max-w-sm text-[0.98rem] leading-relaxed text-[var(--sumi-soft)]">
-            Anything missing? The{" "}
-            <a href={DISCORD} target="_blank" rel="noreferrer">
-              Discord
-            </a>{" "}
-            is small and answers quickly.
-          </p>
-        </Reveal>
-
-        <Reveal i={1} className="faq">
-          {faq.map((item) => (
-            <details key={item.q} name="faq">
-              <summary>
-                {item.q}
-                <span className="faq-mark" aria-hidden />
-              </summary>
-              <p>{item.a}</p>
-            </details>
-          ))}
-        </Reveal>
       </div>
     </section>
   );
 }
-
-/* -------------------------------------------------------------------- cta */
-
-function CallToAction() {
-  return (
-    <section className="page-wrap pb-20">
-      <Reveal className="cta-band relative overflow-hidden rounded-3xl px-8 py-16 text-center sm:px-16">
-        <div aria-hidden className="cta-glow pointer-events-none absolute inset-0" />
-        <img
-          src="/hanoki-mark.png"
-          alt=""
-          width={512}
-          height={512}
-          loading="lazy"
-          decoding="async"
-          className="relative mx-auto mb-6 size-14"
-          draggable={false}
-        />
-        <h2 className="relative text-balance font-serif text-[2.1rem] font-semibold leading-tight tracking-tight text-[var(--cta-fg)] sm:text-[2.7rem]">
-          Bring a little calm to your chats.
-        </h2>
-        <p className="relative mx-auto mt-4 max-w-lg text-pretty text-[1.02rem] leading-relaxed text-[var(--cta-dim)]">
-          Download it, point it at your own keys, and see whether it sticks. There's nothing to sign
-          up for.
-        </p>
-        <div className="relative mt-8 flex flex-wrap items-center justify-center gap-3">
-          <Button
-            size="lg"
-            asChild
-            className="bg-[var(--cta-fg)] text-[var(--cta-bg)] shadow-sm hover:bg-white hover:text-[var(--cta-bg)]"
-          >
-            <Link to="/download">
-              Download Hanoki
-              <HugeiconsIcon icon={ArrowRight01Icon} />
-            </Link>
-          </Button>
-          <Button
-            size="lg"
-            variant="outline"
-            asChild
-            className="border-white/20 bg-white/5 text-[var(--cta-fg)] hover:bg-white/10 hover:text-white"
-          >
-            <a href={GITHUB} target="_blank" rel="noreferrer">
-              <HugeiconsIcon icon={GithubIcon} />
-              Read the source
-            </a>
-          </Button>
-        </div>
-      </Reveal>
-    </section>
-  );
-}
-
-/* ----------------------------------------------------------------- footer */

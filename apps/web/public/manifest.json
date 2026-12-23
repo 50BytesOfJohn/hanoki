@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Hanoki — Local-First AI Chat Desktop App",
+  "name": "Hanoki — A Calm AI App for Stories, Notes and Everyday Work",
   "short_name": "Hanoki",
-  "description": "A free, open-source desktop AI chat app for cloud and local models. Branch any message, organize chats into workspaces, keep everything on your own machine.",
+  "description": "A free, open-source desktop app for creative and everyday work with AI: stories, role-play, journals, documents and questions, with any model, kept on your own machine.",
   "lang": "en",
   "dir": "ltr",
   "icons": [
@@ -27,17 +27,17 @@
   ],
   "screenshots": [
     {
-      "src": "/shot-graph.webp",
+      "src": "/app/hero-2400.webp",
       "type": "image/webp",
-      "sizes": "3364x2044",
+      "sizes": "2400x1457",
       "form_factor": "wide",
-      "label": "One conversation as a branching graph of replies"
+      "label": "A novel in progress, with its library of chats and notes"
     }
   ],
   "start_url": "/",
   "scope": "/",
   "display": "browser",
   "categories": ["productivity", "utilities"],
-  "theme_color": "#e8e3d7",
-  "background_color": "#e8e3d7"
+  "theme_color": "#171020",
+  "background_color": "#171020"
 }

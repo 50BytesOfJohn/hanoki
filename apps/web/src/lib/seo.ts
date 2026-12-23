@@ -5,6 +5,8 @@
  */
 
 export const SITE_URL = "https://hanoki.app";
+/** The latest published release. Change it when a new one goes out. */
+export const VERSION = "0.1.0";
 export const GITHUB = "https://github.com/50BytesOfJohn/hanoki";
 export const RELEASES = `${GITHUB}/releases`;
 export const DISCORD = "https://discord.gg/uRCYRMrXUx";
@@ -13,7 +15,7 @@ export const LICENSE_URL = `${GITHUB}/blob/main/LICENSE`;
 
 export const SITE_NAME = "Hanoki";
 export const OG_IMAGE = `${SITE_URL}/og-image.png`;
-export const OG_IMAGE_ALT = "Hanoki — Where AI chat feels calm again.";
+export const OG_IMAGE_ALT = "Hanoki — Good things grow in quiet places.";
 
 /** `https://hanoki.app` + `/download`. Home is `/` with the trailing slash so
  *  canonical, og:url and the sitemap all agree on one spelling per page. */
@@ -60,7 +62,7 @@ const WEBSITE = `${SITE_URL}/#website`;
 const APP = `${SITE_URL}/#app`;
 
 const DESCRIPTION =
-  "Hanoki is a free, open-source desktop AI chat app for macOS. Branch any message, organize chats into workspaces, and keep your conversations and API keys on your own machine.";
+  "Hanoki is a free, open-source desktop app for creative and everyday work with AI on macOS and Linux: stories, role-play, journals, documents and questions, with any model, kept on your own machine.";
 
 /** Emitted once from the root route, so every page inherits the same entities
  *  and per-page `WebPage` nodes can just `@id`-reference them. */
@@ -73,7 +75,7 @@ export const siteGraph = {
       name: SITE_NAME,
       url: `${SITE_URL}/`,
       email: EMAIL,
-      description: "Maker of Hanoki, a local-first desktop app for branching AI chat.",
+      description: "Maker of Hanoki, a calm desktop app for writing and everyday work with AI.",
       logo: {
         "@type": "ImageObject",
         "@id": `${SITE_URL}/#logo`,
@@ -104,27 +106,27 @@ export const siteGraph = {
       description: DESCRIPTION,
       applicationCategory: ["ProductivityApplication", "CommunicationApplication"],
       applicationSubCategory: "AI chat client",
-      operatingSystem: "macOS",
-      softwareVersion: "0.0.19",
+      operatingSystem: "macOS, Linux",
+      softwareVersion: VERSION,
       releaseNotes: RELEASES,
       softwareRequirements:
-        "macOS. An API key from a model provider such as Anthropic, OpenAI, Google or OpenRouter, or a local runtime such as Ollama.",
+        "macOS on Apple silicon, or Linux. An API key from a model provider such as Anthropic, OpenAI, Google or OpenRouter, or a local runtime such as Ollama.",
       image: OG_IMAGE,
       screenshot: [
         {
           "@type": "ImageObject",
-          url: `${SITE_URL}/shot-graph.png`,
-          caption: "One conversation as a branching graph of replies",
+          url: `${SITE_URL}/app/hero-2400.webp`,
+          caption: "A novel in progress, with its library of chats and notes",
         },
         {
           "@type": "ImageObject",
-          url: `${SITE_URL}/shot-chat.png`,
-          caption: "A chat in progress, streaming a reply",
+          url: `${SITE_URL}/app/novel-2400.webp`,
+          caption: "A chapter conversation next to a character sheet",
         },
         {
           "@type": "ImageObject",
-          url: `${SITE_URL}/shot-providers.png`,
-          caption: "Provider settings with cloud and local models",
+          url: `${SITE_URL}/app/journal-2400.webp`,
+          caption: "A journal page beside chats and notes",
         },
       ],
       downloadUrl: RELEASES,
@@ -141,13 +143,15 @@ export const siteGraph = {
         url: url("/download"),
       },
       featureList: [
-        "Branch any message into a new conversation path",
-        "Workspaces and nested folders for organizing chats",
+        "Chats, notes, documents and journals side by side",
+        "Role-play and long-form writing with any model",
+        "Every version of a reply is kept",
+        "Workflows that draft, review and rewrite",
+        "Themes, tints and window effects",
         "Cloud and local AI models from one interface",
         "Switch model or provider mid-conversation",
         "Chats stored locally in SQLite, no account required",
         "API keys encrypted by the operating system, not a config file",
-        "Pin and jump back to any branch in a conversation",
       ],
       author: { "@id": ORG },
       publisher: { "@id": ORG },
