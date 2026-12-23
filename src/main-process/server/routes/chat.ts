@@ -97,7 +97,7 @@ export function createChatRoute(options?: CreateChatRouteOptions) {
   const app = new Hono();
 
   app.post("/api/chat/workflow/stop", async (c) => {
-    const body = await c.req.json().catch(() => null);
+    const body = await c.req.json<{ chatId?: unknown } | null>().catch(() => null);
     const parsedChatId = parseChatId(body?.chatId);
     if (!parsedChatId.ok) {
       return c.json({ error: "chatId is required" }, 400);
@@ -106,10 +106,10 @@ export function createChatRoute(options?: CreateChatRouteOptions) {
   });
 
   app.post("/api/chat", async (c) => {
-    const body = await c.req.json();
+    const body = await c.req.json<Record<string, unknown>>();
     const messages: HanokiUiMessage[] = Array.isArray(body.messages) ? body.messages : [];
     const mode = body.mode === "continue-message" ? "continue-message" : "default";
-    const modelId: string | undefined = body.modelId;
+    const modelId = typeof body.modelId === "string" ? body.modelId : undefined;
     const requestChatId = typeof body.chatId === "string" ? body.chatId : undefined;
     const targetMessageId =
       typeof body.targetMessageId === "string" ? body.targetMessageId : undefined;

@@ -119,7 +119,7 @@ Never import `@ui-sdk/core/web.css`. Our components are the look.
 
 ## UI SDK
 
-- **Version.** `@ui-sdk/react` and `@ui-sdk/core` are pinned to the exact same version in `packages/ui/package.json` (currently `0.1.0-beta.20`). The library is in beta and ships almost daily. Upgrade both together in a dedicated change: read the changelog, update the pin, run the full test suite and look at the gallery.
+- **Version.** `@ui-sdk/react` and `@ui-sdk/core` are pinned to the exact same version in `packages/ui/package.json` (currently `0.1.0-beta.26`). The library is in beta and ships almost daily. Upgrade both together in a dedicated change: read the changelog, update the pin, run the full test suite and look at the gallery.
 - **Release age.** The pnpm minimum-release-age policy stays on. Pin a version old enough to pass it; don't add exclusions.
 - **Boundary.** `@ui-sdk/*` is imported only inside `packages/ui`. oxlint enforces this (`no-restricted-imports` in `.oxlintrc.json`), along with the reverse rule: `packages/ui` may not import Base UI, Radix, cmdk, lucide or any app code.
 - **Docs.** Read the installed docs, which match the pinned version. Start with `node_modules/@ui-sdk/react/docs/llms.txt`, then only the pages you need, such as `docs/components/select.md`. For custom primitives, search `docs/core.md` by heading and read `docs/rendering.md`. The `ui-sdk` skill walks through this.

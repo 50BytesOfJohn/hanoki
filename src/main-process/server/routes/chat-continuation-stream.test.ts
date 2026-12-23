@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { APICallError, consumeStream, readUIMessageStream, smoothStream, streamText } from "ai";
+import {
+  APICallError,
+  consumeStream,
+  readUIMessageStream,
+  smoothStream,
+  streamText,
+  type UIMessageChunk,
+} from "ai";
 import { MockLanguageModelV3 } from "ai/test";
 
 import type { HanokiUiMessage } from "@shared/chat/message-metadata";
@@ -77,7 +84,7 @@ function sseToChunks(body: ReadableStream<Uint8Array>) {
   const decoder = new TextDecoder();
   let buffer = "";
   return body.pipeThrough(
-    new TransformStream<Uint8Array, never>({
+    new TransformStream<Uint8Array, UIMessageChunk>({
       transform(chunk, controller) {
         buffer += decoder.decode(chunk, { stream: true });
         const lines = buffer.split("\n");

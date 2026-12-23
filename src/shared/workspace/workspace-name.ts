@@ -28,7 +28,7 @@ export function parseWorkspaceName(input: unknown): ParseWorkspaceNameResult {
   if (parsed instanceof type.errors) {
     return {
       ok: false,
-      error: parsed[0]?.message ?? "Workspace name is invalid.",
+      error: parsed.issues[0]?.message ?? "Workspace name is invalid.",
     };
   }
 

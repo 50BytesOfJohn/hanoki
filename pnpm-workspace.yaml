@@ -15,7 +15,3 @@ allowBuilds:
   msw: true
   node-pty: true
   workerd: true
-
-peerDependencyRules:
-  allowedVersions:
-    "@electron/fuses": ">=1 <3"

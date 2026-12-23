@@ -108,7 +108,7 @@ export function parseChatMessageMetadata(input: unknown): ParseChatMessageMetada
   if (parsed instanceof type.errors) {
     return {
       ok: false,
-      error: parsed[0]?.message ?? "Chat message metadata is invalid.",
+      error: parsed.issues[0]?.message ?? "Chat message metadata is invalid.",
     };
   }
 

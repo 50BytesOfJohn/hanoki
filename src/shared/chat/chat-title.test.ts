@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  CHAT_TITLE_MAX_LENGTH,
   GENERATED_TITLE_MAX_LENGTH,
+  parseChatTitle,
   sanitizeGeneratedTitle,
   titleFromModelText,
 } from "./chat-title";
@@ -20,5 +22,14 @@ describe("titleFromModelText", () => {
   it("rejects an empty title", () => {
     expect(titleFromModelText("   ", "chat")).toBeNull();
     expect(titleFromModelText('{"title":""}', "note")).toBeNull();
+  });
+});
+
+describe("parseChatTitle", () => {
+  it("says which rule a title breaks", () => {
+    expect(parseChatTitle("a".repeat(CHAT_TITLE_MAX_LENGTH + 1))).toEqual({
+      ok: false,
+      error: `must be at most ${CHAT_TITLE_MAX_LENGTH} characters`,
+    });
   });
 });

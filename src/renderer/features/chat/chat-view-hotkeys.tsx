@@ -80,8 +80,9 @@ export function ChatViewHotkeys() {
     [
       { hotkey: "Control+Tab", callback: () => selectAdjacentTab(1) },
       { hotkey: "Control+Shift+Tab", callback: () => selectAdjacentTab(-1) },
-      { hotkey: "Mod+Shift+]", callback: () => selectAdjacentTab(1) },
-      { hotkey: "Mod+Shift+[", callback: () => selectAdjacentTab(-1) },
+      // By position: which symbol Shift types on these keys depends on the keyboard layout.
+      { hotkey: "Mod+Shift+[BracketRight]", callback: () => selectAdjacentTab(1) },
+      { hotkey: "Mod+Shift+[BracketLeft]", callback: () => selectAdjacentTab(-1) },
     ],
     { ignoreInputs: false, enabled: tabs.length > 1 },
   );

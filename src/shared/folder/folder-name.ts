@@ -28,7 +28,7 @@ export function parseFolderName(input: unknown): ParseFolderNameResult {
   if (parsed instanceof type.errors) {
     return {
       ok: false,
-      error: parsed[0]?.message ?? "Folder name is invalid.",
+      error: parsed.issues[0]?.message ?? "Folder name is invalid.",
     };
   }
 

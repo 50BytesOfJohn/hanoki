@@ -28,7 +28,7 @@ export function parseChatTitle(input: unknown): ParseChatTitleResult {
   if (parsed instanceof type.errors) {
     return {
       ok: false,
-      error: parsed[0]?.message ?? "Chat title is invalid.",
+      error: parsed.issues[0]?.message ?? "Chat title is invalid.",
     };
   }
 
