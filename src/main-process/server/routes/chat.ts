@@ -37,7 +37,12 @@ import { buildResponseMetadata, mergeLanguageModelUsage } from "../providers/met
 import type { ProviderId } from "@shared/providers/catalog";
 import { readSumiSettings, readTerminalToolSettings } from "../../services/settings-service";
 import { generateSumiItemTitle } from "../assistant/title-generation";
+import { ATTACHMENT_TOOL_NAMES, createAttachmentTools } from "../assistant/attachment-tools";
 import { webTools } from "../assistant/web-tools";
+import { downloadAttachments, prepareAttachments } from "../../attachments/model-attachments";
+import { getAttachmentNames, validateMessageFileParts } from "@shared/chat/attachments";
+import { getModelFileSupport, getToolResultFileSupport } from "@shared/models/file-support";
+import { canModelUseTools, getModelDetails } from "@shared/models/model-details";
 import { formatAttachedContextInstructions } from "@shared/chat/attached-items";
 import {
   collectDiscoveredHanokiTools,
@@ -121,7 +126,7 @@ export function createChatRoute(options?: CreateChatRouteOptions) {
     const parsedChatId = parseChatId(requestChatId);
 
     for (const message of messages) {
-      const error = validateTiptapMessageParts(message);
+      const error = validateTiptapMessageParts(message) ?? validateMessageFileParts(message);
       if (error) {
         return c.json({ error }, 400);
       }
@@ -357,8 +362,34 @@ export function createChatRoute(options?: CreateChatRouteOptions) {
       latestUserMessage,
     );
 
+    const terminalTools = createTerminalTools({
+      chatId: chat.id,
+      configuredCwd: terminalSettings.workingDirectory,
+      fileSupport: getToolResultFileSupport(
+        provider.catalogId as ProviderId,
+        model.providerModelId,
+        model.metadata,
+      ),
+    });
+    const canReadMore = canModelUseTools(model.metadata);
+    const { messages: modelMessages, shortened } = await prepareAttachments(
+      await toModelMessages(modelInputMessages, {
+        terminalReadFile: terminalTools.terminalReadFile,
+      }),
+      {
+        support: getModelFileSupport(
+          provider.catalogId as ProviderId,
+          model.providerModelId,
+          model.metadata,
+        ),
+        contextLength: getModelDetails(model.metadata, model.providerModelId).contextLength,
+        canReadMore,
+      },
+    );
+
     const tools = {
       ...webTools,
+      ...createAttachmentTools(shortened),
       ...createHanokiTools({
         workspaceId: chat.workspaceId,
         chatId: chat.id,
@@ -370,10 +401,7 @@ export function createChatRoute(options?: CreateChatRouteOptions) {
         onGenerationRequested: (targetChatId, modelId) =>
           options?.onChatGenerationRequested?.({ chatId: targetChatId, modelId }),
       }),
-      ...createTerminalTools({
-        chatId: chat.id,
-        configuredCwd: terminalSettings.workingDirectory,
-      }),
+      ...terminalTools,
     };
     // Tool search: only core Hanoki tools start active. Deferred tools are
     // discovered with hanokiFindTools and activated by prepareStep below, so
@@ -392,6 +420,7 @@ export function createChatRoute(options?: CreateChatRouteOptions) {
         active.push(...(HANOKI_READ_TOOL_NAMES as unknown as (keyof typeof tools)[]));
       }
       if (isTerminalEnabledForRequest) active.push(...TERMINAL_TOOL_NAMES);
+      if (shortened.size > 0 && canReadMore) active.push(...ATTACHMENT_TOOL_NAMES);
       return active;
     };
     // Discovery survives approval resumptions and follow-up turns: recover
@@ -456,7 +485,6 @@ export function createChatRoute(options?: CreateChatRouteOptions) {
       ]
         .filter((part) => part.length > 0)
         .join("\n\n") || undefined;
-    const modelMessages = await toModelMessages(modelInputMessages);
     logModelRequest({
       source:
         mode === "continue-message" ? "chat:continue" : revisionMetadata ? "chat:revision" : "chat",
@@ -472,6 +500,7 @@ export function createChatRoute(options?: CreateChatRouteOptions) {
       model: languageModel,
       instructions,
       messages: modelMessages,
+      experimental_download: downloadAttachments,
       abortSignal: userSignal,
       timeout: {
         firstChunkMs: getFirstChunkTimeoutMs(provider.catalogId as ProviderId, model.metadata),
@@ -732,7 +761,8 @@ export function createChatRoute(options?: CreateChatRouteOptions) {
 function extractUiMessageText(message: HanokiUiMessage): string | null {
   const text = getTiptapMessageDisplayText(message).trim();
 
-  return text || null;
+  // A message with only files is named after them.
+  return text || getAttachmentNames(message) || null;
 }
 
 function findLatestUserMessage(messages: HanokiUiMessage[]): HanokiUiMessage | undefined {

@@ -37,10 +37,11 @@ const useAskedWorkspaces = create<{ ids: string[]; markAsked: (id: string) => vo
   ),
 );
 
-/** Whether text is waiting in the chat: unsent, or queued and about to go out. */
+/** Whether text or files are waiting in the chat: unsent, or queued and about to go out. */
 function hasWaitingText(chatId: string): boolean {
   return (
     Boolean(useWorkspaceStore.getState().chatDrafts[chatId]) ||
+    Boolean(useWorkspaceStore.getState().chatDraftAttachments[chatId]) ||
     getChatQueue(chatId).items.length > 0
   );
 }

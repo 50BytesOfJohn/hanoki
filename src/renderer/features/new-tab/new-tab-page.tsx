@@ -3,6 +3,7 @@ import type { Editor } from "@tiptap/core";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUp02Icon } from "@hugeicons/core-free-icons";
 import { cn } from "cn";
+import { DropOverlay } from "@hanoki/ui/components/attachments";
 import { Button } from "@hanoki/ui/components/button";
 import { Glow } from "@hanoki/ui/components/glow";
 import { PanelLabel } from "@hanoki/ui/components/panel";
@@ -24,6 +25,9 @@ import markUrl from "@/assets/hanoki-mark.png";
 import { chatTreeApi } from "@/api/chat-tree";
 import { formatAge, flattenSnapshotItems } from "@/features/chat/chat-sidebar-tree";
 import { useIsActiveChatPane } from "@/features/chat/chat-pane-context";
+import { ComposerAttachments } from "@/features/chat/attachments/composer-attachments";
+import { useComposerAttachments } from "@/features/chat/attachments/use-composer-attachments";
+import { useFileDrop } from "@/features/chat/attachments/use-file-drop";
 import { ComposerPlusMenu } from "@/features/chat/composer-plus-menu";
 import { ModelPicker } from "@/features/chat/model-picker/chat-model-picker";
 import { useSumiPromptActions } from "@/features/chat/sumi-prompt-action";
@@ -95,6 +99,22 @@ export function NewTabPage({
   const [isCreating, setIsCreating] = React.useState(false);
   const isCreatingRef = React.useRef(false);
   const editorRef = React.useRef<Editor | null>(null);
+  const files = useComposerAttachments(newTabId);
+  const { attachments } = files;
+  const isReadingFiles = files.pending.length > 0;
+  const { add } = files;
+  const addFiles = React.useCallback(
+    (added: File[]) => {
+      void add(added);
+      editorRef.current?.commands.focus();
+    },
+    [add],
+  );
+  const { isDragging, dropProps } = useFileDrop({
+    isActive: isActivePane,
+    disabled: isCreating,
+    onFiles: addFiles,
+  });
   const sumi = useSumiPromptActions({
     prompt: inputText,
     isDisabled: isCreating,
@@ -131,11 +151,13 @@ export function NewTabPage({
           enqueue(queue, {
             id: createUuidV7(),
             document: input,
-            preview: toQueuePreview(inputText),
+            attachments: [...attachments],
+            preview: toQueuePreview(inputText, attachments),
           }),
         );
       } else {
         useWorkspaceStore.getState().setChatDraft(chat.id, input);
+        useWorkspaceStore.getState().setChatDraftAttachments(chat.id, attachments);
       }
       useWorkspaceStore.getState().fillNewTab(newTabId, { type: "chat", itemId: chat.id });
       settings.forget();
@@ -157,12 +179,20 @@ export function NewTabPage({
       notifyChatTreeChanged(workspace);
     });
 
-  const canSend = Boolean(settings.selection.model && inputText.trim() && !isCreating);
+  const canSend = Boolean(
+    settings.selection.model &&
+    (inputText.trim() || attachments.length > 0) &&
+    !isCreating &&
+    !isReadingFiles,
+  );
   const submit = () => canSend && makeChat(true);
 
   return (
-    <div className="relative flex min-h-0 flex-1">
+    <div className="relative flex min-h-0 flex-1" {...dropProps}>
       <Glow />
+      {isDragging ? (
+        <DropOverlay title="Drop to add to your message" detail="Photos, PDFs and documents" />
+      ) : null}
       {isActivePane ? <NewTabSidebar newTabId={newTabId} settings={settings} /> : null}
       <div className="hk-under-head relative min-w-0 flex-1 overflow-auto pt-9.5">
         <div className="flex min-h-full flex-col justify-end">
@@ -229,7 +259,7 @@ export function NewTabPage({
               <Button
                 variant="ghost"
                 icon={ITEM_TYPE_ICONS.chat}
-                disabled={isCreating}
+                disabled={isCreating || isReadingFiles}
                 onClick={() => makeChat(false)}
               >
                 Empty chat
@@ -260,6 +290,10 @@ export function NewTabPage({
               }}
             >
               <Sheet>
+                <ComposerAttachments
+                  state={files}
+                  model={settings.chosen?.workflowId ? null : settings.selection.model}
+                />
                 <ChatComposerEditor
                   ref={editorRef}
                   document={input}
@@ -275,6 +309,8 @@ export function NewTabPage({
                     sumi={sumi}
                     settings={settings.chosen}
                     disabled={isCreating}
+                    isActive={isActivePane && !isCreating}
+                    onAddFiles={addFiles}
                     onChange={settings.update}
                     onAllowAll={() => settings.update({ toolApprovalMode: "allow-all" })}
                     onAskBeforeActions={() => settings.update({ toolApprovalMode: "ask" })}
@@ -285,7 +321,7 @@ export function NewTabPage({
                     type="submit"
                     variant="send"
                     icon={ArrowUp02Icon}
-                    label="Send"
+                    label={isReadingFiles ? "Reading files…" : "Send"}
                     focusableWhenDisabled
                     disabled={!canSend}
                   />

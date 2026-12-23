@@ -18,6 +18,7 @@ function createStore() {
           activeTabId: null,
           currentChatId: null,
           chatDrafts: {},
+          chatDraftAttachments: {},
           ...createTabsSlice(...args),
         }) as WorkspaceStoreState,
     ),

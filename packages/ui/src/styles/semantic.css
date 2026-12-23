@@ -44,6 +44,9 @@
   --hk-code-added: color-mix(in oklab, var(--hk-success) 11%, transparent);
   --hk-code-removed: color-mix(in oklab, var(--hk-danger) 9%, transparent);
   --hk-scrim: color-mix(in oklab, #000 40%, transparent);
+  /* Over a photo, which looks the same in every theme. */
+  --hk-photo-scrim: color-mix(in oklab, #000 55%, transparent);
+  --hk-on-photo: #fff;
   /* A dialog with another open above it dims under it (DECISIONS.md, Dialogs). */
   --hk-dim: color-mix(in oklab, #000 30%, transparent);
   --hk-grain: url("./canvas-grain.png");

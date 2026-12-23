@@ -1,4 +1,4 @@
-import { convertToModelMessages, type ModelMessage } from "ai";
+import { convertToModelMessages, type ModelMessage, type ToolSet } from "ai";
 
 import type { HanokiUiMessage } from "@shared/chat/message-metadata";
 import { stripReplayedReasoning } from "@shared/chat/reasoning-replay";
@@ -13,10 +13,12 @@ import { mergeSameRoleTurns } from "@shared/chat/model-message-turns";
  * none ran) is dropped rather than sent empty, and the user turns it sat
  * between are joined, since several providers reject two user turns in a row.
  * Only user turns are joined: assistant turns may carry tool calls and
- * reasoning that must stay as they are.
+ * reasoning that must stay as they are. `tools` are the ones that turn their
+ * own results into what the model reads.
  */
 export async function toModelMessages(
   messages: readonly HanokiUiMessage[],
+  tools?: ToolSet,
 ): Promise<ModelMessage[]> {
   const contextMessages = messages.flatMap((message) => {
     const parts = message.parts.filter(
@@ -28,6 +30,7 @@ export async function toModelMessages(
 
   const modelMessages = stripReplayedReasoning(
     await convertToModelMessages<HanokiUiMessage>(contextMessages, {
+      tools,
       convertDataPart: (part) => {
         if (part.type !== "data-tiptap") {
           return undefined;

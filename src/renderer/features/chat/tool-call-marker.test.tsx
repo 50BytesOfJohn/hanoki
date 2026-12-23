@@ -86,6 +86,20 @@ describe("ToolCallMarker", () => {
     expect(await screen.findByText("1 test failed")).toBeDefined();
   });
 
+  it("names the file that was searched and keeps what was found behind details", async () => {
+    renderPart({
+      ...base,
+      toolName: "terminalReadFile",
+      state: "output-available",
+      input: { path: "/Users/ana/Downloads/report.pdf", search: "ferry" },
+      output: { path: "/Users/ana/Downloads/report.pdf", matches: [{ text: "The ferry leaves" }] },
+    });
+
+    expect(screen.getByText("Searched ~/Downloads/report.pdf for “ferry”")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Technical details" }));
+    expect(await screen.findByText("The ferry leaves")).toBeDefined();
+  });
+
   it("shows a rename as old and new name, and reverts to the old name", async () => {
     updateTitle.mockResolvedValue({});
     renderPart({

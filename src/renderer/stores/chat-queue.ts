@@ -1,9 +1,11 @@
+import type { ChatAttachment } from "@shared/chat/attachments";
 import type { TiptapDocument } from "@shared/tiptap/document";
 
 /** A message written while a reply was still generating, waiting for its turn. */
 export interface QueuedMessage {
   id: string;
   document: TiptapDocument;
+  attachments: ChatAttachment[];
   /** One-line plain text for the queue row. */
   preview: string;
 }
@@ -51,7 +53,7 @@ export function restoreItem(queue: ChatQueue, item: QueuedMessage, index: number
 export function updateItem(
   queue: ChatQueue,
   id: string,
-  patch: Pick<QueuedMessage, "document" | "preview">,
+  patch: Pick<QueuedMessage, "document" | "attachments" | "preview">,
 ): ChatQueue {
   return {
     ...queue,
@@ -76,6 +78,13 @@ export function nextSendable(queue: ChatQueue): QueuedMessage | null {
   return head;
 }
 
-export function toQueuePreview(displayText: string): string {
-  return displayText.replace(/\s+/g, " ").trim();
+/** The message in one line: its text, or its files' names when it has none. */
+export function toQueuePreview(
+  displayText: string,
+  attachments: readonly ChatAttachment[] = [],
+): string {
+  return (
+    displayText.replace(/\s+/g, " ").trim() ||
+    attachments.map(({ filename }) => filename).join(", ")
+  );
 }

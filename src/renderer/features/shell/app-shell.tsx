@@ -5,6 +5,7 @@ import { Add01Icon } from "@hugeicons/core-free-icons";
 import { Button } from "@hanoki/ui/components/button";
 import { cn } from "cn";
 
+import { useIgnoreStrayFileDrops } from "@/features/chat/attachments/use-file-drop";
 import { ChatTabsBar, useChatTabsPosition } from "@/features/chat/chat-tabs";
 import { WINDOW_TRAFFIC_LIGHTS_SPACER } from "@shared/window-chrome";
 import { openNewTab } from "@/features/new-tab/open-new-tab";
@@ -32,6 +33,7 @@ export function AppShell({
   leftSidebar: React.ReactNode;
   children: React.ReactNode;
 }) {
+  useIgnoreStrayFileDrops();
   return (
     <ShellSlotsProvider>
       <ShellFrame leftSidebar={leftSidebar}>{children}</ShellFrame>

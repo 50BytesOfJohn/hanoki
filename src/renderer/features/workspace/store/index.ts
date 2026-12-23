@@ -31,6 +31,7 @@ export const useWorkspaceStore = create<WorkspaceStoreState>()(
               currentChatId: state.currentChatId,
               sidebarViewMode: state.sidebarViewMode,
               chatDrafts: state.chatDrafts,
+              chatDraftAttachments: state.chatDraftAttachments,
               tabs: state.tabs,
 
               expandedTreeNodes: state.expandedTreeNodes,

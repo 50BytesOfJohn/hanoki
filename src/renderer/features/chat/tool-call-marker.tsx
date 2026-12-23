@@ -440,13 +440,30 @@ function TerminalRunDetails({ input, output }: { input: unknown; output: unknown
 
 function TerminalReadFileDetails({ input, output }: { input: unknown; output: unknown }) {
   const filePath = shortenPath(getStringField(output, "path") ?? getStringField(input, "path"));
-  const content = getStringField(output, "content");
+  const url = getStringField(output, "url");
+  const content = getStringField(output, "content") ?? getFoundText(output);
+
+  if (url && getStringField(output, "mediaType")?.startsWith("image/")) {
+    return (
+      <>
+        {filePath ? <p className="font-mono break-all">{filePath}</p> : null}
+        <img src={url} alt="" className="max-h-60 max-w-full self-start rounded-lg" />
+      </>
+    );
+  }
 
   if (!content?.trim()) {
     return filePath ? <p className="font-mono break-all">{filePath}</p> : null;
   }
 
   return <ToolCode label={filePath ?? "Contents"} value={content} />;
+}
+
+/** The passages a search in a file found. */
+function getFoundText(output: unknown): string | null {
+  const matches = (output as { matches?: unknown } | null)?.matches;
+  if (!Array.isArray(matches)) return null;
+  return matches.flatMap((match) => getStringField(match, "text") ?? []).join("\n…\n");
 }
 
 function TerminalWriteFileDetails({ input, output }: { input: unknown; output: unknown }) {
@@ -502,6 +519,20 @@ const TOOL_CONFIGS: Record<string, ToolMarkerConfig> = {
     Summary: WebSearchSummary,
     Details: GenericToolDetails,
   },
+  readAttachment: {
+    icon: File01Icon,
+    pendingLabel: (input) =>
+      getStringField(input, "search")
+        ? `Searching a file for “${getStringField(input, "search")}”…`
+        : "Reading more of a file…",
+    doneLabel: (input, output) => {
+      const name = getStringField(output, "name") ?? "a file";
+      const search = getStringField(input, "search");
+      return search ? `Searched ${name} for “${search}”` : `Read more of ${name}`;
+    },
+    errorLabel: "The file couldn't be read",
+    Details: GenericToolDetails,
+  },
   webFetch: {
     icon: Globe02Icon,
     pendingLabel: (input) => {
@@ -534,10 +565,14 @@ const TOOL_CONFIGS: Record<string, ToolMarkerConfig> = {
     icon: File01Icon,
     pendingLabel: (input) => {
       const filePath = shortenPath(getStringField(input, "path"));
+      const search = getStringField(input, "search");
+      if (search) return `Searching ${filePath ?? "a file"} for “${search}”…`;
       return filePath ? `Reading ${filePath}…` : "Reading a file…";
     },
     doneLabel: (input) => {
       const filePath = shortenPath(getStringField(input, "path"));
+      const search = getStringField(input, "search");
+      if (search) return `Searched ${filePath ?? "a file"} for “${search}”`;
       return filePath ? `Read ${filePath}` : "Read a file";
     },
     errorLabel: "Reading the file failed",
@@ -824,6 +859,7 @@ function kindsFromItems(inputs: unknown[]): string[] {
 const GROUP_LABELS: Record<string, (inputs: unknown[]) => string> = {
   webSearch: counted("Searched the web", "time", "times"),
   webFetch: counted("Fetched", "page", "pages"),
+  readAttachment: counted("Read", "file part", "file parts"),
   terminalRun: counted("Ran", "command", "commands"),
   terminalReadFile: counted("Read", "file", "files"),
   terminalWriteFile: counted("Saved", "file", "files"),

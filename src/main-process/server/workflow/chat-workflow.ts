@@ -2,6 +2,7 @@ import {
   consumeStream,
   createUIMessageStream,
   createUIMessageStreamResponse,
+  type FilePart,
   type ModelMessage,
 } from "ai";
 
@@ -270,7 +271,11 @@ export function handleWorkflowChatRequest({
         const states = await runWorkflow({
           graph,
           input: getLatestUserText(context),
-          context: { messages: context, instructions: chat.data.settings.systemPrompt?.trim() },
+          context: {
+            messages: context,
+            instructions: chat.data.settings.systemPrompt?.trim(),
+            files: getLatestUserFiles(context),
+          },
           reused: setup.reused,
           skip: setup.skipped,
           signal: controller.signal,
@@ -366,6 +371,13 @@ export function handleWorkflowChatRequest({
   });
 
   return createUIMessageStreamResponse({ stream, consumeSseStream: consumeStream });
+}
+
+function getLatestUserFiles(messages: readonly ModelMessage[]): FilePart[] {
+  const message = messages.filter((candidate) => candidate.role === "user").at(-1);
+  return message?.role === "user" && typeof message.content !== "string"
+    ? message.content.filter((part) => part.type === "file")
+    : [];
 }
 
 function getLatestUserText(messages: readonly ModelMessage[]): string {

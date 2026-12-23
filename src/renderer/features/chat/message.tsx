@@ -65,6 +65,7 @@ import {
 } from "@shared/tiptap/extensions";
 import { CHAT_MARKDOWN_COMPONENTS } from "./chat-code";
 import { groupTraceParts } from "./group-trace-parts";
+import { MessageAttachments } from "./attachments/message-attachments";
 import { MessageTiptapEditor } from "./tiptap-editor";
 import { TiptapMessageContent } from "./tiptap-message-content";
 import { DeleteMessageDialog, MessageContextMenu, usePinMessage } from "./message-context-menu";
@@ -849,32 +850,41 @@ const UserMessage = React.memo(function UserMessage({
   const messageText = React.useMemo(() => getTiptapMessageDisplayText(message), [message]);
   const { draft, messageDocument, setDraft } = useMessageDraft(message, isEditing);
   const translation = useMessageTranslation(chatId, message, false);
+  // Files can be sent without a word, and then there is no bubble.
+  const hasBubble = isEditing || messageText.trim().length > 0;
 
   return (
     <div className="group/message flex flex-col items-end gap-2" data-chat-message-id={message.id}>
-      <MessageContextMenu
-        chatId={chatId}
-        isInteractionLocked={isInteractionLocked}
-        message={message}
-        translation={translation}
-      >
-        <div className={USER_MESSAGE_CARD_CLASS_NAME}>
-          {isEditing && draft ? (
-            <MessageTiptapEditor className="text-hk-message" document={draft} onChange={setDraft} />
-          ) : (
-            <>
-              <MessageTranslationBar translation={translation} />
-              <FoldLongMessage text={translation.displayText ?? messageText}>
-                {translation.displayText !== null ? (
-                  <UserMessageMarkdownPart text={translation.displayText} />
-                ) : (
-                  <UserMessageOriginalParts message={message} />
-                )}
-              </FoldLongMessage>
-            </>
-          )}
-        </div>
-      </MessageContextMenu>
+      <MessageAttachments message={message} />
+      {hasBubble ? (
+        <MessageContextMenu
+          chatId={chatId}
+          isInteractionLocked={isInteractionLocked}
+          message={message}
+          translation={translation}
+        >
+          <div className={USER_MESSAGE_CARD_CLASS_NAME}>
+            {isEditing && draft ? (
+              <MessageTiptapEditor
+                className="text-hk-message"
+                document={draft}
+                onChange={setDraft}
+              />
+            ) : (
+              <>
+                <MessageTranslationBar translation={translation} />
+                <FoldLongMessage text={translation.displayText ?? messageText}>
+                  {translation.displayText !== null ? (
+                    <UserMessageMarkdownPart text={translation.displayText} />
+                  ) : (
+                    <UserMessageOriginalParts message={message} />
+                  )}
+                </FoldLongMessage>
+              </>
+            )}
+          </div>
+        </MessageContextMenu>
+      ) : null}
 
       <UserMessageTools
         chatId={chatId}

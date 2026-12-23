@@ -5,6 +5,7 @@ import {
   type ChatTitleMessage,
 } from "@shared/chat/chat-title-source";
 import { sanitizeGeneratedTitle, titleFromModelText } from "@shared/chat/chat-title";
+import { getAttachmentNames } from "@shared/chat/attachments";
 import type { HanokiUiMessage } from "@shared/chat/message-metadata";
 import { getTiptapMessageDisplayText } from "@shared/tiptap/extensions";
 import type { ItemTitleUpdatedEvent } from "@shared/events";
@@ -142,8 +143,9 @@ async function generateItemTitle(
 }
 
 function extractMessageText(message: MessageRow): string {
-  return getTiptapMessageDisplayText({
-    parts: message.parts as HanokiUiMessage["parts"],
-    role: message.role,
-  });
+  const parts = message.parts as HanokiUiMessage["parts"];
+  return (
+    getTiptapMessageDisplayText({ parts, role: message.role }).trim() ||
+    getAttachmentNames({ parts })
+  );
 }

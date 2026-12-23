@@ -15,6 +15,7 @@ export const createWorkspaceSlice: WorkspaceSliceCreator<WorkspaceSlice> = (set)
   currentChatId: null,
   sidebarViewMode: null,
   chatDrafts: {},
+  chatDraftAttachments: {},
 
   setChatDraft: (chatId, draft) => {
     set((state) => {
@@ -24,6 +25,13 @@ export const createWorkspaceSlice: WorkspaceSliceCreator<WorkspaceSlice> = (set)
       } else {
         delete state.chatDrafts[chatId];
       }
+    });
+  },
+
+  setChatDraftAttachments: (chatId, attachments) => {
+    set((state) => {
+      if (attachments.length > 0) state.chatDraftAttachments[chatId] = attachments;
+      else delete state.chatDraftAttachments[chatId];
     });
   },
 
@@ -71,6 +79,10 @@ export const createWorkspaceSlice: WorkspaceSliceCreator<WorkspaceSlice> = (set)
       state.expandedTreeNodes = newSettings.chatTreeExpandedFolderIds ?? [];
       state.sidebarViewMode = newSettings.sidebarViewMode ?? null;
       state.chatDrafts = dropClosedNewTabDrafts(newSettings.chatDrafts, normalizedTabs);
+      state.chatDraftAttachments = dropClosedNewTabDrafts(
+        newSettings.chatDraftAttachments,
+        normalizedTabs,
+      );
     });
 
     /**

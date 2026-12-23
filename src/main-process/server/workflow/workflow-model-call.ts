@@ -10,13 +10,15 @@ import {
 } from "ai";
 
 import { mergeSameRoleTurns } from "@shared/chat/model-message-turns";
-import { getModelCapabilities } from "@shared/models/model-details";
+import { getModelFileSupport } from "@shared/models/file-support";
+import { getModelCapabilities, getModelDetails } from "@shared/models/model-details";
 import { getModelReasoningEfforts } from "@shared/models/reasoning";
 import { getModelTemperatureMax } from "@shared/models/temperature";
 import type { ProviderId } from "@shared/providers/catalog";
 import type { WorkflowModelRef } from "@shared/workflow/graph";
 import { getWorkflowModelUnavailableReason } from "@shared/workflow/model-availability";
 
+import { downloadAttachments, prepareAttachments } from "../../attachments/model-attachments";
 import { getModelById, type ModelTableRow } from "../../models/repository";
 import { getProviderById } from "../../providers/repository";
 import { resolveProviderRuntimeContext } from "../../providers/runtime-config";
@@ -74,7 +76,8 @@ export function createWorkflowModelCaller(temperature: number | undefined) {
     const result = streamText({
       model: step.languageModel,
       system: call.system,
-      messages: call.messages,
+      messages: await prepareStepAttachments(step, call.messages),
+      experimental_download: downloadAttachments,
       temperature: step.temperature,
       reasoning: step.reasoningEffort ?? undefined,
       providerOptions: buildChatProviderOptions(
@@ -125,9 +128,11 @@ export function createWorkflowModelCaller(temperature: number | undefined) {
     const step = await resolve(call.model);
     const startedAt = Date.now();
     const temperature = step.acceptsTemperature ? 0 : undefined;
+    const messages = await prepareStepAttachments(step, call.messages);
     const base = {
       model: step.languageModel,
       system: call.system,
+      experimental_download: downloadAttachments,
       temperature,
       reasoning: step.reasoningEffort ?? undefined,
       // OpenRouter routes only to endpoints that honor the schema (and temperature).
@@ -146,7 +151,7 @@ export function createWorkflowModelCaller(temperature: number | undefined) {
       try {
         const result = await generateText({
           ...base,
-          messages: withInstruction(call.messages, STRUCTURED_INSTRUCTION),
+          messages: withInstruction(messages, STRUCTURED_INSTRUCTION),
           output: Output.object({
             schema: DECISION_SCHEMA,
             name: "decision",
@@ -187,7 +192,7 @@ export function createWorkflowModelCaller(temperature: number | undefined) {
         undefined,
         step.model.providerModelId,
       ),
-      messages: withInstruction(call.messages, TEXT_INSTRUCTION),
+      messages: withInstruction(messages, TEXT_INSTRUCTION),
     });
     const parsed = parseTextDecision(result.text);
     if (!parsed) {
@@ -211,6 +216,20 @@ export function createWorkflowModelCaller(temperature: number | undefined) {
   };
 
   return { callModel, decide };
+}
+
+/** Attached files the way this step's model takes them. Steps have no tools to read on with. */
+async function prepareStepAttachments(
+  step: ResolvedStepModel,
+  messages: readonly ModelMessage[],
+): Promise<ModelMessage[]> {
+  const { providerModelId, metadata } = step.model;
+  const prepared = await prepareAttachments(messages, {
+    support: getModelFileSupport(step.providerId, providerModelId, metadata),
+    contextLength: getModelDetails(metadata, providerModelId).contextLength,
+    canReadMore: false,
+  });
+  return prepared.messages;
 }
 
 const STRUCTURED_INSTRUCTION =

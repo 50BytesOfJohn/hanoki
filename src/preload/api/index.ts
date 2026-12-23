@@ -1,5 +1,6 @@
 import type { IpcApi } from "@shared/ipc";
 import { createApplicationMenuApi } from "./application-menu";
+import { createAttachmentsApi } from "./attachments";
 import { createChatsApi } from "./chats";
 import { createChatTreeApi } from "./chat-tree";
 import { createContextMenuApi } from "./context-menu";
@@ -30,6 +31,7 @@ export function createElectronApi(): IpcApi {
     ...createWorkflowsApi(),
     ...createChatsApi(),
     ...createMessagesApi(),
+    ...createAttachmentsApi(),
     ...createTerminalsApi(),
     ...createModelsApi(),
     ...createProvidersApi(),

@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useHotkey } from "@tanstack/react-hotkeys";
 import { useQuery } from "@tanstack/react-query";
 import { Add01Icon } from "@hugeicons/core-free-icons";
 import { Button } from "@hanoki/ui/components/button";
@@ -23,13 +24,17 @@ import { useWorkspaceStore } from "../workspace/store";
 import { MentionItemsMenu } from "./mention-context";
 import type { useSumiPromptActions } from "./sumi-prompt-action";
 
-// The + menu (DECISIONS.md, Composer): add a note, the chat's tools, a workflow, and Sumi's help
-// with your wording. Adding files or photos comes with attachments.
+const ADD_FILES_HOTKEY = { key: "U", mod: true } as const;
+
+// The + menu (DECISIONS.md, Composer): add files or a note, the chat's tools, a workflow, and
+// Sumi's help with your wording.
 export function ComposerPlusMenu({
   sumi,
   settings,
   disabled,
+  isActive,
   isSaving = false,
+  onAddFiles,
   onChange,
   onAllowAll,
   onAskBeforeActions,
@@ -48,7 +53,10 @@ export function ComposerPlusMenu({
       >
     | undefined;
   disabled: boolean;
+  /** Files can be added here now, and this is the focused pane. Also while a reply is written. */
+  isActive: boolean;
   isSaving?: boolean;
+  onAddFiles: (files: File[]) => void;
   onChange: (input: ChatSettingsUpdateInput) => void;
   onAllowAll: () => void;
   onAskBeforeActions: () => void;
@@ -57,7 +65,16 @@ export function ComposerPlusMenu({
   const workspaceId = useWorkspaceStore((state) => state.workspace?.id ?? null);
   const { data: workflows = [] } = useQuery(listWorkflowsQueryOptions(workspaceId));
   const plusButtonRef = React.useRef<HTMLButtonElement>(null);
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
   const [mentionOpen, setMentionOpen] = React.useState(false);
+  useHotkey(
+    ADD_FILES_HOTKEY,
+    (event) => {
+      event.preventDefault();
+      fileInputRef.current?.click();
+    },
+    { enabled: isActive, ignoreInputs: false, requireReset: true },
+  );
   const approvalMode = settings?.toolApprovalMode ?? "ask";
   const allowedTools = settings?.allowedTools ?? [];
 
@@ -76,6 +93,9 @@ export function ComposerPlusMenu({
           }
         />
         <MenuContent side="top" align="start">
+          <MenuItem shortcut="mod+u" onSelect={() => fileInputRef.current?.click()}>
+            Add files or photos
+          </MenuItem>
           <MenuItem onSelect={() => window.setTimeout(() => setMentionOpen(true), 0)}>
             Add a note…
           </MenuItem>
@@ -171,6 +191,18 @@ export function ComposerPlusMenu({
           Auto-approve
         </Button>
       ) : null}
+      <input
+        ref={fileInputRef}
+        type="file"
+        multiple
+        hidden
+        aria-label="Files or photos to add"
+        onChange={(event) => {
+          onAddFiles([...(event.currentTarget.files ?? [])]);
+          // So picking the same file again counts as a change.
+          event.currentTarget.value = "";
+        }}
+      />
       <MentionItemsMenu
         anchorRef={plusButtonRef}
         open={mentionOpen}

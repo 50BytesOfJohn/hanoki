@@ -1,6 +1,8 @@
 import type { ProviderId } from "../providers/catalog";
+import type { ModelFileSupport } from "../models/file-support";
 import type { ReasoningEffort } from "../models/reasoning";
 import type { HanokiUiMessage, MessageTranslation } from "../chat/message-metadata";
+import type { ChatAttachment } from "../chat/attachments";
 import type { ChatCost } from "../chat/chat-cost";
 import type { ChatExportFormat, ChatExportResult } from "../chat/chat-export";
 import type { NotesFolderExportResult, NotesFolderImportResult } from "../markdown/folder-io";
@@ -87,6 +89,10 @@ export const IPC_CHANNELS = {
     create: "workflows:create",
     updateGraph: "workflows:updateGraph",
     list: "workflows:list",
+  },
+  attachments: {
+    import: "attachments:import",
+    open: "attachments:open",
   },
   messages: {
     listByChat: "messages:listByChat",
@@ -614,6 +620,8 @@ export interface WorkspaceSettings {
   chatTreeFolderPlacement?: ChatTreeFolderPlacement;
   /** Unsent composer documents per chat id. Strings are legacy drafts. */
   chatDrafts?: Record<string, TiptapDocument | string>;
+  /** Files added to unsent messages, per chat id. */
+  chatDraftAttachments?: Record<string, ChatAttachment[]>;
 }
 
 export type WorkspaceSettingsPatch = Partial<WorkspaceSettings>;
@@ -660,6 +668,8 @@ export interface ProviderModelInfo {
   metadata?: Record<string, unknown>;
   /** Thinking efforts this model accepts; empty when it does not reason. */
   reasoningEfforts?: ReasoningEffort[];
+  /** Which files this model takes as they are. */
+  fileSupport?: ModelFileSupport;
   /** Custom temperature limit; null when unsupported. */
   temperatureMax?: number | null;
   /** Context window in tokens; null when the provider does not report one. */
@@ -826,6 +836,10 @@ export interface IpcApi {
   /** Chats never written in: no messages, the default title, nothing set up in them. */
   listEmptyChats: (workspaceId: string) => Promise<ChatInfo[]>;
   cloneChat: (chatId: string) => Promise<ChatInfo>;
+  /** Stores a file and reads its text; rejects with what to tell the user when it can't. */
+  importAttachment: (name: string, data: ArrayBuffer) => Promise<ChatAttachment>;
+  /** Opens a copy in the system's app for that kind of file. */
+  openAttachment: (id: string, name: string) => Promise<void>;
   exportChat: (chatId: string, format: ChatExportFormat) => Promise<ChatExportResult>;
   updateChatTitle: (id: string, title: string) => Promise<ChatInfo>;
   updateChatSettings: (id: string, input: ChatSettingsUpdateInput) => Promise<ChatInfo>;

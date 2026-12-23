@@ -1,5 +1,6 @@
 import * as React from "react";
 import { Button as HkButton } from "@hanoki/ui/components/button";
+import { DropOverlay } from "@hanoki/ui/components/attachments";
 import { Sheet, SheetBar } from "@hanoki/ui/components/sheet";
 import { Spacer } from "@hanoki/ui/components/stack";
 import { Glow } from "@hanoki/ui/components/glow";
@@ -57,14 +58,17 @@ import {
   updateChatQueue,
   useChatQueue,
 } from "@/stores/chat-queue-store";
+import { createComposerMessageParts } from "@shared/chat/composer-message";
 import { createUuidV7 } from "@shared/uuidv7";
 import {
   createEmptyTiptapDocument,
   createTiptapDocumentFromText,
-  createTiptapMessageParts,
   parseTiptapDocument,
   type TiptapDocument,
 } from "@shared/tiptap/document";
+import { ComposerAttachments } from "./attachments/composer-attachments";
+import { useComposerAttachments } from "./attachments/use-composer-attachments";
+import { useFileDrop } from "./attachments/use-file-drop";
 import { ChatMessageQueue } from "./chat-message-queue";
 import { ChatMessageHotkeys } from "./chat-message-hotkeys";
 import { useWorkspaceStore } from "../workspace/store";
@@ -74,6 +78,7 @@ import { useSumiPromptActions } from "./sumi-prompt-action";
 import { ComposerPlusMenu } from "./composer-plus-menu";
 import { ChatComposerEditor } from "./tiptap-editor";
 import { ChatModelPicker } from "./model-picker/chat-model-picker";
+import { useChatModelSelection } from "./model-picker/use-chat-model-selection";
 import { useToolApprovalActions } from "./tool-approval-actions";
 import { useChatWorkflowStatus } from "../workflow/workflow-model-availability";
 
@@ -202,6 +207,9 @@ function ActiveChatContent() {
   } | null>(null);
   const queueEditRef = React.useRef(queueEdit);
   queueEditRef.current = queueEdit;
+  const files = useComposerAttachments(chatId);
+  const { setEdit: setEditedFiles, clear: clearFiles } = files;
+  const isReadingFiles = files.pending.length > 0;
   const workspaceId = useWorkspaceStore((state) => state.workspace?.id ?? null);
   const saveDraft = useDebouncedCallback(
     (document: TiptapDocument) => useWorkspaceStore.getState().setChatDraft(chatId, document),
@@ -351,6 +359,25 @@ function ActiveChatContent() {
   const parsedInput = React.useMemo(() => parseTiptapDocument(input), [input]);
   const inputText = parsedInput.ok ? parsedInput.value.displayText : "";
   const inputIsTextOnly = parsedInput.ok && parsedInput.value.isTextOnly;
+  const { attachments } = files;
+  const hasMessage = inputText.trim().length > 0 || attachments.length > 0;
+  const { add } = files;
+  const addFiles = React.useCallback(
+    (added: File[]) => {
+      void add(added);
+      composerEditorRef.current?.commands.focus();
+    },
+    [add],
+  );
+  const { isDragging, dropProps } = useFileDrop({
+    isActive: isActivePane,
+    disabled: isEditingSentMessage,
+    onFiles: addFiles,
+  });
+  const { model } = useChatModelSelection();
+  const { data: chat } = useQuery(getChatQueryOptions(chatId));
+  // A workflow's steps each read the files with their own model.
+  const readingModel = chat?.data.settings.workflowId ? null : model;
   const sumi = useSumiPromptActions({
     prompt: inputText,
     isDisabled: isInteractionLocked,
@@ -387,11 +414,12 @@ function ActiveChatContent() {
     queueEditRef.current = null;
     setQueueEdit(null);
     updateInput(edit.stash);
+    setEditedFiles(null);
     updateChatQueue(chatId, (current) =>
       current.editingId === edit.id ? { ...current, editingId: null } : current,
     );
     focusComposer();
-  }, [chatId, focusComposer, updateInput]);
+  }, [chatId, focusComposer, setEditedFiles, updateInput]);
 
   const startQueueEdit = React.useCallback(
     (id: string) => {
@@ -405,10 +433,11 @@ function ActiveChatContent() {
       queueEditRef.current = edit;
       setQueueEdit(edit);
       updateInput(item.document);
+      setEditedFiles(item.attachments);
       updateChatQueue(chatId, (current) => ({ ...current, editingId: id }));
       focusComposer();
     },
-    [chatId, focusComposer, isEditingSentMessage, updateInput],
+    [chatId, focusComposer, isEditingSentMessage, setEditedFiles, updateInput],
   );
 
   // A queued message removed or sent from elsewhere ends its edit.
@@ -453,18 +482,23 @@ function ActiveChatContent() {
   );
 
   const submitMessage = React.useCallback(() => {
+    // Files still being read would be left behind.
+    if (isReadingFiles) {
+      return false;
+    }
     const edit = queueEditRef.current;
     if (edit) {
       if (!parsedInput.ok) {
         return false;
       }
-      const text = toQueuePreview(parsedInput.value.displayText);
+      const preview = toQueuePreview(parsedInput.value.displayText, attachments);
       // Saving an emptied message drops it, just like the row's remove button.
       updateChatQueue(chatId, (current) =>
-        text
+        preview
           ? updateItem(current, edit.id, {
               document: parsedInput.value.document,
-              preview: text,
+              attachments: [...attachments],
+              preview,
             })
           : removeItem(current, edit.id),
       );
@@ -475,7 +509,7 @@ function ActiveChatContent() {
     if (
       !modelId ||
       !parsedInput.ok ||
-      !parsedInput.value.displayText.trim() ||
+      (!parsedInput.value.displayText.trim() && attachments.length === 0) ||
       isEditingSentMessage ||
       isWorkflowBlocked
     ) {
@@ -490,28 +524,34 @@ function ActiveChatContent() {
         enqueue(latest, {
           id: createUuidV7(),
           document: parsedInput.value.document,
-          preview: toQueuePreview(parsedInput.value.displayText),
+          attachments: [...attachments],
+          preview: toQueuePreview(parsedInput.value.displayText, attachments),
         }),
       );
       updateInput(createEmptyTiptapDocument());
+      clearFiles();
       return true;
     }
 
     scrollToBottom();
     void sendMessage({
-      parts: createTiptapMessageParts(parsedInput.value.document),
+      parts: createComposerMessageParts(parsedInput.value.document, attachments),
       metadata: {
         parentId: getMessages().at(-1)?.id ?? null,
       },
     });
     updateInput(createEmptyTiptapDocument());
+    clearFiles();
     return true;
   }, [
+    attachments,
     canStop,
     chatId,
+    clearFiles,
     endQueueEdit,
     getMessages,
     isEditingSentMessage,
+    isReadingFiles,
     isWorkflowBlocked,
     modelId,
     parsedInput,
@@ -616,7 +656,10 @@ function ActiveChatContent() {
   return (
     <ChatScrollToBottomProvider scrollToBottom={scrollToBottom}>
       {/* A container, so the workflow sidebar reacts to this pane's width, not the window's. */}
-      <div className="@container/chat relative flex min-h-0 flex-1">
+      <div className="@container/chat relative flex min-h-0 flex-1" {...dropProps}>
+        {isDragging ? (
+          <DropOverlay title="Drop to add to your message" detail="Photos, PDFs and documents" />
+        ) : null}
         {isEmpty ? <Glow /> : null}
         <div
           ref={containerRef}
@@ -655,6 +698,7 @@ function ActiveChatContent() {
                     onRemove={removeQueued}
                     onResume={() => resumeChatQueue(chatId)}
                   />
+                  <ComposerAttachments state={files} model={readingModel} />
                   <ChatComposerEditor
                     ref={composerEditorRef}
                     document={input}
@@ -673,7 +717,11 @@ function ActiveChatContent() {
                     onKeyDown={handleComposerKeyDown}
                   />
                   <SheetBar>
-                    <ChatPlusMenu sumi={sumi} />
+                    <ChatPlusMenu
+                      sumi={sumi}
+                      isActive={isActivePane && !isEditingSentMessage}
+                      onAddFiles={addFiles}
+                    />
                     <ChatModelPicker />
                     <Spacer />
                     {queueEdit ? (
@@ -681,17 +729,27 @@ function ActiveChatContent() {
                         <HkButton type="button" variant="ghost" size="s" onClick={endQueueEdit}>
                           Cancel
                         </HkButton>
-                        <HkButton type="submit" variant="primary" size="s">
+                        <HkButton
+                          type="submit"
+                          variant="primary"
+                          size="s"
+                          disabled={isReadingFiles}
+                        >
                           Save
                         </HkButton>
                       </>
                     ) : canStop ? (
                       <>
-                        {inputText.trim() ? (
+                        {hasMessage ? (
                           <HkButton
                             type="submit"
                             size="s"
-                            disabled={!modelId || isEditingSentMessage || isWorkflowBlocked}
+                            disabled={
+                              !modelId ||
+                              isEditingSentMessage ||
+                              isWorkflowBlocked ||
+                              isReadingFiles
+                            }
                           >
                             Queue
                           </HkButton>
@@ -721,13 +779,16 @@ function ActiveChatContent() {
                           type="submit"
                           variant="send"
                           icon={ArrowUp02Icon}
-                          label={workflowBlockReason ?? "Send"}
+                          label={
+                            workflowBlockReason ?? (isReadingFiles ? "Reading files…" : "Send")
+                          }
                           focusableWhenDisabled
                           disabled={
                             !modelId ||
-                            !inputText.trim() ||
+                            !hasMessage ||
                             isEditingSentMessage ||
-                            isWorkflowBlocked
+                            isWorkflowBlocked ||
+                            isReadingFiles
                           }
                         />
                       </>
@@ -746,7 +807,11 @@ function ActiveChatContent() {
   );
 }
 
-function ChatPlusMenu({ sumi }: { sumi: ReturnType<typeof useSumiPromptActions> }) {
+function ChatPlusMenu({
+  sumi,
+  isActive,
+  onAddFiles,
+}: Pick<React.ComponentProps<typeof ComposerPlusMenu>, "sumi" | "isActive" | "onAddFiles">) {
   const chatId = useChatId();
   const isInteractionLocked = useChatIsInteractionLocked();
   const { data: chat } = useQuery(getChatQueryOptions(chatId));
@@ -758,6 +823,8 @@ function ChatPlusMenu({ sumi }: { sumi: ReturnType<typeof useSumiPromptActions> 
       sumi={sumi}
       settings={chat?.data.settings}
       disabled={isInteractionLocked}
+      isActive={isActive}
+      onAddFiles={onAddFiles}
       isSaving={updateChatSettings.isPending || approvalActions.isSaving}
       onChange={(input) => updateChatSettings.mutate({ id: chatId, input })}
       onAllowAll={approvalActions.allowAllForChat}

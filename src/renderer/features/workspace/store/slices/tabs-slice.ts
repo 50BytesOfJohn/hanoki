@@ -48,10 +48,13 @@ function insertTab(state: WorkspaceStoreState, tab: Tab) {
   state.tabs.splice(atEnd ? state.tabs.length : activeIndex + 1, 0, tab);
 }
 
-/** A new tab nobody has written in: no message and no system prompt. */
+/** A new tab nobody has written in: no message, no files and no system prompt. */
 function isBlankNewPane(state: WorkspaceStoreState, pane: ReturnType<typeof getFocusedPane>) {
   return (
-    pane.itemType === "new" && !state.chatDrafts[pane.itemId] && !hasNewTabSystemPrompt(pane.itemId)
+    pane.itemType === "new" &&
+    !state.chatDrafts[pane.itemId] &&
+    !state.chatDraftAttachments[pane.itemId] &&
+    !hasNewTabSystemPrompt(pane.itemId)
   );
 }
 
@@ -222,6 +225,7 @@ export const createTabsSlice: WorkspaceSliceCreator<TabsSlice> = (set) => ({
   fillNewTab: (newTabId, content) => {
     set((state) => {
       delete state.chatDrafts[newTabId];
+      delete state.chatDraftAttachments[newTabId];
       const place = findOpenItem(state, newTabId);
       if (!place) {
         // The page without tabs, or a tab closed while its first message was on its way.
@@ -477,7 +481,10 @@ export const createTabsSlice: WorkspaceSliceCreator<TabsSlice> = (set) => ({
     if (itemIds.length === 0) return;
     const deletedItemIds = new Set(itemIds);
     set((state) => {
-      for (const itemId of deletedItemIds) delete state.chatDrafts[itemId];
+      for (const itemId of deletedItemIds) {
+        delete state.chatDrafts[itemId];
+        delete state.chatDraftAttachments[itemId];
+      }
 
       state.closedTabs = state.closedTabs.flatMap(({ tab, index }) => {
         const layout = removeItems(tab.layout, deletedItemIds);

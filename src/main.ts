@@ -5,6 +5,11 @@ import { bootstrapBackend } from "./main-process/app/bootstrap-backend";
 import { createMainWindow } from "./main-process/app/create-main-window";
 import { handleSquirrelStartup } from "./main-process/app/squirrel-startup";
 import { getUpdateState, initUpdater } from "./main-process/app/updater";
+import {
+  handleAttachmentProtocol,
+  registerAttachmentScheme,
+} from "./main-process/attachments/protocol";
+import { deleteUnusedAttachments } from "./main-process/attachments/store";
 import { closeAppDatabase } from "./main-process/db/database";
 import { registerIpcHandlers } from "./main-process/ipc";
 import { getDefaultAppIdentifier } from "./main-process/system/paths";
@@ -22,6 +27,7 @@ const SHUTDOWN_TIMEOUT_MS = 3_000;
 
 app.setName(APP_NAME);
 app.setPath("userData", path.join(app.getPath("appData"), APP_IDENTIFIER));
+registerAttachmentScheme();
 
 // Opt-in CDP endpoint for driving the app in development, e.g.
 // HANOKI_DEBUG_CDP=9222 pnpm start
@@ -178,6 +184,7 @@ if (!app.requestSingleInstanceLock()) {
           },
         });
         registerIpcHandlers(backend.ipcContext);
+        handleAttachmentProtocol();
         installApplicationMenu({
           services: backend.services,
           broadcast: broadcastSystemEvent,
@@ -186,6 +193,9 @@ if (!app.requestSingleInstanceLock()) {
         initUpdater({ broadcast: broadcastSystemEvent });
         openMainWindow();
         startProviderModelSyncOnStartup();
+        void deleteUnusedAttachments().catch((error) => {
+          console.error("[attachments] Clean-up failed.", error);
+        });
         void startAiServer();
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);

@@ -1,4 +1,4 @@
-import type { ModelMessage } from "ai";
+import type { FilePart, ModelMessage } from "ai";
 
 import { mergeSameRoleTurns } from "../chat/model-message-turns";
 import {
@@ -18,6 +18,8 @@ export interface StepContext {
   messages: ModelMessage[];
   /** The chat's own instructions. */
   instructions: string | undefined;
+  /** Files on the request, for steps that get it without the chat around it. */
+  files?: readonly FilePart[];
 }
 
 export interface StepRequest {
@@ -55,6 +57,7 @@ export function getInputTag(parent: WorkflowNode | undefined): string {
  * - Role Assistant with a prompt: the input as the model's own turn, then the
  *   prompt, for a model that should treat it as its own draft.
  * - A prompt that places `{{input}}` itself gets no separate input.
+ * - Files on the request go wherever its text goes, before it.
  * - Nothing opens with an assistant turn: with no history before it, the
  *   input goes as a user turn.
  * - Turns of the same role in a row are merged, which some providers require.
@@ -85,6 +88,10 @@ export function buildStepRequest(
   // Providers reject a conversation that opens with the model's own turn.
   const role = messages.length === 0 ? "user" : preferredRole;
   let prefix = "";
+
+  if (parent?.type === "input" && !inputInHistory && context.files?.length) {
+    messages.push({ role: "user", content: [...context.files] });
+  }
 
   if (sendInput && role === "user" && prompt) {
     messages.push({ role, content: `${wrapInTag(getInputTag(parent), input)}\n\n${prompt}` });

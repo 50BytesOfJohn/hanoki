@@ -4,12 +4,14 @@
 //   <SheetQueue status="Paused because you stopped the reply" action={<Button>Resume</Button>}>
 //     <SheetQueueItem label="Next" actions={…}>Make her walk.</SheetQueueItem>
 //   </SheetQueue>
+//   <Attachments>…</Attachments>
 //   <Editor />
 //   <SheetBar>…<Spacer />…</SheetBar>
 // </Sheet>
 import type { ComponentProps, ReactNode } from "react";
 
 import { cn } from "../lib/cn";
+import { Icon, type IconSvgElement } from "./icon";
 
 function Sheet({ className, ...props }: ComponentProps<"div">) {
   return (
@@ -55,13 +57,18 @@ function SheetQueue({
 }
 
 // One waiting message: its place (“Next”, “Then”), one line of it, actions on hover or focus.
+// `icon` marks what the line can't say, such as files; `iconLabel` names it.
 function SheetQueueItem({
   label,
+  icon,
+  iconLabel,
   actions,
   current,
   children,
 }: {
   label: string;
+  icon?: IconSvgElement;
+  iconLabel?: string;
   actions?: ReactNode;
   // Open in the box for editing.
   current?: boolean;
@@ -73,7 +80,10 @@ function SheetQueueItem({
       className="group/queued flex h-7 shrink-0 items-center gap-3 rounded-hk-md ps-2.5 pe-0.5 text-hk-ui text-hk-soft hover:bg-hk-hover focus-within:bg-hk-hover data-current:bg-hk-active data-current:text-hk-ink"
     >
       <span className="w-8 shrink-0 text-hk-label text-hk-muted">{label}</span>
-      <span className="min-w-0 flex-1 truncate">{children}</span>
+      <span className="flex min-w-0 flex-1 items-center gap-1.5">
+        {icon ? <Icon icon={icon} size={12} label={iconLabel} className="text-hk-muted" /> : null}
+        <span className="min-w-0 truncate">{children}</span>
+      </span>
       {actions ? (
         <span className="flex shrink-0 items-center opacity-0 group-hover/queued:opacity-100 group-focus-within/queued:opacity-100 group-data-current/queued:opacity-100">
           {actions}

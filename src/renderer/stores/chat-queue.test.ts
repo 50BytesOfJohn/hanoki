@@ -15,7 +15,7 @@ import {
 } from "./chat-queue";
 
 function item(id: string): QueuedMessage {
-  return { id, document: createTiptapDocumentFromText(id), preview: id };
+  return { id, document: createTiptapDocumentFromText(id), attachments: [], preview: id };
 }
 
 function queueOf(...ids: string[]): ChatQueue {
@@ -62,12 +62,25 @@ describe("chat queue", () => {
 
   it("updates an item in place", () => {
     const document = createTiptapDocumentFromText("edited");
-    const queue = updateItem(queueOf("a", "b"), "a", { document, preview: "edited" });
-    expect(queue.items[0]).toEqual({ id: "a", document, preview: "edited" });
+    const queue = updateItem(queueOf("a", "b"), "a", {
+      document,
+      attachments: [],
+      preview: "edited",
+    });
+    expect(queue.items[0]).toEqual({ id: "a", document, attachments: [], preview: "edited" });
     expect(ids(queue)).toEqual(["a", "b"]);
   });
 
   it("collapses whitespace in previews", () => {
     expect(toQueuePreview("  first line\n\nsecond\tline ")).toBe("first line second line");
+  });
+});
+
+describe("toQueuePreview", () => {
+  const file = { url: "a", mediaType: "application/pdf", filename: "Plan.pdf" };
+
+  it("names the files when there is no text", () => {
+    expect(toQueuePreview(" one\n two ", [file])).toBe("one two");
+    expect(toQueuePreview(" ", [file, { ...file, filename: "b.png" }])).toBe("Plan.pdf, b.png");
   });
 });

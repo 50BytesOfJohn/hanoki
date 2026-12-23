@@ -6,6 +6,7 @@ import type {
   UpdateModelResult,
 } from "@shared/ipc";
 import type { ProviderId } from "@shared/providers/catalog";
+import { getModelFileSupport } from "@shared/models/file-support";
 import { getModelDetails } from "@shared/models/model-details";
 import {
   getModelReasoningEfforts,
@@ -55,6 +56,9 @@ export function createModelService(): ModelService {
           // The picker needs these and metadata stays out of the list, so they
           // are resolved here instead of shipping the raw catalog.
           reasoningEfforts: catalogId ? getModelReasoningEfforts(catalogId, row.metadata) : [],
+          fileSupport: catalogId
+            ? getModelFileSupport(catalogId, row.providerModelId, row.metadata)
+            : undefined,
           temperatureMax: catalogId ? getModelTemperatureMax(catalogId, row.metadata) : null,
           contextLength: details.contextLength,
           creator: details.creator,

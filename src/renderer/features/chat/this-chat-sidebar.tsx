@@ -37,6 +37,7 @@ import {
 } from "@/features/chat/chat-context";
 import { formatBalance } from "@/lib/format-balance";
 import { listProvidersQueryOptions, providerBalanceQueryOptions } from "@/queries/providers";
+import { getAttachmentNames } from "@shared/chat/attachments";
 import { REASONING_EFFORT_LABELS, type ReasoningEffort } from "@shared/models/reasoning";
 import { ThisChatWorkflowField, WorkflowsSidebar } from "../workflow/workflows-sidebar";
 import { ShellPortal } from "../shell/shell-slots";
@@ -234,11 +235,13 @@ function ProviderCredit({ providerId }: { providerId: string }) {
 }
 
 function messageText(message: UIMessage): string {
-  return message.parts
-    .flatMap((part) => (part.type === "text" ? [part.text] : []))
-    .join(" ")
-    .replace(/\s+/g, " ")
-    .trim();
+  return (
+    message.parts
+      .flatMap((part) => (part.type === "text" ? [part.text] : []))
+      .join(" ")
+      .replace(/\s+/g, " ")
+      .trim() || getAttachmentNames(message)
+  );
 }
 
 // The status bar: which provider answers, what credit is left there, and how full the context is.

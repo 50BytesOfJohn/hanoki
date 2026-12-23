@@ -67,6 +67,7 @@ function createAgent(options: {
     tools: createTerminalTools({
       chatId: options.chatId,
       configuredCwd: options.configuredCwd,
+      fileSupport: { images: true, pdf: true },
     }),
     ...(options.withApproval
       ? {
@@ -175,6 +176,24 @@ describe.skipIf(isWindows)("terminal tool approvals", () => {
       expect.objectContaining({ approved: true, reason: "Allowed saving files in this chat." }),
     ]);
     await expect(readFile(target, "utf8")).resolves.toBe("allowed");
+  });
+
+  it("refuses a partial path before asking, so the prompt always shows the whole one", async () => {
+    const cwd = await makeTempDir();
+    const agent = createAgent({
+      chatId: `chat-${crypto.randomUUID()}`,
+      configuredCwd: cwd,
+      toolName: "terminalReadFile",
+      input: { path: "../secret.txt" },
+      withApproval: true,
+    });
+
+    const result = await agent.generate({ messages: [{ role: "user", content: "Read it" }] });
+
+    const parts = result.steps.flatMap((step) => step.content);
+    expect(parts.some((part) => part.type === "tool-approval-request")).toBe(false);
+    expect(JSON.stringify(result.responseMessages)).toContain("full path");
+    expect(result.text).toBe("done");
   });
 
   it("covers every terminal tool in the shared approval policy", () => {

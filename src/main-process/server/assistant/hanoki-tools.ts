@@ -4,6 +4,7 @@ import {
   type AttachedItemPointer,
   type AttachedItemRef,
 } from "@shared/chat/attached-items";
+import { getAttachmentNames } from "@shared/chat/attachments";
 import type { HanokiUiMessage } from "@shared/chat/message-metadata";
 import { parseChatTitle } from "@shared/chat/chat-title";
 import { parseFolderName } from "@shared/folder/folder-name";
@@ -203,7 +204,11 @@ function getSnippet(text: string, query: string): string | null {
 
 function getStoredMessageText(message: { parts: unknown[] }): string {
   // SAFETY: persisted chat parts are Hanoki UI message parts.
-  return getMessageDisplayText({ parts: message.parts as HanokiUiMessage["parts"] });
+  const parts = message.parts as HanokiUiMessage["parts"];
+  const files = getAttachmentNames({ parts });
+  return [files && `[Files: ${files}]`, getMessageDisplayText({ parts })]
+    .filter(Boolean)
+    .join("\n");
 }
 
 function isActiveEnabledModel(modelId: string | null | undefined): modelId is string {

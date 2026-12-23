@@ -288,6 +288,52 @@ export function getModelCapabilities(
   return CAPABILITY_ORDER.filter((capability) => found.has(capability));
 }
 
+/**
+ * What a model takes in, as its provider states it; null when the provider doesn't say. Unlike
+ * `getModelCapabilities`, a model that only makes images doesn't count as seeing them.
+ */
+export function getModelInputModalities(
+  metadata: Record<string, unknown> | null | undefined,
+): Set<string> | null {
+  const raw = isRecord(metadata) ? metadata : {};
+  const architecture = readRecord(raw["architecture"]);
+  const listed = [
+    ...readStringArray(raw["input_modalities"]),
+    ...readStringArray(architecture?.["input_modalities"]),
+    // "text+image->text"
+    ...((readString(architecture?.["modality"]) ?? readString(raw["modality"]))
+      ?.split("->")[0]
+      ?.split("+") ?? []),
+  ].map((value) => value.trim().toLowerCase());
+  if (listed.length > 0) return new Set(listed);
+
+  const lists = [raw["capabilities"], raw["features"]];
+  const flags = lists.flatMap(readStringArray).map((flag) => flag.toLowerCase());
+  const records = lists.map(readRecord).filter((record) => record !== null);
+  // A list of what a model can do that leaves out seeing images says it can't.
+  if (flags.length === 0 && records.every((record) => Object.keys(record).length === 0)) {
+    return null;
+  }
+  const modalities = new Set(["text"]);
+  if (
+    flags.some((flag) => flag.includes("vision") || flag.includes("image_input")) ||
+    records.some((record) => isSupported(record["image_input"]) || isSupported(record["vision"]))
+  ) {
+    modalities.add("image");
+  }
+  if (records.some((record) => isSupported(record["pdf_input"]))) modalities.add("file");
+  return modalities;
+}
+
+/** False only when the provider lists what a model accepts and tools aren't there. */
+export function canModelUseTools(metadata: Record<string, unknown> | null | undefined): boolean {
+  if (getModelCapabilities(metadata).includes("tools")) return true;
+  const raw = isRecord(metadata) ? metadata : {};
+  return ![raw["supported_parameters"], raw["capabilities"], raw["features"]].some(
+    (listed) => readStringArray(listed).length > 0,
+  );
+}
+
 function readModalities(raw: Record<string, unknown>): string[] {
   const architecture = readRecord(raw["architecture"]);
 

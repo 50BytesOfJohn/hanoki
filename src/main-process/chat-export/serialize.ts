@@ -1,5 +1,6 @@
 import { renderToHTMLString } from "@tiptap/static-renderer/pm/html-string";
 
+import { getAttachmentName } from "@shared/chat/attachments";
 import type { HanokiUiMessage } from "@shared/chat/message-metadata";
 import {
   createMessageTiptapExtensions,
@@ -132,6 +133,9 @@ function serializeMessageContent(message: HanokiUiMessage): string {
       }
       if (part.type === "text") {
         return part.text.trim();
+      }
+      if (part.type === "file") {
+        return `_File: ${markdownInline(getAttachmentName(part))}_`;
       }
       return [];
     })

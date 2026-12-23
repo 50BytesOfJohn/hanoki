@@ -8,6 +8,7 @@ import {
   type WorkspaceSettingsPatch,
 } from "@shared/ipc";
 import { isChatTreeFolderPlacement, isChatTreeSortOrder } from "@shared/chat/chat-tree-sort";
+import { isChatAttachment } from "@shared/chat/attachments";
 import { parseTiptapDocument } from "@shared/tiptap/document";
 import { getAppDatabase } from "../db/database";
 import { workspaces } from "../db/schema";
@@ -56,6 +57,7 @@ function isWorkspaceSettings(value: unknown): value is WorkspaceSettings {
     "chatTreeSortOrder",
     "chatTreeFolderPlacement",
     "chatDrafts",
+    "chatDraftAttachments",
   ]);
 
   for (const key of Object.keys(record)) {
@@ -136,6 +138,19 @@ function isWorkspaceSettings(value: unknown): value is WorkspaceSettings {
       Array.isArray(record.chatDrafts) ||
       !Object.values(record.chatDrafts).every(
         (draft) => typeof draft === "string" || parseTiptapDocument(draft).ok,
+      )
+    ) {
+      return false;
+    }
+  }
+
+  if (record.chatDraftAttachments !== undefined) {
+    if (
+      typeof record.chatDraftAttachments !== "object" ||
+      record.chatDraftAttachments === null ||
+      Array.isArray(record.chatDraftAttachments) ||
+      !Object.values(record.chatDraftAttachments).every(
+        (attachments) => Array.isArray(attachments) && attachments.every(isChatAttachment),
       )
     ) {
       return false;

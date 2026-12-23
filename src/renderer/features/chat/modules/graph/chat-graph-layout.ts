@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import { Position, type BuiltInEdge, type Node } from "@xyflow/react";
 import { graphlib, layout } from "@dagrejs/dagre";
 import type { HanokiUiMessage } from "@shared/chat/message-metadata";
+import { getAttachmentNames } from "@shared/chat/attachments";
 import { getTiptapMessageDisplayText } from "@shared/tiptap/extensions";
 
 export const NODE_WIDTH = 320;
@@ -116,7 +117,8 @@ export function buildChatGraphLayout(
 }
 
 function getMessagePreview(message: HanokiUiMessage): string {
-  const text = getTiptapMessageDisplayText(message).replace(/\s+/g, " ").trim();
+  const text =
+    getTiptapMessageDisplayText(message).replace(/\s+/g, " ").trim() || getAttachmentNames(message);
 
   if (!text) {
     return message.role === "assistant" ? "Assistant response" : "Message";

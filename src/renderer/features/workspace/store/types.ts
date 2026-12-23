@@ -7,6 +7,7 @@ import type {
 } from "@shared/ipc";
 import type { StateCreator } from "zustand";
 import "zustand/middleware/immer";
+import type { ChatAttachment } from "@shared/chat/attachments";
 import type { TiptapDocument } from "@shared/tiptap/document";
 
 export type TabContent = { type: ItemType; itemId: string };
@@ -24,12 +25,15 @@ export interface WorkspaceSliceValue {
   sidebarViewMode: ChatSidebarViewMode | null;
   /** Unsent composer documents per chat id. Strings are legacy drafts. */
   chatDrafts: Record<string, TiptapDocument | string>;
+  /** Files added to unsent messages, per chat id; no entry when there are none. */
+  chatDraftAttachments: Record<string, ChatAttachment[]>;
 }
 
 export interface WorkspaceSlice extends WorkspaceSliceValue {
   switchWorkspace: (id: string) => Promise<void>;
   setSidebarViewMode: (mode: ChatSidebarViewMode) => void;
   setChatDraft: (chatId: string, draft: TiptapDocument) => void;
+  setChatDraftAttachments: (chatId: string, attachments: ChatAttachment[]) => void;
 }
 
 export interface TabsSliceValue {

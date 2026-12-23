@@ -28,15 +28,12 @@ import {
   type BranchCost,
   type LatestContextUsage,
 } from "@shared/chat/context-usage";
+import { createComposerMessageParts } from "@shared/chat/composer-message";
 import { appendContinuationParts, getContinuationParts } from "@shared/chat/continuation";
 import { normalizeChatMessageMetadata, type HanokiUiMessage } from "@shared/chat/message-metadata";
 import type { ChatRevisionRequest } from "@shared/chat/revision";
 import type { DeleteMessageScope, EditMessageBehavior } from "@shared/ipc";
-import {
-  createTiptapMessageParts,
-  parseTiptapDocument,
-  type TiptapDocument,
-} from "@shared/tiptap/document";
+import { parseTiptapDocument, type TiptapDocument } from "@shared/tiptap/document";
 
 type ChatSendMessage = Chat<HanokiUiMessage>["sendMessage"];
 type ChatRegenerate = Chat<HanokiUiMessage>["regenerate"];
@@ -707,9 +704,9 @@ function InitializedChatContextProvider({
     };
     sync(store.getState());
     const unsubscribe = store.subscribe(sync);
-    const unregister = registerChatQueueSender(chatId, ({ document }) => {
+    const unregister = registerChatQueueSender(chatId, ({ document, attachments }) => {
       void store.getState().sendMessage({
-        parts: createTiptapMessageParts(document),
+        parts: createComposerMessageParts(document, attachments),
         metadata: { parentId: chat.messages.at(-1)?.id ?? null },
       });
     });

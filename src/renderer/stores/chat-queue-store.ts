@@ -3,13 +3,14 @@ import type { Chat } from "@ai-sdk/react";
 import { create } from "zustand";
 
 import type { HanokiUiMessage } from "@shared/chat/message-metadata";
-import { createTiptapMessageParts } from "@shared/tiptap/document";
+import { createComposerMessageParts } from "@shared/chat/composer-message";
 import { useChatStore } from "./chat-store";
 import {
   EMPTY_CHAT_QUEUE,
   nextSendable,
   type ChatQueue,
   type ChatQueuePauseReason,
+  type QueuedMessage,
 } from "./chat-queue";
 
 /**
@@ -49,7 +50,7 @@ export function useChatQueue(chatId: string): ChatQueue {
   return useChatQueueStore((state) => state.queues[chatId] ?? EMPTY_CHAT_QUEUE);
 }
 
-type QueueSender = (item: { document: ChatQueue["items"][number]["document"] }) => void;
+type QueueSender = (item: QueuedMessage) => void;
 
 /** The model each chat's queue sends with, kept current by the mounted chat. */
 const modelIds = new Map<string, string>();
@@ -145,7 +146,7 @@ function flushChatQueue(chatId: string) {
 
   void chat.sendMessage(
     {
-      parts: createTiptapMessageParts(item.document),
+      parts: createComposerMessageParts(item.document, item.attachments),
       metadata: { parentId: chat.messages.at(-1)?.id ?? null },
     },
     { body: { modelId } },

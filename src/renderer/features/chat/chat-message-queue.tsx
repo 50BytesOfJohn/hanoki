@@ -1,4 +1,9 @@
-import { ArrowUp02Icon, Cancel01Icon, Edit01Icon } from "@hugeicons/core-free-icons";
+import {
+  ArrowUp02Icon,
+  Attachment01Icon,
+  Cancel01Icon,
+  Edit01Icon,
+} from "@hugeicons/core-free-icons";
 
 import { Button } from "@hanoki/ui/components/button";
 import { SheetQueue, SheetQueueItem } from "@hanoki/ui/components/sheet";
@@ -57,6 +62,8 @@ export function ChatMessageQueue({
           <SheetQueueItem
             key={item.id}
             label={index === 0 ? "Next" : "Then"}
+            icon={item.attachments.length > 0 ? Attachment01Icon : undefined}
+            iconLabel="Has files"
             current={isEditing}
             actions={
               isEditing ? (

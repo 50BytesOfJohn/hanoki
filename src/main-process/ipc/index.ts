@@ -1,5 +1,6 @@
 import type { IpcHandlerContext } from "./core/context";
 import { registerApplicationMenuIpcModule } from "./modules/application-menu";
+import { registerAttachmentsIpcModule } from "./modules/attachments";
 import { registerChatsIpcModule } from "./modules/chats";
 import { registerChatTreeIpcModule } from "./modules/chat-tree";
 import { registerContextMenuIpcModule } from "./modules/context-menu";
@@ -28,6 +29,7 @@ export function registerIpcHandlers(context: IpcHandlerContext): void {
   registerWorkflowsIpcModule(context, registeredChannels);
   registerChatsIpcModule(context, registeredChannels);
   registerMessagesIpcModule(context, registeredChannels);
+  registerAttachmentsIpcModule(context, registeredChannels);
   registerTerminalsIpcModule(context, registeredChannels);
   registerModelsIpcModule(context, registeredChannels);
   registerProvidersIpcModule(context, registeredChannels);

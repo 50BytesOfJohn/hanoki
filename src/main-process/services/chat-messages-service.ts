@@ -11,6 +11,7 @@ import {
   parseTiptapDocument,
   type TiptapDocument,
 } from "@shared/tiptap/document";
+import { getAttachmentNames } from "@shared/chat/attachments";
 import { getTiptapMessageDisplayText } from "@shared/tiptap/extensions";
 import { buildWorkflowMessageParts } from "@shared/workflow/message-parts";
 import {
@@ -288,10 +289,9 @@ export function createChatMessagesService(): ChatMessagesService {
 }
 
 function extractTextPreview(row: MessageRow): string {
-  const text = getTiptapMessageDisplayText({
-    parts: row.parts as HanokiUiMessage["parts"],
-    role: row.role,
-  });
+  const parts = row.parts as HanokiUiMessage["parts"];
+  const text =
+    getTiptapMessageDisplayText({ parts, role: row.role }).trim() || getAttachmentNames({ parts });
   return text.length > 200 ? text.slice(0, 200) + "…" : text;
 }
 

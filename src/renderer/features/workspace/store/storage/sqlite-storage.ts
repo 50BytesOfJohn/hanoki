@@ -14,10 +14,10 @@ import {
 } from "../layout-tree";
 
 /** Drops the drafts of new tabs that were closed: only this session could have reopened them. */
-export function dropClosedNewTabDrafts(
-  drafts: WorkspaceStoreValues["chatDrafts"] | undefined,
+export function dropClosedNewTabDrafts<T>(
+  drafts: Record<string, T> | undefined,
   tabs: readonly TabStateItem[],
-): WorkspaceStoreValues["chatDrafts"] {
+): Record<string, T> {
   const openIds = new Set(tabs.flatMap((tab) => getPanes(tab.layout).map((pane) => pane.itemId)));
   return Object.fromEntries(
     Object.entries(drafts ?? {}).filter(
@@ -77,6 +77,7 @@ export const syncWorkspaceSettingsStateToSqlite = new AsyncDebouncer(
 
       chatTreeExpandedFolderIds: state.expandedTreeNodes,
       chatDrafts: state.chatDrafts,
+      chatDraftAttachments: state.chatDraftAttachments,
 
       // ponytail: null = no override; skip the key so the stored value survives
       ...(state.sidebarViewMode ? { sidebarViewMode: state.sidebarViewMode } : {}),
@@ -141,6 +142,7 @@ export const sqliteStorage: PersistStorage<WorkspaceStoreValues> = {
           expandedTreeNodes: settings?.chatTreeExpandedFolderIds ?? [],
           sidebarViewMode: settings?.sidebarViewMode ?? null,
           chatDrafts: dropClosedNewTabDrafts(settings?.chatDrafts, tabs),
+          chatDraftAttachments: dropClosedNewTabDrafts(settings?.chatDraftAttachments, tabs),
         } satisfies WorkspaceStoreValues,
       };
     } catch (e) {
