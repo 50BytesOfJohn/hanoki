@@ -823,6 +823,10 @@
   gap: 1rem 3rem;
   margin-top: 3rem;
 }
+/* Underline the name, not the line under it. */
+.story-more a {
+  text-decoration: none;
+}
 .story-more span,
 .evening-more {
   text-decoration: underline;
