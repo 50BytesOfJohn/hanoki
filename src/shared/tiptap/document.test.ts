@@ -351,9 +351,18 @@ describe("parseTiptapDocument", () => {
     };
 
     expect(serializeTiptapToMarkdown(document).trim()).toBe("after");
-    expect(parseMarkdownToTiptap("9.\n")).toEqual({
+
+    const bareNumber = parseMarkdownToTiptap("9.\n");
+    expect(bareNumber).toEqual({
       type: "doc",
-      content: [{ type: "orderedList", attrs: { start: 9 }, content: [] }],
+      content: [
+        {
+          type: "orderedList",
+          attrs: { start: 9 },
+          content: [{ type: "listItem", content: [{ type: "paragraph", content: [] }] }],
+        },
+      ],
     });
+    expect(serializeTiptapToMarkdown(bareNumber).trim()).toBe("9.");
   });
 });

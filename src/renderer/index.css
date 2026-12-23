@@ -335,6 +335,70 @@
   outline-offset: 1px;
 }
 
+/* A note's tasks, tables, images, and the Markdown rich text has no way to show. */
+.tiptap ul[data-type="taskList"] {
+  list-style: none;
+  padding-left: 0;
+}
+
+.tiptap ul[data-type="taskList"] ul[data-type="taskList"] {
+  margin-block: 0;
+}
+
+.tiptap ul[data-type="taskList"] > li {
+  display: flex;
+  gap: 0.6rem;
+  padding-left: 0;
+}
+
+.tiptap ul[data-type="taskList"] > li > label {
+  flex: none;
+  user-select: none;
+}
+
+.tiptap ul[data-type="taskList"] > li > label input {
+  accent-color: var(--hk-ink);
+}
+
+.tiptap ul[data-type="taskList"] > li > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.tiptap ul[data-type="taskList"] > li > div > p {
+  margin-block: 0;
+}
+
+.tiptap .tableWrapper {
+  overflow-x: auto;
+}
+
+.tiptap .tableWrapper > table {
+  margin-block: 0.75rem;
+}
+
+.tiptap :is(th, td) > p {
+  margin-block: 0;
+}
+
+.tiptap .selectedCell {
+  background: var(--hover);
+}
+
+.tiptap img {
+  display: inline-block;
+  margin-block: 0;
+}
+
+.tiptap img.ProseMirror-selectednode {
+  box-shadow: 0 0 0 1px var(--focus);
+}
+
+.tiptap pre[data-markdown-source] {
+  white-space: pre-wrap;
+  color: var(--hk-muted);
+}
+
 .wikilink-picker [data-slot="command-item"]:hover {
   background: var(--hover);
 }

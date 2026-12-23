@@ -1,9 +1,8 @@
 import * as React from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAsyncDebouncer } from "@tanstack/react-pacer";
-import { Markdown } from "@tiptap/markdown";
+import type { Editor } from "@tiptap/core";
 import { EditorContent, useEditor } from "@tiptap/react";
-import StarterKit from "@tiptap/starter-kit";
 import { FileScriptIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { ItemInfo, MarkdownInfo } from "@shared/ipc";
@@ -23,6 +22,8 @@ import { generateSumiItemTitle } from "@/features/items/sumi-item-title-generati
 import { useFlushMarkdownContent } from "@/mutations/markdown";
 import { registerMarkdownEditor, registerMarkdownSaver } from "./markdown-session";
 import { BacklinksSlot } from "./backlinks-sidebar";
+import { NOTE_EXTENSIONS } from "./note-extensions";
+import { getNoteMarkdown, setNoteMarkdown } from "./note-markdown";
 import { NoteStatusSlot } from "./note-status";
 import { setWikilinkEditorContext, WikilinkEditor } from "./wikilink-ui";
 import { useWorkspaceStore } from "@/features/workspace/store";
@@ -58,7 +59,7 @@ interface LoadedMarkdownDocument {
   markdown: string;
 }
 
-const MARKDOWN_EXTENSIONS = [StarterKit, Markdown, WikilinkEditor];
+const MARKDOWN_EXTENSIONS = [...NOTE_EXTENSIONS, WikilinkEditor];
 const MARKDOWN_PROSE_CLASS =
   "prose prose-sm prose-invert max-w-none break-words text-[0.9375rem] leading-[1.72] prose-p:leading-[1.72] prose-headings:font-heading prose-headings:tracking-tight prose-headings:mb-2 prose-headings:mt-6 prose-li:my-0.5 prose-pre:my-3 prose-pre:overflow-x-auto prose-pre:rounded-lg prose-pre:bg-background-secondary prose-pre:px-4 prose-pre:py-3 prose-code:font-mono prose-code:text-[0.875em] prose-a:text-link";
 
@@ -253,8 +254,6 @@ export function MarkdownEditor({
 }) {
   const editor = useEditor({
     extensions: MARKDOWN_EXTENSIONS,
-    content: markdown,
-    contentType: "markdown",
     editable,
     immediatelyRender: false,
     shouldRerenderOnTransaction: false,
@@ -265,10 +264,20 @@ export function MarkdownEditor({
       },
     },
     onUpdate: ({ editor: currentEditor }) => {
-      if (currentEditor.isEditable) onChange(currentEditor.getMarkdown());
+      if (currentEditor.isEditable) onChange(getNoteMarkdown(currentEditor));
     },
     onBlur,
   });
+
+  // While editing, the editor is ahead of `markdown`, so it only follows it in the preview.
+  const loadedEditorRef = React.useRef<Editor | null>(null);
+  React.useEffect(() => {
+    if (!editor) return;
+    const isLoaded = loadedEditorRef.current === editor;
+    if (isLoaded && (editable || getNoteMarkdown(editor) === markdown)) return;
+    loadedEditorRef.current = editor;
+    setNoteMarkdown(editor, markdown);
+  }, [editable, editor, markdown]);
 
   React.useEffect(() => {
     if (!editor) return;
@@ -281,11 +290,6 @@ export function MarkdownEditor({
     setWikilinkEditorContext(editor, workspaceId, folderId);
     return registerMarkdownEditor(itemId, editor);
   }, [editor, folderId, itemId, workspaceId]);
-
-  React.useEffect(() => {
-    if (!editor || editable) return;
-    editor.commands.setContent(markdown, { contentType: "markdown", emitUpdate: false });
-  }, [editable, editor, markdown]);
 
   return (
     <EditorContent

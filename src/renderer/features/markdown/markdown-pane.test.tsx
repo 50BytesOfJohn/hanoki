@@ -74,4 +74,37 @@ describe("MarkdownEditor", () => {
 
     expect(onChange).not.toHaveBeenCalled();
   });
+
+  it("switches between rich text and preview without changing the note", async () => {
+    const onChange = vi.fn();
+    const note = (markdown: string, editable: boolean) => (
+      <MarkdownEditor
+        itemId="document"
+        workspaceId="workspace"
+        folderId={null}
+        markdown={markdown}
+        editable={editable}
+        onChange={onChange}
+        onBlur={() => {}}
+      />
+    );
+    const markdown = "* [ ] todo\n\n| a |\n|---|\n| 1 |\n\n<!-- kept -->\n";
+    const view = render(note(markdown, true));
+    await waitFor(() => {
+      expect(screen.getByLabelText("Markdown rich text editor").textContent).toContain("todo");
+    });
+
+    view.rerender(note(markdown, false));
+    const preview = await screen.findByLabelText("Markdown preview");
+    expect(preview.querySelector("table")).not.toBeNull();
+    expect(preview.querySelector("input[type=checkbox]")).not.toBeNull();
+    expect(preview.textContent).toContain("<!-- kept -->");
+
+    view.rerender(note("Changed elsewhere", false));
+    await waitFor(() => expect(preview.textContent).toBe("Changed elsewhere"));
+
+    view.rerender(note("Changed elsewhere", true));
+    await screen.findByLabelText("Markdown rich text editor");
+    expect(onChange).not.toHaveBeenCalled();
+  });
 });

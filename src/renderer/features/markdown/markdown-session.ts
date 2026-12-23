@@ -5,6 +5,7 @@ import { itemsApi } from "@/api/items";
 import { queryClient } from "@/lib/query-client";
 import { queryKeys } from "@/queries/keys";
 import { subscribeToMarkdownRewrites } from "@/features/items/item-title-events";
+import { setNoteMarkdown } from "./note-markdown";
 
 interface MarkdownSaver {
   flush: () => Promise<unknown>;
@@ -52,9 +53,8 @@ async function adoptRewrittenMarkdown(itemIds: readonly string[]): Promise<void>
       const fresh = await itemsApi.get(itemId);
       if (fresh.type !== "markdown") return;
       const markdown = fresh.data.markdown;
-      editors
-        .get(itemId)
-        ?.commands.setContent(markdown, { contentType: "markdown", emitUpdate: false });
+      const editor = editors.get(itemId);
+      if (editor) setNoteMarkdown(editor, markdown);
       saver?.adopt(markdown);
       queryClient.setQueryData<MarkdownInfo>(queryKeys.items.byId(itemId), (current) =>
         current?.type === "markdown"

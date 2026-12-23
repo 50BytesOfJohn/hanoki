@@ -73,8 +73,9 @@ const markdownManager = new MarkdownManager({
 });
 
 // Tiptap's markdown serializer crashes on a childless listItem
-// (renderNestedMarkdownContent destructures content[0]), and stray markdown
-// like a bare "9." parses into one. Drop them on both ends.
+// (renderNestedMarkdownContent destructures content[0]). Before 3.35.3, stray
+// markdown like a bare "9." parsed into one, so saved messages can still hold
+// them. Drop them on both ends.
 function dropEmptyListItems<T extends TiptapNode>(node: T): T {
   if (!node.content) {
     return node;
