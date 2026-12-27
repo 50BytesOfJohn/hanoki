@@ -142,31 +142,55 @@ export function useMessageTranslation(
     [dismissJob, job, message.id, setView, translate, translations],
   );
 
+  const stop = React.useCallback(() => dismissJob(message.id), [dismissJob, message.id]);
+  const openSumiSettings = React.useCallback(() => openSettings("sumi"), [openSettings]);
+  const closePicker = React.useCallback(() => setPickerLanguage(null), []);
+
   const isRunning = job?.status === "running";
+  const resolvedView = isRunning ? job.language : view !== null && translations[view] ? view : null;
   const displayText = isRunning
     ? job.text
     : view !== null
       ? (translations[view]?.text ?? null)
       : null;
+  const hasDefaultModel = defaultModel !== null;
 
-  return {
-    canTranslate,
-    languages,
-    translations,
-    view: isRunning ? job.language : view !== null && translations[view] ? view : null,
-    job,
-    displayText,
-    isStreaming: isRunning,
-    hasDefaultModel: defaultModel !== null,
-    show,
-    translate,
-    translateWithModel: setPickerLanguage,
-    stop: () => dismissJob(message.id),
-    dismissError: () => dismissJob(message.id),
-    openSettings: () => openSettings("sumi"),
-    pickerLanguage,
-    closePicker: () => setPickerLanguage(null),
-  };
+  return React.useMemo(
+    () => ({
+      canTranslate,
+      languages,
+      translations,
+      view: resolvedView,
+      job,
+      displayText,
+      isStreaming: isRunning,
+      hasDefaultModel,
+      show,
+      translate,
+      translateWithModel: setPickerLanguage,
+      stop,
+      dismissError: stop,
+      openSettings: openSumiSettings,
+      pickerLanguage,
+      closePicker,
+    }),
+    [
+      canTranslate,
+      closePicker,
+      displayText,
+      hasDefaultModel,
+      isRunning,
+      job,
+      languages,
+      openSumiSettings,
+      pickerLanguage,
+      resolvedView,
+      show,
+      stop,
+      translate,
+      translations,
+    ],
+  );
 }
 
 // --- Menus ---

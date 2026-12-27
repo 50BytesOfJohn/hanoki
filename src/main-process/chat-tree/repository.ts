@@ -32,8 +32,8 @@ import { getAppDatabase } from "../db/database";
 import { createUuidV7 } from "../db/uuidv7";
 import { DEFAULT_CHAT_TITLE } from "@shared/markdown/title-source";
 import { folders, items, messages } from "../db/schema";
-import { getWorkspaceById } from "../workspaces/repository";
-import { listAllMessagesByChatId, upsertMessage } from "../messages/repository";
+import { getWorkspaceInfoById } from "../workspaces/repository";
+import { listAllMessagesByChatId } from "../messages/repository";
 
 type FolderTableRow = typeof folders.$inferSelect;
 type ItemTableRow = typeof items.$inferSelect;
@@ -464,7 +464,7 @@ function mergeChatSettings(value: unknown, settingsPatch?: ChatSettingsPatch): C
 }
 
 function requireWorkspaceExists(workspaceId: string): void {
-  if (!getWorkspaceById(workspaceId)) {
+  if (!getWorkspaceInfoById(workspaceId)) {
     throw new Error(`Workspace "${workspaceId}" does not exist.`);
   }
 }
@@ -490,6 +490,28 @@ export function getChatById(id: string): ChatRow | null {
     .where(and(eq(items.id, id), eq(items.type, "chat")))
     .get();
   return row ? toChatRow(row) : null;
+}
+
+const CHAT_BATCH_CHUNK_SIZE = 500;
+
+export function listChatsByIds(ids: readonly string[]): ChatRow[] {
+  const uniqueIds = [...new Set(ids)];
+  if (uniqueIds.length === 0) return [];
+
+  const db = getAppDatabase();
+  const rows: ChatRow[] = [];
+  for (let offset = 0; offset < uniqueIds.length; offset += CHAT_BATCH_CHUNK_SIZE) {
+    const chunk = uniqueIds.slice(offset, offset + CHAT_BATCH_CHUNK_SIZE);
+    const batch = db
+      .select()
+      .from(items)
+      .where(and(inArray(items.id, chunk), eq(items.type, "chat")))
+      .all();
+    for (const row of batch) {
+      rows.push(toChatRow(row));
+    }
+  }
+  return rows;
 }
 
 export function getItemById(id: string): ItemRow | null {
@@ -1025,23 +1047,43 @@ export function deleteChatTreeItems(
       ...new Set(itemRefs.filter((item) => item.kind === "item").map((item) => item.id)),
     ];
 
-    for (const folderId of selectedFolderIds) {
-      const folder = tx.select().from(folders).where(eq(folders.id, folderId)).get();
-      if (!folder) {
-        throw new Error(`Folder "${folderId}" does not exist.`);
-      }
-      if (folder.workspaceId !== workspaceId) {
-        throw new Error(`Folder "${folderId}" belongs to a different workspace.`);
+    if (selectedFolderIds.length > 0) {
+      const existingFolders = new Map(
+        tx
+          .select({ id: folders.id, workspaceId: folders.workspaceId })
+          .from(folders)
+          .where(inArray(folders.id, selectedFolderIds))
+          .all()
+          .map((folder) => [folder.id, folder] as const),
+      );
+      for (const folderId of selectedFolderIds) {
+        const folder = existingFolders.get(folderId);
+        if (!folder) {
+          throw new Error(`Folder "${folderId}" does not exist.`);
+        }
+        if (folder.workspaceId !== workspaceId) {
+          throw new Error(`Folder "${folderId}" belongs to a different workspace.`);
+        }
       }
     }
 
-    for (const itemId of selectedItemIds) {
-      const item = tx.select().from(items).where(eq(items.id, itemId)).get();
-      if (!item) {
-        throw new Error(`Item "${itemId}" does not exist.`);
-      }
-      if (item.workspaceId !== workspaceId) {
-        throw new Error(`Item "${itemId}" belongs to a different workspace.`);
+    if (selectedItemIds.length > 0) {
+      const existingItems = new Map(
+        tx
+          .select({ id: items.id, workspaceId: items.workspaceId })
+          .from(items)
+          .where(inArray(items.id, selectedItemIds))
+          .all()
+          .map((item) => [item.id, item] as const),
+      );
+      for (const itemId of selectedItemIds) {
+        const item = existingItems.get(itemId);
+        if (!item) {
+          throw new Error(`Item "${itemId}" does not exist.`);
+        }
+        if (item.workspaceId !== workspaceId) {
+          throw new Error(`Item "${itemId}" belongs to a different workspace.`);
+        }
       }
     }
 
@@ -1109,11 +1151,15 @@ export function moveChatTreeItems(
 
   return getAppDatabase().transaction((tx) => {
     const workspaceFolders = tx
-      .select()
+      .select({ id: folders.id, parentId: folders.parentId })
       .from(folders)
       .where(eq(folders.workspaceId, workspaceId))
       .all();
-    const workspaceItems = tx.select().from(items).where(eq(items.workspaceId, workspaceId)).all();
+    const workspaceItems = tx
+      .select({ id: items.id, folderId: items.folderId })
+      .from(items)
+      .where(eq(items.workspaceId, workspaceId))
+      .all();
     const foldersById = new Map(workspaceFolders.map((folder) => [folder.id, folder] as const));
     const itemsById = new Map(workspaceItems.map((item) => [item.id, item] as const));
 
@@ -1500,7 +1546,7 @@ export function createChat(input: {
 export function listEmptyChats(workspaceId: string): ChatRow[] {
   requireWorkspaceExists(workspaceId);
   return getAppDatabase()
-    .select({ id: items.id })
+    .select()
     .from(items)
     .where(
       and(
@@ -1512,7 +1558,7 @@ export function listEmptyChats(workspaceId: string): ChatRow[] {
     )
     .orderBy(desc(items.createdAt))
     .all()
-    .map((row) => requireChatById(row.id))
+    .map(toChatRow)
     .filter(({ data }) => !data.settings.systemPrompt?.trim() && !data.settings.workflowId);
 }
 
@@ -1550,55 +1596,51 @@ export function deleteChat(id: string): ChatRow {
   return chat;
 }
 
+const CLONE_MESSAGE_INSERT_CHUNK_SIZE = 100;
+
 export function cloneChat(chatId: string): ChatRow {
   const sourceChat = requireChatById(chatId);
+  const sourceMessages = listAllMessagesByChatId(chatId);
   const newChatId = createUuidV7();
 
-  getAppDatabase()
-    .insert(items)
-    .values({
-      id: newChatId,
-      workspaceId: sourceChat.workspaceId,
-      folderId: sourceChat.folderId,
-      type: "chat",
-      title: `${sourceChat.title} (Copy)`,
-      data: { ...sourceChat.data, currentBranchId: undefined },
-    })
-    .run();
-
-  // Clone all messages with remapped IDs
-  const sourceMessages = listAllMessagesByChatId(chatId);
-
-  if (sourceMessages.length > 0) {
-    const oldToNewId = new Map<string, string>();
-
-    for (const message of sourceMessages) {
-      const newMessageId = createUuidV7();
-      oldToNewId.set(message.id, newMessageId);
-    }
-
-    for (const message of sourceMessages) {
-      const newId = oldToNewId.get(message.id)!;
-      const newParentId =
-        message.parentId != null ? (oldToNewId.get(message.parentId) ?? null) : null;
-
-      upsertMessage({
-        id: newId,
-        chatId: newChatId,
-        parentId: newParentId,
-        role: message.role,
-        parts: message.parts as unknown[],
-        metadata: remapRevisionSource(message.metadata, oldToNewId),
-      });
-    }
-
-    // Remap the currentBranchId from the source chat
-    const sourceBranchId = getChatCurrentBranchId(chatId);
-    if (sourceBranchId != null) {
-      const remappedBranchId = oldToNewId.get(sourceBranchId) ?? null;
-      setChatCurrentBranch(newChatId, remappedBranchId);
-    }
+  const oldToNewId = new Map<string, string>();
+  for (const message of sourceMessages) {
+    oldToNewId.set(message.id, createUuidV7());
   }
+
+  const sourceBranchId = sourceChat.data.currentBranchId ?? null;
+  const remappedBranchId =
+    sourceMessages.length > 0 && sourceBranchId !== null
+      ? (oldToNewId.get(sourceBranchId) ?? undefined)
+      : undefined;
+
+  const clonedRows = sourceMessages.map((message) => ({
+    id: oldToNewId.get(message.id)!,
+    chatId: newChatId,
+    parentId: message.parentId != null ? (oldToNewId.get(message.parentId) ?? null) : null,
+    role: message.role,
+    parts: message.parts,
+    metadata: remapRevisionSource(message.metadata, oldToNewId),
+  }));
+
+  getAppDatabase().transaction((tx) => {
+    tx.insert(items)
+      .values({
+        id: newChatId,
+        workspaceId: sourceChat.workspaceId,
+        folderId: sourceChat.folderId,
+        type: "chat",
+        title: `${sourceChat.title} (Copy)`,
+        data: { ...sourceChat.data, currentBranchId: remappedBranchId },
+      })
+      .run();
+
+    for (let offset = 0; offset < clonedRows.length; offset += CLONE_MESSAGE_INSERT_CHUNK_SIZE) {
+      tx.insert(messages)
+        .values(clonedRows.slice(offset, offset + CLONE_MESSAGE_INSERT_CHUNK_SIZE))
+        .run();
+    }
+  });
 
   return requireChatById(newChatId);
 }

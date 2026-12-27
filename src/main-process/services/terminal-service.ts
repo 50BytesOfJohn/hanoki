@@ -101,20 +101,24 @@ const MAX_AI_OUTPUT_CHARS = 30_000;
 const DEFAULT_RUN_TIMEOUT_MS = 30_000;
 const MAX_RUN_TIMEOUT_MS = 120_000;
 
+/* oxlint-disable no-control-regex -- intentionally stripping ANSI/VT escape and control bytes */
+const ANSI_OSC_RE = /\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g;
+const ANSI_CSI_RE = /\x1b\[[0-9;?]*[ -/]*[@-~]/g;
+const ANSI_CHARSET_RE = /\x1b[()][0-9A-B]/g;
+const ANSI_ESC_RE = /\x1b./g;
+const TERMINAL_CONTROL_CHARS_RE = /[\x00-\x08\x0b\x0c\x0e-\x1f]/g;
+/* oxlint-enable no-control-regex */
+
 /** Strips ANSI/VT sequences so AI tools get readable plain text. */
 export function stripTerminalAnsi(text: string): string {
-  const esc = "\x1b";
-  const bel = "\x07";
-  const withoutSequences = text
-    .replace(new RegExp(`${esc}\\][^${bel}${esc}]*(?:${bel}|${esc}\\\\)`, "g"), "")
-    .replace(new RegExp(`${esc}\\[[0-9;?]*[ -/]*[@-~]`, "g"), "")
-    .replace(new RegExp(`${esc}[()][0-9A-B]`, "g"), "")
-    .replace(new RegExp(`${esc}.`, "g"), "")
+  return text
+    .replace(ANSI_OSC_RE, "")
+    .replace(ANSI_CSI_RE, "")
+    .replace(ANSI_CHARSET_RE, "")
+    .replace(ANSI_ESC_RE, "")
     .replace(/\r\n/g, "\n")
-    .replace(/\r/g, "\n");
-  return [...withoutSequences]
-    .filter((char) => char === "\n" || char === "\t" || char.charCodeAt(0) >= 32)
-    .join("");
+    .replace(/\r/g, "\n")
+    .replace(TERMINAL_CONTROL_CHARS_RE, "");
 }
 
 function capOutput(text: string): { output: string; truncated: boolean } {

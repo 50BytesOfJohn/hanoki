@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 
 import type { MarkdownTitleOption, NoteBacklink } from "@shared/ipc";
 import {
@@ -13,6 +13,7 @@ import { getAppDatabase } from "../db/database";
 import { folders, items, noteLinks } from "../db/schema";
 
 const BACKLINK_LIMIT = 50;
+const NOTE_LINK_INSERT_CHUNK_SIZE = 150;
 
 interface MarkdownTitleRow {
   id: string;
@@ -25,22 +26,20 @@ export function reindexNoteLinks(itemId: string): void {
   const item = db.select().from(items).where(eq(items.id, itemId)).get();
   if (!item || item.type !== "markdown") return;
 
-  const titles = loadMarkdownTitles(item.workspaceId);
-  const edges = uniqueEdges(readMarkdown(item.data), titles);
+  const titleIndex = buildTitleIndex(loadMarkdownTitles(item.workspaceId));
+  const edges = uniqueEdges(readMarkdown(item.data), titleIndex);
   db.transaction((tx) => {
     tx.delete(noteLinks).where(eq(noteLinks.fromItemId, itemId)).run();
-    if (edges.length === 0) return;
-    tx.insert(noteLinks)
-      .values(
-        edges.map((edge) => ({
-          workspaceId: item.workspaceId,
-          fromItemId: itemId,
-          toItemId: edge.toItemId,
-          targetText: edge.targetText,
-          alias: edge.alias,
-        })),
-      )
-      .run();
+    insertNoteLinkRows(
+      tx,
+      edges.map((edge) => ({
+        workspaceId: item.workspaceId,
+        fromItemId: itemId,
+        toItemId: edge.toItemId,
+        targetText: edge.targetText,
+        alias: edge.alias,
+      })),
+    );
   });
 }
 
@@ -51,16 +50,18 @@ export function rebuildWorkspaceNoteLinks(workspaceId: string): void {
     .from(items)
     .where(and(eq(items.workspaceId, workspaceId), eq(items.type, "markdown")))
     .all();
-  const titles = notes.map((note) => ({
-    id: note.id,
-    title: note.title,
-    createdAt: note.createdAt,
-  }));
+  const titleIndex = buildTitleIndex(
+    notes.map((note) => ({
+      id: note.id,
+      title: note.title,
+      createdAt: note.createdAt,
+    })),
+  );
 
   db.transaction((tx) => {
     tx.delete(noteLinks).where(eq(noteLinks.workspaceId, workspaceId)).run();
     const rows = notes.flatMap((note) =>
-      uniqueEdges(readMarkdown(note.data), titles).map((edge) => ({
+      uniqueEdges(readMarkdown(note.data), titleIndex).map((edge) => ({
         workspaceId,
         fromItemId: note.id,
         toItemId: edge.toItemId,
@@ -68,8 +69,7 @@ export function rebuildWorkspaceNoteLinks(workspaceId: string): void {
         alias: edge.alias,
       })),
     );
-    if (rows.length === 0) return;
-    tx.insert(noteLinks).values(rows).run();
+    insertNoteLinkRows(tx, rows);
   });
 }
 
@@ -87,21 +87,53 @@ export function rewriteNoteLinkTargets(
     .where(eq(noteLinks.toItemId, itemId))
     .all();
   const fromIds = [...new Set(inbound.map((row) => row.fromItemId))];
-  const rewritten: string[] = [];
+  if (fromIds.length === 0) return [];
 
-  for (const fromId of fromIds) {
-    const source = db.select().from(items).where(eq(items.id, fromId)).get();
-    if (!source || source.type !== "markdown") continue;
-    const current = readMarkdown(source.data);
-    const next = rewriteWikilinkTargets(current, previousTitle, nextTitle);
-    if (next === current) continue;
-    db.update(items)
-      .set({ data: { ...source.data, markdown: next }, updatedAt: Date.now() })
-      .where(eq(items.id, fromId))
-      .run();
-    reindexNoteLinks(fromId);
-    rewritten.push(fromId);
-  }
+  const sources = db
+    .select()
+    .from(items)
+    .where(and(inArray(items.id, fromIds), eq(items.type, "markdown")))
+    .all();
+  if (sources.length === 0) return [];
+
+  const workspaceTitleIndexes = new Map<string, Map<string, MarkdownTitleRow>>();
+  const getTitleIndex = (workspaceId: string) => {
+    let index = workspaceTitleIndexes.get(workspaceId);
+    if (!index) {
+      index = buildTitleIndex(loadMarkdownTitles(workspaceId));
+      workspaceTitleIndexes.set(workspaceId, index);
+    }
+    return index;
+  };
+
+  const rewritten: string[] = [];
+  const updatedAt = Date.now();
+
+  db.transaction((tx) => {
+    for (const source of sources) {
+      const current = readMarkdown(source.data);
+      const next = rewriteWikilinkTargets(current, previousTitle, nextTitle);
+      if (next === current) continue;
+      tx.update(items)
+        .set({ data: { ...source.data, markdown: next }, updatedAt })
+        .where(eq(items.id, source.id))
+        .run();
+
+      const edges = uniqueEdges(next, getTitleIndex(source.workspaceId));
+      tx.delete(noteLinks).where(eq(noteLinks.fromItemId, source.id)).run();
+      insertNoteLinkRows(
+        tx,
+        edges.map((edge) => ({
+          workspaceId: source.workspaceId,
+          fromItemId: source.id,
+          toItemId: edge.toItemId,
+          targetText: edge.targetText,
+          alias: edge.alias,
+        })),
+      );
+      rewritten.push(source.id);
+    }
+  });
 
   return rewritten;
 }
@@ -115,21 +147,28 @@ export function resolveOpenNoteLinks(workspaceId: string): void {
     .all();
   if (open.length === 0) return;
 
-  const titles = loadMarkdownTitles(workspaceId);
-  for (const row of open) {
-    const toItemId = resolveTitle(titles, row.targetText);
-    if (!toItemId) continue;
-    db.update(noteLinks)
-      .set({ toItemId })
-      .where(
-        and(
-          eq(noteLinks.fromItemId, row.fromItemId),
-          eq(noteLinks.targetText, row.targetText),
-          eq(noteLinks.alias, row.alias),
-        ),
-      )
-      .run();
-  }
+  const titleIndex = buildTitleIndex(loadMarkdownTitles(workspaceId));
+  const resolved = open
+    .map((row) => ({ row, toItemId: resolveTitle(titleIndex, row.targetText) }))
+    .filter(
+      (entry): entry is { row: (typeof open)[number]; toItemId: string } => entry.toItemId !== null,
+    );
+  if (resolved.length === 0) return;
+
+  db.transaction((tx) => {
+    for (const { row, toItemId } of resolved) {
+      tx.update(noteLinks)
+        .set({ toItemId })
+        .where(
+          and(
+            eq(noteLinks.fromItemId, row.fromItemId),
+            eq(noteLinks.targetText, row.targetText),
+            eq(noteLinks.alias, row.alias),
+          ),
+        )
+        .run();
+    }
+  });
 }
 
 export function listMarkdownTitleOptions(workspaceId: string): MarkdownTitleOption[] {
@@ -170,14 +209,34 @@ export function listNoteBacklinks(itemId: string): NoteBacklink[] {
     .from(noteLinks)
     .where(and(eq(noteLinks.workspaceId, item.workspaceId), eq(noteLinks.toItemId, itemId)))
     .all();
+  const uniqueEdgesByFromId: { fromItemId: string; targetText: string }[] = [];
   const seen = new Set<string>();
-  const backlinks: NoteBacklink[] = [];
-
   for (const edge of edges) {
-    if (seen.has(edge.fromItemId) || backlinks.length >= BACKLINK_LIMIT) continue;
+    if (seen.has(edge.fromItemId) || uniqueEdgesByFromId.length >= BACKLINK_LIMIT) continue;
     seen.add(edge.fromItemId);
-    const source = db.select().from(items).where(eq(items.id, edge.fromItemId)).get();
-    if (!source || source.type !== "markdown") continue;
+    uniqueEdgesByFromId.push(edge);
+  }
+  if (uniqueEdgesByFromId.length === 0) return [];
+
+  const sourceRows = db
+    .select({ id: items.id, title: items.title, data: items.data })
+    .from(items)
+    .where(
+      and(
+        inArray(
+          items.id,
+          uniqueEdgesByFromId.map((edge) => edge.fromItemId),
+        ),
+        eq(items.type, "markdown"),
+      ),
+    )
+    .all();
+  const sourcesById = new Map(sourceRows.map((source) => [source.id, source] as const));
+
+  const backlinks: NoteBacklink[] = [];
+  for (const edge of uniqueEdgesByFromId) {
+    const source = sourcesById.get(edge.fromItemId);
+    if (!source) continue;
     backlinks.push({
       itemId: source.id,
       title: source.title,
@@ -192,7 +251,24 @@ export function listNoteBacklinks(itemId: string): NoteBacklink[] {
   return backlinks;
 }
 
-function uniqueEdges(markdown: string, titles: readonly MarkdownTitleRow[]) {
+function insertNoteLinkRows(
+  tx: Parameters<Parameters<ReturnType<typeof getAppDatabase>["transaction"]>[0]>[0],
+  rows: readonly {
+    workspaceId: string;
+    fromItemId: string;
+    toItemId: string | null;
+    targetText: string;
+    alias: string;
+  }[],
+): void {
+  for (let offset = 0; offset < rows.length; offset += NOTE_LINK_INSERT_CHUNK_SIZE) {
+    tx.insert(noteLinks)
+      .values(rows.slice(offset, offset + NOTE_LINK_INSERT_CHUNK_SIZE))
+      .run();
+  }
+}
+
+function uniqueEdges(markdown: string, titleIndex: ReadonlyMap<string, MarkdownTitleRow>) {
   const edges = new Map<string, { targetText: string; alias: string; toItemId: string | null }>();
   for (const link of findWikilinks(markdown)) {
     const targetText = link.target.trim();
@@ -202,19 +278,37 @@ function uniqueEdges(markdown: string, titles: readonly MarkdownTitleRow[]) {
     edges.set(key, {
       targetText,
       alias,
-      toItemId: resolveTitle(titles, targetText),
+      toItemId: resolveTitle(titleIndex, targetText),
     });
   }
   return [...edges.values()];
 }
 
-function resolveTitle(titles: readonly MarkdownTitleRow[], target: string): string | null {
+function buildTitleIndex(titles: readonly MarkdownTitleRow[]): Map<string, MarkdownTitleRow> {
+  const byNormalizedTitle = new Map<string, MarkdownTitleRow>();
+  for (const row of titles) {
+    const key = normalizeWikilinkTitle(row.title);
+    if (key.length === 0) continue;
+    const existing = byNormalizedTitle.get(key);
+    if (!existing) {
+      byNormalizedTitle.set(key, row);
+      continue;
+    }
+    const oldest = oldestByItemId([existing, row]);
+    if (oldest) {
+      byNormalizedTitle.set(key, oldest);
+    }
+  }
+  return byNormalizedTitle;
+}
+
+function resolveTitle(
+  titleIndex: ReadonlyMap<string, MarkdownTitleRow>,
+  target: string,
+): string | null {
   const key = normalizeWikilinkTitle(target);
   if (key.length === 0) return null;
-  return (
-    oldestByItemId(titles.filter((title) => normalizeWikilinkTitle(title.title) === key))?.id ??
-    null
-  );
+  return titleIndex.get(key)?.id ?? null;
 }
 
 function loadMarkdownTitles(workspaceId: string): MarkdownTitleRow[] {

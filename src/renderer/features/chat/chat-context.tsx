@@ -421,26 +421,46 @@ function createChatContextStore({
           trigger: "submit-message",
         });
 
-        for await (const streamedMessage of readUIMessageStream<HanokiUiMessage>({
-          message: structuredClone(targetMessage) as HanokiUiMessage,
-          stream,
-          // The server reports failures as an `error` chunk. Without this the
-          // SDK hands it to `onError` and keeps going, so the loop ends as if
-          // the continuation succeeded and the failure is never shown.
-          terminateOnError: true,
-        })) {
-          const mergedMessage = mergeContinuationMessage(targetMessage, streamedMessage);
-          lastStreamedContinuationMessage = structuredClone(mergedMessage) as HanokiUiMessage;
-
+        const CONTINUATION_THROTTLE_MS = 50;
+        let lastPublishedAt = 0;
+        let flushTimer: ReturnType<typeof setTimeout> | null = null;
+        const clearFlushTimer = () => {
+          if (flushTimer !== null) {
+            clearTimeout(flushTimer);
+            flushTimer = null;
+          }
+        };
+        const publishLatest = () => {
+          clearFlushTimer();
+          if (!lastStreamedContinuationMessage) return;
+          lastPublishedAt = Date.now();
+          const snapshot = lastStreamedContinuationMessage;
           React.startTransition(() => {
-            transportRefs.setMessages?.(
-              replaceMessageById(
-                baselineMessages,
-                messageId,
-                structuredClone(mergedMessage) as HanokiUiMessage,
-              ),
-            );
+            transportRefs.setMessages?.(replaceMessageById(baselineMessages, messageId, snapshot));
           });
+        };
+
+        try {
+          for await (const streamedMessage of readUIMessageStream<HanokiUiMessage>({
+            message: structuredClone(targetMessage) as HanokiUiMessage,
+            stream,
+            // The server reports failures as an `error` chunk. Without this the
+            // SDK hands it to `onError` and keeps going, so the loop ends as if
+            // the continuation succeeded and the failure is never shown.
+            terminateOnError: true,
+          })) {
+            const mergedMessage = mergeContinuationMessage(targetMessage, streamedMessage);
+            lastStreamedContinuationMessage = structuredClone(mergedMessage) as HanokiUiMessage;
+
+            const elapsed = Date.now() - lastPublishedAt;
+            if (elapsed >= CONTINUATION_THROTTLE_MS) {
+              publishLatest();
+            } else if (flushTimer === null) {
+              flushTimer = setTimeout(publishLatest, CONTINUATION_THROTTLE_MS - elapsed);
+            }
+          }
+        } finally {
+          clearFlushTimer();
         }
 
         didStreamFinish = true;

@@ -78,4 +78,20 @@ describe.skipIf(isWindows)("runTerminalCommand", () => {
     expect(result.exitCode).not.toBe(0);
     expect(result.stderr).toContain("timed out");
   });
+
+  it("caps large stdout while preserving the trailing cwd update", async () => {
+    const cwd = await makeTempDir();
+    const chatId = `chat-${crypto.randomUUID()}`;
+
+    const result = await runTerminalCommand({
+      command: "mkdir -p deep && cd deep && head -c 45000 /dev/zero | tr '\\0' 'a'",
+      chatId,
+      configuredCwd: cwd,
+    });
+
+    expect(result.exitCode).toBe(0);
+    expect(result.cwd).toBe(path.join(cwd, "deep"));
+    expect(result.stdout).toContain("[stdout truncated: 15000 characters removed]");
+    expect(result.stdout).not.toContain("__hanoki_pwd_");
+  });
 });

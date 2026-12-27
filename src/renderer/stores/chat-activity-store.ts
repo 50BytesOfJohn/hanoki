@@ -75,15 +75,16 @@ function trackNewChats(chatEntries: ReturnType<typeof useChatStore.getState>["ch
       const workspace = useWorkspaceStore.getState();
       // A run always belongs to the workspace it started in, even if the user switches away.
       if (!workspace.workspace) return;
-      useChatActivityStore.setState((state) => ({
-        entries: applyChatStatus(state.entries, {
+      useChatActivityStore.setState((state) => {
+        const next = applyChatStatus(state.entries, {
           chatId,
           workspaceId: workspace.workspace!.id,
           status: chat.status,
           isVisible: visibleChatIds(workspace).includes(chatId),
           at: Date.now(),
-        }),
-      }));
+        });
+        return next === state.entries ? state : { entries: next };
+      });
     });
   }
 }
@@ -95,7 +96,10 @@ useChatStore.subscribe((state) => trackNewChats(state.chatEntries));
 useWorkspaceStore.subscribe((state) => {
   const visible = visibleChatIds(state);
   if (visible.length === 0) return;
-  useChatActivityStore.setState((activity) => ({ entries: markRead(activity.entries, visible) }));
+  useChatActivityStore.setState((activity) => {
+    const next = markRead(activity.entries, visible);
+    return next === activity.entries ? activity : { entries: next };
+  });
 });
 
 // The native menu can't read this store, so mirror the count over. Publishing at load also

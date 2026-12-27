@@ -1,4 +1,4 @@
-import { asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 
 import { getAppDatabase } from "../db/database";
 import { messages } from "../db/schema";
@@ -97,6 +97,16 @@ export function listMessagesByChatId(chatId: string, branchId?: string | null): 
   }
 
   return addSiblingMetadata(pathRows, childrenByParentId);
+}
+
+export function hasUserMessageInChat(chatId: string): boolean {
+  const row = getAppDatabase()
+    .select({ id: messages.id })
+    .from(messages)
+    .where(and(eq(messages.chatId, chatId), eq(messages.role, "user")))
+    .limit(1)
+    .get();
+  return row !== undefined;
 }
 
 export function listAllMessagesByChatId(chatId: string): MessageRow[] {

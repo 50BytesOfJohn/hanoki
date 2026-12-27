@@ -105,12 +105,35 @@ export async function startTranslation(input: StartTranslationInput): Promise<vo
 
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
+    const STREAM_UPDATE_THROTTLE_MS = 50;
     let text = "";
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      text += decoder.decode(value, { stream: true });
+    let lastPublishedAt = 0;
+    let flushTimer: ReturnType<typeof setTimeout> | null = null;
+    const clearFlushTimer = () => {
+      if (flushTimer !== null) {
+        clearTimeout(flushTimer);
+        flushTimer = null;
+      }
+    };
+    const publishText = () => {
+      clearFlushTimer();
+      lastPublishedAt = Date.now();
       updateJob({ text });
+    };
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        text += decoder.decode(value, { stream: true });
+        const elapsed = Date.now() - lastPublishedAt;
+        if (elapsed >= STREAM_UPDATE_THROTTLE_MS) {
+          publishText();
+        } else if (flushTimer === null) {
+          flushTimer = setTimeout(publishText, STREAM_UPDATE_THROTTLE_MS - elapsed);
+        }
+      }
+    } finally {
+      clearFlushTimer();
     }
     text = (text + decoder.decode()).trim();
     if (text.length === 0) {

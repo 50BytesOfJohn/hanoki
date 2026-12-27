@@ -21,7 +21,12 @@ import {
   getWorkflowSteps,
 } from "@shared/workflow/run";
 import { createUuidV7 } from "../db/uuidv7";
-import { getChatById, getChatCurrentBranchId, setChatCurrentBranch } from "../chat-tree/repository";
+import {
+  getChatById,
+  getChatCurrentBranchId,
+  listChatsByIds,
+  setChatCurrentBranch,
+} from "../chat-tree/repository";
 import {
   deleteMessageSubtree,
   getMessageById,
@@ -200,10 +205,15 @@ export function createChatMessagesService(): ChatMessagesService {
 
     listPinnedBranches(): PinnedBranchSummary[] {
       const rows = listPinnedMessages();
+      if (rows.length === 0) return [];
+
+      const chatsById = new Map(
+        listChatsByIds(rows.map((row) => row.chatId)).map((chat) => [chat.id, chat] as const),
+      );
       const results: PinnedBranchSummary[] = [];
 
       for (const row of rows) {
-        const chat = getChatById(row.chatId);
+        const chat = chatsById.get(row.chatId);
         if (!chat) continue;
 
         const metadata = row.metadata as Record<string, unknown>;

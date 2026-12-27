@@ -25,7 +25,7 @@ import {
   getChatCurrentBranchId,
   setChatCurrentBranch,
 } from "../../chat-tree/repository";
-import { getMessageById, listAllMessagesByChatId, upsertMessage } from "../../messages/repository";
+import { getMessageById, hasUserMessageInChat, upsertMessage } from "../../messages/repository";
 import { getModelById, recordModelUsage } from "../../models/repository";
 import { getProviderById } from "../../providers/repository";
 import { resolveProviderRuntimeContext } from "../../providers/runtime-config";
@@ -71,7 +71,11 @@ import {
   persistRequestUserMessage,
 } from "../chat-message-persistence";
 import { getChatStreamErrorMessage } from "../chat-stream-error";
-import { beginChatGeneration, endChatGeneration } from "../chat-generation-gate";
+import {
+  beginChatGeneration,
+  clearChatKickReservation,
+  endChatGeneration,
+} from "../chat-generation-gate";
 import { resolveRevisionContext } from "../chat-revision";
 import { toModelMessages } from "../chat-model-messages";
 import {
@@ -124,635 +128,656 @@ export function createChatRoute(options?: CreateChatRouteOptions) {
     const targetMessageId =
       typeof body.targetMessageId === "string" ? body.targetMessageId : undefined;
     const parsedChatId = parseChatId(requestChatId);
+    let generationHandoffStarted = false;
 
-    for (const message of messages) {
-      const error = validateTiptapMessageParts(message) ?? validateMessageFileParts(message);
-      if (error) {
-        return c.json({ error }, 400);
-      }
-    }
-
-    if (!modelId) {
-      return c.json({ error: "modelId is required" }, 400);
-    }
-
-    if (!parsedChatId.ok) {
-      return c.json({ error: "chatId is required" }, 400);
-    }
-
-    const chat = getChatById(parsedChatId.value);
-    if (!chat) {
-      return c.json({ error: "Chat not found" }, 400);
-    }
-
-    const model = getModelById(modelId);
-    if (!model || !model.isEnabled) {
-      return c.json({ error: "Model not found or not enabled" }, 400);
-    }
-
-    // The model can be switched while this reply streams; that pick is for the
-    // next message, so finishing must not write this request's model over it.
-    const getModelIdToSave = () =>
-      getChatById(chat.id)?.data.settings.modelId === chat.data.settings.modelId
-        ? model.id
-        : undefined;
-
-    const provider = getProviderById(model.providerId);
-    if (!provider) {
-      return c.json({ error: "Model not found or not enabled" }, 400);
-    }
-
-    const temperatureMax = getModelTemperatureMax(provider.catalogId as ProviderId, model.metadata);
-    const savedTemperature = chat.data.settings.modelConfig?.temperature;
-    // Overrides survive model switches. Leave unsupported models at their own
-    // default, and report an incompatible range before persisting a message.
-    const temperature = temperatureMax === null ? undefined : savedTemperature;
-    if (temperature !== undefined && temperatureMax !== null && temperature > temperatureMax) {
-      return c.json(
-        {
-          error: `This model accepts temperature from 0 to ${temperatureMax}. Adjust it in Chat settings or use Default.`,
-        },
-        400,
-      );
-    }
-
-    let languageModel: Awaited<ReturnType<typeof createLanguageModel>>;
     try {
-      const providerRuntime = await resolveProviderRuntimeContext(provider);
-      languageModel = await createLanguageModel({
-        providerRow: provider,
-        providerRuntime,
-        providerModelId: model.providerModelId,
-      });
-    } catch (error) {
-      console.error(
-        "[ai] Model initialization failed.",
-        { chatId: chat.id, modelId: model.id, providerId: provider.id },
-        error,
+      for (const message of messages) {
+        const error = validateTiptapMessageParts(message) ?? validateMessageFileParts(message);
+        if (error) {
+          return c.json({ error }, 400);
+        }
+      }
+
+      if (!modelId) {
+        return c.json({ error: "modelId is required" }, 400);
+      }
+
+      if (!parsedChatId.ok) {
+        return c.json({ error: "chatId is required" }, 400);
+      }
+
+      const chat = getChatById(parsedChatId.value);
+      if (!chat) {
+        return c.json({ error: "Chat not found" }, 400);
+      }
+
+      const model = getModelById(modelId);
+      if (!model || !model.isEnabled) {
+        return c.json({ error: "Model not found or not enabled" }, 400);
+      }
+
+      // The model can be switched while this reply streams; that pick is for the
+      // next message, so finishing must not write this request's model over it.
+      const getModelIdToSave = () =>
+        getChatById(chat.id)?.data.settings.modelId === chat.data.settings.modelId
+          ? model.id
+          : undefined;
+
+      const provider = getProviderById(model.providerId);
+      if (!provider) {
+        return c.json({ error: "Model not found or not enabled" }, 400);
+      }
+
+      const temperatureMax = getModelTemperatureMax(
+        provider.catalogId as ProviderId,
+        model.metadata,
       );
-      return c.json({ error: "Model not found or not enabled" }, 400);
-    }
-
-    const lastRequestMessage = messages.at(-1);
-    let continuationTargetMessage: ReturnType<typeof getMessageById> = null;
-    // A trailing assistant message means the client is resuming after a tool
-    // approval: the SDK continues that same message, so the response inherits
-    // its parent rather than descending from it.
-    let responseParentId =
-      lastRequestMessage?.role === "assistant"
-        ? (lastRequestMessage.metadata?.parentId ??
-          getMessageById(lastRequestMessage.id)?.parentId ??
-          null)
-        : (lastRequestMessage?.id ?? null);
-
-    if (mode === "continue-message") {
-      if (!targetMessageId) {
-        return c.json({ error: "targetMessageId is required" }, 400);
+      const savedTemperature = chat.data.settings.modelConfig?.temperature;
+      // Overrides survive model switches. Leave unsupported models at their own
+      // default, and report an incompatible range before persisting a message.
+      const temperature = temperatureMax === null ? undefined : savedTemperature;
+      if (temperature !== undefined && temperatureMax !== null && temperature > temperatureMax) {
+        return c.json(
+          {
+            error: `This model accepts temperature from 0 to ${temperatureMax}. Adjust it in Chat settings or use Default.`,
+          },
+          400,
+        );
       }
 
-      if (!lastRequestMessage || lastRequestMessage.id !== targetMessageId) {
-        return c.json({ error: "Continuation target must be the last request message" }, 400);
+      let languageModel: Awaited<ReturnType<typeof createLanguageModel>>;
+      try {
+        const providerRuntime = await resolveProviderRuntimeContext(provider);
+        languageModel = await createLanguageModel({
+          providerRow: provider,
+          providerRuntime,
+          providerModelId: model.providerModelId,
+        });
+      } catch (error) {
+        console.error(
+          "[ai] Model initialization failed.",
+          { chatId: chat.id, modelId: model.id, providerId: provider.id },
+          error,
+        );
+        return c.json({ error: "Model not found or not enabled" }, 400);
       }
 
-      if (lastRequestMessage.role !== "assistant") {
-        return c.json({ error: "Continuation target must be an assistant message" }, 400);
+      const lastRequestMessage = messages.at(-1);
+      let continuationTargetMessage: ReturnType<typeof getMessageById> = null;
+      // A trailing assistant message means the client is resuming after a tool
+      // approval: the SDK continues that same message, so the response inherits
+      // its parent rather than descending from it.
+      let responseParentId =
+        lastRequestMessage?.role === "assistant"
+          ? (lastRequestMessage.metadata?.parentId ??
+            getMessageById(lastRequestMessage.id)?.parentId ??
+            null)
+          : (lastRequestMessage?.id ?? null);
+
+      if (mode === "continue-message") {
+        if (!targetMessageId) {
+          return c.json({ error: "targetMessageId is required" }, 400);
+        }
+
+        if (!lastRequestMessage || lastRequestMessage.id !== targetMessageId) {
+          return c.json({ error: "Continuation target must be the last request message" }, 400);
+        }
+
+        if (lastRequestMessage.role !== "assistant") {
+          return c.json({ error: "Continuation target must be an assistant message" }, 400);
+        }
+
+        continuationTargetMessage = getMessageById(targetMessageId);
+        if (!continuationTargetMessage) {
+          return c.json({ error: "Continuation target message not found" }, 400);
+        }
+
+        if (continuationTargetMessage.chatId !== chat.id) {
+          return c.json({ error: "Continuation target message does not belong to this chat" }, 400);
+        }
+
+        if (continuationTargetMessage.role !== "assistant") {
+          return c.json({ error: "Continuation target must be an assistant message" }, 400);
+        }
+
+        responseParentId = continuationTargetMessage.parentId;
       }
 
-      continuationTargetMessage = getMessageById(targetMessageId);
-      if (!continuationTargetMessage) {
-        return c.json({ error: "Continuation target message not found" }, 400);
-      }
-
-      if (continuationTargetMessage.chatId !== chat.id) {
-        return c.json({ error: "Continuation target message does not belong to this chat" }, 400);
-      }
-
-      if (continuationTargetMessage.role !== "assistant") {
-        return c.json({ error: "Continuation target must be an assistant message" }, 400);
-      }
-
-      responseParentId = continuationTargetMessage.parentId;
-    }
-
-    const revisionContext = resolveRevisionContext({
-      chat,
-      body,
-      messages,
-      mode,
-      responseParentId,
-    });
-    if (!revisionContext.ok) {
-      return c.json({ error: revisionContext.error }, 400);
-    }
-    const revisionMetadata = revisionContext.revision;
-
-    // A fresh reply (send, regenerate, or an explicit workflow pick) goes
-    // through the chat's workflow. Continuations, tool-approval resumes and
-    // notes stay plain model calls.
-    const parsedWorkflowRequest =
-      body.workflow === undefined || body.workflow === null
-        ? {}
-        : workflowRequestSchema(body.workflow);
-    if (parsedWorkflowRequest instanceof type.errors) {
-      return c.json({ error: "Workflow request is invalid." }, 400);
-    }
-    const isFreshReply =
-      mode === "default" && lastRequestMessage?.role === "user" && !revisionMetadata;
-    const wantsWorkflow =
-      body.noWorkflow !== true &&
-      Boolean(
-        parsedWorkflowRequest.rerun ??
-        parsedWorkflowRequest.workflowId ??
-        chat.data.settings.workflowId,
-      );
-    let workflowSetup: ReturnType<typeof resolveWorkflowSetup> | null = null;
-    if (isFreshReply && wantsWorkflow) {
-      workflowSetup = resolveWorkflowSetup({
+      const revisionContext = resolveRevisionContext({
         chat,
-        request: parsedWorkflowRequest,
+        body,
+        messages,
+        mode,
         responseParentId,
       });
-      if (!workflowSetup.ok) {
-        return c.json({ error: workflowSetup.error }, 400);
+      if (!revisionContext.ok) {
+        return c.json({ error: revisionContext.error }, 400);
       }
-    }
+      const revisionMetadata = revisionContext.revision;
 
-    const shouldAutoGenerateTitle =
-      mode !== "continue-message" &&
-      lastRequestMessage?.role === "user" &&
-      !listAllMessagesByChatId(chat.id).some((message) => message.role === "user");
+      // A fresh reply (send, regenerate, or an explicit workflow pick) goes
+      // through the chat's workflow. Continuations, tool-approval resumes and
+      // notes stay plain model calls.
+      const parsedWorkflowRequest =
+        body.workflow === undefined || body.workflow === null
+          ? {}
+          : workflowRequestSchema(body.workflow);
+      if (parsedWorkflowRequest instanceof type.errors) {
+        return c.json({ error: "Workflow request is invalid." }, 400);
+      }
+      const isFreshReply =
+        mode === "default" && lastRequestMessage?.role === "user" && !revisionMetadata;
+      const wantsWorkflow =
+        body.noWorkflow !== true &&
+        Boolean(
+          parsedWorkflowRequest.rerun ??
+          parsedWorkflowRequest.workflowId ??
+          chat.data.settings.workflowId,
+        );
+      let workflowSetup: ReturnType<typeof resolveWorkflowSetup> | null = null;
+      if (isFreshReply && wantsWorkflow) {
+        workflowSetup = resolveWorkflowSetup({
+          chat,
+          request: parsedWorkflowRequest,
+          responseParentId,
+        });
+        if (!workflowSetup.ok) {
+          return c.json({ error: workflowSetup.error }, 400);
+        }
+      }
 
-    if (mode !== "continue-message" && lastRequestMessage?.role === "user") {
-      persistRequestUserMessage(chat.id, messages);
+      const shouldAutoGenerateTitle =
+        mode !== "continue-message" &&
+        lastRequestMessage?.role === "user" &&
+        !hasUserMessageInChat(chat.id);
 
-      const titleGeneration = readSumiSettings().titleGeneration;
-      if (shouldAutoGenerateTitle && titleGeneration.enabled && titleGeneration.autoGenerate) {
-        void generateSumiItemTitle({
-          itemId: chat.id,
-          sourcePrompt: extractUiMessageText(lastRequestMessage),
-          mode: "auto",
-        }).catch((error) => {
-          console.error("[sumi-title] Automatic title generation failed.", error);
+      if (mode !== "continue-message" && lastRequestMessage?.role === "user") {
+        persistRequestUserMessage(chat.id, messages);
+
+        const titleGeneration = readSumiSettings().titleGeneration;
+        if (shouldAutoGenerateTitle && titleGeneration.enabled && titleGeneration.autoGenerate) {
+          void generateSumiItemTitle({
+            itemId: chat.id,
+            sourcePrompt: extractUiMessageText(lastRequestMessage),
+            mode: "auto",
+          }).catch((error) => {
+            console.error("[sumi-title] Automatic title generation failed.", error);
+          });
+        }
+      }
+
+      if (workflowSetup?.ok) {
+        const savedEffort = chat.data.settings.modelConfig?.reasoningEffort;
+        generationHandoffStarted = true;
+        return handleWorkflowChatRequest({
+          chat,
+          setup: workflowSetup.setup,
+          messages,
+          responseParentId,
+          chatModel: {
+            id: model.id,
+            reasoningEffort:
+              savedEffort &&
+              getModelReasoningEfforts(provider.catalogId as ProviderId, model.metadata).includes(
+                savedEffort,
+              )
+                ? savedEffort
+                : null,
+            provider: provider.catalogId,
+          },
+          temperature,
+          getModelIdToSave,
+          abortSignal: c.req.raw.signal,
+          onChatCostUpdated: options?.onChatCostUpdated,
         });
       }
-    }
 
-    if (workflowSetup?.ok) {
-      const savedEffort = chat.data.settings.modelConfig?.reasoningEffort;
-      return handleWorkflowChatRequest({
-        chat,
-        setup: workflowSetup.setup,
-        messages,
-        responseParentId,
-        chatModel: {
-          id: model.id,
-          reasoningEffort:
-            savedEffort &&
-            getModelReasoningEfforts(provider.catalogId as ProviderId, model.metadata).includes(
-              savedEffort,
-            )
-              ? savedEffort
-              : null,
-          provider: provider.catalogId,
-        },
-        temperature,
-        getModelIdToSave,
-        abortSignal: c.req.raw.signal,
-        onChatCostUpdated: options?.onChatCostUpdated,
-      });
-    }
+      const startTime = Date.now();
+      let capturedResponseMetadata: Omit<ChatMessageMetadata, "parentId"> | undefined;
+      let completedStepUsage: LanguageModelUsage | undefined;
+      let lastStepUsage: LanguageModelUsage | undefined;
+      const modelInputMessages =
+        mode === "continue-message"
+          ? [
+              ...messages,
+              {
+                id: `continue-user:${targetMessageId ?? "unknown"}`,
+                role: "user" as const,
+                parts: [{ type: "text" as const, text: CONTINUATION_PROMPT }],
+                metadata: {
+                  parentId: lastRequestMessage?.id ?? null,
+                },
+              } satisfies HanokiUiMessage,
+            ]
+          : revisionMetadata
+            ? insertRevisionTurn(messages, revisionMetadata)
+            : messages;
+      const latestUserMessage = findLatestUserMessage(messages);
+      const isWebEnabledForRequest = isWebToolEnabledForRequest(
+        Boolean(chat.data.settings.webEnabled),
+        latestUserMessage,
+      );
+      const isHanokiEnabledForRequest = isHanokiToolEnabledForRequest(
+        Boolean(chat.data.settings.hanokiEnabled),
+        latestUserMessage,
+      );
+      const itemMentions = getTurnItemMentions(messages);
+      const mentionedPointers = resolveAttachedItemPointers(chat.workspaceId, itemMentions);
+      const mentionedInstructions = formatAttachedContextInstructions(mentionedPointers);
+      // The chat opts in via the tools menu or an @Terminal mention, same as the
+      // web tools; the app-wide setting only decides whether calls need approval.
+      const terminalSettings = readTerminalToolSettings();
+      const isTerminalEnabledForRequest = isTerminalToolEnabledForRequest(
+        Boolean(chat.data.settings.terminalEnabled),
+        latestUserMessage,
+      );
 
-    const startTime = Date.now();
-    let capturedResponseMetadata: Omit<ChatMessageMetadata, "parentId"> | undefined;
-    let completedStepUsage: LanguageModelUsage | undefined;
-    let lastStepUsage: LanguageModelUsage | undefined;
-    const modelInputMessages =
-      mode === "continue-message"
-        ? [
-            ...messages,
-            {
-              id: `continue-user:${targetMessageId ?? "unknown"}`,
-              role: "user" as const,
-              parts: [{ type: "text" as const, text: CONTINUATION_PROMPT }],
-              metadata: {
-                parentId: lastRequestMessage?.id ?? null,
-              },
-            } satisfies HanokiUiMessage,
-          ]
-        : revisionMetadata
-          ? insertRevisionTurn(messages, revisionMetadata)
-          : messages;
-    const latestUserMessage = findLatestUserMessage(messages);
-    const isWebEnabledForRequest = isWebToolEnabledForRequest(
-      Boolean(chat.data.settings.webEnabled),
-      latestUserMessage,
-    );
-    const isHanokiEnabledForRequest = isHanokiToolEnabledForRequest(
-      Boolean(chat.data.settings.hanokiEnabled),
-      latestUserMessage,
-    );
-    const itemMentions = getTurnItemMentions(messages);
-    const mentionedPointers = resolveAttachedItemPointers(chat.workspaceId, itemMentions);
-    const mentionedInstructions = formatAttachedContextInstructions(mentionedPointers);
-    // The chat opts in via the tools menu or an @Terminal mention, same as the
-    // web tools; the app-wide setting only decides whether calls need approval.
-    const terminalSettings = readTerminalToolSettings();
-    const isTerminalEnabledForRequest = isTerminalToolEnabledForRequest(
-      Boolean(chat.data.settings.terminalEnabled),
-      latestUserMessage,
-    );
-
-    const terminalTools = createTerminalTools({
-      chatId: chat.id,
-      configuredCwd: terminalSettings.workingDirectory,
-      fileSupport: getToolResultFileSupport(
-        provider.catalogId as ProviderId,
-        model.providerModelId,
-        model.metadata,
-      ),
-    });
-    const canReadMore = canModelUseTools(model.metadata);
-    const { messages: modelMessages, shortened } = await prepareAttachments(
-      await toModelMessages(modelInputMessages, {
-        terminalReadFile: terminalTools.terminalReadFile,
-      }),
-      {
-        support: getModelFileSupport(
+      const terminalTools = createTerminalTools({
+        chatId: chat.id,
+        configuredCwd: terminalSettings.workingDirectory,
+        fileSupport: getToolResultFileSupport(
           provider.catalogId as ProviderId,
           model.providerModelId,
           model.metadata,
         ),
-        contextLength: getModelDetails(model.metadata, model.providerModelId).contextLength,
-        canReadMore,
-      },
-    );
-
-    const tools = {
-      ...webTools,
-      ...createAttachmentTools(shortened),
-      ...createHanokiTools({
-        workspaceId: chat.workspaceId,
-        chatId: chat.id,
-        terminals: options?.terminals,
-        flushMarkdownContent: options?.flushMarkdownContent,
-        onTreeChanged: () => options?.onChatTreeChanged?.({ workspaceId: chat.workspaceId }),
-        onMessagesChanged: (targetChatId) =>
-          options?.onChatMessagesChanged?.({ chatId: targetChatId }),
-        onGenerationRequested: (targetChatId, modelId) =>
-          options?.onChatGenerationRequested?.({ chatId: targetChatId, modelId }),
-      }),
-      ...terminalTools,
-    };
-    // Tool search: only core Hanoki tools start active. Deferred tools are
-    // discovered with hanokiFindTools and activated by prepareStep below, so
-    // the model does not pay for every definition on every turn/provider.
-    const buildActiveTools = (discovered: readonly string[]): (keyof typeof tools)[] => {
-      const active: (keyof typeof tools)[] = [];
-      if (isWebEnabledForRequest) active.push("webSearch", "webFetch");
-      if (isHanokiEnabledForRequest) {
-        active.push(...(HANOKI_CORE_TOOL_NAMES as (keyof typeof tools)[]));
-        for (const name of discovered) {
-          if (name in tools && !active.includes(name as keyof typeof tools)) {
-            active.push(name as keyof typeof tools);
-          }
-        }
-      } else if (itemMentions.length > 0) {
-        active.push(...(HANOKI_READ_TOOL_NAMES as unknown as (keyof typeof tools)[]));
-      }
-      if (isTerminalEnabledForRequest) active.push(...TERMINAL_TOOL_NAMES);
-      if (shortened.size > 0 && canReadMore) active.push(...ATTACHMENT_TOOL_NAMES);
-      return active;
-    };
-    // Discovery survives approval resumptions and follow-up turns: recover
-    // tools loaded by hanokiFindTools in earlier requests from the history.
-    const historyDiscovered = isHanokiEnabledForRequest
-      ? collectDiscoveredHanokiToolsFromMessages(messages)
-      : [];
-    const activeTools = buildActiveTools(historyDiscovered);
-
-    // One policy for every tool. Settings are re-read per call so "Allow for
-    // this chat" or a mode switch made mid-generation applies to the next call.
-    const toolApproval = ({
-      toolCall,
-    }: {
-      toolCall: { toolName: string; input: unknown };
-    }): ToolApprovalStatus => {
-      if (
-        toolCall.toolName === "hanokiSendMessage" &&
-        !hanokiSendKickNeedsApproval(
-          chat.id,
-          (toolCall.input ?? {}) as { kick?: boolean; chatId?: string },
-        )
-      ) {
-        return undefined;
-      }
-      const settings = getChatById(chat.id)?.data.settings ?? chat.data.settings;
-      const decision = decideToolApproval(toolCall.toolName, {
-        mode: settings.toolApprovalMode,
-        allowedTools: settings.allowedTools,
-        computerToolsAlwaysAllowed: readTerminalToolSettings().mode === "always",
       });
-      return decision.type === "not-applicable" ? undefined : decision;
-    };
-    let currentCallId: string | null = null;
-    const loggedErrors = new WeakSet<object>();
-    const logError = (message: string, details: Record<string, unknown>, error: unknown) => {
-      if (typeof error === "object" && error !== null) {
-        if (loggedErrors.has(error)) return;
-        loggedErrors.add(error);
-      }
-      console.error(message, { chatId: chat.id, ...details }, error);
-    };
-    // The setting outlives the model it was chosen for, so a saved effort the
-    // current model does not offer is dropped rather than sent blindly.
-    const savedReasoningEffort = chat.data.settings.modelConfig?.reasoningEffort;
-    const reasoningEffort =
-      savedReasoningEffort &&
-      getModelReasoningEfforts(provider.catalogId as ProviderId, model.metadata).includes(
-        savedReasoningEffort,
-      )
-        ? savedReasoningEffort
-        : undefined;
-    // Feeds the picker's recent section with the pair that was actually sent.
-    recordModelUsage(model.id, reasoningEffort ?? "");
-    const instructions =
-      [
-        chat.data.settings.systemPrompt?.trim() || "",
-        mentionedInstructions ?? "",
-        isHanokiEnabledForRequest
-          ? "Additional Hanoki tools (creating, editing, deleting, moving, renaming, sending messages, and Hanoki terminals) are loaded on demand. Call hanokiFindTools with your goal to discover and load them before saying an action is unavailable."
-          : "",
-      ]
-        .filter((part) => part.length > 0)
-        .join("\n\n") || undefined;
-    logModelRequest({
-      source:
-        mode === "continue-message" ? "chat:continue" : revisionMetadata ? "chat:revision" : "chat",
-      chatId: chat.id,
-      modelId: model.id,
-      system: instructions,
-      messages: modelMessages,
-      extra: { activeTools },
-    });
-    const userSignal = c.req.raw.signal;
-    // `streamText` rather than `ToolLoopAgent`: the agent has no `streamRetries`.
-    const result = streamText({
-      model: languageModel,
-      instructions,
-      messages: modelMessages,
-      experimental_download: downloadAttachments,
-      abortSignal: userSignal,
-      timeout: {
-        firstChunkMs: getFirstChunkTimeoutMs(provider.catalogId as ProviderId, model.metadata),
-      },
-      // 0 leaves retries to `onError`, which can ask for one per step.
-      streamRetries: 0,
-      experimental_transform: [
-        createReplyRecoveryTransform<typeof tools>(userSignal),
-        smoothStream<typeof tools>({ chunking: "line" }),
-      ],
-      temperature,
-      reasoning: reasoningEffort,
-      providerOptions: buildChatProviderOptions(
-        provider.catalogId as ProviderId,
-        reasoningEffort,
-        temperature,
-        model.providerModelId,
-      ),
-      tools,
-      activeTools,
-      toolApproval,
-      ...(isHanokiEnabledForRequest
-        ? {
-            prepareStep: ({ steps }: { steps: readonly unknown[] }) => ({
-              activeTools: buildActiveTools([
-                ...historyDiscovered,
-                ...collectDiscoveredHanokiTools(steps),
-              ]),
-            }),
-          }
-        : {}),
-      stopWhen: isStepCount(100),
-      onStart: ({ callId: startedCallId, provider: sdkProvider, modelId: sdkModelId }) => {
-        beginChatGeneration(chat.id);
-        currentCallId = startedCallId;
-        console.info("[ai] Request started.", {
-          callId: currentCallId,
-          chatId: chat.id,
+      const canReadMore = canModelUseTools(model.metadata);
+      const { messages: modelMessages, shortened } = await prepareAttachments(
+        await toModelMessages(modelInputMessages, {
+          terminalReadFile: terminalTools.terminalReadFile,
+        }),
+        {
+          support: getModelFileSupport(
+            provider.catalogId as ProviderId,
+            model.providerModelId,
+            model.metadata,
+          ),
+          contextLength: getModelDetails(model.metadata, model.providerModelId).contextLength,
+          canReadMore,
+        },
+      );
+
+      const tools = {
+        ...webTools,
+        ...createAttachmentTools(shortened),
+        ...createHanokiTools({
           workspaceId: chat.workspaceId,
-          provider: sdkProvider,
-          modelId: sdkModelId,
-          temperature: temperature ?? null,
-          reasoning: reasoningEffort ?? null,
-          hasCustomSystemPrompt: Boolean(chat.data.settings.systemPrompt?.trim()),
-          activeTools,
-          revision: Boolean(revisionMetadata),
-        });
-      },
-      // Errors that end the reply are logged by the response's `onError` below.
-      onError: ({ error }) => {
-        if (!isRetryableReplyError(error)) return;
-        console.warn(
-          "[ai] Provider failed mid-reply.",
-          { callId: currentCallId, chatId: chat.id },
-          error,
-        );
-        return { retry: true };
-      },
-      onToolExecutionStart: ({ callId: generationCallId, toolCall }) => {
-        console.info("[ai] Tool started.", {
-          callId: generationCallId,
           chatId: chat.id,
-          toolCallId: toolCall.toolCallId,
-          toolName: toolCall.toolName,
-          input: toolCall.input,
-        });
-      },
-      onToolExecutionEnd: ({ callId: generationCallId, toolCall, toolExecutionMs, toolOutput }) => {
-        const details = {
-          callId: generationCallId,
-          toolCallId: toolCall.toolCallId,
-          toolName: toolCall.toolName,
-          durationMs: toolExecutionMs,
-        };
-        if (toolOutput.type === "tool-error") {
-          logError("[ai] Tool failed.", details, toolOutput.error);
-          return;
+          terminals: options?.terminals,
+          flushMarkdownContent: options?.flushMarkdownContent,
+          onTreeChanged: () => options?.onChatTreeChanged?.({ workspaceId: chat.workspaceId }),
+          onMessagesChanged: (targetChatId) =>
+            options?.onChatMessagesChanged?.({ chatId: targetChatId }),
+          onGenerationRequested: (targetChatId, modelId) =>
+            options?.onChatGenerationRequested?.({ chatId: targetChatId, modelId }),
+        }),
+        ...terminalTools,
+      };
+      // Tool search: only core Hanoki tools start active. Deferred tools are
+      // discovered with hanokiFindTools and activated by prepareStep below, so
+      // the model does not pay for every definition on every turn/provider.
+      const buildActiveTools = (discovered: readonly string[]): (keyof typeof tools)[] => {
+        const active: (keyof typeof tools)[] = [];
+        if (isWebEnabledForRequest) active.push("webSearch", "webFetch");
+        if (isHanokiEnabledForRequest) {
+          active.push(...(HANOKI_CORE_TOOL_NAMES as (keyof typeof tools)[]));
+          for (const name of discovered) {
+            if (name in tools && !active.includes(name as keyof typeof tools)) {
+              active.push(name as keyof typeof tools);
+            }
+          }
+        } else if (itemMentions.length > 0) {
+          active.push(...(HANOKI_READ_TOOL_NAMES as unknown as (keyof typeof tools)[]));
         }
-        console.info("[ai] Tool completed.", { chatId: chat.id, ...details });
-      },
-      onStepEnd: ({ usage }) => {
-        completedStepUsage = mergeLanguageModelUsage(completedStepUsage, usage);
-      },
-      onEnd: ({ callId: endedCallId, stepNumber, finishReason, usage, warnings }) => {
-        console.info("[ai] Request completed.", {
-          callId: endedCallId,
-          chatId: chat.id,
-          steps: stepNumber + 1,
-          finishReason,
-          durationMs: Date.now() - startTime,
-          totalTokens: usage.totalTokens,
-          warningCount: warnings?.length ?? 0,
-        });
-        if (warnings?.length) {
-          console.warn("[ai] Request warnings.", {
-            callId: endedCallId,
-            chatId: chat.id,
-            warnings,
-          });
-        }
-      },
-    });
+        if (isTerminalEnabledForRequest) active.push(...TERMINAL_TOOL_NAMES);
+        if (shortened.size > 0 && canReadMore) active.push(...ATTACHMENT_TOOL_NAMES);
+        return active;
+      };
+      // Discovery survives approval resumptions and follow-up turns: recover
+      // tools loaded by hanokiFindTools in earlier requests from the history.
+      const historyDiscovered = isHanokiEnabledForRequest
+        ? collectDiscoveredHanokiToolsFromMessages(messages)
+        : [];
+      const activeTools = buildActiveTools(historyDiscovered);
 
-    // The stream reports failures as an `error` chunk rather than by rejecting,
-    // so `onEnd` still runs afterwards; this is how it knows not to persist.
-    let streamErrorMessage: string | null = null;
-    // Summed from `finish-step` parts rather than read off `finish`, whose
-    // `totalUsage` loses each step's raw usage and the billed cost in it.
-    let streamedStepUsage: LanguageModelUsage | undefined;
-
-    return result.toUIMessageStreamResponse({
-      consumeSseStream: consumeStream,
-      originalMessages: messages,
-      sendReasoning: true,
-      onError: (error) => {
-        capturedResponseMetadata = buildResponseMetadata(
-          completedStepUsage,
-          provider.catalogId as ProviderId,
-          model,
-          Date.now() - startTime,
-          "error",
-          lastStepUsage,
-        );
-        logError("[ai] Response stream failed.", { callId: currentCallId }, error);
-        streamErrorMessage = getChatStreamErrorMessage(error);
-        return streamErrorMessage;
-      },
-
-      generateMessageId:
-        mode === "continue-message" && continuationTargetMessage
-          ? () => continuationTargetMessage.id
-          : createUuidV7,
-      messageMetadata: ({ part }) => {
-        // Read in stream order so it is always set before `finish` arrives.
-        if (part.type === "finish-step") {
-          lastStepUsage = part.usage;
-          streamedStepUsage = mergeLanguageModelUsage(streamedStepUsage, part.usage);
+      // One policy for every tool. Settings are re-read per call so "Allow for
+      // this chat" or a mode switch made mid-generation applies to the next call.
+      const toolApproval = ({
+        toolCall,
+      }: {
+        toolCall: { toolName: string; input: unknown };
+      }): ToolApprovalStatus => {
+        if (
+          toolCall.toolName === "hanokiSendMessage" &&
+          !hanokiSendKickNeedsApproval(
+            chat.id,
+            (toolCall.input ?? {}) as { kick?: boolean; chatId?: string },
+          )
+        ) {
           return undefined;
         }
-        if (part.type === "start") {
-          capturedResponseMetadata = {
-            provider: provider.catalogId,
-            model: model.id,
-          };
-          return {
-            parentId: responseParentId,
-            ...capturedResponseMetadata,
-            ...(revisionMetadata && { revision: revisionMetadata }),
-          };
+        const settings = getChatById(chat.id)?.data.settings ?? chat.data.settings;
+        const decision = decideToolApproval(toolCall.toolName, {
+          mode: settings.toolApprovalMode,
+          allowedTools: settings.allowedTools,
+          computerToolsAlwaysAllowed: readTerminalToolSettings().mode === "always",
+        });
+        return decision.type === "not-applicable" ? undefined : decision;
+      };
+      let currentCallId: string | null = null;
+      const loggedErrors = new WeakSet<object>();
+      const logError = (message: string, details: Record<string, unknown>, error: unknown) => {
+        if (typeof error === "object" && error !== null) {
+          if (loggedErrors.has(error)) return;
+          loggedErrors.add(error);
         }
-        if (part.type === "finish") {
-          capturedResponseMetadata = buildResponseMetadata(
-            streamedStepUsage ?? part.totalUsage,
-            provider.catalogId as ProviderId,
-            model,
-            Date.now() - startTime,
-            part.finishReason,
-            lastStepUsage,
+        console.error(message, { chatId: chat.id, ...details }, error);
+      };
+      // The setting outlives the model it was chosen for, so a saved effort the
+      // current model does not offer is dropped rather than sent blindly.
+      const savedReasoningEffort = chat.data.settings.modelConfig?.reasoningEffort;
+      const reasoningEffort =
+        savedReasoningEffort &&
+        getModelReasoningEfforts(provider.catalogId as ProviderId, model.metadata).includes(
+          savedReasoningEffort,
+        )
+          ? savedReasoningEffort
+          : undefined;
+      // Feeds the picker's recent section with the pair that was actually sent.
+      recordModelUsage(model.id, reasoningEffort ?? "");
+      const instructions =
+        [
+          chat.data.settings.systemPrompt?.trim() || "",
+          mentionedInstructions ?? "",
+          isHanokiEnabledForRequest
+            ? "Additional Hanoki tools (creating, editing, deleting, moving, renaming, sending messages, and Hanoki terminals) are loaded on demand. Call hanokiFindTools with your goal to discover and load them before saying an action is unavailable."
+            : "",
+        ]
+          .filter((part) => part.length > 0)
+          .join("\n\n") || undefined;
+      logModelRequest({
+        source:
+          mode === "continue-message"
+            ? "chat:continue"
+            : revisionMetadata
+              ? "chat:revision"
+              : "chat",
+        chatId: chat.id,
+        modelId: model.id,
+        system: instructions,
+        messages: modelMessages,
+        extra: { activeTools },
+      });
+      const userSignal = c.req.raw.signal;
+      // `streamText` rather than `ToolLoopAgent`: the agent has no `streamRetries`.
+      const result = streamText({
+        model: languageModel,
+        instructions,
+        messages: modelMessages,
+        experimental_download: downloadAttachments,
+        abortSignal: userSignal,
+        timeout: {
+          firstChunkMs: getFirstChunkTimeoutMs(provider.catalogId as ProviderId, model.metadata),
+        },
+        // 0 leaves retries to `onError`, which can ask for one per step.
+        streamRetries: 0,
+        experimental_transform: [
+          createReplyRecoveryTransform<typeof tools>(userSignal),
+          smoothStream<typeof tools>({ chunking: "line" }),
+        ],
+        temperature,
+        reasoning: reasoningEffort,
+        providerOptions: buildChatProviderOptions(
+          provider.catalogId as ProviderId,
+          reasoningEffort,
+          temperature,
+          model.providerModelId,
+        ),
+        tools,
+        activeTools,
+        toolApproval,
+        ...(isHanokiEnabledForRequest
+          ? {
+              prepareStep: ({ steps }: { steps: readonly unknown[] }) => ({
+                activeTools: buildActiveTools([
+                  ...historyDiscovered,
+                  ...collectDiscoveredHanokiTools(steps),
+                ]),
+              }),
+            }
+          : {}),
+        stopWhen: isStepCount(100),
+        onStart: ({ callId: startedCallId, provider: sdkProvider, modelId: sdkModelId }) => {
+          beginChatGeneration(chat.id);
+          currentCallId = startedCallId;
+          console.info("[ai] Request started.", {
+            callId: currentCallId,
+            chatId: chat.id,
+            workspaceId: chat.workspaceId,
+            provider: sdkProvider,
+            modelId: sdkModelId,
+            temperature: temperature ?? null,
+            reasoning: reasoningEffort ?? null,
+            hasCustomSystemPrompt: Boolean(chat.data.settings.systemPrompt?.trim()),
+            activeTools,
+            revision: Boolean(revisionMetadata),
+          });
+        },
+        // Errors that end the reply are logged by the response's `onError` below.
+        onError: ({ error }) => {
+          if (!isRetryableReplyError(error)) return;
+          console.warn(
+            "[ai] Provider failed mid-reply.",
+            { callId: currentCallId, chatId: chat.id },
+            error,
           );
-          return {
-            parentId: responseParentId,
-            ...capturedResponseMetadata,
-            ...(revisionMetadata && { revision: revisionMetadata }),
+          return { retry: true };
+        },
+        onToolExecutionStart: ({ callId: generationCallId, toolCall }) => {
+          console.info("[ai] Tool started.", {
+            callId: generationCallId,
+            chatId: chat.id,
+            toolCallId: toolCall.toolCallId,
+            toolName: toolCall.toolName,
+            input: toolCall.input,
+          });
+        },
+        onToolExecutionEnd: ({
+          callId: generationCallId,
+          toolCall,
+          toolExecutionMs,
+          toolOutput,
+        }) => {
+          const details = {
+            callId: generationCallId,
+            toolCallId: toolCall.toolCallId,
+            toolName: toolCall.toolName,
+            durationMs: toolExecutionMs,
           };
-        }
-        return undefined;
-      },
-      onEnd: ({ isAborted, responseMessage }) => {
-        endChatGeneration(chat.id);
-        if (isAborted) {
+          if (toolOutput.type === "tool-error") {
+            logError("[ai] Tool failed.", details, toolOutput.error);
+            return;
+          }
+          console.info("[ai] Tool completed.", { chatId: chat.id, ...details });
+        },
+        onStepEnd: ({ usage }) => {
+          completedStepUsage = mergeLanguageModelUsage(completedStepUsage, usage);
+        },
+        onEnd: ({ callId: endedCallId, stepNumber, finishReason, usage, warnings }) => {
+          console.info("[ai] Request completed.", {
+            callId: endedCallId,
+            chatId: chat.id,
+            steps: stepNumber + 1,
+            finishReason,
+            durationMs: Date.now() - startTime,
+            totalTokens: usage.totalTokens,
+            warningCount: warnings?.length ?? 0,
+          });
+          if (warnings?.length) {
+            console.warn("[ai] Request warnings.", {
+              callId: endedCallId,
+              chatId: chat.id,
+              warnings,
+            });
+          }
+        },
+      });
+
+      // The stream reports failures as an `error` chunk rather than by rejecting,
+      // so `onEnd` still runs afterwards; this is how it knows not to persist.
+      let streamErrorMessage: string | null = null;
+      // Summed from `finish-step` parts rather than read off `finish`, whose
+      // `totalUsage` loses each step's raw usage and the billed cost in it.
+      let streamedStepUsage: LanguageModelUsage | undefined;
+
+      generationHandoffStarted = true;
+      return result.toUIMessageStreamResponse({
+        consumeSseStream: consumeStream,
+        originalMessages: messages,
+        sendReasoning: true,
+        onError: (error) => {
           capturedResponseMetadata = buildResponseMetadata(
             completedStepUsage,
             provider.catalogId as ProviderId,
             model,
             Date.now() - startTime,
-            "abort",
+            "error",
             lastStepUsage,
           );
-        }
+          logError("[ai] Response stream failed.", { callId: currentCallId }, error);
+          streamErrorMessage = getChatStreamErrorMessage(error);
+          return streamErrorMessage;
+        },
 
-        // Charged before any early return: failed continuations and replies
-        // that are never stored still cost money. Metadata is only missing
-        // when the stream never started.
-        if (capturedResponseMetadata) {
-          const chatCost = addChatResponseCost(chat.id, capturedResponseMetadata.cost);
-          if (chatCost) {
-            options?.onChatCostUpdated?.({ chatId: chat.id, cost: chatCost });
+        generateMessageId:
+          mode === "continue-message" && continuationTargetMessage
+            ? () => continuationTargetMessage.id
+            : createUuidV7,
+        messageMetadata: ({ part }) => {
+          // Read in stream order so it is always set before `finish` arrives.
+          if (part.type === "finish-step") {
+            lastStepUsage = part.usage;
+            streamedStepUsage = mergeLanguageModelUsage(streamedStepUsage, part.usage);
+            return undefined;
           }
-        }
+          if (part.type === "start") {
+            capturedResponseMetadata = {
+              provider: provider.catalogId,
+              model: model.id,
+            };
+            return {
+              parentId: responseParentId,
+              ...capturedResponseMetadata,
+              ...(revisionMetadata && { revision: revisionMetadata }),
+            };
+          }
+          if (part.type === "finish") {
+            capturedResponseMetadata = buildResponseMetadata(
+              streamedStepUsage ?? part.totalUsage,
+              provider.catalogId as ProviderId,
+              model,
+              Date.now() - startTime,
+              part.finishReason,
+              lastStepUsage,
+            );
+            return {
+              parentId: responseParentId,
+              ...capturedResponseMetadata,
+              ...(revisionMetadata && { revision: revisionMetadata }),
+            };
+          }
+          return undefined;
+        },
+        onEnd: ({ isAborted, responseMessage }) => {
+          endChatGeneration(chat.id);
+          if (isAborted) {
+            capturedResponseMetadata = buildResponseMetadata(
+              completedStepUsage,
+              provider.catalogId as ProviderId,
+              model,
+              Date.now() - startTime,
+              "abort",
+              lastStepUsage,
+            );
+          }
 
-        if (responseMessage.role !== "assistant") {
-          return;
-        }
+          // Charged before any early return: failed continuations and replies
+          // that are never stored still cost money. Metadata is only missing
+          // when the stream never started.
+          if (capturedResponseMetadata) {
+            const chatCost = addChatResponseCost(chat.id, capturedResponseMetadata.cost);
+            if (chatCost) {
+              options?.onChatCostUpdated?.({ chatId: chat.id, cost: chatCost });
+            }
+          }
 
-        if (responseMessage.parts.length === 0) {
-          return;
-        }
-
-        if (mode === "continue-message" && continuationTargetMessage) {
-          // A continuation edits a message that is already stored. Writing a
-          // failed attempt would leave the client (which rolls back) and the
-          // database disagreeing about the same message id, and the next
-          // continuation would then merge against a copy it no longer matches.
-          if (streamErrorMessage !== null) {
+          if (responseMessage.role !== "assistant") {
             return;
           }
 
-          const continuationParts = getContinuationParts(
-            (lastRequestMessage?.parts ?? []) as HanokiUiMessage["parts"],
-            responseMessage.parts,
-          );
-          const mergedParts = appendContinuationParts(
-            continuationTargetMessage.parts as HanokiUiMessage["parts"],
-            normalizeAssistantTiptapParts(continuationParts),
-          );
+          if (responseMessage.parts.length === 0) {
+            return;
+          }
 
-          upsertMessage({
-            id: continuationTargetMessage.id,
-            chatId: chat.id,
-            parentId: continuationTargetMessage.parentId,
-            role: "assistant",
-            parts: mergedParts,
-            metadata: {
-              ...continuationTargetMessage.metadata,
+          if (mode === "continue-message" && continuationTargetMessage) {
+            // A continuation edits a message that is already stored. Writing a
+            // failed attempt would leave the client (which rolls back) and the
+            // database disagreeing about the same message id, and the next
+            // continuation would then merge against a copy it no longer matches.
+            if (streamErrorMessage !== null) {
+              return;
+            }
+
+            const continuationParts = getContinuationParts(
+              (lastRequestMessage?.parts ?? []) as HanokiUiMessage["parts"],
+              responseMessage.parts,
+            );
+            const mergedParts = appendContinuationParts(
+              continuationTargetMessage.parts as HanokiUiMessage["parts"],
+              normalizeAssistantTiptapParts(continuationParts),
+            );
+
+            upsertMessage({
+              id: continuationTargetMessage.id,
+              chatId: chat.id,
               parentId: continuationTargetMessage.parentId,
-              ...capturedResponseMetadata,
+              role: "assistant",
+              parts: mergedParts,
+              metadata: {
+                ...continuationTargetMessage.metadata,
+                parentId: continuationTargetMessage.parentId,
+                ...capturedResponseMetadata,
+              },
+            });
+
+            const modelIdToSave = getModelIdToSave();
+            setChatCurrentBranch(chat.id, getChatCurrentBranchId(chat.id), {
+              settingsPatch: modelIdToSave ? { modelId: modelIdToSave } : undefined,
+            });
+            return;
+          }
+
+          persistGeneratedAssistantMessage({
+            chatId: chat.id,
+            message: {
+              ...responseMessage,
+              parts: normalizeAssistantTiptapParts(responseMessage.parts),
             },
+            fallbackParentId: responseParentId,
+            // Streamed metadata is not persisted, so the revision link is added
+            // here; capturedResponseMetadata is reassigned on error and abort.
+            responseMetadata: revisionMetadata
+              ? { ...capturedResponseMetadata, revision: revisionMetadata }
+              : capturedResponseMetadata,
+            modelId: getModelIdToSave(),
           });
-
-          const modelIdToSave = getModelIdToSave();
-          setChatCurrentBranch(chat.id, getChatCurrentBranchId(chat.id), {
-            settingsPatch: modelIdToSave ? { modelId: modelIdToSave } : undefined,
-          });
-          return;
-        }
-
-        persistGeneratedAssistantMessage({
-          chatId: chat.id,
-          message: {
-            ...responseMessage,
-            parts: normalizeAssistantTiptapParts(responseMessage.parts),
-          },
-          fallbackParentId: responseParentId,
-          // Streamed metadata is not persisted, so the revision link is added
-          // here; capturedResponseMetadata is reassigned on error and abort.
-          responseMetadata: revisionMetadata
-            ? { ...capturedResponseMetadata, revision: revisionMetadata }
-            : capturedResponseMetadata,
-          modelId: getModelIdToSave(),
-        });
-      },
-    });
+        },
+      });
+    } finally {
+      if (!generationHandoffStarted && parsedChatId.ok) {
+        clearChatKickReservation(parsedChatId.value);
+      }
+    }
   });
 
   return app;

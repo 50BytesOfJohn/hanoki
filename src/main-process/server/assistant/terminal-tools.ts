@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { writeFile, mkdir } from "node:fs/promises";
 import { homedir } from "node:os";
 import path from "node:path";
+import { StringDecoder } from "node:string_decoder";
 import { jsonSchema, tool } from "ai";
 
 import type { ModelFileSupport } from "@shared/models/file-support";
@@ -22,6 +23,8 @@ import {
 
 const DEFAULT_TIMEOUT_MS = 120_000;
 const MAX_OUTPUT_CHARS = 30_000;
+/** Tail window kept for stdout so the trailing cwd marker is still captured after truncation. */
+const MAX_STDOUT_MARKER_TAIL_CHARS = 8_192;
 /** Grace period between SIGTERM and SIGKILL when a command is killed. */
 const KILL_ESCALATION_MS = 2_000;
 
@@ -59,12 +62,50 @@ function resolveShell(): { command: string; args: (script: string) => string[] }
   };
 }
 
-function truncate(output: string, stream: "stdout" | "stderr"): string {
-  if (output.length <= MAX_OUTPUT_CHARS) {
-    return output;
+function formatTruncatedOutput(head: string, removed: number, stream: "stdout" | "stderr"): string {
+  if (removed <= 0) {
+    return head;
   }
-  const removed = output.length - MAX_OUTPUT_CHARS;
-  return `${output.slice(0, MAX_OUTPUT_CHARS)}\n\n[${stream} truncated: ${removed} characters removed]`;
+  return `${head}\n\n[${stream} truncated: ${removed} characters removed]`;
+}
+
+function createBoundedStreamCapture(options: { maxChars: number; keepTailChars?: number }) {
+  const { maxChars, keepTailChars = 0 } = options;
+  const decoder = new StringDecoder("utf8");
+  let head = "";
+  let tail = "";
+  let totalChars = 0;
+
+  const appendText = (text: string) => {
+    if (text.length === 0) return;
+    totalChars += text.length;
+
+    if (head.length < maxChars) {
+      const remaining = maxChars - head.length;
+      head += text.length <= remaining ? text : text.slice(0, remaining);
+    }
+
+    if (keepTailChars > 0) {
+      if (text.length >= keepTailChars) {
+        tail = text.slice(-keepTailChars);
+      } else {
+        tail += text;
+        if (tail.length > keepTailChars) {
+          tail = tail.slice(-keepTailChars);
+        }
+      }
+    }
+  };
+
+  return {
+    push(chunk: Buffer) {
+      appendText(decoder.write(chunk));
+    },
+    finish() {
+      appendText(decoder.end());
+      return { head, tail, totalChars };
+    },
+  };
 }
 
 /** Kills the whole process group so pipelines and background children die too. */
@@ -169,8 +210,13 @@ export async function runTerminalCommand({
       stdio: ["ignore", "pipe", "pipe"],
     });
 
-    let stdout = "";
-    let stderr = "";
+    const stdoutCapture = createBoundedStreamCapture({
+      maxChars: MAX_OUTPUT_CHARS,
+      keepTailChars: MAX_STDOUT_MARKER_TAIL_CHARS,
+    });
+    const stderrCapture = createBoundedStreamCapture({
+      maxChars: MAX_OUTPUT_CHARS,
+    });
     let timedOut = false;
     let settled = false;
 
@@ -200,10 +246,10 @@ export async function runTerminalCommand({
     };
 
     child.stdout.on("data", (chunk: Buffer) => {
-      stdout += chunk.toString("utf8");
+      stdoutCapture.push(chunk);
     });
     child.stderr.on("data", (chunk: Buffer) => {
-      stderr += chunk.toString("utf8");
+      stderrCapture.push(chunk);
     });
 
     child.on("error", (error) => {
@@ -218,19 +264,52 @@ export async function runTerminalCommand({
       settled = true;
       cleanup();
 
-      const { output, cwd: nextCwd } = splitMarker(stdout, marker);
+      const capturedStdout = stdoutCapture.finish();
+      let formattedStdout: string;
+      let nextCwd: string | null;
+
+      if (capturedStdout.totalChars <= MAX_OUTPUT_CHARS) {
+        const split = splitMarker(capturedStdout.head, marker);
+        formattedStdout = split.output;
+        nextCwd = split.cwd;
+      } else {
+        const split = splitMarker(capturedStdout.tail, marker);
+        nextCwd = split.cwd;
+        const markerChars = capturedStdout.tail.length - split.output.length;
+        const outputTotalChars = Math.max(0, capturedStdout.totalChars - markerChars);
+        if (outputTotalChars <= MAX_OUTPUT_CHARS) {
+          formattedStdout = capturedStdout.head.slice(0, outputTotalChars);
+        } else {
+          formattedStdout = formatTruncatedOutput(
+            capturedStdout.head,
+            outputTotalChars - MAX_OUTPUT_CHARS,
+            "stdout",
+          );
+        }
+      }
+
       if (nextCwd) {
         chatWorkingDirectories.set(chatId, nextCwd);
       }
 
+      const capturedStderr = stderrCapture.finish();
+      const timeoutNote = timedOut
+        ? `\nCommand timed out after ${timeoutMs / 1000}s and was terminated.`
+        : "";
+      const stderrCombinedLength = capturedStderr.totalChars + timeoutNote.length;
+      const stderrHead =
+        capturedStderr.head.length < MAX_OUTPUT_CHARS && timeoutNote.length > 0
+          ? (capturedStderr.head + timeoutNote).slice(0, MAX_OUTPUT_CHARS)
+          : capturedStderr.head;
+      const formattedStderr = formatTruncatedOutput(
+        stderrHead,
+        Math.max(0, stderrCombinedLength - MAX_OUTPUT_CHARS),
+        "stderr",
+      );
+
       resolve({
-        stdout: truncate(output, "stdout"),
-        stderr: truncate(
-          timedOut
-            ? `${stderr}\nCommand timed out after ${timeoutMs / 1000}s and was terminated.`
-            : stderr,
-          "stderr",
-        ),
+        stdout: formattedStdout,
+        stderr: formattedStderr,
         exitCode: code ?? (signal ? 128 : 1),
         cwd: nextCwd ?? cwd,
         ...(timedOut ? { timedOut: true } : {}),

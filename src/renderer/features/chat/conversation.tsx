@@ -21,8 +21,9 @@ import { cn } from "cn";
 
 import { ChatMessage } from "./message";
 import { ChatWelcome } from "./chat-welcome";
+import type { HanokiUiMessage } from "@shared/chat/message-metadata";
 
-export function Conversation({
+export const Conversation = React.memo(function Conversation({
   isStarting = false,
 }: {
   /** Its first message is on the way, so an empty chat has nothing to welcome. */
@@ -60,26 +61,16 @@ export function Conversation({
         )
       ) : (
         messages.map((message, index) => (
-          <React.Fragment key={message.id}>
-            <DayBreak
-              at={message.metadata?.createdAt}
-              previous={messages[index - 1]?.metadata?.createdAt}
-            />
-            <MessageErrorBoundary
-              key={message.id}
-              messageId={message.id}
-              resetKey={`${message.id}:${message.parts.length}`}
-            >
-              <ChatMessage
-                chatId={chatId}
-                isAnimating={animatingMessageId === message.id}
-                isEditing={editingMessageId === message.id}
-                isInteractionLocked={isInteractionLocked}
-                message={message}
-                modelId={modelId}
-              />
-            </MessageErrorBoundary>
-          </React.Fragment>
+          <ConversationMessageRow
+            key={message.id}
+            chatId={chatId}
+            isAnimating={animatingMessageId === message.id}
+            isEditing={editingMessageId === message.id}
+            isInteractionLocked={isInteractionLocked}
+            message={message}
+            modelId={modelId}
+            previousCreatedAt={messages[index - 1]?.metadata?.createdAt}
+          />
         ))
       )}
 
@@ -98,7 +89,46 @@ export function Conversation({
       ) : null}
     </div>
   );
+});
+
+interface ConversationMessageRowProps {
+  chatId: string;
+  isAnimating: boolean;
+  isEditing: boolean;
+  isInteractionLocked: boolean;
+  message: HanokiUiMessage;
+  modelId: string | null;
+  previousCreatedAt: number | undefined;
 }
+
+const ConversationMessageRow = React.memo(function ConversationMessageRow({
+  chatId,
+  isAnimating,
+  isEditing,
+  isInteractionLocked,
+  message,
+  modelId,
+  previousCreatedAt,
+}: ConversationMessageRowProps) {
+  return (
+    <>
+      <DayBreak at={message.metadata?.createdAt} previous={previousCreatedAt} />
+      <MessageErrorBoundary
+        messageId={message.id}
+        resetKey={`${message.id}:${message.parts.length}`}
+      >
+        <ChatMessage
+          chatId={chatId}
+          isAnimating={isAnimating}
+          isEditing={isEditing}
+          isInteractionLocked={isInteractionLocked}
+          message={message}
+          modelId={modelId}
+        />
+      </MessageErrorBoundary>
+    </>
+  );
+});
 
 interface MessageErrorBoundaryProps {
   children: React.ReactNode;
@@ -143,28 +173,56 @@ function MessageRenderError({ error }: ErrorComponentProps) {
   );
 }
 
+const TIME_FORMATTER = new Intl.DateTimeFormat(undefined, {
+  hour: "2-digit",
+  minute: "2-digit",
+});
+const DAY_FORMATTER = new Intl.DateTimeFormat(undefined, {
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+});
+const DAY_WITH_YEAR_FORMATTER = new Intl.DateTimeFormat(undefined, {
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+});
+
+function isSameCalendarDay(left: Date, right: Date): boolean {
+  return (
+    left.getFullYear() === right.getFullYear() &&
+    left.getMonth() === right.getMonth() &&
+    left.getDate() === right.getDate()
+  );
+}
+
 // A day break (“Today, 09:12”) before the first message of each day, instead of a time on every
 // message. The exact time is in Details.
-function DayBreak({ at, previous }: { at?: number; previous?: number }) {
-  if (!at || (previous && new Date(previous).toDateString() === new Date(at).toDateString())) {
+const DayBreak = React.memo(function DayBreak({
+  at,
+  previous,
+}: {
+  at?: number;
+  previous?: number;
+}) {
+  if (!at || (previous && isSameCalendarDay(new Date(previous), new Date(at)))) {
     return null;
   }
   return <p className="text-center text-hk-label text-hk-muted select-none">{formatDay(at)}</p>;
-}
+});
 
 function formatDay(at: number): string {
   const date = new Date(at);
-  const time = date.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+  const time = TIME_FORMATTER.format(date);
   const today = new Date();
+  if (isSameCalendarDay(date, today)) return `Today, ${time}`;
   const yesterday = new Date(today.getTime() - 86_400_000);
-  if (date.toDateString() === today.toDateString()) return `Today, ${time}`;
-  if (date.toDateString() === yesterday.toDateString()) return `Yesterday, ${time}`;
-  const day = date.toLocaleDateString(undefined, {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    year: date.getFullYear() === today.getFullYear() ? undefined : "numeric",
-  });
+  if (isSameCalendarDay(date, yesterday)) return `Yesterday, ${time}`;
+  const day =
+    date.getFullYear() === today.getFullYear()
+      ? DAY_FORMATTER.format(date)
+      : DAY_WITH_YEAR_FORMATTER.format(date);
   return `${day}, ${time}`;
 }
 
