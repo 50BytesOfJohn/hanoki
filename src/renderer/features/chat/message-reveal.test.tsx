@@ -120,4 +120,23 @@ describe("Going to a message", () => {
     await reveal("there");
     expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ description: "Gone" }));
   });
+
+  it("drops an earlier reveal when a newer one is requested", async () => {
+    let resolveFirst!: () => void;
+    mocks.switchBranch.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveFirst = resolve;
+        }),
+    );
+    render(<Chat ids={["here", "there"]} />);
+    await reveal("there");
+    await reveal("here");
+    await act(async () => resolveFirst());
+    await frames(3);
+    expect(scrolled).toHaveBeenCalledExactlyOnceWith("here", {
+      block: "center",
+      behavior: "smooth",
+    });
+  });
 });

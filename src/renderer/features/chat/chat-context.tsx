@@ -28,7 +28,7 @@ import {
   type BranchCost,
   type LatestContextUsage,
 } from "@shared/chat/context-usage";
-import { getAttachmentParts } from "@shared/chat/attachments";
+import { getAttachmentId, getAttachmentParts } from "@shared/chat/attachments";
 import { createComposerMessageParts } from "@shared/chat/composer-message";
 import { appendContinuationParts, getContinuationParts } from "@shared/chat/continuation";
 import { normalizeChatMessageMetadata, type HanokiUiMessage } from "@shared/chat/message-metadata";
@@ -989,11 +989,17 @@ export function useChatFileMessages(): ChatFileMessages {
     [chat],
   );
   const getSnapshot = React.useCallback(() => {
-    const key = chat.messages
-      .map((message) =>
-        [message.id, ...getAttachmentParts(message).map((file) => file.url)].join(" "),
-      )
-      .join("\n");
+    let key = "";
+    for (let i = 0; i < chat.messages.length; i += 1) {
+      const message = chat.messages[i]!;
+      if (i > 0) key += "\n";
+      key += message.id;
+      for (const part of message.parts) {
+        if (part.type === "file" && getAttachmentId(part.url) !== null) {
+          key += ` ${part.url}`;
+        }
+      }
+    }
 
     if (cacheRef.current?.key !== key) {
       cacheRef.current = {

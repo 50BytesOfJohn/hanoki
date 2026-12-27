@@ -47,6 +47,9 @@ export function FilesSidebar({ onAddFile }: { onAddFile: (file: ChatAttachment) 
   const chatId = useChatId();
   const branch = useChatFileMessages();
   const isHistoryLoading = useChatIsHistoryLoading();
+  const isLocked = useChatIsInteractionLocked();
+  // The composer is off while a sent message is edited.
+  const canAdd = useChatEditingMessageId() === null;
   const showsAll = useShellPreferences((state) => state.filesFromAllBranches);
   const setShowsAll = useShellPreferences((state) => state.setFilesFromAllBranches);
   const queryClient = useQueryClient();
@@ -62,6 +65,7 @@ export function FilesSidebar({ onAddFile }: { onAddFile: (file: ChatAttachment) 
     [all.data, branch.messages, showsAll],
   );
   const isLoading = isHistoryLoading || (showsAll && all.isPending);
+  const hasAllError = showsAll && all.isError;
 
   return (
     <Panel>
@@ -74,16 +78,23 @@ export function FilesSidebar({ onAddFile }: { onAddFile: (file: ChatAttachment) 
         />
       </PanelHeader>
       <PanelScroll>
-        {showsAll && all.isError ? (
+        {hasAllError ? (
           <PanelNote tone="warn">Files on other branches couldn't be loaded.</PanelNote>
         ) : null}
         {files.length > 0 ? (
           <ul aria-label="Files">
             {files.map((file) => (
-              <FileRow key={file.url} file={file} onAddFile={onAddFile} />
+              <FileRow
+                key={file.url}
+                chatId={chatId}
+                file={file}
+                canAdd={canAdd}
+                isLocked={isLocked}
+                onAddFile={onAddFile}
+              />
             ))}
           </ul>
-        ) : isLoading || all.isError ? null : (
+        ) : isLoading || hasAllError ? null : (
           <Empty
             icons={[Attachment01Icon, File01Icon]}
             title={showsAll ? "No files yet" : "No files on this branch"}
@@ -97,16 +108,18 @@ export function FilesSidebar({ onAddFile }: { onAddFile: (file: ChatAttachment) 
 }
 
 function FileRow({
+  chatId,
   file,
+  canAdd,
+  isLocked,
   onAddFile,
 }: {
+  chatId: string;
   file: ChatFile;
+  canAdd: boolean;
+  isLocked: boolean;
   onAddFile: (file: ChatAttachment) => void;
 }) {
-  const chatId = useChatId();
-  const isLocked = useChatIsInteractionLocked();
-  // The composer is off while a sent message is edited.
-  const canAdd = useChatEditingMessageId() === null;
   const { filename, mediaType, messageId, onBranch, url } = file;
   const add = () => onAddFile({ url, mediaType, filename });
 

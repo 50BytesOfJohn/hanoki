@@ -13,6 +13,7 @@ import { FilesSidebar } from "./files-sidebar";
 const mocks = vi.hoisted(() => ({
   branch: { key: "", messages: [] as HanokiUiMessage[] },
   all: [] as HanokiUiMessage[],
+  allError: null as Error | null,
   editing: null as string | null,
   reveal: vi.fn(),
   open: vi.fn(() => Promise.resolve()),
@@ -26,7 +27,10 @@ vi.mock("@/features/chat/chat-context", () => ({
 }));
 vi.mock("../message-reveal", () => ({ requestMessageReveal: mocks.reveal }));
 vi.mock("@/api/messages", () => ({
-  messagesApi: { listAllMessages: () => Promise.resolve(mocks.all) },
+  messagesApi: {
+    listAllMessages: () =>
+      mocks.allError ? Promise.reject(mocks.allError) : Promise.resolve(mocks.all),
+  },
 }));
 vi.mock("@/api/attachments", () => ({ attachmentsApi: { openAttachment: mocks.open } }));
 
@@ -38,7 +42,9 @@ function message(id: string, digit: string, filename: string): HanokiUiMessage {
 const onAddFile = vi.fn();
 const renderPanel = () =>
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
       <FilesSidebar onAddFile={onAddFile} />
     </QueryClientProvider>,
   );
@@ -47,6 +53,7 @@ beforeEach(() => {
   const plan = message("m1", "a", "Plan.pdf");
   mocks.branch = { key: "m1", messages: [plan] };
   mocks.all = [plan, message("m2", "b", "Draft.pdf")];
+  mocks.allError = null;
   mocks.editing = null;
   useShellPreferences.setState({ filesFromAllBranches: false });
   vi.clearAllMocks();
@@ -82,6 +89,18 @@ describe("Files", () => {
   it("says so when the branch has no files", () => {
     mocks.branch = { key: "", messages: [] };
     renderPanel();
+    expect(screen.getByText("No files on this branch")).toBeTruthy();
+  });
+
+  it("shows the empty state again after turning off all branches following an error", async () => {
+    mocks.branch = { key: "", messages: [] };
+    mocks.allError = new Error("DB error");
+    renderPanel();
+    const toggle = screen.getByRole("button", { name: "Files from all branches" });
+    fireEvent.click(toggle);
+    expect(await screen.findByText("Files on other branches couldn't be loaded.")).toBeTruthy();
+    expect(screen.queryByText("No files on this branch")).toBeNull();
+    fireEvent.click(toggle);
     expect(screen.getByText("No files on this branch")).toBeTruthy();
   });
 });

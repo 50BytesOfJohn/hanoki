@@ -25,12 +25,16 @@ interface MessageReveal {
 }
 
 const useMessageReveal = create<{ request: MessageReveal | null }>(() => ({ request: null }));
+let currentReveal = 0;
+let pendingFrame = 0;
 
 /**
  * The one way to go to a message: brings it into view and lights it, on whichever branch it is.
  * The chat may be open or about to open.
  */
 export function requestMessageReveal(request: MessageReveal): void {
+  currentReveal += 1;
+  cancelAnimationFrame(pendingFrame);
   useMessageReveal.setState({ request });
 }
 
@@ -48,11 +52,12 @@ export function useAnswerMessageReveal(isActive: boolean): void {
   React.useEffect(() => {
     if (!request || !isActive || isHistoryLoading) return;
     useMessageReveal.setState({ request: null });
+    const token = currentReveal;
     const { messageId } = request;
     // Switching resolves to the newest leaf under a message, so for one already on the branch it
     // could take the reader off it.
     if (getMessages().some((message) => message.id === messageId)) {
-      showWhenSettled(request);
+      showWhenSettled(request, token);
     } else if (isLocked) {
       // A reply being written stays in view; its branch can't be left halfway.
       toastManager.add({
@@ -61,13 +66,17 @@ export function useAnswerMessageReveal(isActive: boolean): void {
       });
     } else {
       switchBranch(messageId).then(
-        () => showWhenSettled({ ...request, behavior: "instant" }),
-        (error: unknown) =>
+        () => {
+          if (token === currentReveal) showWhenSettled({ ...request, behavior: "instant" }, token);
+        },
+        (error: unknown) => {
+          if (token !== currentReveal) return;
           toastManager.add({
             type: "error",
             title: "Couldn't switch to that branch",
             description: error instanceof Error ? error.message : undefined,
-          }),
+          });
+        },
       );
     }
   }, [getMessages, isActive, isHistoryLoading, isLocked, request, switchBranch]);
@@ -77,14 +86,20 @@ export function useAnswerMessageReveal(isActive: boolean): void {
  * Waits for the message to be drawn and the page to stop growing. While it grows, the chat puts
  * back its own scroll position (`useScrollToBottom`), which would undo the jump.
  */
-function showWhenSettled(reveal: MessageReveal, frames = MAX_FRAMES, lastHeight = -1): void {
-  requestAnimationFrame(() => {
+function showWhenSettled(
+  reveal: MessageReveal,
+  token: number,
+  frames = MAX_FRAMES,
+  lastHeight = -1,
+): void {
+  pendingFrame = requestAnimationFrame(() => {
+    if (token !== currentReveal) return;
     const target = document.querySelector<HTMLElement>(
       `[data-chat-message-id="${CSS.escape(reveal.messageId)}"]`,
     );
     const height = target ? (scrollParent(target)?.scrollHeight ?? 0) : -1;
     if (target && (height === lastHeight || frames <= 0)) show(target, reveal);
-    else if (frames > 0) showWhenSettled(reveal, frames - 1, height);
+    else if (frames > 0) showWhenSettled(reveal, token, frames - 1, height);
   });
 }
 

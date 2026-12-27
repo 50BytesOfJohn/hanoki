@@ -234,15 +234,14 @@ function RowAction({
   className?: string;
 }) {
   return (
-    <Button
-      variant="ghost"
-      size="xs"
+    <span
       className={cn(
-        "absolute end-2.5 top-0.75 opacity-0 group-hover/row-item:opacity-100 focus-visible:opacity-100",
+        "absolute end-2.5 top-0.75 flex opacity-0 group-hover/row-item:opacity-100 group-has-focus-visible/row-item:opacity-100",
         className,
       )}
-      {...props}
-    />
+    >
+      <Button variant="ghost" size="xs" focusableWhenDisabled {...props} />
+    </span>
   );
 }
 
