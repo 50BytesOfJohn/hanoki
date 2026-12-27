@@ -6,7 +6,9 @@ import {
   summarizeAttachmentNames,
 } from "@shared/chat/attachments";
 import type { HanokiUiMessage } from "@shared/chat/message-metadata";
+import { cn } from "cn";
 
+import { MESSAGE_GLOW_CLASS_NAME } from "../message-glow";
 import { openStoredFile } from "./stored-file";
 
 /** “With Plan.pdf, river.png and 3 more” above your message; each name opens the file. */
@@ -19,7 +21,13 @@ export function MessageAttachments({ message }: { message: HanokiUiMessage }) {
     : summarizeAttachmentNames(files.map(getAttachmentName));
 
   return (
-    <AttachmentLine className="max-w-[85%] px-1">
+    <AttachmentLine
+      className={cn(
+        MESSAGE_GLOW_CLASS_NAME,
+        "max-w-[85%] px-1 before:-inset-x-1 before:-inset-y-0.5 before:rounded-hk-sm before:bg-hk-hover",
+      )}
+      data-message-glow=""
+    >
       With{" "}
       {files.slice(0, shown).map((file, index) => (
         <React.Fragment key={`${file.url}:${index}`}>

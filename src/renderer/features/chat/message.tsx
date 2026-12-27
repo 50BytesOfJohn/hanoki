@@ -66,6 +66,7 @@ import {
 import { CHAT_MARKDOWN_COMPONENTS } from "./chat-code";
 import { groupTraceParts } from "./group-trace-parts";
 import { MessageAttachments } from "./attachments/message-attachments";
+import { MESSAGE_GLOW_CLASS_NAME } from "./message-glow";
 import { MessageTiptapEditor } from "./tiptap-editor";
 import { TiptapMessageContent } from "./tiptap-message-content";
 import { DeleteMessageDialog, MessageContextMenu, usePinMessage } from "./message-context-menu";
@@ -87,9 +88,14 @@ import {
 } from "./translation/message-translation";
 import { getStreamingWorkflowText, WorkflowRunTrace } from "../workflow/workflow-run-view";
 
-const USER_MESSAGE_CARD_CLASS_NAME =
-  "max-w-[85%] rounded-hk-sheet bg-hk-raise px-4 py-2.5 text-hk-message text-hk-ink";
-const ASSISTANT_MESSAGE_CARD_CLASS_NAME = "w-full max-w-full text-hk-prose text-hk-ink";
+const USER_MESSAGE_CARD_CLASS_NAME = cn(
+  MESSAGE_GLOW_CLASS_NAME,
+  "max-w-[85%] rounded-hk-sheet bg-hk-raise px-4 py-2.5 text-hk-message text-hk-ink before:inset-0 before:rounded-[inherit] before:bg-hk-active",
+);
+const ASSISTANT_MESSAGE_CARD_CLASS_NAME = cn(
+  MESSAGE_GLOW_CLASS_NAME,
+  "w-full max-w-full text-hk-prose text-hk-ink before:-inset-x-4 before:-inset-y-2.5 before:rounded-hk-sheet before:bg-hk-hover",
+);
 /* Quiet toolbar buttons: ghost variant with muted text until hovered */
 
 // --- Text parts ---
@@ -854,7 +860,10 @@ const UserMessage = React.memo(function UserMessage({
   const hasBubble = isEditing || messageText.trim().length > 0;
 
   return (
-    <div className="group/message flex flex-col items-end gap-2" data-chat-message-id={message.id}>
+    <div
+      className="group/message flex scroll-mt-14 flex-col items-end gap-2"
+      data-chat-message-id={message.id}
+    >
       <MessageAttachments message={message} />
       {hasBubble ? (
         <MessageContextMenu
@@ -863,7 +872,7 @@ const UserMessage = React.memo(function UserMessage({
           message={message}
           translation={translation}
         >
-          <div className={USER_MESSAGE_CARD_CLASS_NAME}>
+          <div className={USER_MESSAGE_CARD_CLASS_NAME} data-message-glow="">
             {isEditing && draft ? (
               <MessageTiptapEditor
                 className="text-hk-message"
@@ -984,7 +993,7 @@ const AssistantMessage = React.memo(function AssistantMessage({
 
   return (
     <div
-      className="group/message flex flex-col items-start gap-2"
+      className="group/message flex scroll-mt-14 flex-col items-start gap-2"
       data-chat-message-id={message.id}
     >
       <MessageContextMenu
@@ -994,7 +1003,7 @@ const AssistantMessage = React.memo(function AssistantMessage({
         translation={translation}
         onShowDetails={() => setIsDetailsOpen(true)}
       >
-        <div className={ASSISTANT_MESSAGE_CARD_CLASS_NAME}>
+        <div className={ASSISTANT_MESSAGE_CARD_CLASS_NAME} data-message-glow="">
           {message.metadata?.revision && !isEditing ? (
             <div className="mb-2">
               <MessageRevisionBadge isInteractionLocked={isInteractionLocked} message={message} />

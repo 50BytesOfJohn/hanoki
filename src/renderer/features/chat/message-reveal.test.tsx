@@ -31,7 +31,9 @@ function Chat({ ids }: { ids: string[] }) {
   return (
     <div data-testid="scroller" style={{ overflowY: "auto" }}>
       {ids.map((id) => (
-        <div key={id} data-chat-message-id={id} />
+        <div key={id} data-chat-message-id={id}>
+          <p data-message-glow="" />
+        </div>
       ))}
     </div>
   );
@@ -75,6 +77,26 @@ describe("Going to a message", () => {
     });
     onShown.mock.calls[0]?.[0]();
     expect(Element.prototype.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "smooth" });
+  });
+
+  it("lights the message's own parts, not its box", async () => {
+    render(<Chat ids={["here"]} />);
+    await reveal("here");
+    await frames(3);
+    const { contexts } = vi.mocked(Element.prototype.animate).mock;
+    expect(contexts).toEqual([document.querySelector("[data-message-glow]")]);
+  });
+
+  it("shows a message taller than the page from its first line", async () => {
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(900);
+    vi.spyOn(Element.prototype, "clientHeight", "get").mockReturnValue(600);
+    render(<Chat ids={["here"]} />);
+    await reveal("here");
+    await frames(3);
+    expect(scrolled).toHaveBeenCalledExactlyOnceWith("here", {
+      block: "start",
+      behavior: "smooth",
+    });
   });
 
   it("switches branch first, and waits until the page stops growing", async () => {

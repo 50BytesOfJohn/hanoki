@@ -9,9 +9,12 @@ import {
   useChatIsInteractionLocked,
   useChatSwitchBranch,
 } from "./chat-context";
+import { playMessageGlow } from "./message-glow";
 
 // Half a second at 60 Hz for a message to be drawn and the page around it to settle.
 const MAX_FRAMES = 30;
+// Of the page's height: the header and the composer cover the rest.
+const TALL_SHARE = 0.7;
 
 interface MessageReveal {
   chatId: string;
@@ -107,11 +110,10 @@ function show(target: HTMLElement, { word, behavior = "smooth", onShown }: Messa
   const scroller = scrollParent(target);
   const top = scroller?.scrollTop ?? 0;
   const place = (word && findElementWithText(target, word)) || target;
-  place.scrollIntoView({ block: "center", behavior });
-  target.animate(
-    [{ backgroundColor: "var(--hk-accent-soft)" }, { backgroundColor: "transparent" }],
-    { duration: 1400, easing: "ease-out" },
-  );
+  // Centring a message taller than the page would open it in the middle, past its first line.
+  const isTall = place.offsetHeight > (scroller?.clientHeight ?? 0) * TALL_SHARE;
+  place.scrollIntoView({ block: isTall ? "start" : "center", behavior });
+  playMessageGlow(target);
   onShown?.(() => scroller?.scrollTo({ top, behavior: "smooth" }));
 }
 
