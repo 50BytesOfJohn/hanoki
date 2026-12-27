@@ -6,6 +6,9 @@
 //   <RowLabel>Chapter 3</RowLabel>
 //   <RowEnd>3 h</RowEnd>
 // </Row>
+// With a button of its own: the row can't hold it, so both sit in a RowItem, and the action takes the
+// end while the pointer or focus is there.
+// <ul><RowItem><Row …/><RowAction icon={Add01Icon} label="Add to message" onClick={add} /></RowItem></ul>
 // States: `current` (the open one) a 4% ink ground and its name in full ink; hover 6%; `selected`
 // (picked on purpose) 10%. Hover, picked and drop target win over current. In a tree, `level`
 // steps each depth in 16 px. RowTwig draws the grey path to the open item through the rows
@@ -15,6 +18,7 @@ import type { CSSProperties, ComponentProps, ReactElement, ReactNode } from "rea
 
 import { cn } from "../lib/cn";
 import { renderWith } from "../lib/render";
+import { Button, type ButtonProps } from "./button";
 import { Icon, type IconSvgElement } from "./icon";
 import { Input, type InputProps } from "./input";
 
@@ -67,6 +71,7 @@ function Row({
         "hover:bg-hk-hover data-selected:bg-hk-active data-[drop-target=true]:bg-hk-active",
         "data-multiline:items-start data-multiline:py-1 data-multiline:whitespace-normal",
         "data-[size=l]:min-h-7.5",
+        "group-hover/row-item:bg-hk-hover group-hover/row-item:pe-8 group-has-focus-visible/row-item:pe-8",
         strong && "text-hk-ink",
         className,
       )}
@@ -116,6 +121,22 @@ function RowIcon({
     >
       {icon ? <Icon icon={icon} size={15} /> : children}
     </span>
+  );
+}
+
+// A small picture in the icon's place, for a photo.
+function RowPhoto({ src }: { src: string }) {
+  return (
+    <RowIcon>
+      <img
+        src={src}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        draggable={false}
+        className="size-4 rounded-[3px] bg-hk-hover object-cover"
+      />
+    </RowIcon>
   );
 }
 
@@ -186,6 +207,7 @@ function RowEnd({ className, ...props }: ComponentProps<"span">) {
       data-slot="row-end"
       className={cn(
         "ms-2 flex shrink-0 items-center gap-0.5 text-hk-label text-hk-muted tabular-nums",
+        "group-hover/row-item:hidden group-has-focus-visible/row-item:hidden",
         className,
       )}
       {...props}
@@ -193,5 +215,48 @@ function RowEnd({ className, ...props }: ComponentProps<"span">) {
   );
 }
 
-export { Row, RowDropLine, RowEnd, RowIcon, RowInput, RowLabel, RowNote, RowTwig };
+function RowItem({ className, ...props }: ComponentProps<"li">) {
+  return (
+    <li
+      data-slot="row-item"
+      className={cn("group/row-item relative list-none", className)}
+      {...props}
+    />
+  );
+}
+
+function RowAction({
+  className,
+  ...props
+}: Omit<ButtonProps, "variant" | "size" | "className"> & {
+  icon: IconSvgElement;
+  label: string;
+  className?: string;
+}) {
+  return (
+    <Button
+      variant="ghost"
+      size="xs"
+      className={cn(
+        "absolute end-2.5 top-0.75 opacity-0 group-hover/row-item:opacity-100 focus-visible:opacity-100",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+export {
+  Row,
+  RowAction,
+  RowDropLine,
+  RowEnd,
+  RowIcon,
+  RowInput,
+  RowItem,
+  RowLabel,
+  RowNote,
+  RowPhoto,
+  RowTwig,
+};
 export type { RowProps, TwigPart };

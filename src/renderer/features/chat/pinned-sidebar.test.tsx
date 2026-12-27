@@ -7,12 +7,9 @@ import type { PinnedBranchSummary } from "@shared/chat/pinned-branch";
 import { queryKeys } from "@/queries/keys";
 import { PinnedSidebar } from "./pinned-sidebar";
 
-const { switchBranch } = vi.hoisted(() => ({ switchBranch: vi.fn(() => Promise.resolve()) }));
-vi.mock("@/features/chat/chat-context", () => ({
-  useChatId: () => "chat",
-  useChatMessages: () => [{ id: "on-branch", role: "assistant", parts: [] }],
-  useChatSwitchBranch: () => switchBranch,
-}));
+const { reveal } = vi.hoisted(() => ({ reveal: vi.fn() }));
+vi.mock("@/features/chat/chat-context", () => ({ useChatId: () => "chat" }));
+vi.mock("./message-reveal", () => ({ requestMessageReveal: reveal }));
 
 afterEach(cleanup);
 
@@ -57,17 +54,10 @@ describe("Pinned", () => {
     ]);
   });
 
-  it("switches to a pin's branch on click", () => {
+  it("goes to a pin's message on click", () => {
     renderPanel([pin("elsewhere", "chat", "A quieter ending.")]);
     fireEvent.click(screen.getByRole("button", { name: "A quieter ending." }));
-    expect(switchBranch).toHaveBeenCalledWith("elsewhere");
-  });
-
-  it("keeps you on your branch when the pin is already on it", () => {
-    switchBranch.mockClear();
-    renderPanel([pin("on-branch", "chat", "The plot turns at the harbour.")]);
-    fireEvent.click(screen.getByRole("button", { name: "The plot turns at the harbour." }));
-    expect(switchBranch).not.toHaveBeenCalled();
+    expect(reveal).toHaveBeenCalledWith({ chatId: "chat", messageId: "elsewhere" });
   });
 
   it("says so when nothing is pinned", () => {

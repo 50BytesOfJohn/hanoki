@@ -28,6 +28,7 @@ import {
   type BranchCost,
   type LatestContextUsage,
 } from "@shared/chat/context-usage";
+import { getAttachmentParts } from "@shared/chat/attachments";
 import { createComposerMessageParts } from "@shared/chat/composer-message";
 import { appendContinuationParts, getContinuationParts } from "@shared/chat/continuation";
 import { normalizeChatMessageMetadata, type HanokiUiMessage } from "@shared/chat/message-metadata";
@@ -967,6 +968,41 @@ export function useChatContextUsage(): ChatContextUsage {
     }
 
     return cacheRef.current.value;
+  }, [chat]);
+
+  return useChatSnapshot(subscribe, getSnapshot);
+}
+
+interface ChatFileMessages {
+  /** Changes with the branch's messages and files, not with the words of a reply. */
+  key: string;
+  messages: HanokiUiMessage[];
+}
+
+/** The current branch's messages that carry files. Keeps its identity while a reply streams. */
+export function useChatFileMessages(): ChatFileMessages {
+  const chat = useChatSession();
+  const cacheRef = React.useRef<ChatFileMessages | null>(null);
+  const subscribe = React.useCallback(
+    (onStoreChange: () => void) =>
+      chat["~registerMessagesCallback"](onStoreChange, CHAT_STREAM_THROTTLE_MS),
+    [chat],
+  );
+  const getSnapshot = React.useCallback(() => {
+    const key = chat.messages
+      .map((message) =>
+        [message.id, ...getAttachmentParts(message).map((file) => file.url)].join(" "),
+      )
+      .join("\n");
+
+    if (cacheRef.current?.key !== key) {
+      cacheRef.current = {
+        key,
+        messages: chat.messages.filter((message) => getAttachmentParts(message).length > 0),
+      };
+    }
+
+    return cacheRef.current;
   }, [chat]);
 
   return useChatSnapshot(subscribe, getSnapshot);

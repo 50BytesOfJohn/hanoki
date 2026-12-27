@@ -1,25 +1,9 @@
-import { Doc01Icon, File01Icon, Pdf01Icon, Ppt01Icon, Xls01Icon } from "@hugeicons/core-free-icons";
 import { AttachmentFile, AttachmentPhoto, Attachments } from "@hanoki/ui/components/attachments";
-import type { IconSvgElement } from "@hanoki/ui/components/icon";
-import {
-  DOCUMENT_MEDIA_TYPES,
-  isImageAttachment,
-  PDF_MEDIA_TYPE,
-  type ChatAttachment,
-} from "@shared/chat/attachments";
+import { isImageAttachment, type ChatAttachment } from "@shared/chat/attachments";
 import type { ProviderModelInfo } from "@shared/ipc";
 
+import { getFileIcon } from "./stored-file";
 import type { ComposerAttachments as ComposerAttachmentsState } from "./use-composer-attachments";
-
-const ICONS: Record<string, IconSvgElement> = {
-  [PDF_MEDIA_TYPE]: Pdf01Icon,
-  [DOCUMENT_MEDIA_TYPES.docx]: Doc01Icon,
-  [DOCUMENT_MEDIA_TYPES.odt]: Doc01Icon,
-  [DOCUMENT_MEDIA_TYPES.xlsx]: Xls01Icon,
-  [DOCUMENT_MEDIA_TYPES.ods]: Xls01Icon,
-  [DOCUMENT_MEDIA_TYPES.pptx]: Ppt01Icon,
-  [DOCUMENT_MEDIA_TYPES.odp]: Ppt01Icon,
-};
 
 /** The message's files, inside the composer above the text. */
 export function ComposerAttachments({
@@ -52,7 +36,7 @@ export function ComposerAttachments({
             <AttachmentFile
               key={url}
               name={filename}
-              icon={ICONS[mediaType] ?? File01Icon}
+              icon={getFileIcon(mediaType)}
               onRemove={() => remove(url)}
             />
           ))}

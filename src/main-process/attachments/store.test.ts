@@ -16,7 +16,12 @@ import { closeAppDatabase, getAppDatabase, initializeAppDatabase } from "../db/d
 import { findMatches, readPage } from "../server/assistant/attachment-tools";
 import { toModelMessages } from "../server/chat-model-messages";
 import { downloadAttachments, prepareAttachments } from "./model-attachments";
-import { deleteUnusedAttachments, importAttachment, type ParseDocumentFn } from "./store";
+import {
+  deleteUnusedAttachments,
+  importAttachment,
+  reuseAttachment,
+  type ParseDocumentFn,
+} from "./store";
 
 const testDataDirectory = mkdtempSync(join(tmpdir(), "hanoki-attachments-"));
 const PNG = Buffer.from("\u0089PNG\r\n\u001a\npicture", "latin1");
@@ -89,6 +94,13 @@ describe("importAttachment", () => {
 });
 
 describe("prepareAttachments", () => {
+  it("hands out a stored file again, still marked when it has no text", async () => {
+    const scan = await add("scan.pdf", pdf("scan"));
+    const id = getAttachmentId(scan.url)!;
+    expect(await reuseAttachment(id, "scan.pdf")).toEqual(scan);
+    await expect(reuseAttachment("0".repeat(64), "gone.pdf")).rejects.toThrow("no longer");
+  });
+
   it("sends pictures and PDFs as they are when the model takes them", async () => {
     const files = [await add("a.png", PNG), await add("b.pdf", pdf("hello"))];
     const { messages } = await prepareAttachments(await ask(files), FULL);

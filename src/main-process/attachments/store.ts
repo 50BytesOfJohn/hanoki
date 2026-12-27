@@ -74,8 +74,20 @@ export async function importAttachment(
     .update(data)
     .digest("hex");
   const stored = (await touchStored(id)) ?? (await saveFile(id, filename, detected, data, parse));
+  return toChatAttachment(stored, filename);
+}
+
+/** A stored file for another message. It counts as just used, as its first message may go. */
+export async function reuseAttachment(id: string, name: string): Promise<ChatAttachment> {
+  const filename = toFilename(name);
+  const stored = await touchStored(id);
+  if (!stored) throw AppError.notFound(`“${filename}” is no longer in Hanoki.`);
+  return toChatAttachment(stored, filename);
+}
+
+function toChatAttachment(stored: StoredAttachment, filename: string): ChatAttachment {
   return {
-    url: toAttachmentUrl(id),
+    url: toAttachmentUrl(stored.id),
     mediaType: stored.mediaType,
     filename,
     ...(stored.textLength === 0 ? { hasNoText: true as const } : {}),

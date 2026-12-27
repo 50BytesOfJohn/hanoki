@@ -37,13 +37,14 @@ import {
 } from "@/features/chat/chat-context";
 import { formatBalance } from "@/lib/format-balance";
 import { listProvidersQueryOptions, providerBalanceQueryOptions } from "@/queries/providers";
-import { getAttachmentNames } from "@shared/chat/attachments";
+import { getAttachmentNames, type ChatAttachment } from "@shared/chat/attachments";
 import { REASONING_EFFORT_LABELS, type ReasoningEffort } from "@shared/models/reasoning";
 import { ThisChatWorkflowField, WorkflowsSidebar } from "../workflow/workflows-sidebar";
 import { ShellPortal } from "../shell/shell-slots";
 import { useShellPreferences } from "../shell/shell-store";
+import { FilesSidebar } from "./attachments/files-sidebar";
 import { ChatSettingsSidebar, ChatSystemPromptField } from "./chat-settings-sidebar";
-import { jumpToMessage } from "./jump-to-message";
+import { requestMessageReveal } from "./message-reveal";
 import { ChatMapDialog } from "./modules/graph/chat-map-dialog";
 import { useChatMapOpen } from "./modules/graph/chat-map-store";
 import { getModelLabel } from "./model-picker/model-picker-data";
@@ -56,10 +57,15 @@ import { PinnedSidebar } from "./pinned-sidebar";
 
 /**
  * What belongs to the focused chat but not to its page: the right sidebar (This chat, Pinned,
- * Chat settings or Workflows) and the status bar. Rendered by the chat pane so it reads that pane's chat, and
+ * Files, Chat settings or Workflows) and the status bar. Rendered by the chat pane so it reads that pane's chat, and
  * portalled into the window's slots.
  */
-export function ThisChatSlots() {
+export function ThisChatSlots({
+  onAddFile,
+}: {
+  /** Puts a file from the chat on the message being written. */
+  onAddFile: (file: ChatAttachment) => void;
+}) {
   const rightPanel = useShellPreferences((s) => s.rightPanel);
   return (
     <>
@@ -68,6 +74,8 @@ export function ThisChatSlots() {
           <ChatSettingsSidebar />
         ) : rightPanel === "pinned" ? (
           <PinnedSidebar />
+        ) : rightPanel === "files" ? (
+          <FilesSidebar onAddFile={onAddFile} />
         ) : rightPanel === "workflows" ? (
           <WorkflowsSidebar />
         ) : (
@@ -171,6 +179,7 @@ function ToolsSection() {
 // Every message on the branch: yours with a person, replies with a leaf. A click brings the
 // message onto the page and lights it for a moment; "Back to where you are" returns.
 function MessagesList() {
+  const chatId = useChatId();
   const messages = useChatMessages();
   const isHistoryLoading = useChatIsHistoryLoading();
   const historyError = useChatHistoryError();
@@ -196,10 +205,13 @@ function MessagesList() {
             render={
               <button
                 type="button"
-                onClick={() => {
-                  const back = jumpToMessage(message.id);
-                  setReturnTo((current) => current ?? (back ? () => back : null));
-                }}
+                onClick={() =>
+                  requestMessageReveal({
+                    chatId,
+                    messageId: message.id,
+                    onShown: (goBack) => setReturnTo((current) => current ?? goBack),
+                  })
+                }
               />
             }
           >

@@ -1,4 +1,5 @@
 import {
+  Files01Icon,
   FlowConnectionIcon,
   Link01Icon,
   MessageMultiple02Icon,
@@ -14,7 +15,7 @@ import { useShellPreferences } from "./shell-store";
 
 /**
  * Right rail (DECISIONS.md, Composer round 2): the sidebar toggle, then the panels and tools for
- * the page in front: This chat, Pinned, Chat settings and Workflows. The map opens from This chat. Side chat and
+ * the page in front: This chat, Pinned, Files, Chat settings and Workflows. The map opens from This chat. Side chat and
  * Tools get their buttons with their rounds. A note has one panel, Backlinks. Terminals and
  * workflows have none yet: the toggle stays, disabled, to hold its place.
  */
@@ -56,6 +57,12 @@ export function RightRail() {
             label="Pinned"
             pressed={rightOpen && rightPanel === "pinned"}
             onPressedChange={() => toggleRightPanel("pinned")}
+          />
+          <Toggle
+            icon={Files01Icon}
+            label="Files"
+            pressed={rightOpen && rightPanel === "files"}
+            onPressedChange={() => toggleRightPanel("files")}
           />
           <Toggle
             icon={SlidersHorizontalIcon}

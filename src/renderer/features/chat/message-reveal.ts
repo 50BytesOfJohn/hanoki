@@ -1,6 +1,7 @@
 import * as React from "react";
 import { create } from "zustand";
 
+import { toastManager } from "@/components/ui/toast";
 import {
   useChatGetMessages,
   useChatId,
@@ -8,18 +9,27 @@ import {
   useChatIsInteractionLocked,
   useChatSwitchBranch,
 } from "./chat-context";
-import { jumpWhenShown } from "./jump-to-message";
+
+// Half a second at 60 Hz for a message to be drawn and the page around it to settle.
+const MAX_FRAMES = 30;
 
 interface MessageReveal {
   chatId: string;
   messageId: string;
-  /** A word in it to show, as it is written there. */
+  /** A word in it to show, as it is written there: a long reply can hide it. */
   word?: string;
+  /** "instant" for a chat that may only be opening: there is nowhere to travel from. */
+  behavior?: ScrollBehavior;
+  /** Called once the message is in view, with a way back to where the reader was. */
+  onShown?: (goBack: () => void) => void;
 }
 
 const useMessageReveal = create<{ request: MessageReveal | null }>(() => ({ request: null }));
 
-/** Asks a chat, open or about to open, to bring one of its messages into view. */
+/**
+ * The one way to go to a message: brings it into view and lights it, on whichever branch it is.
+ * The chat may be open or about to open.
+ */
 export function requestMessageReveal(request: MessageReveal): void {
   useMessageReveal.setState({ request });
 }
@@ -37,11 +47,72 @@ export function useAnswerMessageReveal(isActive: boolean): void {
 
   React.useEffect(() => {
     if (!request || !isActive || isHistoryLoading) return;
-    const { messageId, word } = request;
-    const jump = () => jumpWhenShown(messageId, { word, behavior: "instant" });
     useMessageReveal.setState({ request: null });
-    if (getMessages().some((message) => message.id === messageId)) jump();
-    // A reply being written stays in view; its branch can't be left halfway.
-    else if (!isLocked) void switchBranch(messageId).then(jump);
+    const { messageId } = request;
+    // Switching resolves to the newest leaf under a message, so for one already on the branch it
+    // could take the reader off it.
+    if (getMessages().some((message) => message.id === messageId)) {
+      showWhenSettled(request);
+    } else if (isLocked) {
+      // A reply being written stays in view; its branch can't be left halfway.
+      toastManager.add({
+        title: "That message is on another branch",
+        description: "Go to it once the reply or your edit is finished.",
+      });
+    } else {
+      switchBranch(messageId).then(
+        () => showWhenSettled({ ...request, behavior: "instant" }),
+        (error: unknown) =>
+          toastManager.add({
+            type: "error",
+            title: "Couldn't switch to that branch",
+            description: error instanceof Error ? error.message : undefined,
+          }),
+      );
+    }
   }, [getMessages, isActive, isHistoryLoading, isLocked, request, switchBranch]);
+}
+
+/**
+ * Waits for the message to be drawn and the page to stop growing. While it grows, the chat puts
+ * back its own scroll position (`useScrollToBottom`), which would undo the jump.
+ */
+function showWhenSettled(reveal: MessageReveal, frames = MAX_FRAMES, lastHeight = -1): void {
+  requestAnimationFrame(() => {
+    const target = document.querySelector<HTMLElement>(
+      `[data-chat-message-id="${CSS.escape(reveal.messageId)}"]`,
+    );
+    const height = target ? (scrollParent(target)?.scrollHeight ?? 0) : -1;
+    if (target && (height === lastHeight || frames <= 0)) show(target, reveal);
+    else if (frames > 0) showWhenSettled(reveal, frames - 1, height);
+  });
+}
+
+function show(target: HTMLElement, { word, behavior = "smooth", onShown }: MessageReveal): void {
+  const scroller = scrollParent(target);
+  const top = scroller?.scrollTop ?? 0;
+  const place = (word && findElementWithText(target, word)) || target;
+  place.scrollIntoView({ block: "center", behavior });
+  target.animate(
+    [{ backgroundColor: "var(--hk-accent-soft)" }, { backgroundColor: "transparent" }],
+    { duration: 1400, easing: "ease-out" },
+  );
+  onShown?.(() => scroller?.scrollTo({ top, behavior: "smooth" }));
+}
+
+function findElementWithText(root: HTMLElement, text: string): HTMLElement | null {
+  const nodes = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  while (nodes.nextNode()) {
+    const { textContent, parentElement } = nodes.currentNode;
+    if (textContent?.includes(text)) return parentElement;
+  }
+  return null;
+}
+
+function scrollParent(element: HTMLElement): HTMLElement | null {
+  for (let node = element.parentElement; node; node = node.parentElement) {
+    const { overflowY } = getComputedStyle(node);
+    if (overflowY === "auto" || overflowY === "scroll") return node;
+  }
+  return null;
 }

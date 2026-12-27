@@ -2,7 +2,7 @@ import { isAttachmentId, type ChatAttachment } from "@shared/chat/attachments";
 import { IPC_CHANNELS } from "@shared/ipc";
 import { openAttachment } from "../../attachments/open-attachment";
 import { parseInProcess } from "../../attachments/parser";
-import { importAttachment } from "../../attachments/store";
+import { importAttachment, reuseAttachment } from "../../attachments/store";
 import type { IpcHandlerContext } from "../core/context";
 import { AppError } from "../core/errors";
 import { registerInvokeHandler } from "../core/register-invoke-handler";
@@ -12,6 +12,11 @@ function parseName(input: unknown): string {
     throw AppError.badRequest("File name must be a string of 1-1024 characters.");
   }
   return input;
+}
+
+function parseStoredFile([id, name]: unknown[]): [string, string] {
+  if (!isAttachmentId(id)) throw AppError.badRequest("Invalid attachment.");
+  return [id, parseName(name)];
 }
 
 export function registerAttachmentsIpcModule(
@@ -29,12 +34,15 @@ export function registerAttachmentsIpcModule(
     handler: (_context, _event, name, data) => importAttachment(name, data, parseInProcess),
   });
 
+  registerInvokeHandler<[string, string], ChatAttachment>(context, registeredChannels, {
+    channel: IPC_CHANNELS.attachments.reuse,
+    parseArgs: parseStoredFile,
+    handler: (_context, _event, id, name) => reuseAttachment(id, name),
+  });
+
   registerInvokeHandler<[string, string], void>(context, registeredChannels, {
     channel: IPC_CHANNELS.attachments.open,
-    parseArgs: ([id, name]) => {
-      if (!isAttachmentId(id)) throw AppError.badRequest("Invalid attachment.");
-      return [id, parseName(name)];
-    },
+    parseArgs: parseStoredFile,
     handler: (_context, _event, id, name) => openAttachment(id, name),
   });
 }

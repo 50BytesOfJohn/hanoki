@@ -1,5 +1,5 @@
 import * as React from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 
 import { LeafIcon, UserIcon } from "@hugeicons/core-free-icons";
 
@@ -13,17 +13,10 @@ import {
 } from "@hanoki/ui/components/dialog";
 import { Empty } from "@hanoki/ui/components/empty";
 import { Spinner } from "@hanoki/ui/components/spinner";
-import { messagesApi } from "@/api/messages";
-import { useChatStore } from "@/stores/chat-store";
-import {
-  CURRENT_BRANCH_QUERY_KEY,
-  getAllChatMessagesQueryOptions,
-  getChatMessagesQueryOptions,
-} from "@/queries/chats";
+import { getAllChatMessagesQueryOptions } from "@/queries/chats";
 import { getItemQueryOptions } from "@/queries/items";
-import { queryKeys } from "@/queries/keys";
-import { useChatId } from "../../chat-context";
-import { jumpWhenShown } from "../../jump-to-message";
+import { useChatId, useChatMessages } from "../../chat-context";
+import { requestMessageReveal } from "../../message-reveal";
 import { useChatMapOpen } from "./chat-map-store";
 
 const LazyChatGraphCanvas = React.lazy(() =>
@@ -32,8 +25,8 @@ const LazyChatGraphCanvas = React.lazy(() =>
 
 /**
  * The chat's map (DECISIONS.md, Dialogs): a large dialog over the window, so the chat keeps its
- * scroll and draft. Clicking a message switches to its branch if needed, closes the map and brings
- * the message onto the page. The canvas is restyled on hk tokens; its own round may redraw it.
+ * scroll and draft. Clicking a message closes the map and brings the message onto the page,
+ * switching to its branch if needed. The canvas is restyled on hk tokens; its own round may redraw it.
  */
 export function ChatMapDialog() {
   const chatId = useChatId();
@@ -57,44 +50,22 @@ export function ChatMapDialog() {
 }
 
 function ChatMap({ chatId, onDone }: { chatId: string; onDone: () => void }) {
-  const queryClient = useQueryClient();
   const allMessages = useQuery(getAllChatMessagesQueryOptions(chatId));
-  const branch = useQuery(getChatMessagesQueryOptions(chatId, null));
-  const branchMessages = branch.data ?? [];
-  const activeMessageIds = React.useMemo(
-    () => new Set(branchMessages.map((message) => message.id)),
-    [branchMessages],
-  );
-
-  const switchBranch = useMutation({
-    mutationFn: (messageId: string) => messagesApi.switchBranch(chatId, messageId),
-    onSuccess: (messages) => {
-      queryClient.setQueryData(
-        queryKeys.chats.messages(chatId, CURRENT_BRANCH_QUERY_KEY),
-        messages,
-      );
-      const chatSession = useChatStore.getState().chatEntries.get(chatId);
-      if (chatSession) chatSession.messages = messages;
-    },
-  });
+  // The chat's own messages change with every streamed word; the map only follows which they are.
+  const branchKey = useChatMessages()
+    .map((message) => message.id)
+    .join("\n");
+  const branchIds = React.useMemo(() => branchKey.split("\n").filter(Boolean), [branchKey]);
+  const activeMessageIds = React.useMemo(() => new Set(branchIds), [branchIds]);
 
   const openMessage = (messageId: string) => {
-    if (activeMessageIds.has(messageId)) {
-      onDone();
-      jumpWhenShown(messageId);
-      return;
-    }
-    switchBranch.mutate(messageId, {
-      onSuccess: () => {
-        onDone();
-        jumpWhenShown(messageId);
-      },
-    });
+    onDone();
+    requestMessageReveal({ chatId, messageId });
   };
 
-  const error = allMessages.error ?? branch.error ?? switchBranch.error;
+  const { error } = allMessages;
   if (error) return <MapNote>The map couldn't load. {error.message}</MapNote>;
-  if (allMessages.isLoading || branch.isLoading) return <MapNote busy />;
+  if (allMessages.isLoading) return <MapNote busy />;
   if (!allMessages.data?.length) {
     return (
       <div className="grid h-full p-6">
@@ -112,7 +83,7 @@ function ChatMap({ chatId, onDone }: { chatId: string; onDone: () => void }) {
         focusMessageId={null}
         messages={allMessages.data}
         onSelectBranch={openMessage}
-        selectedMessageId={branchMessages.at(-1)?.id ?? null}
+        selectedMessageId={branchIds.at(-1) ?? null}
       />
     </React.Suspense>
   );

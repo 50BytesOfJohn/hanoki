@@ -58,6 +58,7 @@ import {
   updateChatQueue,
   useChatQueue,
 } from "@/stores/chat-queue-store";
+import type { ChatAttachment } from "@shared/chat/attachments";
 import { createComposerMessageParts } from "@shared/chat/composer-message";
 import { createUuidV7 } from "@shared/uuidv7";
 import {
@@ -177,15 +178,17 @@ export function ActiveChatView({ chatId }: { chatId: string }) {
       enabledModelIds={enabledModelIds}
     >
       <ActiveChatContent />
-      <FocusedChatSlots />
     </ChatContextProvider>
   );
 }
 
 // Only the focused pane fills the window's This chat sidebar and status bar.
-function FocusedChatSlots() {
-  return useIsActiveChatPane() ? <ThisChatSlots /> : null;
-}
+// Memoized, so typing in the composer doesn't draw them again.
+const FocusedChatSlots = React.memo(function FocusedChatSlots(
+  props: React.ComponentProps<typeof ThisChatSlots>,
+) {
+  return useIsActiveChatPane() ? <ThisChatSlots {...props} /> : null;
+});
 
 function ActiveChatContent() {
   const chatId = useChatId();
@@ -405,6 +408,15 @@ function ActiveChatContent() {
   const focusComposer = React.useCallback(() => {
     requestAnimationFrame(() => composerEditorRef.current?.commands.focus("end"));
   }, []);
+
+  const { addStored } = files;
+  const addStoredFile = React.useCallback(
+    (file: ChatAttachment) => {
+      void addStored(file);
+      focusComposer();
+    },
+    [addStored, focusComposer],
+  );
 
   const endQueueEdit = React.useCallback(() => {
     const edit = queueEditRef.current;
@@ -655,6 +667,7 @@ function ActiveChatContent() {
 
   return (
     <ChatScrollToBottomProvider scrollToBottom={scrollToBottom}>
+      <FocusedChatSlots onAddFile={addStoredFile} />
       {/* A container, so the workflow sidebar reacts to this pane's width, not the window's. */}
       <div className="@container/chat relative flex min-h-0 flex-1" {...dropProps}>
         {isDragging ? (

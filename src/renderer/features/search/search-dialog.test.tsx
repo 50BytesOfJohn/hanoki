@@ -257,6 +257,7 @@ describe("SearchDialog", () => {
       chatId: "chat-1",
       messageId: "message-1",
       word: "harbour",
+      behavior: "instant",
     });
   });
 

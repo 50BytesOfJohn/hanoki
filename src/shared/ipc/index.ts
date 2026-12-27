@@ -92,6 +92,7 @@ export const IPC_CHANNELS = {
   },
   attachments: {
     import: "attachments:import",
+    reuse: "attachments:reuse",
     open: "attachments:open",
   },
   messages: {
@@ -838,6 +839,8 @@ export interface IpcApi {
   cloneChat: (chatId: string) => Promise<ChatInfo>;
   /** Stores a file and reads its text; rejects with what to tell the user when it can't. */
   importAttachment: (name: string, data: ArrayBuffer) => Promise<ChatAttachment>;
+  /** A stored file, ready to go on another message. */
+  reuseAttachment: (id: string, name: string) => Promise<ChatAttachment>;
   /** Opens a copy in the system's app for that kind of file. */
   openAttachment: (id: string, name: string) => Promise<void>;
   exportChat: (chatId: string, format: ChatExportFormat) => Promise<ChatExportResult>;

@@ -1,5 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import { LeafIcon, PinIcon, UserIcon } from "@hugeicons/core-free-icons";
+import {
+  Attachment01Icon,
+  File01Icon,
+  LeafIcon,
+  PinIcon,
+  UserIcon,
+} from "@hugeicons/core-free-icons";
 import { Empty } from "@hanoki/ui/components/empty";
 import {
   Panel,
@@ -50,6 +56,10 @@ export function NewTabSidebar({
           {rightPanel === "pinned" ? (
             <Empty icons={[LeafIcon, PinIcon]} title="Nothing pinned yet">
               Pin a reply to keep its branch here.
+            </Empty>
+          ) : rightPanel === "files" ? (
+            <Empty icons={[Attachment01Icon, File01Icon]} title="No files yet">
+              Files you add to messages are kept here.
             </Empty>
           ) : rightPanel === "workflows" ? (
             <WorkflowField settings={settings} />

@@ -1,6 +1,10 @@
 import * as React from "react";
-import { MAX_ATTACHMENTS_PER_MESSAGE, type ChatAttachment } from "@shared/chat/attachments";
-import { MAX_ATTACHMENT_BYTES } from "@shared/chat/attachments";
+import {
+  getAttachmentId,
+  MAX_ATTACHMENT_BYTES,
+  MAX_ATTACHMENTS_PER_MESSAGE,
+  type ChatAttachment,
+} from "@shared/chat/attachments";
 
 import { attachmentsApi } from "@/api/attachments";
 import { toastManager } from "@/components/ui/toast";
@@ -12,6 +16,11 @@ const NO_ATTACHMENTS: ChatAttachment[] = [];
 interface PendingFile {
   key: string;
   name: string;
+}
+
+interface IncomingFile {
+  name: string;
+  load: () => Promise<ChatAttachment>;
 }
 
 /**
@@ -46,8 +55,8 @@ export function useComposerAttachments(ownerId: string) {
     [ownerId, setEdit],
   );
 
-  const add = React.useCallback(
-    async (files: readonly File[]) => {
+  const addAll = React.useCallback(
+    async (files: readonly IncomingFile[]) => {
       const room = MAX_ATTACHMENTS_PER_MESSAGE - get().length - pendingCountRef.current;
       const accepted = files.slice(0, Math.max(0, room));
       if (accepted.length < files.length) {
@@ -58,22 +67,14 @@ export function useComposerAttachments(ownerId: string) {
       }
       if (accepted.length === 0) return;
 
-      const batch = accepted.map((file) => ({ key: crypto.randomUUID(), name: file.name }));
+      const batch = accepted.map(({ name }) => ({ key: crypto.randomUUID(), name }));
       pendingCountRef.current += batch.length;
       setPending((current) => [...current, ...batch]);
       useWorkspaceStore.getState().keepItem(ownerId);
       // One at a time, so they stay in order and a pile of big files doesn't fill the memory.
       for (const [index, file] of accepted.entries()) {
         try {
-          if (file.size > MAX_ATTACHMENT_BYTES) {
-            throw new Error(
-              `“${file.name}” is larger than ${MAX_ATTACHMENT_BYTES / 1024 ** 2} MB.`,
-            );
-          }
-          const attachment = await attachmentsApi.importAttachment(
-            file.name,
-            await readFileForAttachment(file),
-          );
+          const attachment = await file.load();
           const current = get();
           if (!current.some(({ url }) => url === attachment.url)) set([...current, attachment]);
         } catch (error) {
@@ -91,6 +92,22 @@ export function useComposerAttachments(ownerId: string) {
     [get, ownerId, set],
   );
 
+  const add = React.useCallback(
+    (files: readonly File[]) =>
+      addAll(files.map((file) => ({ name: file.name, load: () => importFile(file) }))),
+    [addAll],
+  );
+
+  /** Adds a file Hanoki already has, from an earlier message. */
+  const addStored = React.useCallback(
+    async ({ url, filename }: ChatAttachment) => {
+      const id = getAttachmentId(url);
+      if (!id || get().some((attachment) => attachment.url === url)) return;
+      await addAll([{ name: filename, load: () => attachmentsApi.reuseAttachment(id, filename) }]);
+    },
+    [addAll, get],
+  );
+
   const remove = React.useCallback(
     (url: string) => set(get().filter((attachment) => attachment.url !== url)),
     [get, set],
@@ -101,6 +118,7 @@ export function useComposerAttachments(ownerId: string) {
     /** Files still being read. A message waits for them. */
     pending,
     add,
+    addStored,
     remove,
     clear: React.useCallback(() => set([]), [set]),
     /** Shows a queued message's files instead of the draft's; null goes back to the draft. */
@@ -109,6 +127,13 @@ export function useComposerAttachments(ownerId: string) {
 }
 
 export type ComposerAttachments = ReturnType<typeof useComposerAttachments>;
+
+async function importFile(file: File): Promise<ChatAttachment> {
+  if (file.size > MAX_ATTACHMENT_BYTES) {
+    throw new Error(`“${file.name}” is larger than ${MAX_ATTACHMENT_BYTES / 1024 ** 2} MB.`);
+  }
+  return attachmentsApi.importAttachment(file.name, await readFileForAttachment(file));
+}
 
 /** Electron puts the channel and the error's name before what the main process said. */
 function getMessage(error: unknown): string {

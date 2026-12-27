@@ -6,11 +6,12 @@ import type { ItemType } from "@shared/ipc";
 export type ActivityType = "all" | ItemType;
 
 /** What the right sidebar shows for the page in front. */
-export type RightPanel = "this-chat" | "pinned" | "chat-settings" | "workflows";
+export type RightPanel = "this-chat" | "pinned" | "files" | "chat-settings" | "workflows";
 
 export const RIGHT_PANEL_NAMES: Record<RightPanel, string> = {
   "this-chat": "This chat",
   pinned: "Pinned",
+  files: "Files",
   "chat-settings": "Chat settings",
   workflows: "Workflows",
 };
@@ -25,6 +26,9 @@ interface ShellPreferences {
   /** Its rail button: opens the sidebar on that panel, or closes it if the panel is showing. */
   toggleRightPanel: (panel: RightPanel) => void;
   showRightPanel: (panel: RightPanel) => void;
+  /** Files lists every branch of the chat, not only the one you are on. */
+  filesFromAllBranches: boolean;
+  setFilesFromAllBranches: (all: boolean) => void;
   /** Search (⌘K): not remembered. */
   searchOpen: boolean;
   setSearchOpen: (open: boolean) => void;
@@ -49,6 +53,8 @@ export const useShellPreferences = create<ShellPreferences>()(
             : { rightOpen: true, rightPanel: panel },
         ),
       showRightPanel: (rightPanel) => set({ rightOpen: true, rightPanel }),
+      filesFromAllBranches: false,
+      setFilesFromAllBranches: (filesFromAllBranches) => set({ filesFromAllBranches }),
       searchOpen: false,
       setSearchOpen: (searchOpen) => set({ searchOpen }),
       activityType: "all",
@@ -57,10 +63,11 @@ export const useShellPreferences = create<ShellPreferences>()(
     {
       name: "shell-preferences",
       version: 1,
-      partialize: ({ leftOpen, rightOpen, rightPanel, activityType }) => ({
+      partialize: ({ leftOpen, rightOpen, rightPanel, filesFromAllBranches, activityType }) => ({
         leftOpen,
         rightOpen,
         rightPanel,
+        filesFromAllBranches,
         activityType,
       }),
     },

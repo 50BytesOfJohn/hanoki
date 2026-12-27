@@ -203,7 +203,7 @@ function SearchCommand({
     if (match?.messageId) {
       const { messageId, excerpt, ranges } = match;
       const word = ranges[0] ? excerpt.slice(...ranges[0]) : undefined;
-      requestMessageReveal({ chatId: id, messageId, word });
+      requestMessageReveal({ chatId: id, messageId, word, behavior: "instant" });
     }
     onDone(entry);
   };
