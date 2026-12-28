@@ -20,6 +20,7 @@ import { Stack } from "@hanoki/ui/components/stack";
 
 import { SystemPromptField, TemperatureField } from "@/features/chat/chat-settings-sidebar";
 import { ModelField, ThinkingField } from "@/features/chat/this-chat-sidebar";
+import { ToolsFields } from "@/features/chat/tools-sidebar";
 import { ShellPortal } from "@/features/shell/shell-slots";
 import { RIGHT_PANEL_NAMES, useShellPreferences } from "@/features/shell/shell-store";
 import { useWorkspaceStore } from "@/features/workspace/store";
@@ -63,6 +64,13 @@ export function NewTabSidebar({
             </Empty>
           ) : rightPanel === "workflows" ? (
             <WorkflowField settings={settings} />
+          ) : rightPanel === "tools" ? (
+            <ToolsFields
+              settings={chosen}
+              onChange={update}
+              onAllowAll={() => update({ toolApprovalMode: "allow-all" })}
+              onAskBeforeActions={() => update({ toolApprovalMode: "ask" })}
+            />
           ) : rightPanel === "chat-settings" ? (
             <Stack gap="section">
               {systemPrompt}

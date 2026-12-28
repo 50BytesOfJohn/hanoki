@@ -23,6 +23,7 @@ import { resolveChatTools } from "@shared/chat/tool-groups";
 import { toolSettingsQueryOptions } from "@/queries/settings";
 import { listWorkflowsQueryOptions } from "@/queries/workflows";
 import { useWorkspaceStore } from "../workspace/store";
+import { CHAT_TOOLS } from "./chat-tools";
 import { MentionItemsMenu } from "./mention-context";
 import type { useSumiPromptActions } from "./sumi-prompt-action";
 
@@ -108,38 +109,17 @@ export function ComposerPlusMenu({
           <MenuSub>
             <MenuSubTrigger>Tools</MenuSubTrigger>
             <MenuSubContent>
-              <MenuCheckboxItem
-                value="web"
-                checked={tools?.web ?? false}
-                disabled={isSaving || !tools}
-                onCheckedChange={(checked) => onChange({ webEnabled: checked })}
-              >
-                Web
-              </MenuCheckboxItem>
-              <MenuCheckboxItem
-                value="files"
-                checked={tools?.files ?? false}
-                disabled={isSaving || !tools}
-                onCheckedChange={(checked) => onChange({ filesEnabled: checked })}
-              >
-                Files
-              </MenuCheckboxItem>
-              <MenuCheckboxItem
-                value="hanoki"
-                checked={tools?.hanoki ?? false}
-                disabled={isSaving || !tools}
-                onCheckedChange={(checked) => onChange({ hanokiEnabled: checked })}
-              >
-                Hanoki
-              </MenuCheckboxItem>
-              <MenuCheckboxItem
-                value="terminal"
-                checked={tools?.terminal ?? false}
-                disabled={isSaving || !tools}
-                onCheckedChange={(checked) => onChange({ terminalEnabled: checked })}
-              >
-                Terminal
-              </MenuCheckboxItem>
+              {CHAT_TOOLS.map(({ group, label, toInput }) => (
+                <MenuCheckboxItem
+                  key={group}
+                  value={group}
+                  checked={tools?.[group] ?? false}
+                  disabled={isSaving || !tools}
+                  onCheckedChange={(checked) => onChange(toInput(checked))}
+                >
+                  {label}
+                </MenuCheckboxItem>
+              ))}
               <MenuSeparator />
               <MenuRadioGroup
                 value={approvalMode}

@@ -6,13 +6,14 @@ import type { ItemType } from "@shared/ipc";
 export type ActivityType = "all" | ItemType;
 
 /** What the right sidebar shows for the page in front. */
-export type RightPanel = "this-chat" | "pinned" | "files" | "chat-settings" | "workflows";
+export type RightPanel = "this-chat" | "pinned" | "files" | "chat-settings" | "tools" | "workflows";
 
 export const RIGHT_PANEL_NAMES: Record<RightPanel, string> = {
   "this-chat": "This chat",
   pinned: "Pinned",
   files: "Files",
   "chat-settings": "Chat settings",
+  tools: "Tools and MCP",
   workflows: "Workflows",
 };
 

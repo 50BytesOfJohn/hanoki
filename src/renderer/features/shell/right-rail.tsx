@@ -6,6 +6,7 @@ import {
   PinIcon,
   LayoutAlignRightIcon,
   SlidersHorizontalIcon,
+  ToolsIcon,
 } from "@hugeicons/core-free-icons";
 import { Island, Rail } from "@hanoki/ui/components/island";
 import { Toggle } from "@hanoki/ui/components/toggle";
@@ -15,9 +16,10 @@ import { useShellPreferences } from "./shell-store";
 
 /**
  * Right rail (DECISIONS.md, Composer round 2): the sidebar toggle, then the panels and tools for
- * the page in front: This chat, Pinned, Files, Chat settings and Workflows. The map opens from This chat. Side chat and
- * Tools get their buttons with their rounds. A note has one panel, Backlinks. Terminals and
- * workflows have none yet: the toggle stays, disabled, to hold its place.
+ * the page in front. What is in the chat comes first (This chat, Pinned, Files), then how it runs
+ * (Tools and MCP, Workflows, Chat settings). The map opens from This chat. Side chat gets its button
+ * with its round. A note has one panel, Backlinks. Terminals and workflows have none yet: the toggle
+ * stays, disabled, to hold its place.
  */
 export function RightRail() {
   const { kind, panelName, isOpen: rightOpen } = useRightSidebar();
@@ -65,17 +67,23 @@ export function RightRail() {
             onPressedChange={() => toggleRightPanel("files")}
           />
           <Toggle
-            icon={SlidersHorizontalIcon}
-            label="Chat settings"
-            shortcut="mod+shift+s"
-            pressed={rightOpen && rightPanel === "chat-settings"}
-            onPressedChange={() => toggleRightPanel("chat-settings")}
+            icon={ToolsIcon}
+            label="Tools and MCP"
+            pressed={rightOpen && rightPanel === "tools"}
+            onPressedChange={() => toggleRightPanel("tools")}
           />
           <Toggle
             icon={FlowConnectionIcon}
             label="Workflows"
             pressed={rightOpen && rightPanel === "workflows"}
             onPressedChange={() => toggleRightPanel("workflows")}
+          />
+          <Toggle
+            icon={SlidersHorizontalIcon}
+            label="Chat settings"
+            shortcut="mod+shift+s"
+            pressed={rightOpen && rightPanel === "chat-settings"}
+            onPressedChange={() => toggleRightPanel("chat-settings")}
           />
         </Island>
       ) : kind === "note" ? (

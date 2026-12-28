@@ -54,11 +54,12 @@ import {
   type ChatModelSelection,
 } from "./model-picker/use-chat-model-selection";
 import { PinnedSidebar } from "./pinned-sidebar";
+import { ToolsSidebar } from "./tools-sidebar";
 
 /**
  * What belongs to the focused chat but not to its page: the right sidebar (This chat, Pinned,
- * Files, Chat settings or Workflows) and the status bar. Rendered by the chat pane so it reads that pane's chat, and
- * portalled into the window's slots.
+ * Files, Chat settings, Tools and MCP or Workflows) and the status bar. Rendered by the chat pane
+ * so it reads that pane's chat, and portalled into the window's slots.
  */
 export function ThisChatSlots({
   onAddFile,
@@ -76,6 +77,8 @@ export function ThisChatSlots({
           <PinnedSidebar />
         ) : rightPanel === "files" ? (
           <FilesSidebar onAddFile={onAddFile} />
+        ) : rightPanel === "tools" ? (
+          <ToolsSidebar />
         ) : rightPanel === "workflows" ? (
           <WorkflowsSidebar />
         ) : (

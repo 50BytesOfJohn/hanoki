@@ -105,8 +105,8 @@ export function ToolsSection() {
           />
         ))}
         <SettingsMessage>
-          A chat can turn each one on or off for itself, in the + menu beside the message box. A
-          chat that has done so keeps its own choice.
+          A chat can turn each one on or off for itself, in the + menu beside the message box or in
+          its Tools and MCP sidebar. A chat that has done so keeps its own choice.
         </SettingsMessage>
       </SettingsGroup>
 
