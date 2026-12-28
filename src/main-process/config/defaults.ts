@@ -1,4 +1,5 @@
 import type { AppConfig } from "./types";
+import { DEFAULT_TOOL_DEFAULTS } from "@shared/chat/tool-groups";
 import { DEFAULT_TRANSLATION_LANGUAGE_CODES } from "@shared/sumi/translation";
 
 export const DEFAULT_CONFIG: AppConfig = {
@@ -30,6 +31,7 @@ export const DEFAULT_CONFIG: AppConfig = {
     },
   },
   tools: {
+    defaults: { ...DEFAULT_TOOL_DEFAULTS },
     terminal: {
       // Approve each call by default: this grants unsandboxed shell access.
       mode: "ask",

@@ -9,6 +9,7 @@ import type { NotesFolderExportResult, NotesFolderImportResult } from "../markdo
 import type { PinnedBranchSummary } from "../chat/pinned-branch";
 import type { TiptapDocument } from "../tiptap/document";
 import type { ApprovalToolName, ToolApprovalMode } from "../chat/tool-approval";
+import type { ToolDefaults } from "../chat/tool-groups";
 import type { WorkflowGraph, WorkflowModelOverride } from "../workflow/graph";
 import type { WorkspaceAvatar } from "../workspace/workspace-avatar";
 
@@ -32,6 +33,7 @@ export const IPC_CHANNELS = {
     updateSumi: "settings:updateSumi",
     getTools: "settings:getTools",
     updateTerminalTool: "settings:updateTerminalTool",
+    updateToolDefaults: "settings:updateToolDefaults",
     setCanvasMaterial: "settings:setCanvasMaterial",
     pickTerminalWorkingDirectory: "settings:pickTerminalWorkingDirectory",
   },
@@ -264,8 +266,8 @@ export interface SumiSettingsUpdateInput {
  * - `ask`: every call waits for approval in the chat.
  * - `always`: calls run without asking.
  *
- * There is no off switch: a chat only gets the tool when it opts in via the
- * tools menu or an @Terminal mention, so that is already the on/off control.
+ * Covers commands and files on this computer, in every chat. Whether a chat has
+ * the tools at all is up to `ToolDefaults` and the chat's own switches.
  */
 export type TerminalToolMode = "ask" | "always";
 
@@ -286,6 +288,7 @@ export interface TerminalToolSettingsUpdateInput {
 
 export interface ToolSettings {
   terminal: TerminalToolSettings;
+  defaults: ToolDefaults;
 }
 
 export type ContextMenuCommand =
@@ -448,7 +451,9 @@ export interface ChatSettings {
   modelId?: string | null;
   systemPrompt?: string | null;
   modelConfig?: ChatModelConfig;
+  /** Tool switches; an unset one follows the app-wide default. See `resolveChatTools`. */
   webEnabled?: boolean;
+  filesEnabled?: boolean;
   hanokiEnabled?: boolean;
   terminalEnabled?: boolean;
   /** Unset means "ask". See `decideToolApproval`. */
@@ -479,6 +484,7 @@ export interface ChatSettingsUpdateInput {
     reasoningEffort?: ReasoningEffort | null;
   };
   webEnabled?: boolean;
+  filesEnabled?: boolean;
   hanokiEnabled?: boolean;
   terminalEnabled?: boolean;
   toolApprovalMode?: ToolApprovalMode;
@@ -786,6 +792,7 @@ export interface IpcApi {
   updateTerminalToolSettings: (
     input: TerminalToolSettingsUpdateInput,
   ) => Promise<TerminalToolSettings>;
+  updateToolDefaults: (input: Partial<ToolDefaults>) => Promise<ToolDefaults>;
   /** Opens a native folder picker. Resolves to null when the user cancels. */
   canvasMaterialsSupported: boolean;
   setCanvasMaterial: (material: import("../canvas").CanvasMaterial) => Promise<void>;

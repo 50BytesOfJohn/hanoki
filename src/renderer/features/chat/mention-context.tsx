@@ -4,6 +4,7 @@ import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import type { MentionNodeAttrs } from "@tiptap/extension-mention";
 import type { SuggestionKeyDownProps, SuggestionProps } from "@tiptap/suggestion";
 import {
+  FileEmpty02Icon,
   Globe02Icon,
   TerminalIcon,
   Database02Icon,
@@ -22,6 +23,7 @@ import type { AttachedItemKind } from "@shared/chat/attached-items";
 import type { ChatTreeFolderNode, ChatTreeSnapshot, ItemInfo } from "@shared/ipc";
 import {
   CHAT_TOOL_LABELS,
+  FILES_TOOL_ID,
   HANOKI_TOOL_ID,
   TERMINAL_TOOL_ID,
   WEB_TOOL_ID,
@@ -54,6 +56,12 @@ const TOOL_PICKER_ITEMS: ToolPickerItem[] = [
     icon: Globe02Icon,
   },
   {
+    id: FILES_TOOL_ID,
+    label: CHAT_TOOL_LABELS[FILES_TOOL_ID],
+    description: "Files on this computer",
+    icon: FileEmpty02Icon,
+  },
+  {
     id: HANOKI_TOOL_ID,
     label: CHAT_TOOL_LABELS[HANOKI_TOOL_ID],
     description: "Workspace data",
@@ -62,7 +70,7 @@ const TOOL_PICKER_ITEMS: ToolPickerItem[] = [
   {
     id: TERMINAL_TOOL_ID,
     label: CHAT_TOOL_LABELS[TERMINAL_TOOL_ID],
-    description: "Commands & files",
+    description: "Commands",
     icon: TerminalIcon,
   },
 ];

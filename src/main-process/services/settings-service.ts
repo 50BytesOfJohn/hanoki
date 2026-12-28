@@ -5,6 +5,7 @@ import {
   normalizeTranslationPrompt,
 } from "@shared/sumi/translation";
 import { isReasoningEffort } from "@shared/models/reasoning";
+import { DEFAULT_TOOL_DEFAULTS, type ToolDefaults, type ToolGroup } from "@shared/chat/tool-groups";
 import { DEFAULT_CONFIG } from "../config/defaults";
 import { getConfig, updateConfig } from "../config";
 import {
@@ -57,6 +58,7 @@ export interface SettingsService {
   updateSumiSettings(input: SumiSettingsUpdateInput): SumiSettings;
   getToolSettings(): ToolSettings;
   updateTerminalToolSettings(input: TerminalToolSettingsUpdateInput): TerminalToolSettings;
+  updateToolDefaults(input: Partial<ToolDefaults>): ToolDefaults;
 }
 
 export function createSettingsService(): SettingsService {
@@ -103,7 +105,7 @@ export function createSettingsService(): SettingsService {
       return next;
     },
     getToolSettings() {
-      return { terminal: readTerminalToolSettings() };
+      return { terminal: readTerminalToolSettings(), defaults: readToolDefaults() };
     },
     updateTerminalToolSettings(input) {
       const current = readTerminalToolSettings();
@@ -127,6 +129,11 @@ export function createSettingsService(): SettingsService {
       updateConfig({ tools: { terminal: { mode, workingDirectory } } });
 
       return { mode, workingDirectory, shell: getShellDisplayName() };
+    },
+    updateToolDefaults(input) {
+      const defaults = { ...readToolDefaults(), ...input };
+      updateConfig({ tools: { defaults } });
+      return defaults;
     },
     getSumiSettings() {
       return readSumiSettings();
@@ -266,6 +273,18 @@ export function readTerminalToolSettings(): TerminalToolSettings {
     workingDirectory:
       configured && isExistingDirectory(configured) ? configured : getDefaultWorkingDirectory(),
     shell: getShellDisplayName(),
+  };
+}
+
+export function readToolDefaults(): ToolDefaults {
+  const config = getConfig().tools?.defaults;
+  const read = (group: ToolGroup) =>
+    typeof config?.[group] === "boolean" ? config[group] : DEFAULT_TOOL_DEFAULTS[group];
+  return {
+    web: read("web"),
+    files: read("files"),
+    terminal: read("terminal"),
+    hanoki: read("hanoki"),
   };
 }
 

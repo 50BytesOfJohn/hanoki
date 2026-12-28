@@ -10,6 +10,7 @@ import {
   Database02Icon,
   Delete02Icon,
   DatabaseSearchIcon,
+  Download04Icon,
   PencilEdit01Icon,
   FileEmpty02Icon,
   StickyNote03Icon,
@@ -22,6 +23,7 @@ import {
   SourceCodeIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+import { diffWordsWithSpace } from "diff";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -487,6 +489,74 @@ function TerminalWriteFileDetails({ input, output }: { input: unknown; output: u
   );
 }
 
+interface FileEdit {
+  oldText: string;
+  newText: string;
+}
+
+function getFileEdits(input: unknown): FileEdit[] {
+  return getRecordArray(input, "edits").flatMap((edit) =>
+    typeof edit.oldText === "string" && typeof edit.newText === "string"
+      ? [{ oldText: edit.oldText, newText: edit.newText }]
+      : [],
+  );
+}
+
+/** One passage with what goes struck through and what comes underlined, word by word. */
+function FileEditDiff({ edit, label }: { edit: FileEdit; label: string }) {
+  const changes = React.useMemo(() => diffWordsWithSpace(edit.oldText, edit.newText), [edit]);
+  return (
+    <ToolCode label={label} value={edit.newText}>
+      {/* One block: the code block lays out its children as separate lines. */}
+      <div>
+        {changes.map((change, index) =>
+          change.removed ? (
+            <del key={index} className="text-muted-foreground">
+              {change.value}
+            </del>
+          ) : change.added ? (
+            <ins key={index} className="font-semibold underline underline-offset-2">
+              {change.value}
+            </ins>
+          ) : (
+            <span key={index}>{change.value}</span>
+          ),
+        )}
+      </div>
+    </ToolCode>
+  );
+}
+
+function TerminalEditFileDetails({ input, output }: { input: unknown; output: unknown }) {
+  const filePath = shortenPath(getStringField(output, "path") ?? getStringField(input, "path"));
+  const edits = React.useMemo(() => getFileEdits(input), [input]);
+  return (
+    <>
+      {filePath ? <p className="font-mono text-xs break-all">{filePath}</p> : null}
+      {edits.map((edit, index) => (
+        <FileEditDiff
+          key={index}
+          edit={edit}
+          label={edits.length === 1 ? "Change" : `Change ${index + 1} of ${edits.length}`}
+        />
+      ))}
+    </>
+  );
+}
+
+function TerminalDownloadFileDetails({ input, output }: { input: unknown; output: unknown }) {
+  const url = getStringField(output, "url") ?? getStringField(input, "url");
+  const filePath = shortenPath(getStringField(output, "path") ?? getStringField(input, "path"));
+  const bytes = getNumberField(output, "bytes");
+  return (
+    <>
+      {url ? <ToolCode label="From" value={url} /> : null}
+      {filePath ? <ToolCode label="Save as" value={filePath} /> : null}
+      {bytes === null ? null : <p>{bytes.toLocaleString()} bytes saved</p>}
+    </>
+  );
+}
+
 // --- Generic fallback details ---
 
 function hasDetailValue(value: unknown): boolean {
@@ -599,6 +669,33 @@ const TOOL_CONFIGS: Record<string, ToolMarkerConfig> = {
     },
     errorLabel: "Writing the file failed",
     Details: TerminalWriteFileDetails,
+  },
+  terminalEditFile: {
+    icon: PencilEdit01Icon,
+    pendingLabel: (input) => {
+      const filePath = shortenPath(getStringField(input, "path"));
+      return filePath ? `Editing ${filePath}…` : "Editing a file…";
+    },
+    doneLabel: (input) => {
+      const filePath = shortenPath(getStringField(input, "path"));
+      return filePath ? `Edited ${filePath}` : "Edited a file";
+    },
+    errorLabel: "Editing the file failed",
+    description: (output) => countLabel(getNumberField(output, "edits") ?? 0, "change", "changes"),
+    Details: TerminalEditFileDetails,
+  },
+  terminalDownloadFile: {
+    icon: Download04Icon,
+    pendingLabel: (input) => {
+      const hostname = getHostname(getStringField(input, "url"));
+      return hostname ? `Downloading a file from ${hostname}…` : "Downloading a file…";
+    },
+    doneLabel: (input) => {
+      const filePath = shortenPath(getStringField(input, "path"));
+      return filePath ? `Downloaded ${filePath}` : "Downloaded a file";
+    },
+    errorLabel: "The download failed",
+    Details: TerminalDownloadFileDetails,
   },
   hanokiBrowseItems: {
     icon: Database02Icon,
@@ -872,6 +969,8 @@ const GROUP_LABELS: Record<string, (inputs: unknown[]) => string> = {
   terminalRun: counted("Ran", "command", "commands"),
   terminalReadFile: counted("Read", "file", "files"),
   terminalWriteFile: counted("Saved", "file", "files"),
+  terminalEditFile: counted("Edited a file", "time", "times"),
+  terminalDownloadFile: counted("Downloaded", "file", "files"),
   hanokiBrowseItems: counted("Browsed Hanoki", "time", "times"),
   hanokiSearchChats: counted("Searched Hanoki", "time", "times"),
   hanokiGetChatContent: counted("Read", "chat", "chats"),
@@ -948,6 +1047,28 @@ function describeApprovalRequest(
           <p className="px-0.5 text-xs text-muted-foreground">
             This replaces the file if it already exists.
           </p>
+        </div>
+      ),
+    };
+  }
+
+  if (toolName === "terminalEditFile") {
+    return {
+      title: "Edit a file on your computer?",
+      body: (
+        <div className="flex flex-col gap-1.5">
+          <TerminalEditFileDetails input={input} output={null} />
+        </div>
+      ),
+    };
+  }
+
+  if (toolName === "terminalDownloadFile") {
+    return {
+      title: "Download a file to your computer?",
+      body: (
+        <div className="flex flex-col gap-1.5">
+          <TerminalDownloadFileDetails input={input} output={null} />
         </div>
       ),
     };

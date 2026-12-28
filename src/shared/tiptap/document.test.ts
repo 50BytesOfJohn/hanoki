@@ -229,7 +229,7 @@ describe("parseTiptapDocument", () => {
       content: [
         {
           type: "paragraph",
-          content: [{ type: "mention", attrs: { id: "files", label: "Files" } }],
+          content: [{ type: "mention", attrs: { id: "calendar", label: "Calendar" } }],
         },
       ],
     });

@@ -306,6 +306,10 @@ function normalizeChatSettings(value: unknown): ChatSettings {
     normalizedSettings.webEnabled = webEnabled;
   }
 
+  if (typeof record.filesEnabled === "boolean") {
+    normalizedSettings.filesEnabled = record.filesEnabled;
+  }
+
   if (typeof hanokiEnabled === "boolean") {
     normalizedSettings.hanokiEnabled = hanokiEnabled;
   }
@@ -404,6 +408,10 @@ function mergeChatSettings(value: unknown, settingsPatch?: ChatSettingsPatch): C
 
   if ("webEnabled" in settingsPatch) {
     nextSettings.webEnabled = settingsPatch.webEnabled ?? false;
+  }
+
+  if ("filesEnabled" in settingsPatch) {
+    nextSettings.filesEnabled = settingsPatch.filesEnabled ?? false;
   }
 
   if ("hanokiEnabled" in settingsPatch) {

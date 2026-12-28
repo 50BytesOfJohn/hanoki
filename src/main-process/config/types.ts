@@ -1,3 +1,4 @@
+import type { ToolDefaults } from "@shared/chat/tool-groups";
 import type {
   ChatFormSubmitBehavior,
   ChatSidebarViewMode,
@@ -41,6 +42,8 @@ export interface AppConfig {
     };
   };
   tools: {
+    /** Tools that are on in chats that haven't chosen for themselves. */
+    defaults: ToolDefaults;
     terminal: {
       mode: TerminalToolMode;
       /** Absolute path; empty means "use the home folder". */

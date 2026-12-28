@@ -11,6 +11,7 @@ import { parseChatId } from "@shared/chat/chat-id";
 import { appendContinuationParts, getContinuationParts } from "@shared/chat/continuation";
 import { insertRevisionTurn } from "@shared/chat/revision";
 import { decideToolApproval } from "@shared/chat/tool-approval";
+import { resolveChatTools } from "@shared/chat/tool-groups";
 import type {
   ChatCostUpdatedEvent,
   ChatGenerationRequestedEvent,
@@ -35,7 +36,11 @@ import { getModelReasoningEfforts } from "@shared/models/reasoning";
 import { getModelTemperatureMax } from "@shared/models/temperature";
 import { buildResponseMetadata, mergeLanguageModelUsage } from "../providers/metadata-extractor";
 import type { ProviderId } from "@shared/providers/catalog";
-import { readSumiSettings, readTerminalToolSettings } from "../../services/settings-service";
+import {
+  readSumiSettings,
+  readTerminalToolSettings,
+  readToolDefaults,
+} from "../../services/settings-service";
 import { generateSumiItemTitle } from "../assistant/title-generation";
 import { ATTACHMENT_TOOL_NAMES, createAttachmentTools } from "../assistant/attachment-tools";
 import { webTools } from "../assistant/web-tools";
@@ -54,9 +59,11 @@ import {
   type HanokiTerminalPort,
   resolveAttachedItemPointers,
 } from "../assistant/hanoki-tools";
+import { createFileTools, FILE_TOOL_NAMES } from "../assistant/file-tools";
 import { createTerminalTools, TERMINAL_TOOL_NAMES } from "../assistant/terminal-tools";
 import {
   getTurnItemMentions,
+  isFilesToolEnabledForRequest,
   isHanokiToolEnabledForRequest,
   isTerminalToolEnabledForRequest,
   isWebToolEnabledForRequest,
@@ -353,38 +360,37 @@ export function createChatRoute(options?: CreateChatRouteOptions) {
             ? insertRevisionTurn(messages, revisionMetadata)
             : messages;
       const latestUserMessage = findLatestUserMessage(messages);
-      const isWebEnabledForRequest = isWebToolEnabledForRequest(
-        Boolean(chat.data.settings.webEnabled),
-        latestUserMessage,
-      );
-      const isHanokiEnabledForRequest = isHanokiToolEnabledForRequest(
-        Boolean(chat.data.settings.hanokiEnabled),
-        latestUserMessage,
-      );
+      // Tools are on by default, and some models answer a request that has any with an error.
+      const canUseTools = canModelUseTools(model.metadata);
+      const chatTools = resolveChatTools(chat.data.settings, readToolDefaults());
+      const isWebEnabledForRequest =
+        canUseTools && isWebToolEnabledForRequest(chatTools.web, latestUserMessage);
+      const isFilesEnabledForRequest =
+        canUseTools && isFilesToolEnabledForRequest(chatTools.files, latestUserMessage);
+      const isHanokiEnabledForRequest =
+        canUseTools && isHanokiToolEnabledForRequest(chatTools.hanoki, latestUserMessage);
       const itemMentions = getTurnItemMentions(messages);
       const mentionedPointers = resolveAttachedItemPointers(chat.workspaceId, itemMentions);
       const mentionedInstructions = formatAttachedContextInstructions(mentionedPointers);
-      // The chat opts in via the tools menu or an @Terminal mention, same as the
-      // web tools; the app-wide setting only decides whether calls need approval.
       const terminalSettings = readTerminalToolSettings();
-      const isTerminalEnabledForRequest = isTerminalToolEnabledForRequest(
-        Boolean(chat.data.settings.terminalEnabled),
-        latestUserMessage,
-      );
+      const isTerminalEnabledForRequest =
+        canUseTools && isTerminalToolEnabledForRequest(chatTools.terminal, latestUserMessage);
 
       const terminalTools = createTerminalTools({
         chatId: chat.id,
         configuredCwd: terminalSettings.workingDirectory,
+        hasFileTools: isFilesEnabledForRequest,
+      });
+      const fileTools = createFileTools({
         fileSupport: getToolResultFileSupport(
           provider.catalogId as ProviderId,
           model.providerModelId,
           model.metadata,
         ),
       });
-      const canReadMore = canModelUseTools(model.metadata);
       const { messages: modelMessages, shortened } = await prepareAttachments(
         await toModelMessages(modelInputMessages, {
-          terminalReadFile: terminalTools.terminalReadFile,
+          terminalReadFile: fileTools.terminalReadFile,
         }),
         {
           support: getModelFileSupport(
@@ -393,7 +399,7 @@ export function createChatRoute(options?: CreateChatRouteOptions) {
             model.metadata,
           ),
           contextLength: getModelDetails(model.metadata, model.providerModelId).contextLength,
-          canReadMore,
+          canReadMore: canUseTools,
         },
       );
 
@@ -411,6 +417,7 @@ export function createChatRoute(options?: CreateChatRouteOptions) {
           onGenerationRequested: (targetChatId, modelId) =>
             options?.onChatGenerationRequested?.({ chatId: targetChatId, modelId }),
         }),
+        ...fileTools,
         ...terminalTools,
       };
       // Tool search: only core Hanoki tools start active. Deferred tools are
@@ -426,11 +433,12 @@ export function createChatRoute(options?: CreateChatRouteOptions) {
               active.push(name as keyof typeof tools);
             }
           }
-        } else if (itemMentions.length > 0) {
+        } else if (canUseTools && itemMentions.length > 0) {
           active.push(...(HANOKI_READ_TOOL_NAMES as unknown as (keyof typeof tools)[]));
         }
+        if (isFilesEnabledForRequest) active.push(...FILE_TOOL_NAMES);
         if (isTerminalEnabledForRequest) active.push(...TERMINAL_TOOL_NAMES);
-        if (shortened.size > 0 && canReadMore) active.push(...ATTACHMENT_TOOL_NAMES);
+        if (shortened.size > 0 && canUseTools) active.push(...ATTACHMENT_TOOL_NAMES);
         return active;
       };
       // Discovery survives approval resumptions and follow-up turns: recover

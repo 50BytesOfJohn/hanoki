@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { GlobalChatSettings, GlobalChatSettingsUpdateInput } from "@shared/ipc";
 import type { SumiSettings, SumiSettingsUpdateInput } from "@shared/ipc";
+import type { ToolDefaults } from "@shared/chat/tool-groups";
 import type { TerminalToolSettingsUpdateInput, ToolSettings } from "@shared/ipc";
 import { settingsApi } from "../api/settings";
 import { queryKeys } from "../queries/keys";
@@ -97,7 +98,27 @@ export function useUpdateTerminalToolSettings() {
   return useMutation({
     mutationFn: (input: TerminalToolSettingsUpdateInput) => settingsApi.updateTerminalTool(input),
     onSuccess: (terminal) => {
-      queryClient.setQueryData<ToolSettings>(queryKeys.settings.tools(), { terminal });
+      queryClient.setQueryData<ToolSettings>(
+        queryKeys.settings.tools(),
+        (current) => current && { ...current, terminal },
+      );
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.settings.tools(), exact: true });
+    },
+  });
+}
+
+export function useUpdateToolDefaults() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: Partial<ToolDefaults>) => settingsApi.updateToolDefaults(input),
+    onSuccess: (defaults) => {
+      queryClient.setQueryData<ToolSettings>(
+        queryKeys.settings.tools(),
+        (current) => current && { ...current, defaults },
+      );
     },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.settings.tools(), exact: true });

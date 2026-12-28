@@ -32,6 +32,8 @@ export const APPROVAL_TOOLS = {
   terminalRun: { scope: "computer", label: "running commands" },
   terminalReadFile: { scope: "computer", label: "reading files" },
   terminalWriteFile: { scope: "computer", label: "saving files" },
+  terminalEditFile: { scope: "computer", label: "editing files" },
+  terminalDownloadFile: { scope: "computer", label: "downloading files" },
   hanokiTerminalRun: { scope: "computer", label: "running commands in Hanoki terminals" },
   hanokiTerminalWrite: { scope: "computer", label: "typing into Hanoki terminals" },
   hanokiTerminalInterrupt: { scope: "computer", label: "interrupting Hanoki terminals" },

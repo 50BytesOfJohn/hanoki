@@ -5,11 +5,14 @@ export const WEB_TOOL_ID = "web" as const;
 export const WEB_TOOL_LABEL = "Web" as const;
 export const HANOKI_TOOL_ID = "hanoki" as const;
 export const HANOKI_TOOL_LABEL = "Hanoki" as const;
+export const FILES_TOOL_ID = "files" as const;
+export const FILES_TOOL_LABEL = "Files" as const;
 export const TERMINAL_TOOL_ID = "terminal" as const;
 export const TERMINAL_TOOL_LABEL = "Terminal" as const;
 
 export const CHAT_TOOL_LABELS = {
   [WEB_TOOL_ID]: WEB_TOOL_LABEL,
+  [FILES_TOOL_ID]: FILES_TOOL_LABEL,
   [HANOKI_TOOL_ID]: HANOKI_TOOL_LABEL,
   [TERMINAL_TOOL_ID]: TERMINAL_TOOL_LABEL,
 } as const;
@@ -198,6 +201,16 @@ export function isWebToolEnabledForRequest(
   return (
     chatWideWebEnabled ||
     Boolean(latestUserMessage && getSelectedToolIds(latestUserMessage).includes(WEB_TOOL_ID))
+  );
+}
+
+export function isFilesToolEnabledForRequest(
+  chatWideFilesEnabled: boolean,
+  latestUserMessage: Pick<HanokiUiMessage, "parts"> | undefined,
+): boolean {
+  return (
+    chatWideFilesEnabled ||
+    Boolean(latestUserMessage && getSelectedToolIds(latestUserMessage).includes(FILES_TOOL_ID))
   );
 }
 

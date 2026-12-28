@@ -9,6 +9,7 @@ type SettingsApi = Pick<
   | "updateSumiSettings"
   | "getToolSettings"
   | "updateTerminalToolSettings"
+  | "updateToolDefaults"
   | "canvasMaterialsSupported"
   | "setCanvasMaterial"
   | "pickTerminalWorkingDirectory"
@@ -25,6 +26,7 @@ export function createSettingsApi(): SettingsApi {
     getToolSettings: () => invokeIpc(IPC_CHANNELS.settings.getTools),
     updateTerminalToolSettings: (input) =>
       invokeIpc(IPC_CHANNELS.settings.updateTerminalTool, input),
+    updateToolDefaults: (input) => invokeIpc(IPC_CHANNELS.settings.updateToolDefaults, input),
     pickTerminalWorkingDirectory: () =>
       invokeIpc(IPC_CHANNELS.settings.pickTerminalWorkingDirectory),
   };

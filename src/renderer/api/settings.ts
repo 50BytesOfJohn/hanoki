@@ -3,6 +3,7 @@ import type {
   SumiSettingsUpdateInput,
   TerminalToolSettingsUpdateInput,
 } from "@shared/ipc";
+import type { ToolDefaults } from "@shared/chat/tool-groups";
 import "../lib/electron-api";
 
 export const settingsApi = {
@@ -23,6 +24,9 @@ export const settingsApi = {
   },
   updateTerminalTool(input: TerminalToolSettingsUpdateInput) {
     return window.electronAPI.updateTerminalToolSettings(input);
+  },
+  updateToolDefaults(input: Partial<ToolDefaults>) {
+    return window.electronAPI.updateToolDefaults(input);
   },
   pickTerminalWorkingDirectory() {
     return window.electronAPI.pickTerminalWorkingDirectory();

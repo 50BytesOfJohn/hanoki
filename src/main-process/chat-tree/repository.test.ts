@@ -334,6 +334,18 @@ describe("updateChatSettings", () => {
     ).toEqual({});
   });
 
+  it("keeps a chat's files switch, and leaves it unset until chosen", () => {
+    createWorkspace({ id: "files-switch-workspace", name: "Files" });
+    const chat = createChat({
+      workspaceId: "files-switch-workspace",
+      title: "Files",
+      folderId: null,
+    });
+    expect(getChatById(chat.id)?.data.settings).not.toHaveProperty("filesEnabled");
+    updateChatSettings(chat.id, { filesEnabled: false });
+    expect(getChatById(chat.id)?.data.settings.filesEnabled).toBe(false);
+  });
+
   it("reads the legacy terminal flag as terminal allowances and drops it on write", () => {
     createWorkspace({ id: "legacy-approval-workspace", name: "Legacy" });
     const chat = createChat({

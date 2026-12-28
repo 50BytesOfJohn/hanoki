@@ -1,4 +1,5 @@
 import { isCanvasMaterial, supportsCanvasMaterial, type CanvasMaterial } from "@shared/canvas";
+import { TOOL_GROUPS, type ToolDefaults } from "@shared/chat/tool-groups";
 import { isReasoningEffort } from "@shared/models/reasoning";
 import { TRANSLATION_PROMPT_MAX_CHARS, isTranslationLanguageCode } from "@shared/sumi/translation";
 import { BrowserWindow, dialog } from "electron";
@@ -267,6 +268,24 @@ function parseTerminalToolSettingsUpdateInput(args: unknown[]): [TerminalToolSet
   return [parsedInput];
 }
 
+function parseToolDefaultsUpdateInput(args: unknown[]): [Partial<ToolDefaults>] {
+  expectArgCount(args, 1);
+
+  const rawInput = expectRecord(args[0], "Tool defaults update payload");
+  expectAllowedKeys(rawInput, [...TOOL_GROUPS]);
+  const parsedInput: Partial<ToolDefaults> = {};
+  for (const group of TOOL_GROUPS) {
+    const enabled = rawInput[group];
+    if (enabled === undefined) continue;
+    if (typeof enabled !== "boolean") {
+      throw AppError.badRequest(`${group} must be a boolean.`);
+    }
+    parsedInput[group] = enabled;
+  }
+
+  return [parsedInput];
+}
+
 function parseSumiModelReference(value: unknown, label: string): SumiModelReference {
   const model = expectRecord(value, label);
   expectAllowedKeys(model, ["providerId", "providerModelId", "reasoningEffort"]);
@@ -368,6 +387,12 @@ export function registerSettingsIpcModule(
       handler: ({ services }, _event, input) => services.settings.updateTerminalToolSettings(input),
     },
   );
+
+  registerInvokeHandler<[Partial<ToolDefaults>], ToolDefaults>(context, registeredChannels, {
+    channel: IPC_CHANNELS.settings.updateToolDefaults,
+    parseArgs: parseToolDefaultsUpdateInput,
+    handler: ({ services }, _event, input) => services.settings.updateToolDefaults(input),
+  });
 
   registerInvokeHandler<[CanvasMaterial], void>(context, registeredChannels, {
     channel: IPC_CHANNELS.settings.setCanvasMaterial,

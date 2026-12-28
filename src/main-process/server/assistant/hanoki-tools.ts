@@ -7,6 +7,7 @@ import {
 } from "@shared/chat/attached-items";
 import { getAttachmentNames } from "@shared/chat/attachments";
 import type { HanokiUiMessage } from "@shared/chat/message-metadata";
+import { resolveChatTools } from "@shared/chat/tool-groups";
 import { parseChatTitle } from "@shared/chat/chat-title";
 import { parseFolderName } from "@shared/folder/folder-name";
 import { MAX_MARKDOWN_LENGTH } from "@shared/markdown/content";
@@ -44,6 +45,7 @@ import {
   listMessagesByChatId,
   upsertMessage,
 } from "../../messages/repository";
+import { readToolDefaults } from "../../services/settings-service";
 import { isChatGenerationBusy, reserveChatKick } from "../chat-generation-gate";
 
 /** Only a cross-chat kick asks. Self-kick and a busy target skip the card and fail in execute. */
@@ -732,15 +734,17 @@ export function createHanokiTools({
           location: getFolderLocation(workspaceId, row.folderId),
         };
         if (row.type === "chat") {
+          const chatTools = resolveChatTools(row.data.settings, readToolDefaults());
           return {
             ...base,
             currentBranchId: getChatCurrentBranchId(row.id),
             messageCount: listAllMessagesByChatId(row.id).length,
             settings: {
               modelId: row.data.settings.modelId ?? null,
-              webEnabled: Boolean(row.data.settings.webEnabled),
-              hanokiEnabled: Boolean(row.data.settings.hanokiEnabled),
-              terminalEnabled: Boolean(row.data.settings.terminalEnabled),
+              webEnabled: chatTools.web,
+              filesEnabled: chatTools.files,
+              hanokiEnabled: chatTools.hanoki,
+              terminalEnabled: chatTools.terminal,
             },
           };
         }

@@ -18,7 +18,9 @@ import {
   MenuTrigger,
 } from "@hanoki/ui/components/menu";
 import type { ChatSettings, ChatSettingsUpdateInput } from "@shared/ipc";
+import { resolveChatTools } from "@shared/chat/tool-groups";
 
+import { toolSettingsQueryOptions } from "@/queries/settings";
 import { listWorkflowsQueryOptions } from "@/queries/workflows";
 import { useWorkspaceStore } from "../workspace/store";
 import { MentionItemsMenu } from "./mention-context";
@@ -45,6 +47,7 @@ export function ComposerPlusMenu({
     | Pick<
         ChatSettings,
         | "webEnabled"
+        | "filesEnabled"
         | "hanokiEnabled"
         | "terminalEnabled"
         | "toolApprovalMode"
@@ -75,6 +78,9 @@ export function ComposerPlusMenu({
     },
     { enabled: isActive, ignoreInputs: false, requireReset: true },
   );
+  const { data: toolSettings } = useQuery(toolSettingsQueryOptions);
+  // Shown as they apply: the chat's own choice, or the default from settings.
+  const tools = toolSettings ? resolveChatTools(settings, toolSettings.defaults) : null;
   const approvalMode = settings?.toolApprovalMode ?? "ask";
   const allowedTools = settings?.allowedTools ?? [];
 
@@ -104,24 +110,32 @@ export function ComposerPlusMenu({
             <MenuSubContent>
               <MenuCheckboxItem
                 value="web"
-                checked={settings?.webEnabled ?? false}
-                disabled={isSaving}
+                checked={tools?.web ?? false}
+                disabled={isSaving || !tools}
                 onCheckedChange={(checked) => onChange({ webEnabled: checked })}
               >
                 Web
               </MenuCheckboxItem>
               <MenuCheckboxItem
+                value="files"
+                checked={tools?.files ?? false}
+                disabled={isSaving || !tools}
+                onCheckedChange={(checked) => onChange({ filesEnabled: checked })}
+              >
+                Files
+              </MenuCheckboxItem>
+              <MenuCheckboxItem
                 value="hanoki"
-                checked={settings?.hanokiEnabled ?? false}
-                disabled={isSaving}
+                checked={tools?.hanoki ?? false}
+                disabled={isSaving || !tools}
                 onCheckedChange={(checked) => onChange({ hanokiEnabled: checked })}
               >
                 Hanoki
               </MenuCheckboxItem>
               <MenuCheckboxItem
                 value="terminal"
-                checked={settings?.terminalEnabled ?? false}
-                disabled={isSaving}
+                checked={tools?.terminal ?? false}
+                disabled={isSaving || !tools}
                 onCheckedChange={(checked) => onChange({ terminalEnabled: checked })}
               >
                 Terminal

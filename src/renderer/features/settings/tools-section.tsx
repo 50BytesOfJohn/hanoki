@@ -1,5 +1,6 @@
 import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
+import type { ToolGroup } from "@shared/chat/tool-groups";
 import type { TerminalToolMode } from "@shared/ipc";
 
 import { Button } from "@hanoki/ui/components/button";
@@ -10,10 +11,26 @@ import {
   SettingsRow,
   SettingsValue,
 } from "@hanoki/ui/components/settings";
+import { Switch } from "@hanoki/ui/components/switch";
 import { settingsApi } from "@/api/settings";
-import { useUpdateTerminalToolSettings } from "@/mutations/settings";
+import { useUpdateTerminalToolSettings, useUpdateToolDefaults } from "@/mutations/settings";
 import { toolSettingsQueryOptions } from "@/queries/settings";
 import { OptionSelect } from "./option-select";
+
+const DEFAULT_TOOLS: ReadonlyArray<{ id: ToolGroup; title: string; description: string }> = [
+  { id: "web", title: "Web", description: "Search the web and read pages." },
+  {
+    id: "files",
+    title: "Files",
+    description: "Read, save, edit and download files on this computer.",
+  },
+  { id: "terminal", title: "Terminal", description: "Run commands on this computer." },
+  {
+    id: "hanoki",
+    title: "Hanoki",
+    description: "Find, make and change chats, notes and folders in your workspace.",
+  },
+];
 
 /*
  * Wording note: this page is read by people who have never opened a terminal. Both modes say what
@@ -25,29 +42,36 @@ const TERMINAL_MODES: ReadonlyArray<{ id: TerminalToolMode; label: string; descr
       id: "ask",
       label: "Ask me every time",
       description:
-        "You see the exact command first and choose whether it runs. Nothing runs until you say yes.",
+        "You see the exact command or file first and choose. Nothing happens until you say yes.",
     },
     {
       id: "always",
-      label: "Run without asking",
+      label: "Run without asking (risky)",
       description:
-        "Commands run straight away, with no question. Convenient, and the least safe choice.",
+        "Commands and file changes happen straight away, in every chat. The least safe choice.",
     },
   ];
 
 export function ToolsSection() {
   const { data: toolSettings, isPending } = useQuery(toolSettingsQueryOptions);
   const updateTerminal = useUpdateTerminalToolSettings();
+  const updateDefaults = useUpdateToolDefaults();
   const [error, setError] = React.useState<string | null>(null);
   const terminal = toolSettings?.terminal;
   const mode = terminal?.mode ?? "ask";
-  const isBusy = isPending || updateTerminal.isPending;
+  const isBusy = isPending || updateTerminal.isPending || updateDefaults.isPending;
+
+  const showError = (cause: unknown) =>
+    setError(cause instanceof Error ? cause.message : "That didn't save.");
 
   function update(input: Parameters<typeof updateTerminal.mutate>[0]) {
     setError(null);
-    updateTerminal.mutate(input, {
-      onError: (cause) => setError(cause instanceof Error ? cause.message : "That didn't save."),
-    });
+    updateTerminal.mutate(input, { onError: showError });
+  }
+
+  function updateDefault(group: ToolGroup, enabled: boolean) {
+    setError(null);
+    updateDefaults.mutate({ [group]: enabled }, { onError: showError });
   }
 
   async function chooseWorkingDirectory() {
@@ -62,14 +86,38 @@ export function ToolsSection() {
         description="Things a model may do beyond writing replies."
       />
 
+      <SettingsGroup title="On by default">
+        {DEFAULT_TOOLS.map((tool) => (
+          <SettingsRow
+            key={tool.id}
+            title={tool.title}
+            description={tool.description}
+            keywords="default tools"
+            inline
+            control={
+              <Switch
+                aria-label={tool.title}
+                checked={toolSettings?.defaults[tool.id] ?? false}
+                disabled={isBusy}
+                onCheckedChange={(checked) => updateDefault(tool.id, checked)}
+              />
+            }
+          />
+        ))}
+        <SettingsMessage>
+          A chat can turn each one on or off for itself, in the + menu beside the message box. A
+          chat that has done so keeps its own choice.
+        </SettingsMessage>
+      </SettingsGroup>
+
       <SettingsGroup title="Terminal and files">
         <SettingsRow
-          title="When a model wants to run a command"
+          title="When a model wants to use your computer"
           description={TERMINAL_MODES.find((option) => option.id === mode)?.description}
-          keywords={`terminal shell ${terminal?.shell ?? ""}`}
+          keywords={`terminal shell run command file ${terminal?.shell ?? ""}`}
           control={
             <OptionSelect
-              label="When a model wants to run a command"
+              label="When a model wants to use your computer"
               value={mode}
               options={TERMINAL_MODES}
               disabled={isBusy}
@@ -78,10 +126,11 @@ export function ToolsSection() {
           }
         >
           {mode === "always" ? (
-            <SettingsMessage tone="warn" title="Commands run without your approval">
-              A model can change or delete files, install software and send data over the network
-              without asking. This includes instructions it picks up from what it reads, such as a
-              web page or a file, not only what you type.
+            <SettingsMessage tone="warn" title="Risky: commands and files don't ask first">
+              This applies to every chat that has Terminal or Files on. A model can change or delete
+              files, install software and send data over the network without asking. This includes
+              instructions it picks up from what it reads, such as a web page or a file, not only
+              what you type.
             </SettingsMessage>
           ) : null}
         </SettingsRow>
@@ -98,10 +147,8 @@ export function ToolsSection() {
           <SettingsValue mono>{terminal?.workingDirectory ?? "…"}</SettingsValue>
         </SettingsRow>
         <SettingsMessage>
-          Commands run in {terminal?.shell ?? "your login shell"}, with your usual settings. A chat
-          gets the terminal only when you turn it on, from the tools menu beside the message box or
-          by typing @Terminal. Changes to your workspace, such as moving, renaming or deleting
-          items, always ask first.
+          Commands run in {terminal?.shell ?? "your login shell"}, with your usual settings. Changes
+          to your workspace, such as moving, renaming or deleting items, always ask first.
         </SettingsMessage>
       </SettingsGroup>
 

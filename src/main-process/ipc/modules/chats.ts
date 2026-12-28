@@ -89,6 +89,7 @@ function parseChatSettingsUpdateInput(args: unknown[]): [string, ChatSettingsUpd
     "systemPrompt",
     "modelConfig",
     "webEnabled",
+    "filesEnabled",
     "hanokiEnabled",
     "terminalEnabled",
     "toolApprovalMode",
@@ -167,6 +168,14 @@ function parseChatSettingsUpdateInput(args: unknown[]): [string, ChatSettingsUpd
     }
 
     parsedInput.webEnabled = inputRecord.webEnabled;
+  }
+
+  if (inputRecord.filesEnabled !== undefined) {
+    if (typeof inputRecord.filesEnabled !== "boolean") {
+      throw AppError.badRequest("filesEnabled must be a boolean.");
+    }
+
+    parsedInput.filesEnabled = inputRecord.filesEnabled;
   }
 
   if (inputRecord.hanokiEnabled !== undefined) {

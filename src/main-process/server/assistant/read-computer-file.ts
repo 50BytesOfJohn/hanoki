@@ -1,3 +1,4 @@
+import type { Stats } from "node:fs";
 import { lstat, readFile, realpath } from "node:fs/promises";
 import path from "node:path";
 import type { ToolResultPart } from "ai";
@@ -35,21 +36,29 @@ export type ReadComputerFileOutput =
   /** A picture, or a PDF without text: a copy is kept with the chat, as the original may go. */
   | { path: string; url: string; mediaType: string };
 
+/** Refuses what isn't the plain file the user was shown. */
+export async function statComputerFile(filePath: string): Promise<Stats> {
+  const info = await lstat(filePath);
+  if (info.isSymbolicLink()) {
+    // A link in a downloaded folder could point at something private under a harmless name.
+    throw new Error(`This is a link to ${await realpath(filePath)}. Use that path instead.`);
+  }
+  if (!info.isFile()) {
+    throw new Error("This isn't a file. List folders with a command, or ask which file is meant.");
+  }
+  return info;
+}
+
 /** Reads a file by its full path. The user has already approved exactly this path. */
 export async function readComputerFile(
   input: ReadComputerFileInput,
   { parse, shrinkImage }: { parse: ParseDocumentFn; shrinkImage: ShrinkImageFn },
 ): Promise<ReadComputerFileOutput> {
   const filePath = path.normalize(input.path);
-  const info = await lstat(filePath);
-  if (info.isSymbolicLink()) {
-    // A link in a downloaded folder could point at something private under a harmless name.
-    throw new Error(`This is a link to ${await realpath(filePath)}. Read that path instead.`);
-  }
-  if (!info.isFile()) throw new Error("This isn't a file. List folders with terminalRun.");
+  const info = await statComputerFile(filePath);
   if (info.size > MAX_ATTACHMENT_BYTES) {
     throw new Error(
-      `This file is larger than ${MAX_ATTACHMENT_BYTES / 1024 ** 2} MB. Take the part you need with terminalRun.`,
+      `This file is larger than ${MAX_ATTACHMENT_BYTES / 1024 ** 2} MB. Take the part you need with a command.`,
     );
   }
 
@@ -57,7 +66,7 @@ export async function readComputerFile(
   const detected = detectFile(filePath, data);
   if (!detected) {
     throw new Error(
-      "This kind of file can't be read here. If it can be converted or unpacked, do that with terminalRun and read the result.",
+      "This kind of file can't be read here. If it can be converted or unpacked, do that with a command and read the result.",
     );
   }
   // Plain text isn't copied into Hanoki.
@@ -65,7 +74,7 @@ export async function readComputerFile(
 
   if (detected.kind === "image") {
     const picture = await shrinkImage(data);
-    if (!picture) throw new Error("This picture is too large. Make it smaller with terminalRun.");
+    if (!picture) throw new Error("This picture is too large. Make it smaller with a command.");
     const { url, mediaType } = await importAttachment(filePath, picture, parse);
     return { path: filePath, url, mediaType };
   }

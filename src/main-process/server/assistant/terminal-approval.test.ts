@@ -6,6 +6,7 @@ import { MockLanguageModelV3 } from "ai/test";
 import { describe, expect, it } from "vitest";
 
 import { decideToolApproval } from "@shared/chat/tool-approval";
+import { createFileTools, FILE_TOOL_NAMES } from "./file-tools";
 import { createTerminalTools, TERMINAL_TOOL_NAMES } from "./terminal-tools";
 
 /*
@@ -64,11 +65,14 @@ function createAgent(options: {
 }) {
   return new ToolLoopAgent({
     model: createToolCallingModel(options.toolName, options.input),
-    tools: createTerminalTools({
-      chatId: options.chatId,
-      configuredCwd: options.configuredCwd,
-      fileSupport: { images: true, pdf: true },
-    }),
+    tools: {
+      ...createTerminalTools({
+        chatId: options.chatId,
+        configuredCwd: options.configuredCwd,
+        hasFileTools: true,
+      }),
+      ...createFileTools({ fileSupport: { images: true, pdf: true } }),
+    },
     ...(options.withApproval
       ? {
           // Same policy the chat route applies.
@@ -196,8 +200,8 @@ describe.skipIf(isWindows)("terminal tool approvals", () => {
     expect(result.text).toBe("done");
   });
 
-  it("covers every terminal tool in the shared approval policy", () => {
-    for (const name of TERMINAL_TOOL_NAMES) {
+  it("covers every terminal and file tool in the shared approval policy", () => {
+    for (const name of [...TERMINAL_TOOL_NAMES, ...FILE_TOOL_NAMES]) {
       expect(decideToolApproval(name, { computerToolsAlwaysAllowed: false })).toEqual({
         type: "user-approval",
       });

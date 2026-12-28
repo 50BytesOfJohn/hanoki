@@ -15,6 +15,13 @@ const { moveItem, updateTitle } = vi.hoisted(() => ({
 }));
 
 vi.mock("@/api/items", () => ({ itemsApi: { move: moveItem, updateTitle } }));
+vi.mock("@/features/chat/chat-context", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/features/chat/chat-context")>()),
+  useChatRespondToToolApproval: () => vi.fn(),
+}));
+vi.mock("./tool-approval-actions", () => ({
+  useToolApprovalActions: () => ({ allowToolForChat: vi.fn(), allowAllForChat: vi.fn() }),
+}));
 vi.mock("@/features/markdown/markdown-session", () => ({
   flushOpenMarkdownEditors: () => Promise.resolve(),
 }));
@@ -202,5 +209,24 @@ describe("ToolCallMarker", () => {
     fireEvent.click(trigger);
 
     expect(screen.getByText("spawn ENOENT")).toBeDefined();
+  });
+
+  it("shows the path and what changes before a file is edited", () => {
+    renderPart({
+      type: "dynamic-tool",
+      toolName: "terminalEditFile",
+      toolCallId: "call-1",
+      state: "approval-requested",
+      input: {
+        path: "/Users/ana/draft.md",
+        edits: [{ oldText: "The sea was calm.", newText: "The sea was grey." }],
+      },
+      approval: { id: "approval-1" },
+    });
+
+    expect(screen.getByText("Edit a file on your computer?")).toBeDefined();
+    expect(screen.getByText("~/draft.md")).toBeDefined();
+    expect(screen.getByText("calm").tagName).toBe("DEL");
+    expect(screen.getByText("grey").tagName).toBe("INS");
   });
 });
