@@ -93,6 +93,13 @@ function setup(props: Omit<ChatProps, "chatId"> = {}) {
     resizeCallbacks.forEach((callback) => callback());
   };
 
+  /** The content grows, and the frame gets as far as scroll events before anything measures it. */
+  const growBeforeMeasuring = async (nextScrollHeight: number) => {
+    scrollHeight = nextScrollHeight;
+    fireEvent.scroll(container);
+    await new Promise(requestAnimationFrame);
+  };
+
   // Settles on the mocked layout, leaving the reader following at the bottom.
   resize(scrollHeight);
 
@@ -100,6 +107,7 @@ function setup(props: Omit<ChatProps, "chatId"> = {}) {
     container,
     getMaxScrollTop: () => scrollHeight - CLIENT_HEIGHT,
     getScrollTop: () => scrollTop,
+    growBeforeMeasuring,
     nested: view.getByTestId("nested"),
     message: view.getByTestId("message"),
     rerender: (next: Omit<ChatProps, "chatId">) => view.rerender(chat(next)),
@@ -267,6 +275,15 @@ describe("useScrollToBottom", () => {
     chat.rerender({ isActive: true });
 
     expect(chat.getScrollTop()).toBe(800);
+  });
+
+  it("stays at the bottom when content that grows outside a stream is noticed late", async () => {
+    const chat = setup();
+
+    await chat.growBeforeMeasuring(2400);
+    chat.resize(2400);
+
+    expect(chat.getScrollTop()).toBe(chat.getMaxScrollTop());
   });
 
   it("disables native scroll anchoring only while following", () => {

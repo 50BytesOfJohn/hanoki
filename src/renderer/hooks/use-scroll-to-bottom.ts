@@ -354,6 +354,13 @@ export function useScrollToBottom(
         return;
       }
 
+      // The saved position can be from after the content grew but before this ran, which reads
+      // as having left the bottom. Only the reader's own scrolling says that.
+      if (shouldStickRef.current) {
+        scrollToBottom();
+        return;
+      }
+
       const position = chatScrollPositions.get(chatId);
 
       if (position) {
