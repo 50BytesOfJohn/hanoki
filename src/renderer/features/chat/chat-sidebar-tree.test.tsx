@@ -23,7 +23,6 @@ const { queryClient } = await import("@/lib/query-client");
 const { queryKeys } = await import("@/queries/keys");
 const { useWorkspaceStore } = await import("@/features/workspace/store");
 const { notifyChatTreeChanged } = await import("../items/item-title-events");
-const { ChatSidebarProvider } = await import("./chat-sidebar");
 const { ChatSidebarTree } = await import("./chat-sidebar-tree");
 
 const WORKSPACE_ID = "workspace-1";
@@ -50,9 +49,7 @@ function slice(...items: ChatInfo[]): ChatTreeChildrenSlice {
 async function renderSidebar() {
   render(
     <QueryClientProvider client={queryClient}>
-      <ChatSidebarProvider>
-        <ChatSidebarTree />
-      </ChatSidebarProvider>
+      <ChatSidebarTree />
     </QueryClientProvider>,
   );
   await screen.findByText("First chat");
