@@ -13,6 +13,7 @@ import {
   Download04Icon,
   PencilEdit01Icon,
   FileEmpty02Icon,
+  Image01Icon,
   StickyNote03Icon,
   Folder01Icon,
   Comment02Icon,
@@ -612,6 +613,16 @@ const TOOL_CONFIGS: Record<string, ToolMarkerConfig> = {
     errorLabel: "The file couldn't be read",
     Details: GenericToolDetails,
   },
+  showMedia: {
+    icon: Image01Icon,
+    pendingLabel: (input) => {
+      const count = getArrayLength(input, "items");
+      return count > 1 ? `Getting ${count} files to show…` : "Getting a file to show…";
+    },
+    doneLabel: () => "Showed files",
+    errorLabel: "Nothing could be shown",
+    Details: GenericToolDetails,
+  },
   webFetch: {
     icon: Globe02Icon,
     pendingLabel: (input) => {
@@ -965,6 +976,7 @@ function kindsFromItems(inputs: unknown[]): string[] {
 const GROUP_LABELS: Record<string, (inputs: unknown[]) => string> = {
   webSearch: counted("Searched the web", "time", "times"),
   webFetch: counted("Fetched", "page", "pages"),
+  showMedia: counted("Showed files", "time", "times"),
   readAttachment: counted("Read", "file part", "file parts"),
   terminalRun: counted("Ran", "command", "commands"),
   terminalReadFile: counted("Read", "file", "files"),

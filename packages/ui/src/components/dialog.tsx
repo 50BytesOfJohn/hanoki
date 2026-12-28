@@ -97,10 +97,15 @@ function DialogHeader({ className, ...props }: ComponentProps<"div">) {
 // The large dialog's heading: the title, context and tools in a 44 px bar, then the close button.
 function DialogBar({
   closeLabel = "Close",
+  tools,
   className,
   children,
   ...props
-}: ComponentProps<"div"> & { closeLabel?: string }) {
+}: ComponentProps<"div"> & {
+  closeLabel?: string;
+  // Buttons at the end, before the close button.
+  tools?: ReactNode;
+}) {
   return (
     <div
       data-slot="dialog-bar"
@@ -112,6 +117,7 @@ function DialogBar({
     >
       {children}
       <span className="flex-1" />
+      {tools}
       <DialogCloseButton label={closeLabel} className="static" />
     </div>
   );

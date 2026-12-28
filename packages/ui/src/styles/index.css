@@ -3,6 +3,8 @@
 @import "./brand.gen.css" layer(theme);
 @import "./semantic.css";
 @import "./theme.css";
+@import "react-photo-album/rows.css" layer(components);
+@import "yet-another-react-lightbox/styles.css" layer(components);
 
 @source "../components";
 @source "../primitives";

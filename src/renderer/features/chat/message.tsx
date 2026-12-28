@@ -68,6 +68,8 @@ import {
 } from "@shared/tiptap/extensions";
 import { CHAT_MARKDOWN_COMPONENTS } from "./chat-code";
 import { groupTraceParts } from "./group-trace-parts";
+import { getShownMediaPart } from "./media/media-parts";
+import { ShownMediaBlock } from "./media/shown-media";
 import { MessageAttachments } from "./attachments/message-attachments";
 import { MESSAGE_GLOW_CLASS_NAME } from "./message-glow";
 import { findMessageProvider } from "./message-provider";
@@ -195,13 +197,17 @@ const ReasoningRow = React.memo(function ReasoningRow({
 });
 
 type AssistantPart = HanokiUiMessage["parts"][number];
-type AssistantRun = { kind: "trace" | "content"; startIndex: number; parts: AssistantPart[] };
+type AssistantRun = {
+  kind: "trace" | "content" | "media";
+  startIndex: number;
+  parts: AssistantPart[];
+};
 
 function isTracePart(part: AssistantPart): boolean {
   return part.type === "reasoning" || isToolUIPart(part);
 }
 
-/** Groups neighbouring steps into one Trace, with reply text between the lists. */
+/** Groups neighbouring steps into one Trace, with reply text and shown media between the lists. */
 function groupAssistantParts(parts: AssistantPart[], isAnimating: boolean): AssistantRun[] {
   const runs: AssistantRun[] = [];
 
@@ -217,7 +223,7 @@ function groupAssistantParts(parts: AssistantPart[], isAnimating: boolean): Assi
       return;
     }
 
-    const kind = isReply ? "content" : "trace";
+    const kind = isReply ? "content" : getShownMediaPart(part) ? "media" : "trace";
     const last = runs.at(-1);
     if (last?.kind === kind) {
       last.parts.push(part);
@@ -979,7 +985,7 @@ const AssistantMessage = React.memo(function AssistantMessage({
   const translation = useMessageTranslation(chatId, message, isAnimating);
   const translatedText = isEditing ? null : translation.displayText;
   // A translation covers all of the reply's text, so it takes the place of the first text run.
-  const firstReplyRunIndex = runs.findIndex((run) => run.kind !== "trace");
+  const firstReplyRunIndex = runs.findIndex((run) => run.kind === "content");
   const [isDetailsOpen, setIsDetailsOpen] = React.useState(false);
 
   return (
@@ -1027,6 +1033,11 @@ const AssistantMessage = React.memo(function AssistantMessage({
                       ),
                     )}
                   </Trace>
+                ) : run.kind === "media" ? (
+                  <ShownMediaBlock
+                    key={run.startIndex}
+                    parts={run.parts.flatMap((part) => getShownMediaPart(part) ?? [])}
+                  />
                 ) : translatedText !== null ? (
                   runIndex === firstReplyRunIndex ? (
                     <AssistantMessageTextPart

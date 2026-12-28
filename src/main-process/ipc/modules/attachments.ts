@@ -1,8 +1,11 @@
+import path from "node:path";
+
 import { isAttachmentId, type ChatAttachment } from "@shared/chat/attachments";
 import { IPC_CHANNELS } from "@shared/ipc";
 import { openAttachment } from "../../attachments/open-attachment";
 import { parseInProcess } from "../../attachments/parser";
 import { importAttachment, reuseAttachment } from "../../attachments/store";
+import { openMedia, showMediaInFolder } from "../../media/open-media";
 import type { IpcHandlerContext } from "../core/context";
 import { AppError } from "../core/errors";
 import { registerInvokeHandler } from "../core/register-invoke-handler";
@@ -17,6 +20,13 @@ function parseName(input: unknown): string {
 function parseStoredFile([id, name]: unknown[]): [string, string] {
   if (!isAttachmentId(id)) throw AppError.badRequest("Invalid attachment.");
   return [id, parseName(name)];
+}
+
+function parseFilePath([filePath]: unknown[]): [string] {
+  if (typeof filePath !== "string" || !path.isAbsolute(filePath)) {
+    throw AppError.badRequest("Give the file's full path.");
+  }
+  return [filePath];
 }
 
 export function registerAttachmentsIpcModule(
@@ -44,5 +54,17 @@ export function registerAttachmentsIpcModule(
     channel: IPC_CHANNELS.attachments.open,
     parseArgs: parseStoredFile,
     handler: (_context, _event, id, name) => openAttachment(id, name),
+  });
+
+  registerInvokeHandler<[string], void>(context, registeredChannels, {
+    channel: IPC_CHANNELS.attachments.openMedia,
+    parseArgs: parseFilePath,
+    handler: (_context, _event, filePath) => openMedia(filePath),
+  });
+
+  registerInvokeHandler<[string], void>(context, registeredChannels, {
+    channel: IPC_CHANNELS.attachments.showMediaInFolder,
+    parseArgs: parseFilePath,
+    handler: (_context, _event, filePath) => showMediaInFolder(filePath),
   });
 }

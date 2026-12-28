@@ -64,6 +64,7 @@ import {
   resolveAttachedItemPointers,
 } from "../assistant/hanoki-tools";
 import { createFileTools, FILE_TOOL_NAMES } from "../assistant/file-tools";
+import { createMediaTool } from "../assistant/media-tool";
 import { showToolResultFiles } from "../assistant/tool-result-files";
 import { createTerminalTools, TERMINAL_TOOL_NAMES } from "../assistant/terminal-tools";
 import {
@@ -393,9 +394,13 @@ export function createChatRoute(options?: CreateChatRouteOptions) {
           model.metadata,
         ),
       });
+      const showMedia = createMediaTool({
+        allowFiles: isFilesEnabledForRequest || isTerminalEnabledForRequest,
+      });
       const { messages: modelMessages, shortened } = await prepareAttachments(
         await toModelMessages(modelInputMessages, {
           terminalReadFile: fileTools.terminalReadFile,
+          showMedia,
         }),
         {
           support: getModelFileSupport(
@@ -424,6 +429,7 @@ export function createChatRoute(options?: CreateChatRouteOptions) {
         }),
         ...fileTools,
         ...terminalTools,
+        showMedia,
       };
       // Tool search: only core Hanoki tools start active. Deferred tools are
       // discovered with hanokiFindTools and activated by prepareStep below, so
@@ -443,6 +449,9 @@ export function createChatRoute(options?: CreateChatRouteOptions) {
         }
         if (isFilesEnabledForRequest) active.push(...FILE_TOOL_NAMES);
         if (isTerminalEnabledForRequest) active.push(...TERMINAL_TOOL_NAMES);
+        if (isWebEnabledForRequest || isFilesEnabledForRequest || isTerminalEnabledForRequest) {
+          active.push("showMedia");
+        }
         if (shortened.size > 0 && canUseTools) active.push(...ATTACHMENT_TOOL_NAMES);
         return active;
       };

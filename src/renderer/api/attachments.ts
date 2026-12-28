@@ -13,4 +13,12 @@ export const attachmentsApi = {
   openAttachment(id: string, name: string): Promise<void> {
     return window.electronAPI.openAttachment(id, name);
   },
+
+  openMedia(filePath: string): Promise<void> {
+    return window.electronAPI.openMedia(filePath);
+  },
+
+  showMediaInFolder(filePath: string): Promise<void> {
+    return window.electronAPI.showMediaInFolder(filePath);
+  },
 };

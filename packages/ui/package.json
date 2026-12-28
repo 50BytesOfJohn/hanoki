@@ -16,7 +16,10 @@
   "dependencies": {
     "@ui-sdk/core": "0.1.0-beta.26",
     "@ui-sdk/react": "0.1.0-beta.26",
-    "cn": "^0.5.2"
+    "cn": "^0.5.2",
+    "media-chrome": "^4.19.5",
+    "react-photo-album": "^3.6.2",
+    "yet-another-react-lightbox": "^3.33.3"
   },
   "peerDependencies": {
     "react": ">=19.2",

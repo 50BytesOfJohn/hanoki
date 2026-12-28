@@ -98,6 +98,8 @@ export const IPC_CHANNELS = {
     import: "attachments:import",
     reuse: "attachments:reuse",
     open: "attachments:open",
+    openMedia: "attachments:open-media",
+    showMediaInFolder: "attachments:show-media-in-folder",
   },
   messages: {
     listByChat: "messages:listByChat",
@@ -869,6 +871,9 @@ export interface IpcApi {
   reuseAttachment: (id: string, name: string) => Promise<ChatAttachment>;
   /** Opens a copy in the system's app for that kind of file. */
   openAttachment: (id: string, name: string) => Promise<void>;
+  /** Opens a file shown in a chat, or shows it in its folder when opening could run it. */
+  openMedia: (filePath: string) => Promise<void>;
+  showMediaInFolder: (filePath: string) => Promise<void>;
   exportChat: (chatId: string, format: ChatExportFormat) => Promise<ChatExportResult>;
   updateChatTitle: (id: string, title: string) => Promise<ChatInfo>;
   updateChatSettings: (id: string, input: ChatSettingsUpdateInput) => Promise<ChatInfo>;

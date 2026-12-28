@@ -1,20 +1,24 @@
 import { protocol } from "electron";
 
 import { ATTACHMENT_SCHEME, getAttachmentId, isImageAttachment } from "@shared/chat/attachments";
+import { getLocalMediaPath } from "@shared/chat/media";
 import { parseWorkspaceAvatarImageUrl } from "@shared/workspace/workspace-avatar";
+import { serveMediaFile } from "../media/serve-media";
 import { readAvatarImage } from "../workspaces/avatar-image";
 import { getStoredAttachment, readAttachmentBytes } from "./store";
 
 /** Has to run before the app is ready. */
 export function registerAttachmentScheme(): void {
   protocol.registerSchemesAsPrivileged([
-    { scheme: ATTACHMENT_SCHEME, privileges: { standard: true, secure: true } },
+    { scheme: ATTACHMENT_SCHEME, privileges: { standard: true, secure: true, stream: true } },
   ]);
 }
 
-/** Lets the app show stored pictures by their URL. Only pictures: nothing else is drawn. */
+/** Lets the app show stored pictures, and play or draw media on this computer, by their URL. */
 export function handleAttachmentProtocol(): void {
-  protocol.handle(ATTACHMENT_SCHEME, async ({ url }) => {
+  protocol.handle(ATTACHMENT_SCHEME, async ({ url, headers }) => {
+    const mediaPath = getLocalMediaPath(url);
+    if (mediaPath) return (await serveMediaFile(mediaPath, headers.get("range"))) ?? notFound();
     const avatar = parseWorkspaceAvatarImageUrl(url);
     if (avatar) {
       const image = await readAvatarImage(avatar.workspaceId, avatar.imageId);
