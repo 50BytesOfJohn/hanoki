@@ -27,10 +27,11 @@ import { WorkspaceAvatar } from "@/features/workspace/workspace-avatar";
 import type { ChatSidebarViewMode } from "@shared/ipc";
 import { useShellPreferences } from "./shell-store";
 import { useSettingsNavigation } from "@/features/settings/settings-address";
+import { UpdateIsland } from "@/features/updates/update-island";
 
 const VISIBLE_WORKSPACES = 3;
 
-/** Left rail: the sidebar and search; the library's views; workspaces; settings in the corner. */
+/** Left rail: the sidebar and search; the library's views; workspaces; an update; settings in the corner. */
 export function LeftRail() {
   const leftOpen = useShellPreferences((s) => s.leftOpen);
   const toggleLeft = useShellPreferences((s) => s.toggleLeft);
@@ -82,6 +83,7 @@ export function LeftRail() {
       </Island>
       <Spacer />
       <WorkspaceIsland />
+      <UpdateIsland />
       <Island>
         <Button
           icon={Setting07Icon}

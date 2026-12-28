@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { ArrowUpDoubleIcon, LinkSquare02Icon, Refresh01Icon } from "@hugeicons/core-free-icons";
+import { CircleArrowUp02Icon, LinkSquare02Icon, Refresh01Icon } from "@hugeicons/core-free-icons";
 import type { GlobalChatSettingsUpdateInput } from "@shared/ipc";
 
 import { Button } from "@hanoki/ui/components/button";
@@ -219,7 +219,7 @@ function UpdatesGroup() {
           update.status === "ready" ? (
             <Button
               variant="primary"
-              icon={ArrowUpDoubleIcon}
+              icon={CircleArrowUp02Icon}
               onClick={() => void updatesApi.install()}
             >
               Restart to update
