@@ -37,6 +37,8 @@ function nodeNames(editor: Editor): string[] {
   return names;
 }
 
+const FILE = `hanoki-file://attachment/${"a1".repeat(32)}`;
+
 const BLOCKS: Record<string, string> = {
   frontmatter: "---\ntitle: X\ntags: [a]\n---",
   table: "| a | b |\n|---|:-:|\n| 1 | **2** |",
@@ -57,6 +59,19 @@ const BLOCKS: Record<string, string> = {
   "nested fence": "````md\n```js\nx\n```\n````",
   "code in list": "1. step\n\n   ```sh\n   ls\n   ```\n\n2. next",
   callout: "> [!note]\n> body",
+  "callout with a title": "> [!WARNING] Mind the **gap**\n>\n> body\n>\n> - a\n> - b",
+  "folded callout": "> [!faq]- Why?\n> Because",
+  "bare callout": "> [!tip]",
+  toggle: "> [!toggle]- More\n> Hidden\n>\n> > [!note] Inside\n> > text",
+  highlight: "Some ==important== words",
+  file: `[Plan \\[v2\\].pdf](${FILE})`,
+  "file in text": `See [the plan](${FILE}) today`,
+  "sized image": `![A river|320](${FILE} "By the river")`,
+  "picture in a callout": `> [!note] Look\n> ![A](${FILE})\n>\n> ![B](${FILE})`,
+  "image with spaces": "![a](<my pic (1).png>)",
+  "image in a table": `| a | b |\n| --- | --- |\n| ![x\\|120](${FILE}) | 2 |`,
+  "code block": "```ts\nconst a = 1;\n```",
+  "table with breaks": "| a |\n| --- |\n| one<br>two |",
   math: "$a_1 * b_1 * c$",
   wikilink: "See [[Some Note|alias]] and [[Other]]",
   "bare link": "Go to https://example.com/?a=1&b=2 or www.example.com",
@@ -101,6 +116,37 @@ describe("note markdown", () => {
     const editor = openNote([BLOCKS["table"], BLOCKS["tasks"], BLOCKS["image"]].join("\n\n"));
     expect(nodeNames(editor)).toEqual(["table", "taskList", "paragraph"]);
     expect(editor.getHTML()).toContain('src="pic.png"');
+  });
+
+  it.each([
+    ["callout", ["callout"]],
+    ["callout with a title", ["callout"]],
+    ["folded callout", ["callout"]],
+    ["bare callout", ["callout"]],
+    ["toggle", ["callout"]],
+    ["highlight", ["paragraph"]],
+    ["file", ["noteFile"]],
+    ["file in text", ["paragraph"]],
+    ["sized image", ["paragraph"]],
+    ["picture in a callout", ["callout"]],
+    ["image with spaces", ["paragraph"]],
+    ["image in a table", ["table"]],
+    ["code block", ["codeBlock"]],
+    ["table with breaks", ["table"]],
+  ])("shows a %s as rich text", (name, expected) => {
+    const editor = openNote(BLOCKS[name]!);
+    // The editor may keep an empty line at the end to write in.
+    expect(nodeNames(editor).filter((_node, index) => index < expected.length)).toEqual(expected);
+  });
+
+  it("saves edits inside callouts, and keeps a picture's size", () => {
+    const callout = openNote("> [!FAQ]- Why?\n> Because\n>\n> - a");
+    typeAfter(callout, "Because", " so");
+    expect(getNoteMarkdown(callout)).toBe("> [!FAQ]- Why?\n> Because so\n>\n> - a");
+
+    const image = openNote(`Look ![A river|320](${FILE} "By the river")`);
+    typeAfter(image, "Look", " here");
+    expect(getNoteMarkdown(image)).toBe(`Look here ![A river|320](${FILE} "By the river")`);
   });
 
   it("saves edits inside tables and tasks", () => {

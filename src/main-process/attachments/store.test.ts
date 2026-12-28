@@ -19,6 +19,7 @@ import { downloadAttachments, prepareAttachments } from "./model-attachments";
 import {
   deleteUnusedAttachments,
   importAttachment,
+  importNoteFile,
   reuseAttachment,
   type ParseDocumentFn,
 } from "./store";
@@ -224,5 +225,52 @@ describe("deleteUnusedAttachments", () => {
       false,
     ]);
     expect(readdirSync(join(testDataDirectory, "attachments"))).toHaveLength(6);
+  });
+});
+
+describe("files in notes", () => {
+  it("stay for as long as a note shows them", async () => {
+    const shown = await add("shown.txt", Buffer.from("shown"));
+    const removed = await add("removed.txt", Buffer.from("removed"));
+    getAppDatabase()
+      .run(sql`insert into items (id, workspace_id, type, title, data, metadata, extensions, created_at, updated_at)
+      values ('n1', 'ws', 'markdown', 'N', ${JSON.stringify({ content: `# N\n\n![a](${shown.url})` })}, '{}', '{}', 1, 1)`);
+    await deleteUnusedAttachments(Date.now() + 8 * 24 * 60 * 60 * 1000);
+    const isKept = (file: ChatAttachment) =>
+      existsSync(join(testDataDirectory, "attachments", getAttachmentId(file.url)!));
+    expect([shown, removed].map(isKept)).toEqual([true, false]);
+  });
+});
+
+describe("importNoteFile", () => {
+  const convertImage = vi.fn(async (): Promise<Uint8Array | null> => Buffer.from("jpeg"));
+  const keep = (name: string, data: Uint8Array, type?: string) =>
+    importNoteFile(name, data, { detectMediaType: async () => type, convertImage });
+
+  it("keeps files no model can read", async () => {
+    const stored = await keep("song.mp3", Buffer.from([0, 1, 2, 255]), "audio/mpeg");
+    expect(stored).toMatchObject({ filename: "song.mp3", mediaType: "audio/mpeg" });
+    expect(await keep("data.bin", Buffer.from([0, 1, 2, 254]))).toMatchObject({
+      mediaType: "application/octet-stream",
+    });
+    await expect(keep("empty.txt", new Uint8Array())).rejects.toThrow("is empty");
+  });
+
+  it("turns an iPhone photo into one the app can draw, or keeps it as it is", async () => {
+    expect(await keep("IMG.heic", Buffer.from([0, 9]), "image/heic")).toMatchObject({
+      mediaType: "image/jpeg",
+    });
+    convertImage.mockResolvedValueOnce(null);
+    expect(await keep("IMG.heic", Buffer.from([0, 9]), "image/heic")).toMatchObject({
+      mediaType: "image/heic",
+    });
+  });
+
+  it("reads the text of a note's file once a message uses it", async () => {
+    const data = pdf("from a note");
+    const kept = await keep("a.pdf", data);
+    const calls = parse.mock.calls.length;
+    expect(await add("a.pdf", data)).toMatchObject({ url: kept.url });
+    expect(parse.mock.calls.length).toBe(calls + 1);
   });
 });

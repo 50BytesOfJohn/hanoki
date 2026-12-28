@@ -77,4 +77,10 @@ describe("note stats", () => {
       noteLinks: 0,
     });
   });
+
+  it("reads callouts as text, not as their signs", () => {
+    const note = "> [!question]- Why now\n> Because it helps.";
+    expect(getNoteCounts(note).words).toBe(5);
+    expect(getNoteStats(note)).toMatchObject({ quotes: 0, paragraphs: 1, sentences: 1 });
+  });
 });

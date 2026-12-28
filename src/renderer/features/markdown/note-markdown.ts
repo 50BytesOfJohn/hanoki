@@ -197,6 +197,14 @@ function parseNote(manager: MarkdownManager, markdown: string): ParsedNote {
   return { blocks, lead: markdown.slice(0, first.start), tail: markdown.slice(last.end) };
 }
 
+/** Markdown as editor nodes, for pasting. What rich text can't show stays as its source. */
+export function parseMarkdownNodes(editor: Editor, markdown: string): ProseMirrorNode[] {
+  const { blocks } = parseNote(getManager(editor), markdown);
+  return blocks
+    .filter((block) => !block.isGap)
+    .flatMap((block) => createSourceBlock(editor.schema, block).nodes);
+}
+
 /** Null when the editor would change the block's meaning by saving it. */
 function parseBlock(
   manager: MarkdownManager,
@@ -207,10 +215,19 @@ function parseBlock(
     const content = manager.parse(source).content ?? [];
     if (content.length === 0) return null;
     const saved = markdownParser.parse(manager.serialize({ type: "doc", content })).children;
-    return fingerprint(saved) === fingerprint([tree]) ? content : null;
+    return fingerprint(saved) === fingerprint(normalizeCallouts(source, tree)) ? content : null;
   } catch {
     return null;
   }
+}
+
+/** A callout may have an empty line under its title, which saving leaves out. */
+function normalizeCallouts(source: string, tree: MarkdownTree): MarkdownTree[] {
+  const compact = source.replace(
+    /^([ \t]*>[ \t]?\[![\w-]+\][^\n]*)(?:\n[ \t]*>[ \t]*)+(?=\n[ \t]*>)/gm,
+    "$1",
+  );
+  return compact === source ? [tree] : markdownParser.parse(compact).children;
 }
 
 function parseBlankLines(manager: MarkdownManager, separator: string): JSONContent[] {

@@ -1,5 +1,5 @@
 import * as React from "react";
-import { createCodePlugin, type HighlightOptions, type HighlightResult } from "@streamdown/code";
+import type { HighlightResult } from "@streamdown/code";
 import { useIsCodeFenceIncomplete, type Components } from "streamdown";
 
 import {
@@ -15,62 +15,7 @@ import {
   type CodeBlockLineVariant,
 } from "@hanoki/ui/components/code-block";
 
-import { hanokiCodeTheme } from "./code-theme";
-
-type BundledLanguage = HighlightOptions["language"];
-
-const codePlugin = createCodePlugin({ themes: [hanokiCodeTheme, hanokiCodeTheme] });
-
-// Names people recognise, not file extensions (GUIDELINES.md, Voice).
-const LANGUAGE_NAMES = new Map(
-  Object.entries({
-    bash: "Shell",
-    c: "C",
-    cpp: "C++",
-    cs: "C#",
-    csharp: "C#",
-    css: "CSS",
-    diff: "Changes",
-    go: "Go",
-    html: "HTML",
-    java: "Java",
-    javascript: "JavaScript",
-    js: "JavaScript",
-    json: "JSON",
-    jsx: "JSX",
-    kotlin: "Kotlin",
-    latex: "LaTeX",
-    markdown: "Markdown",
-    md: "Markdown",
-    php: "PHP",
-    py: "Python",
-    python: "Python",
-    rb: "Ruby",
-    ruby: "Ruby",
-    rust: "Rust",
-    rs: "Rust",
-    sh: "Shell",
-    shell: "Shell",
-    sql: "SQL",
-    swift: "Swift",
-    toml: "TOML",
-    ts: "TypeScript",
-    tsx: "TSX",
-    typescript: "TypeScript",
-    xml: "XML",
-    yaml: "YAML",
-    yml: "YAML",
-    zsh: "Shell",
-  }),
-);
-
-// Fences that usually hold writing rather than code wrap by default.
-const PROSE_LANGUAGES = new Set(["", "text", "txt", "plain", "plaintext", "markdown", "md"]);
-
-function languageName(language: string) {
-  if (PROSE_LANGUAGES.has(language) && !LANGUAGE_NAMES.has(language)) return "";
-  return LANGUAGE_NAMES.get(language) ?? language;
-}
+import { codePlugin, languageName, PROSE_LANGUAGES, type BundledLanguage } from "./code-highlight";
 
 function trimTrailingNewlines(code: string) {
   return code.replace(/\n+$/, "");

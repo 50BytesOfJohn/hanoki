@@ -4,7 +4,7 @@ import * as React from "react";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { MarkdownEditor } from "./markdown-pane";
+import { MarkdownEditor } from "./note-editor";
 
 beforeAll(() => {
   Range.prototype.getClientRects = () => document.createElement("div").getClientRects();

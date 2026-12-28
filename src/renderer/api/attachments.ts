@@ -1,9 +1,21 @@
 import "../lib/electron-api";
-import type { ChatAttachment } from "@shared/chat/attachments";
+import type { ChatAttachment, StoredNoteFile } from "@shared/chat/attachments";
 
 export const attachmentsApi = {
   importAttachment(name: string, data: ArrayBuffer): Promise<ChatAttachment> {
     return window.electronAPI.importAttachment(name, data);
+  },
+
+  importNoteFile(name: string, data: ArrayBuffer): Promise<StoredNoteFile> {
+    return window.electronAPI.importNoteFile(name, data);
+  },
+
+  importNotePicture(url: string): Promise<StoredNoteFile | null> {
+    return window.electronAPI.importNotePicture(url);
+  },
+
+  copyPicture(id: string, html: string): Promise<void> {
+    return window.electronAPI.copyPicture(id, html);
   },
 
   reuseAttachment(id: string, name: string): Promise<ChatAttachment> {

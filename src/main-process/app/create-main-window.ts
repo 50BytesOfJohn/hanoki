@@ -75,7 +75,7 @@ export function createMainWindow(options: CreateMainWindowOptions): BrowserWindo
   });
 
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    if (url.startsWith("https:") || url.startsWith("http:")) {
+    if (/^(?:https?|mailto|tel):/i.test(url)) {
       void shell.openExternal(url);
     }
     return { action: "deny" };

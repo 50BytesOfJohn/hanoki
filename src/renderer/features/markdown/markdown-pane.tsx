@@ -1,8 +1,6 @@
 import * as React from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAsyncDebouncer } from "@tanstack/react-pacer";
-import type { Editor } from "@tiptap/core";
-import { EditorContent, useEditor } from "@tiptap/react";
 import { StickyNote03Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { ItemInfo, MarkdownInfo } from "@shared/ipc";
@@ -20,12 +18,11 @@ import { toastManager } from "@/components/ui/toast";
 import { markdownApi } from "@/api/markdown";
 import { generateSumiItemTitle } from "@/features/items/sumi-item-title-generation";
 import { useFlushMarkdownContent } from "@/mutations/markdown";
-import { registerMarkdownEditor, registerMarkdownSaver } from "./markdown-session";
+import { registerMarkdownSaver } from "./markdown-session";
 import { BacklinksSlot } from "./backlinks-sidebar";
-import { NOTE_EXTENSIONS } from "./note-extensions";
-import { getNoteMarkdown, setNoteMarkdown } from "./note-markdown";
+import { MarkdownEditor } from "./note-editor";
+import { SourceFind, useNoteFind } from "./note-find-bar";
 import { NoteStatusSlot } from "./note-status";
-import { setWikilinkEditorContext, WikilinkEditor } from "./wikilink-ui";
 import { mayTakeFocus, useWorkspaceStore } from "@/features/workspace/store";
 import { getItemQueryOptions } from "@/queries/items";
 import { queryKeys } from "@/queries/keys";
@@ -59,16 +56,15 @@ interface LoadedMarkdownDocument {
   markdown: string;
 }
 
-const MARKDOWN_EXTENSIONS = [...NOTE_EXTENSIONS, WikilinkEditor];
-const MARKDOWN_PROSE_CLASS =
-  "prose prose-sm prose-invert max-w-none break-words text-[0.9375rem] leading-[1.72] prose-p:leading-[1.72] prose-headings:font-heading prose-headings:tracking-tight prose-headings:mb-2 prose-headings:mt-6 prose-li:my-0.5 prose-pre:my-3 prose-pre:overflow-x-auto prose-pre:rounded-lg prose-pre:bg-background-secondary prose-pre:px-4 prose-pre:py-3 prose-code:font-mono prose-code:text-[0.875em] prose-a:text-link";
-
 export function MarkdownPane({ itemId, paneId }: { itemId: string; paneId: string }) {
   const { mode, setMode } = useMarkdownPane();
   const { data: item, error } = useQuery(getItemQueryOptions(itemId));
   const queryClient = useQueryClient();
   const { data: sumiSettings } = useQuery(sumiSettingsQueryOptions);
   const port = useSystemStore(selectAiServerPort);
+  const paneRef = React.useRef<HTMLDivElement>(null);
+  const sourceRef = React.useRef<HTMLTextAreaElement>(null);
+  const find = useNoteFind(paneId, paneRef);
   const flushContent = useFlushMarkdownContent();
   const [document, setDocument] = React.useState<LoadedMarkdownDocument | null>(null);
   const loadedItemIdRef = React.useRef<string | null>(null);
@@ -189,19 +185,27 @@ export function MarkdownPane({ itemId, paneId }: { itemId: string; paneId: strin
   if (!markdownItem || markdown === null) return <div className="flex-1" />;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="min-h-0 flex-1 overflow-auto">
+    <div ref={paneRef} className="flex min-h-0 flex-1 flex-col">
+      <div data-note-scroll className="min-h-0 flex-1 overflow-auto">
         {mode === "source" ? (
-          <textarea
-            autoFocus={mayTakeFocus(itemId)}
-            aria-label="Markdown source"
-            spellCheck
-            value={markdown}
-            placeholder="Write Markdown…"
-            onChange={(event) => updateMarkdown(event.target.value)}
-            onBlur={() => void saver.flush()}
-            className="h-full min-h-full w-full resize-none bg-transparent px-6 py-5 font-mono text-[13px] leading-6 text-foreground outline-none placeholder:text-muted-foreground/60"
-          />
+          <div className="flex h-full flex-col">
+            {find.isOpen ? (
+              <div className="px-14 pt-8 -mb-8">
+                <SourceFind source={sourceRef} markdown={markdown} find={find} />
+              </div>
+            ) : null}
+            <textarea
+              ref={sourceRef}
+              autoFocus={mayTakeFocus(itemId)}
+              aria-label="Markdown source"
+              spellCheck
+              value={markdown}
+              placeholder="Write Markdown…"
+              onChange={(event) => updateMarkdown(event.target.value)}
+              onBlur={() => void saver.flush()}
+              className="min-h-0 w-full flex-1 resize-none bg-transparent px-6 py-5 font-mono text-[13px] leading-6 text-foreground outline-none placeholder:text-muted-foreground/60"
+            />
+          </div>
         ) : markdown.trim() || mode === "rich-text" ? (
           <MarkdownEditor
             itemId={itemId}
@@ -209,6 +213,7 @@ export function MarkdownPane({ itemId, paneId }: { itemId: string; paneId: strin
             folderId={markdownItem.folderId}
             markdown={markdown}
             editable={mode === "rich-text"}
+            find={find}
             onChange={updateMarkdown}
             onBlur={() => void saver.flush()}
           />
@@ -232,69 +237,5 @@ export function MarkdownPane({ itemId, paneId }: { itemId: string; paneId: strin
       <BacklinksSlot itemId={itemId} paneId={paneId} />
       <NoteStatusSlot note={markdownItem} markdown={markdown} paneId={paneId} />
     </div>
-  );
-}
-
-export function MarkdownEditor({
-  itemId,
-  workspaceId,
-  folderId,
-  markdown,
-  editable,
-  onChange,
-  onBlur,
-}: {
-  itemId: string;
-  workspaceId: string;
-  folderId: string | null;
-  markdown: string;
-  editable: boolean;
-  onChange: (markdown: string) => void;
-  onBlur: () => void;
-}) {
-  const editor = useEditor({
-    extensions: MARKDOWN_EXTENSIONS,
-    editable,
-    immediatelyRender: false,
-    shouldRerenderOnTransaction: false,
-    editorProps: {
-      attributes: {
-        "aria-label": editable ? "Markdown rich text editor" : "Markdown preview",
-        class: `${MARKDOWN_PROSE_CLASS} min-h-full outline-none`,
-      },
-    },
-    onUpdate: ({ editor: currentEditor }) => {
-      if (currentEditor.isEditable) onChange(getNoteMarkdown(currentEditor));
-    },
-    onBlur,
-  });
-
-  // While editing, the editor is ahead of `markdown`, so it only follows it in the preview.
-  const loadedEditorRef = React.useRef<Editor | null>(null);
-  React.useEffect(() => {
-    if (!editor) return;
-    const isLoaded = loadedEditorRef.current === editor;
-    if (isLoaded && (editable || getNoteMarkdown(editor) === markdown)) return;
-    loadedEditorRef.current = editor;
-    setNoteMarkdown(editor, markdown);
-  }, [editable, editor, markdown]);
-
-  React.useEffect(() => {
-    if (!editor) return;
-    editor.setEditable(editable, false);
-    if (editable && mayTakeFocus(itemId)) editor.commands.focus("end");
-  }, [editable, editor, itemId]);
-
-  React.useEffect(() => {
-    if (!editor) return;
-    setWikilinkEditorContext(editor, workspaceId, folderId);
-    return registerMarkdownEditor(itemId, editor);
-  }, [editor, folderId, itemId, workspaceId]);
-
-  return (
-    <EditorContent
-      editor={editor}
-      className="mx-auto min-h-full w-full max-w-3xl px-7 py-7 [&_.tiptap]:min-h-[calc(100vh-8rem)]"
-    />
   );
 }

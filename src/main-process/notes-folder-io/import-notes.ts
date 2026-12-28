@@ -1,8 +1,10 @@
 import type { WebContents } from "electron";
 
 import type { NotesFolderImportResult } from "@shared/markdown/folder-io";
+import { addNoteFile } from "../attachments/note-files";
 import type { ChatTreeService } from "../services/chat-tree-service";
 import type { AppServices } from "../services";
+import { createFileImporter, type ImportFilesOptions } from "./note-files";
 import { pickNotesFolder } from "./pick-directory";
 import {
   collectMarkdownFiles,
@@ -44,6 +46,7 @@ export async function importMarkdownNotesFromDirectory(
   chatTree: NotesFolderImportTree,
   workspaceId: string,
   source: string,
+  importFile: ImportFilesOptions["importFile"] = addNoteFile,
 ): Promise<Extract<NotesFolderImportResult, { status: "imported" }>> {
   const collected = await collectMarkdownFiles(source);
   const folderIds = new Map<string, string>();
@@ -51,17 +54,25 @@ export async function importMarkdownNotesFromDirectory(
   const warnings = collected.skipped
     .filter((entry) => entry.kind === "oversized" || entry.kind === "unreadable")
     .map((entry) => entry.reason ?? entry.relativePath);
+  const files = createFileImporter({
+    root: source,
+    available: collected.skipped
+      .filter((entry) => entry.kind === "non-markdown")
+      .map((entry) => entry.relativePath),
+    importFile,
+  });
   let noteCount = 0;
 
   for (const file of collected.files) {
     try {
+      const body = await files.rewrite(file.body, file.folderSegments.join("/"));
       const folderId = ensureImportedFolder(chatTree, workspaceId, file.folderSegments, folderIds);
       const item = chatTree.createMarkdown({
         workspaceId,
         title: file.title,
         folderId,
       });
-      chatTree.queueMarkdownContent(item.id, file.body);
+      chatTree.queueMarkdownContent(item.id, body);
       chatTree.flushMarkdownContent(item.id);
       noteCount += 1;
     } catch (error) {
@@ -71,6 +82,7 @@ export async function importMarkdownNotesFromDirectory(
     }
   }
 
+  warnings.push(...files.warnings);
   chatTree.rebuildNoteLinks?.(workspaceId);
 
   return {
@@ -84,7 +96,7 @@ export async function importMarkdownNotesFromDirectory(
       skipSummary.skippedOversizedCount +
       collected.skipped.filter((entry) => entry.kind === "unreadable").length,
     skippedOversizedCount: skipSummary.skippedOversizedCount,
-    ignoredNonMarkdownCount: skipSummary.ignoredNonMarkdownCount,
+    ignoredNonMarkdownCount: skipSummary.ignoredNonMarkdownCount - files.getImportedCount(),
     ignoredDirectoryNames: skipSummary.ignoredDirectoryNames,
     warnings,
   };

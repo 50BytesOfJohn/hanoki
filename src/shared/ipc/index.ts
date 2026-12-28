@@ -2,7 +2,7 @@ import type { ProviderId } from "../providers/catalog";
 import type { ModelFileSupport } from "../models/file-support";
 import type { ReasoningEffort } from "../models/reasoning";
 import type { HanokiUiMessage, MessageTranslation } from "../chat/message-metadata";
-import type { ChatAttachment } from "../chat/attachments";
+import type { ChatAttachment, StoredNoteFile } from "../chat/attachments";
 import type { ChatCost } from "../chat/chat-cost";
 import type { ChatExportFormat, ChatExportResult } from "../chat/chat-export";
 import type { NotesFolderExportResult, NotesFolderImportResult } from "../markdown/folder-io";
@@ -97,6 +97,9 @@ export const IPC_CHANNELS = {
   },
   attachments: {
     import: "attachments:import",
+    importForNote: "attachments:import-for-note",
+    importPictureForNote: "attachments:import-picture-for-note",
+    copyPicture: "attachments:copy-picture",
     reuse: "attachments:reuse",
     open: "attachments:open",
     openMedia: "attachments:open-media",
@@ -870,6 +873,12 @@ export interface IpcApi {
   cloneChat: (chatId: string) => Promise<ChatInfo>;
   /** Stores a file and reads its text; rejects with what to tell the user when it can't. */
   importAttachment: (name: string, data: ArrayBuffer) => Promise<ChatAttachment>;
+  /** Keeps any file for a note. Rejects with what to tell the user when it can't. */
+  importNoteFile: (name: string, data: ArrayBuffer) => Promise<StoredNoteFile>;
+  /** Keeps a copy of a picture on the web for a note, or null when there is none to keep. */
+  importNotePicture: (url: string) => Promise<StoredNoteFile | null>;
+  /** Puts a stored picture on the clipboard, with HTML for apps that prefer it. */
+  copyPicture: (id: string, html: string) => Promise<void>;
   /** A stored file, ready to go on another message. */
   reuseAttachment: (id: string, name: string) => Promise<ChatAttachment>;
   /** Opens a copy in the system's app for that kind of file. */

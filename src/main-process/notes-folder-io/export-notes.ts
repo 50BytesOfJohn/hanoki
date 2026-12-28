@@ -1,8 +1,10 @@
 import type { WebContents } from "electron";
 
 import type { NotesFolderExportResult } from "@shared/markdown/folder-io";
+import { getAttachmentPath, getStoredAttachment } from "../attachments/store";
 import type { ChatTreeService } from "../services/chat-tree-service";
 import type { AppServices } from "../services";
+import { planExportedFiles, writeExportedFiles } from "./note-files";
 import { pickNotesFolder } from "./pick-directory";
 import { buildNotesFolderExportPlan, writeNotesFolderExportPlan } from "./serialize";
 
@@ -40,8 +42,12 @@ export async function exportMarkdownNotesToDirectory(
   destination: string,
 ): Promise<Extract<NotesFolderExportResult, { status: "exported" }>> {
   chatTree.flushAllMarkdownContent();
-  const plan = buildNotesFolderExportPlan(chatTree.getChatTree(workspaceId));
+  const { plan, copies } = await planExportedFiles(
+    buildNotesFolderExportPlan(chatTree.getChatTree(workspaceId)),
+    { getStored: getStoredAttachment, getPath: getAttachmentPath },
+  );
   const folderPath = await writeNotesFolderExportPlan(destination, plan);
+  await writeExportedFiles(folderPath, copies);
 
   return {
     status: "exported",

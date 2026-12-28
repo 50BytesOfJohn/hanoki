@@ -1,0 +1,755 @@
+/* hk-prose: a written page, such as a note. Plain elements get their look from here; parts drawn
+   by the app are marked with data-prose. Everything keeps one left edge and one rhythm. */
+@layer components {
+  .hk-prose {
+    --prose-gap: 0.7em;
+    font-family: var(--hk-font-prose);
+    font-size: 15px;
+    line-height: 1.68;
+    color: var(--hk-ink);
+    overflow-wrap: anywhere;
+    word-break: normal;
+    outline: none;
+    /* Text cursors and spaces as typed. */
+    white-space: break-spaces;
+    font-variant-ligatures: none;
+    font-feature-settings: "liga" 0;
+    caret-color: var(--hk-ink);
+  }
+
+  .hk-prose :where(p, ul, ol, blockquote, h1, h2, h3, h4, h5, h6, pre, hr, table) {
+    margin: 0;
+  }
+
+  .hk-prose
+    :where(blockquote, li:not([data-checked]), li > div, [data-prose="callout-content"] > *)
+    > *
+    + *,
+  .hk-prose > * + * {
+    margin-top: var(--prose-gap);
+  }
+
+  .hk-prose h1,
+  .hk-prose h2,
+  .hk-prose h3,
+  .hk-prose h4,
+  .hk-prose h5,
+  .hk-prose h6 {
+    font-weight: 620;
+    letter-spacing: -0.012em;
+    text-wrap: pretty;
+  }
+
+  .hk-prose h1 {
+    font-size: 26px;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+  }
+
+  .hk-prose h2 {
+    font-size: 20.5px;
+    line-height: 1.32;
+    letter-spacing: -0.016em;
+  }
+
+  .hk-prose h3 {
+    font-size: 17px;
+    line-height: 1.42;
+  }
+
+  .hk-prose :is(h4, h5, h6) {
+    font-size: 15px;
+    line-height: 1.55;
+  }
+
+  .hk-prose :is(h5, h6) {
+    color: var(--hk-muted);
+  }
+
+  /* Boxes need more air than lines of text do. */
+  .hk-prose > * + :is(blockquote, pre, .tableWrapper, .react-renderer, [data-pictures]),
+  .hk-prose > :is(blockquote, pre, .tableWrapper, .react-renderer, [data-pictures]) + * {
+    margin-top: 1em;
+  }
+
+  .hk-prose > * + h1 {
+    margin-top: 1.35em;
+  }
+
+  .hk-prose > * + h2 {
+    margin-top: 1.45em;
+  }
+
+  .hk-prose > * + :is(h3, h4, h5, h6) {
+    margin-top: 1.4em;
+  }
+
+  .hk-prose > :is(h1, h2, h3, h4, h5, h6) + * {
+    margin-top: 0.4em;
+  }
+
+  .hk-prose strong {
+    font-weight: 640;
+  }
+
+  .hk-prose em {
+    font-style: italic;
+  }
+
+  .hk-prose s {
+    color: var(--hk-muted);
+    text-decoration-color: currentcolor;
+  }
+
+  .hk-prose u {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .hk-prose mark {
+    border-radius: 3px;
+    background: color-mix(in oklab, var(--hk-warn) 26%, transparent);
+    box-decoration-break: clone;
+    padding: 0.08em 0.15em;
+    margin-inline: -0.15em;
+    color: inherit;
+  }
+
+  .hk-prose a[href] {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: var(--hk-twig);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    transition: text-decoration-color var(--hk-motion-fast) var(--hk-ease);
+  }
+
+  .hk-prose a[href]:hover {
+    text-decoration-color: currentcolor;
+  }
+
+  .hk-prose[contenteditable="false"] a[href] {
+    cursor: pointer;
+  }
+
+  .hk-prose :not(pre) > code {
+    border-radius: 5px;
+    background: var(--hk-hover);
+    padding: 0.1em 0.3em;
+    font-family: var(--hk-font-mono);
+    font-size: 0.87em;
+  }
+
+  /* Lists: the marker is quiet and the words stay on one edge at every level. */
+  .hk-prose :is(ul, ol) {
+    padding-inline-start: 1.5em;
+  }
+
+  .hk-prose ul {
+    list-style: disc;
+  }
+
+  .hk-prose ul ul {
+    list-style: circle;
+  }
+
+  .hk-prose ul ul ul {
+    list-style: square;
+  }
+
+  .hk-prose ol {
+    list-style: decimal;
+  }
+
+  .hk-prose ol ol {
+    list-style: lower-alpha;
+  }
+
+  .hk-prose ol ol ol {
+    list-style: lower-roman;
+  }
+
+  .hk-prose li::marker {
+    color: var(--hk-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hk-prose li + li,
+  .hk-prose li > * + :is(ul, ol),
+  .hk-prose li > div > * + :is(ul, ol) {
+    margin-top: 0.25em;
+  }
+
+  .hk-prose ul[data-type="taskList"] {
+    list-style: none;
+    padding-inline-start: 0;
+  }
+
+  .hk-prose li[data-checked] {
+    display: flex;
+    align-items: flex-start;
+  }
+
+  .hk-prose li[data-checked] > label {
+    flex: none;
+    display: flex;
+    align-items: center;
+    width: 1.6em;
+    height: 1.68em;
+    user-select: none;
+  }
+
+  .hk-prose li[data-checked] > div {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .hk-prose li[data-checked] input {
+    appearance: none;
+    display: grid;
+    place-items: center;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    border-radius: 5px;
+    box-shadow: inset 0 0 0 1.5px var(--hk-twig);
+    cursor: pointer;
+    transition: background-color var(--hk-motion-fast) var(--hk-ease);
+  }
+
+  .hk-prose li[data-checked] input:hover {
+    background: var(--hk-hover);
+  }
+
+  .hk-prose li[data-checked] input:focus-visible {
+    outline: 2px solid var(--hk-ring);
+    outline-offset: 2px;
+  }
+
+  .hk-prose li[data-checked] input:checked {
+    background: var(--hk-ink);
+    box-shadow: none;
+  }
+
+  .hk-prose li[data-checked] input:checked::before {
+    content: "";
+    width: 9px;
+    height: 5px;
+    border: solid var(--hk-surface);
+    border-width: 0 0 1.75px 1.75px;
+    transform: translateY(-1px) rotate(-45deg);
+  }
+
+  .hk-prose li[data-checked="true"] > div > p {
+    color: var(--hk-muted);
+  }
+
+  .hk-prose blockquote {
+    border-inline-start: 2px solid var(--hk-twig);
+    padding-inline-start: 1em;
+    color: var(--hk-soft);
+  }
+
+  .hk-prose hr {
+    height: 1px;
+    border: 0;
+    background: var(--hk-line);
+  }
+
+  .hk-prose > hr {
+    margin-block: 1.8em;
+  }
+
+  /* Callouts and toggles */
+  .hk-prose [data-prose="callout"] {
+    --callout-tone: var(--hk-ink);
+    --callout-mark: var(--hk-muted);
+    position: relative;
+    border-radius: var(--hk-radius-xl);
+    background: color-mix(in oklab, var(--callout-tone) 5%, transparent);
+    padding: 10px 14px 11px 40px;
+  }
+
+  .hk-prose [data-prose="callout"][data-tone="good"] {
+    --callout-tone: var(--hk-success);
+    --callout-mark: var(--hk-success);
+  }
+
+  .hk-prose [data-prose="callout"][data-tone="warn"] {
+    --callout-tone: var(--hk-warn);
+    --callout-mark: var(--hk-warn);
+  }
+
+  .hk-prose [data-prose="callout"][data-tone="danger"] {
+    --callout-tone: var(--hk-danger);
+    --callout-mark: var(--hk-danger);
+  }
+
+  .hk-prose
+    [data-prose="callout"]:is([data-tone="good"], [data-tone="warn"], [data-tone="danger"]) {
+    background: color-mix(in oklab, var(--callout-tone) 10%, transparent);
+  }
+
+  .hk-prose [data-prose="callout"][data-toggle] {
+    border-radius: 0;
+    background: none;
+    padding: 0 0 0 1.6em;
+  }
+
+  .hk-prose [data-prose="callout-mark"] {
+    position: absolute;
+    inset-inline-start: 9px;
+    top: 10px;
+    display: flex;
+    align-items: center;
+    height: 1.68em;
+    user-select: none;
+  }
+
+  .hk-prose [data-prose="callout"][data-toggle] > [data-prose="callout-mark"] {
+    inset-inline-start: -4px;
+    top: 0;
+  }
+
+  .hk-prose [data-prose="callout-end"] {
+    position: absolute;
+    inset-inline-end: 8px;
+    top: 10px;
+    user-select: none;
+  }
+
+  .hk-prose [data-prose="callout-mark"] button {
+    color: var(--callout-mark);
+  }
+
+  .hk-prose [data-prose="callout-fold"] svg {
+    transition: rotate var(--hk-motion-base) var(--hk-ease);
+  }
+
+  .hk-prose
+    [data-prose="callout"]:not([data-folded])
+    > :is([data-prose="callout-mark"], [data-prose="callout-end"])
+    [data-prose="callout-fold"]
+    svg {
+    rotate: 90deg;
+  }
+
+  .hk-prose [data-callout-title] {
+    font-weight: 600;
+  }
+
+  .hk-prose [data-toggle] > [data-prose="callout-content"] > * > [data-callout-title] {
+    font-weight: 560;
+  }
+
+  .hk-prose [data-untitled] > [data-prose="callout-content"] > * > [data-callout-title]::before {
+    content: var(--callout-label);
+    float: left;
+    height: 0;
+    color: var(--callout-mark);
+    pointer-events: none;
+  }
+
+  .hk-prose [data-callout-title] + * {
+    margin-top: 0.2em;
+  }
+
+  /* A match that find is showing opens what it is in. */
+  .hk-prose
+    [data-folded]:not(:has(.hk-prose-found-current))
+    > [data-prose="callout-content"]
+    > *
+    > :not([data-callout-title]) {
+    display: none;
+  }
+
+  /* Code */
+  .hk-prose [data-prose="code"] {
+    font-size: 13px;
+    white-space: normal;
+  }
+
+  .hk-prose [data-prose="code"] pre {
+    overflow-x: auto;
+    border-radius: 0 0 var(--hk-radius-xl) var(--hk-radius-xl);
+    padding: 2px 14px 12px;
+    color: var(--hk-code-text);
+    font-family: var(--hk-font-mono);
+    font-size: 13px;
+    line-height: 20px;
+    /* Over Tiptap's own rule, which wraps. */
+    white-space: pre !important;
+    tab-size: 4;
+  }
+
+  .hk-prose [data-prose="code"][data-wrapped] pre {
+    white-space: pre-wrap !important;
+  }
+
+  .hk-prose [data-prose="code"] :is(code, code *) {
+    white-space: inherit !important;
+  }
+
+  /* Markdown the page has no way to show, as its source. */
+  .hk-prose pre[data-markdown-source] {
+    overflow-x: auto;
+    border-radius: var(--hk-radius-xl);
+    background: var(--hk-island);
+    padding: 10px 14px;
+    color: var(--hk-muted);
+    font-family: var(--hk-font-mono);
+    font-size: 13px;
+    line-height: 20px;
+    white-space: pre-wrap;
+  }
+
+  /* Tables: hairlines between rows, the header quiet, wide ones scroll inside themselves. */
+  .hk-prose .tableWrapper {
+    overflow-x: auto;
+    padding-block: 2px;
+  }
+
+  .hk-prose table {
+    min-width: min(100%, 24rem);
+    border-collapse: separate;
+    border-spacing: 0;
+    overflow: hidden;
+    border-radius: var(--hk-radius-lg);
+    box-shadow: inset 0 0 0 1px var(--hk-line);
+    font-size: 14px;
+    line-height: 1.55;
+  }
+
+  .hk-prose :is(th, td) {
+    position: relative;
+    min-width: 5.5rem;
+    max-width: 26rem;
+    border: 0 solid var(--hk-line);
+    border-inline-start-width: 1px;
+    border-block-start-width: 1px;
+    padding: 6px 11px;
+    text-align: start;
+    vertical-align: top;
+  }
+
+  .hk-prose :is(th, td):first-child {
+    border-inline-start-color: transparent;
+  }
+
+  .hk-prose tr:first-child > * {
+    border-block-start-color: transparent;
+  }
+
+  .hk-prose th {
+    background: var(--hk-current);
+    font-weight: 600;
+  }
+
+  .hk-prose .selectedCell::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--hk-active);
+    pointer-events: none;
+  }
+
+  /* Pictures */
+  .hk-prose [data-prose="picture"] {
+    display: inline-flex;
+    flex-direction: column;
+    max-width: 100%;
+    vertical-align: bottom;
+    line-height: 0;
+  }
+
+  .hk-prose [data-prose="picture-frame"] {
+    position: relative;
+    display: block;
+    max-width: 100%;
+    border-radius: var(--hk-radius-lg);
+  }
+
+  .hk-prose [data-prose="picture-frame"] > img {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    border-radius: inherit;
+  }
+
+  .hk-prose [data-prose="picture-frame"]:not([data-sized]) > img {
+    width: auto;
+    max-height: 70vh;
+  }
+
+  .hk-prose[contenteditable="false"] [data-prose="picture-frame"] > img {
+    cursor: zoom-in;
+  }
+
+  .hk-prose .ProseMirror-selectednode [data-prose="picture-frame"] {
+    outline: 2px solid var(--hk-ring);
+    outline-offset: 2px;
+  }
+
+  .hk-prose [data-prose="picture-tools"] {
+    position: absolute;
+    inset-inline-end: 6px;
+    top: 6px;
+    opacity: 0;
+    transition: opacity var(--hk-motion-fast) var(--hk-ease);
+    line-height: 1.4;
+  }
+
+  .hk-prose
+    [data-prose="picture"]:is(:hover, :focus-within, :has([data-open]))
+    [data-prose="picture-tools"],
+  .hk-prose .ProseMirror-selectednode [data-prose="picture-tools"] {
+    opacity: 1;
+  }
+
+  .hk-prose [data-prose="picture-handle"] {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    display: grid;
+    place-items: center;
+    width: 14px;
+    cursor: ew-resize;
+    touch-action: none;
+    opacity: 0;
+    transition: opacity var(--hk-motion-fast) var(--hk-ease);
+  }
+
+  .hk-prose [data-prose="picture-handle"]::after {
+    content: "";
+    width: 4px;
+    height: min(40px, 50%);
+    border-radius: 2px;
+    background: var(--hk-on-photo);
+    box-shadow: 0 0 0 1px var(--hk-photo-scrim);
+  }
+
+  .hk-prose
+    [data-prose="picture-frame"]:is(:hover, [data-resizing])
+    > [data-prose="picture-handle"],
+  .hk-prose .ProseMirror-selectednode [data-prose="picture-handle"] {
+    opacity: 1;
+  }
+
+  .hk-prose [data-prose="picture-caption"] {
+    display: block;
+    width: 100%;
+    margin-top: 6px;
+    border: 0;
+    background: none;
+    padding: 0;
+    outline: none;
+    color: var(--hk-muted);
+    font: inherit;
+    font-size: 13px;
+    line-height: 1.5;
+    white-space: normal;
+  }
+
+  .hk-prose input[data-prose="picture-caption"]::placeholder {
+    color: var(--hk-muted);
+    opacity: 0.7;
+  }
+
+  .hk-prose [data-prose="picture-missing"] {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    border-radius: var(--hk-radius-lg);
+    background: var(--hk-island);
+    padding: 8px 12px;
+    color: var(--hk-muted);
+    font-size: 13px;
+    line-height: 1.45;
+    white-space: normal;
+  }
+
+  /* Pictures alone on a line sit side by side and share the width. */
+  .hk-prose p[data-pictures] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .hk-prose p[data-pictures] > .react-renderer {
+    display: block;
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .hk-prose p[data-pictures="many"] > .react-renderer {
+    flex: 1 1 0;
+    min-width: min(140px, 100%);
+  }
+
+  .hk-prose p[data-pictures="many"] :is([data-prose="picture"], [data-prose="picture-frame"]) {
+    display: flex;
+    width: 100% !important;
+  }
+
+  .hk-prose p[data-pictures="many"] [data-prose="picture-frame"] > img {
+    width: 100%;
+    height: 220px;
+    object-fit: cover;
+  }
+
+  .hk-prose p[data-pictures="many"] [data-prose="picture-handle"] {
+    display: none;
+  }
+
+  /* Tiptap shows its separators with !important. */
+  .hk-prose p[data-pictures] > :is(br, .ProseMirror-separator) {
+    display: none !important;
+  }
+
+  /* Files */
+  .hk-prose [data-prose="file"] {
+    white-space: normal;
+    line-height: 1.45;
+  }
+
+  .hk-prose .ProseMirror-selectednode [data-prose="file"] > * {
+    outline: 2px solid var(--hk-ring);
+    outline-offset: 2px;
+  }
+
+  .hk-prose [data-prose="pending"] {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 40px;
+    margin-block: var(--prose-gap);
+    border-radius: var(--hk-radius-lg);
+    background: var(--hk-island);
+    padding-inline: 12px;
+    color: var(--hk-muted);
+    font-size: 13px;
+    user-select: none;
+  }
+
+  .hk-prose [data-prose="pending"]::before {
+    content: "";
+    width: 12px;
+    height: 12px;
+    border: 1.5px solid var(--hk-twig);
+    border-top-color: var(--hk-ink);
+    border-radius: 50%;
+    animation: hk-prose-spin 0.8s linear infinite;
+  }
+
+  /* Links to other notes */
+  .hk-prose .tiptap-wikilink button {
+    display: inline;
+    border-radius: 4px;
+    background: var(--hk-accent-soft);
+    padding: 0.05em 0.3em;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .hk-prose .tiptap-wikilink button:hover {
+    background: color-mix(in oklab, var(--hk-accent) 26%, transparent);
+  }
+
+  .hk-prose .tiptap-wikilink button.wikilink-broken {
+    background: var(--hk-hover);
+    color: var(--hk-muted);
+    cursor: default;
+  }
+
+  .hk-prose .tiptap-wikilink.ProseMirror-selectednode button {
+    outline: 2px solid var(--hk-ring);
+    outline-offset: 1px;
+  }
+
+  /* Menus opened from a block sit inside the page, but aren't its text. */
+  .hk-prose :is([role="menu"], [role="listbox"], [role="tooltip"]) {
+    font-family: var(--hk-font-ui);
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.45;
+    white-space: normal;
+  }
+
+  /* While writing */
+  .hk-prose .is-empty[data-placeholder]::before {
+    content: attr(data-placeholder);
+    float: inline-start;
+    height: 0;
+    color: var(--hk-muted);
+    opacity: 0.75;
+    pointer-events: none;
+  }
+
+  .hk-prose .suggestion {
+    border-radius: 4px;
+    background: var(--hk-hover);
+    box-shadow: 0 0 0 2px var(--hk-hover);
+  }
+
+  /* The selection stays in sight while a menu or a link's field has the focus. */
+  .hk-prose .selection {
+    background: var(--hk-pressed);
+  }
+
+  .hk-prose > .ProseMirror-selectednode:not(:has([data-prose="file"], [data-prose="code"])),
+  .hk-prose .ProseMirror-selectednoderange {
+    border-radius: 4px;
+    background: var(--hk-hover);
+  }
+
+  .hk-prose :is(.ProseMirror-selectednode, .ProseMirror-selectednoderange)::selection,
+  .hk-prose :is(.ProseMirror-selectednode, .ProseMirror-selectednoderange) *::selection {
+    background: transparent;
+  }
+
+  /* Find: every match is tinted, the one shown now has a ring. */
+  .hk-prose .hk-prose-found {
+    border-radius: 3px;
+    background: color-mix(in oklab, var(--hk-warn) 34%, transparent);
+  }
+
+  .hk-prose .hk-prose-found-current {
+    outline: 2px solid var(--hk-ink);
+    scroll-margin: 72px;
+  }
+
+  .hk-prose .ProseMirror-gapcursor::after {
+    border-top-color: var(--hk-ink);
+  }
+
+  .hk-prose-dropcursor {
+    border-radius: 2px;
+    background: var(--hk-accent);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hk-prose [data-prose="pending"]::before {
+      animation-duration: 3s;
+    }
+  }
+
+  @media print {
+    .hk-prose [data-prose="picture-tools"],
+    .hk-prose [data-prose="picture-handle"] {
+      display: none;
+    }
+  }
+}
+
+@keyframes hk-prose-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

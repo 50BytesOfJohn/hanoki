@@ -1,6 +1,6 @@
 import { MarkdownManager } from "@tiptap/markdown";
-import StarterKit from "@tiptap/starter-kit";
 
+import { NOTE_EXTENSIONS } from "./note-extensions";
 import { Wikilink } from "./wikilink-extension";
 
 export interface NoteCounts {
@@ -26,9 +26,17 @@ export interface NoteStats {
 }
 
 // The editor's own Markdown rules, so a note link or a list counts here as it does on the page.
-const { instance: markdownParser } = new MarkdownManager({ extensions: [StarterKit, Wikilink] });
+const { instance: markdownParser } = new MarkdownManager({
+  extensions: [...NOTE_EXTENSIONS, Wikilink],
+});
 
 type Token = ReturnType<typeof markdownParser.lexer>[number];
+
+interface TaskToken {
+  checked: boolean;
+  tokens: Token[];
+  nestedTokens?: Token[];
+}
 
 const HAS_LETTER_OR_DIGIT = /[\p{L}\p{N}]/u;
 // Scripts written without spaces between words.
@@ -40,8 +48,8 @@ const sentenceSegmenter = new Intl.Segmenter(undefined, { granularity: "sentence
 const LINE_FEED = 0x0a;
 const SPACE = 0x20;
 const NO_BREAK_SPACE = 0xa0;
-const LIST_MARKER = /^(?:[-*+>]|\d{1,9}[.)]|\[[ xX]?\]?|\])$/;
-const MAX_LIST_MARKER_LENGTH = 10;
+const LIST_MARKER = /^(?:[-*+>]|\d{1,9}[.)]|\[[ xX]?\]?|\]|\[![\w-]+\][+-]?)$/;
+const MAX_LIST_MARKER_LENGTH = 16;
 
 const WORDS_PER_MINUTE = 240;
 
@@ -158,12 +166,26 @@ function countBlocks(tokens: readonly Token[], stats: NoteStats): void {
         stats.quotes += 1;
         countBlocks(token.tokens ?? [], stats);
         break;
+      case "callout":
+        countText(readInline(token["titleTokens"], stats), stats);
+        countBlocks(token.tokens ?? [], stats);
+        break;
       case "list":
         for (const item of token.items) {
           stats.listItems += 1;
           if (item.task) stats.tasks += 1;
           if (item.checked) stats.tasksDone += 1;
           countBlocks(item.tokens, stats);
+        }
+        break;
+      // To-dos are read by the editor's own rules, with what is under one kept apart.
+      case "taskList":
+        for (const item of token["items"] as TaskToken[]) {
+          stats.listItems += 1;
+          stats.tasks += 1;
+          if (item.checked) stats.tasksDone += 1;
+          countProse(readInline(item.tokens, stats), stats);
+          countBlocks(item.nestedTokens ?? [], stats);
         }
         break;
       case "code":

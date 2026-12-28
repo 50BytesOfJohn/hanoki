@@ -10,6 +10,8 @@ const ATTACHMENT_URL_PREFIX = `${ATTACHMENT_SCHEME}://attachment/`;
 const ATTACHMENT_ID = /^[a-f0-9]{64}$/;
 
 export const MAX_ATTACHMENT_BYTES = 32 * 1024 * 1024;
+/** Notes also keep videos and sound. */
+export const MAX_NOTE_FILE_BYTES = 200 * 1024 * 1024;
 export const MAX_ATTACHMENTS_PER_MESSAGE = 20;
 
 export const IMAGE_MEDIA_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"] as const;
@@ -43,6 +45,13 @@ export interface ChatAttachment {
   filename: string;
   /** A PDF with no text inside, such as a scan: only models that open PDFs can read it. */
   hasNoText?: true;
+}
+
+/** A file kept for a note: any kind, not only what a model can read. */
+export interface StoredNoteFile {
+  url: string;
+  mediaType: string;
+  filename: string;
 }
 
 export function toAttachmentUrl(id: string): string {

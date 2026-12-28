@@ -5,7 +5,7 @@ import { getLocalMediaPath } from "@shared/chat/media";
 import { parseWorkspaceAvatarImageUrl } from "@shared/workspace/workspace-avatar";
 import { serveMediaFile } from "../media/serve-media";
 import { readAvatarImage } from "../workspaces/avatar-image";
-import { getStoredAttachment, readAttachmentBytes } from "./store";
+import { getAttachmentPath, getStoredAttachment, readAttachmentBytes } from "./store";
 
 /** Has to run before the app is ready. */
 export function registerAttachmentScheme(): void {
@@ -26,6 +26,10 @@ export function handleAttachmentProtocol(): void {
     }
     const id = getAttachmentId(url);
     const stored = id ? await getStoredAttachment(id) : null;
+    if (stored && /^(?:video|audio)\//.test(stored.mediaType)) {
+      const path = getAttachmentPath(stored.id);
+      return (await serveMediaFile(path, headers.get("range"))) ?? notFound();
+    }
     if (!stored || !isImageAttachment(stored)) return notFound();
     return toImageResponse(await readAttachmentBytes(stored.id), stored.mediaType);
   });
@@ -37,6 +41,8 @@ function toImageResponse(data: Uint8Array<ArrayBuffer>, mediaType: string): Resp
     headers: {
       "content-type": mediaType,
       "x-content-type-options": "nosniff",
+      // An SVG is only ever a picture, never a page that runs something.
+      "content-security-policy": "sandbox; default-src 'none'; style-src 'unsafe-inline'",
       "cache-control": "private, max-age=31536000, immutable",
     },
   });
