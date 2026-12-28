@@ -1,5 +1,6 @@
 import { getConfig, updateConfig } from "../config";
 import { createUuidV7 } from "../db/uuidv7";
+import { deleteOtherAvatarImages, saveAvatarImage } from "../workspaces/avatar-image";
 import { ensureWorkspaceFilesystem } from "../workspaces/filesystem";
 import {
   createWorkspace,
@@ -26,15 +27,19 @@ export interface WorkspaceService {
   createWorkspace(name: string): WorkspaceInfo;
   setActiveWorkspace(id: string): ActiveWorkspaceInfo;
   updateWorkspace(id: string, input: WorkspaceUpdateInput): WorkspaceInfo;
+  setWorkspaceAvatarImage(id: string, data: Uint8Array): Promise<WorkspaceInfo>;
   getWorkspaceSettings(id: string): WorkspaceSettings;
   updateWorkspaceSettings(id: string, settingsPatch: WorkspaceSettingsPatch): WorkspaceSettings;
 }
 
-function toWorkspaceInfo(workspace: Pick<WorkspaceRow, "id" | "name" | "color">): WorkspaceInfo {
+function toWorkspaceInfo(
+  workspace: Pick<WorkspaceRow, "id" | "name" | "avatar" | "avatarImageId">,
+): WorkspaceInfo {
   return {
     id: workspace.id,
     name: workspace.name,
-    color: workspace.color ?? undefined,
+    avatar: workspace.avatar ?? undefined,
+    avatarImageId: workspace.avatarImageId ?? undefined,
   };
 }
 
@@ -105,7 +110,6 @@ export function createWorkspaceService(): WorkspaceService {
       const createdWorkspace = createWorkspace({
         id: workspaceId,
         name,
-        color: null,
         settings: {},
       });
 
@@ -145,16 +149,34 @@ export function createWorkspaceService(): WorkspaceService {
         throw new Error(`Workspace "${id}" does not exist.`);
       }
 
-      if (input.name === undefined && input.color === undefined) {
+      if (input.name === undefined && input.avatar === undefined) {
         return toWorkspaceInfo(existingWorkspace);
+      }
+
+      if (input.avatar === "image" && !existingWorkspace.avatarImageId) {
+        throw new Error("This workspace has no image of its own yet.");
       }
 
       return toWorkspaceInfo(
         updateWorkspaceRecord(id, {
           name: input.name,
-          color: input.color,
+          avatar: input.avatar,
         }),
       );
+    },
+
+    async setWorkspaceAvatarImage(id: string, data: Uint8Array): Promise<WorkspaceInfo> {
+      if (!getWorkspaceInfoRowById(id)) {
+        throw new Error(`Workspace "${id}" does not exist.`);
+      }
+
+      const avatarImageId = await saveAvatarImage(id, data);
+      const updated = updateWorkspaceRecord(id, { avatar: "image", avatarImageId });
+      // The new picture is already in place; an old file left behind does no harm.
+      await deleteOtherAvatarImages(id, avatarImageId).catch((error) => {
+        console.warn("[workspaces] Could not remove an old avatar image.", error);
+      });
+      return toWorkspaceInfo(updated);
     },
 
     getWorkspaceSettings(id: string): WorkspaceSettings {

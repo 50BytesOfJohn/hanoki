@@ -1,11 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { FileExportIcon, FileImportIcon } from "@hugeicons/core-free-icons";
 import type { WorkspaceInfo } from "@shared/ipc";
 import { CHAT_TREE_FOLDER_PLACEMENTS, CHAT_TREE_SORT_ORDERS } from "@shared/chat/chat-tree-sort";
 import { parseWorkspaceName } from "@shared/workspace/workspace-name";
-import { WORKSPACE_ORB_COLORS } from "@shared/workspace/workspace-orb-colors";
+import {
+  isWorkspaceAvatar,
+  toWorkspaceAvatarImageUrl,
+  WORKSPACE_AVATAR_PRESETS,
+} from "@shared/workspace/workspace-avatar";
 
+import { AvatarOption, AvatarPicker } from "@hanoki/ui/components/avatar";
 import { Button } from "@hanoki/ui/components/button";
 import { Input } from "@hanoki/ui/components/input";
 import {
@@ -15,11 +20,16 @@ import {
   SettingsRow,
 } from "@hanoki/ui/components/settings";
 import { useChatTreeSort } from "@/features/chat/use-chat-tree-sort";
-import { WorkspaceOrb } from "@/features/workspace/workspace-orb";
+import { drawNameAvatar } from "@/features/workspace/name-avatar";
+import { readAvatarFile } from "@/features/workspace/read-avatar-file";
+import { getPresetAvatarUrl, WorkspaceAvatar } from "@/features/workspace/workspace-avatar";
 import { useExportMarkdownNotesFolder, useImportMarkdownNotesFolder } from "@/mutations/markdown";
-import { useCreateWorkspace, useUpdateWorkspace } from "@/mutations/workspaces";
+import {
+  useCreateWorkspace,
+  useSetWorkspaceAvatarImage,
+  useUpdateWorkspace,
+} from "@/mutations/workspaces";
 import { findWorkspaceById, listWorkspacesQueryOptions } from "@/queries/workspaces";
-import { cn } from "cn";
 import { OptionSelect } from "./option-select";
 import { useSettingsDirty } from "./settings-dirty";
 import { useSettingsNavigation } from "./settings-address";
@@ -34,13 +44,13 @@ export function WorkspaceSection({ workspaceId }: { workspaceId: string }) {
   return (
     <>
       <SettingsHeader
-        leading={<WorkspaceOrb color={workspace.color} size="md" />}
+        leading={<WorkspaceAvatar workspace={workspace} size="l" />}
         title={workspace.name}
         description="A workspace keeps its chats, notes and files apart from the others."
       />
-      <SettingsGroup title="Name and orb">
+      <SettingsGroup title="Name and avatar">
         <NameRow key={`${workspace.id}:${workspace.name}`} workspace={workspace} />
-        <OrbRow key={`${workspace.id}:${workspace.color}`} workspace={workspace} />
+        <AvatarRow key={workspace.id} workspace={workspace} />
       </SettingsGroup>
       <SettingsGroup title="Library">
         <SortRows workspaceId={workspace.id} />
@@ -110,52 +120,77 @@ function NameRow({ workspace }: { workspace: WorkspaceInfo }) {
   );
 }
 
-function OrbRow({ workspace }: { workspace: WorkspaceInfo }) {
-  const updateWorkspace = useUpdateWorkspace();
-  const [selected, setSelected] = useState<string | undefined>(workspace.color);
-  const [error, setError] = useState<string | null>(null);
+const FROM_NAME = "name";
 
-  async function choose(hex: string) {
+function AvatarRow({ workspace }: { workspace: WorkspaceInfo }) {
+  const updateWorkspace = useUpdateWorkspace();
+  const setAvatarImage = useSetWorkspaceAvatarImage();
+  const picker = useRef<HTMLInputElement>(null);
+  const [error, setError] = useState<string | null>(null);
+  const { id, name, avatar, avatarImageId } = workspace;
+  const drawn = useMemo(() => drawNameAvatar(name), [name]);
+
+  async function save(change: () => Promise<unknown>) {
     setError(null);
-    setSelected(hex);
     try {
-      const updated = await updateWorkspace.mutateAsync({ id: workspace.id, color: hex });
-      setSelected(updated.color);
+      await change();
     } catch (cause) {
-      setSelected(workspace.color);
-      setError(cause instanceof Error ? cause.message : "The orb didn't save.");
+      setError(cause instanceof Error ? cause.message : "The avatar didn't save.");
     }
+  }
+
+  function choose(value: string) {
+    if (value !== FROM_NAME && !isWorkspaceAvatar(value)) return;
+    void save(() =>
+      updateWorkspace.mutateAsync({ id, avatar: value === FROM_NAME ? null : value }),
+    );
   }
 
   return (
     <SettingsRow
-      title="Orb"
-      description="This workspace's colour across the app."
-      keywords="colour color"
+      title="Avatar"
+      description="Hanoki keeps its own copy of your image. You can move the original."
+      keywords="picture photo icon image colour color"
+      control={
+        <>
+          <input
+            ref={picker}
+            type="file"
+            hidden
+            accept="image/*"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = "";
+              if (!file) return;
+              void save(async () =>
+                setAvatarImage.mutateAsync({ id, data: await readAvatarFile(file) }),
+              );
+            }}
+          />
+          <Button disabled={setAvatarImage.isPending} onClick={() => picker.current?.click()}>
+            {avatarImageId ? "Replace image…" : "Choose image…"}
+          </Button>
+        </>
+      }
     >
-      <div role="radiogroup" aria-label="Orb" className="flex flex-wrap gap-2">
-        {WORKSPACE_ORB_COLORS.map((color) => {
-          const isSelected = selected?.toLowerCase() === color.hex.toLowerCase();
-          return (
-            <button
-              key={color.hex}
-              type="button"
-              role="radio"
-              aria-checked={isSelected}
-              aria-label={color.label}
-              title={color.label}
-              disabled={updateWorkspace.isPending}
-              onClick={() => void choose(color.hex)}
-              className={cn(
-                "group/orb rounded-full p-1 outline-0 outline-offset-1 outline-hk-ring focus-visible:outline-2 disabled:opacity-42",
-                isSelected ? "bg-hk-active" : "hover:bg-hk-hover",
-              )}
-            >
-              <WorkspaceOrb color={color.hex} size="sm" />
-            </button>
-          );
-        })}
-      </div>
+      <AvatarPicker aria-label="Avatar" value={avatar ?? FROM_NAME} onValueChange={choose}>
+        <AvatarOption value={FROM_NAME} label="From the name" src={drawn} />
+        {avatarImageId ? (
+          <AvatarOption
+            value="image"
+            label="Your image"
+            src={toWorkspaceAvatarImageUrl(id, avatarImageId)}
+          />
+        ) : null}
+        {WORKSPACE_AVATAR_PRESETS.map((preset) => (
+          <AvatarOption
+            key={preset.id}
+            value={`preset:${preset.id}`}
+            label={preset.label}
+            src={getPresetAvatarUrl(preset.id)}
+          />
+        ))}
+      </AvatarPicker>
       {error ? <SettingsMessage tone="error">{error}</SettingsMessage> : null}
     </SettingsRow>
   );
@@ -263,6 +298,7 @@ export function NewWorkspaceSection() {
   return (
     <>
       <SettingsHeader
+        leading={<WorkspaceAvatar workspace={{ id: "new", name }} size="l" />}
         title="New workspace"
         description="A workspace keeps its chats, notes and files apart from the others."
       />

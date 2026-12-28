@@ -10,6 +10,7 @@ import type { PinnedBranchSummary } from "../chat/pinned-branch";
 import type { TiptapDocument } from "../tiptap/document";
 import type { ApprovalToolName, ToolApprovalMode } from "../chat/tool-approval";
 import type { WorkflowGraph, WorkflowModelOverride } from "../workflow/graph";
+import type { WorkspaceAvatar } from "../workspace/workspace-avatar";
 
 export const IPC_CHANNELS = {
   workspaces: {
@@ -18,6 +19,7 @@ export const IPC_CHANNELS = {
     create: "workspaces:create",
     setActive: "workspaces:setActive",
     update: "workspaces:update",
+    setAvatarImage: "workspaces:setAvatarImage",
     getSettings: "workspaces:getSettings",
     updateSettings: "workspaces:updateSettings",
     getTabsUiState: "workspaces:getTabsUiState",
@@ -133,7 +135,10 @@ export const IPC_CHANNELS = {
 export interface WorkspaceInfo {
   id: string;
   name: string;
-  color?: string;
+  /** Which picture is shown; absent for the one drawn from the name. */
+  avatar?: WorkspaceAvatar;
+  /** The person's own image, kept while another picture is shown. */
+  avatarImageId?: string;
 }
 
 export interface ActiveWorkspaceInfo extends WorkspaceInfo {
@@ -146,7 +151,8 @@ export interface GetActiveWorkspaceOptions {
 
 export interface WorkspaceUpdateInput {
   name?: string;
-  color?: string | null;
+  /** Null goes back to the picture drawn from the name. */
+  avatar?: WorkspaceAvatar | null;
 }
 
 export type ChatFormSubmitBehavior = "enter" | "mod-enter";
@@ -754,6 +760,8 @@ export interface IpcApi {
   createWorkspace: (name: string) => Promise<WorkspaceInfo>;
   setActiveWorkspace: (id: string) => Promise<ActiveWorkspaceInfo>;
   updateWorkspace: (id: string, input: WorkspaceUpdateInput) => Promise<WorkspaceInfo>;
+  /** Stores a copy of an image and shows it as the workspace's picture. */
+  setWorkspaceAvatarImage: (id: string, data: ArrayBuffer) => Promise<WorkspaceInfo>;
   getWorkspaceSettings: (id: string) => Promise<WorkspaceSettings>;
   updateWorkspaceSettings: (
     id: string,

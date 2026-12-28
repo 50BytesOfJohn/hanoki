@@ -12,6 +12,8 @@ function createInMemoryDb() {
       id TEXT PRIMARY KEY,
       name TEXT NOT NULL,
       color TEXT,
+      avatar TEXT,
+      avatar_image_id TEXT,
       settings TEXT NOT NULL DEFAULT '{}',
       data TEXT NOT NULL DEFAULT '{}',
       metadata TEXT NOT NULL DEFAULT '{}',

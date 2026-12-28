@@ -1,5 +1,6 @@
 import { asc, eq } from "drizzle-orm";
 
+import { isWorkspaceAvatar, type WorkspaceAvatar } from "@shared/workspace/workspace-avatar";
 import { DEFAULT_WORKSPACE_ID } from "@shared/workspace/workspace-id";
 import {
   NEW_TAB_ID_PREFIX,
@@ -16,7 +17,8 @@ import { workspaces } from "../db/schema";
 export interface WorkspaceRow {
   id: string;
   name: string;
-  color: string | null;
+  avatar: WorkspaceAvatar | null;
+  avatarImageId: string | null;
   settings: WorkspaceSettings;
   createdAt: number;
   updatedAt: number;
@@ -25,23 +27,24 @@ export interface WorkspaceRow {
 export interface WorkspaceInfoRow {
   id: string;
   name: string;
-  color: string | null;
+  avatar: WorkspaceAvatar | null;
+  avatarImageId: string | null;
 }
 
 interface CreateWorkspaceInput {
   id: string;
   name: string;
-  color?: string | null;
   settings?: WorkspaceSettings;
 }
 
 interface UpdateWorkspaceInput {
   name?: string;
-  color?: string | null;
+  avatar?: WorkspaceAvatar | null;
+  avatarImageId?: string;
 }
 
 type WorkspaceTableRow = typeof workspaces.$inferSelect;
-type WorkspaceInfoTableRow = Pick<WorkspaceTableRow, "id" | "name" | "color">;
+type WorkspaceInfoTableRow = Pick<WorkspaceTableRow, "id" | "name" | "avatar" | "avatarImageId">;
 
 function isWorkspaceSettings(value: unknown): value is WorkspaceSettings {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
@@ -236,7 +239,9 @@ function toWorkspaceRow(row: WorkspaceTableRow): WorkspaceRow {
   return {
     id: row.id,
     name: row.name,
-    color: row.color,
+    // A picture this version doesn't know falls back to the one drawn from the name.
+    avatar: isWorkspaceAvatar(row.avatar) ? row.avatar : null,
+    avatarImageId: row.avatarImageId,
     settings: normalizeWorkspaceSettings(row.settings, row.id),
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
@@ -247,7 +252,9 @@ function toWorkspaceInfoRow(row: WorkspaceInfoTableRow): WorkspaceInfoRow {
   return {
     id: row.id,
     name: row.name,
-    color: row.color,
+    // A picture this version doesn't know falls back to the one drawn from the name.
+    avatar: isWorkspaceAvatar(row.avatar) ? row.avatar : null,
+    avatarImageId: row.avatarImageId,
   };
 }
 
@@ -285,7 +292,8 @@ export function listWorkspaceInfoRows(): WorkspaceInfoRow[] {
     .select({
       id: workspaces.id,
       name: workspaces.name,
-      color: workspaces.color,
+      avatar: workspaces.avatar,
+      avatarImageId: workspaces.avatarImageId,
     })
     .from(workspaces)
     .orderBy(asc(workspaces.id))
@@ -304,7 +312,8 @@ export function getWorkspaceInfoById(id: string): WorkspaceInfoRow | null {
     .select({
       id: workspaces.id,
       name: workspaces.name,
-      color: workspaces.color,
+      avatar: workspaces.avatar,
+      avatarImageId: workspaces.avatarImageId,
     })
     .from(workspaces)
     .where(eq(workspaces.id, id))
@@ -321,7 +330,6 @@ export function createWorkspace(input: CreateWorkspaceInput): WorkspaceRow {
     .values({
       id: input.id,
       name: input.name,
-      color: input.color ?? null,
       settings,
     })
     .run();
@@ -340,8 +348,12 @@ export function updateWorkspace(id: string, patch: UpdateWorkspaceInput): Worksp
     nextValues.name = patch.name;
   }
 
-  if (patch.color !== undefined) {
-    nextValues.color = patch.color;
+  if (patch.avatar !== undefined) {
+    nextValues.avatar = patch.avatar;
+  }
+
+  if (patch.avatarImageId !== undefined) {
+    nextValues.avatarImageId = patch.avatarImageId;
   }
 
   if (Object.keys(nextValues).length === 0) {

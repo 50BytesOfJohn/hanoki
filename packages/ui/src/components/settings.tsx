@@ -128,7 +128,7 @@ function SettingsHeader({
 }: {
   title: ReactNode;
   description?: ReactNode;
-  // A picture before the title: a workspace's orb, a provider's mark.
+  // A picture before the title: a workspace's avatar, a provider's mark.
   leading?: ReactNode;
   // The way back from a deeper level, above the title.
   back?: ReactNode;

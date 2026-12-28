@@ -11,7 +11,7 @@ import {
   type WorkspaceUpdateInput,
 } from "@shared/ipc";
 import { parseChatId } from "@shared/chat/chat-id";
-import { parseWorkspaceColor } from "@shared/workspace/workspace-color";
+import { isWorkspaceAvatar } from "@shared/workspace/workspace-avatar";
 import { parseWorkspaceId } from "@shared/workspace/workspace-id";
 import { parseWorkspaceName } from "@shared/workspace/workspace-name";
 import type { IpcHandlerContext } from "../core/context";
@@ -44,15 +44,6 @@ function parseValidWorkspaceName(input: unknown): string {
   return parsedName.value;
 }
 
-function parseValidWorkspaceColor(input: unknown): string {
-  const parsedColor = parseWorkspaceColor(input);
-  if (!parsedColor.ok) {
-    throw AppError.badRequest(parsedColor.error);
-  }
-
-  return parsedColor.value;
-}
-
 function parseWorkspaceUpdateInput(args: unknown[]): [string, WorkspaceUpdateInput] {
   expectArgCount(args, 2);
 
@@ -64,7 +55,7 @@ function parseWorkspaceUpdateInput(args: unknown[]): [string, WorkspaceUpdateInp
   }
 
   const inputRecord = rawInput as Record<string, unknown>;
-  const allowedKeys = new Set(["name", "color"]);
+  const allowedKeys = new Set(["name", "avatar"]);
   for (const key of Object.keys(inputRecord)) {
     if (!allowedKeys.has(key)) {
       throw AppError.badRequest(`Unsupported workspace update field "${key}".`);
@@ -77,8 +68,11 @@ function parseWorkspaceUpdateInput(args: unknown[]): [string, WorkspaceUpdateInp
     parsedInput.name = parseValidWorkspaceName(inputRecord.name);
   }
 
-  if (inputRecord.color !== undefined) {
-    parsedInput.color = parseValidWorkspaceColor(inputRecord.color);
+  if (inputRecord.avatar !== undefined) {
+    if (inputRecord.avatar !== null && !isWorkspaceAvatar(inputRecord.avatar)) {
+      throw AppError.badRequest("Unknown workspace avatar.");
+    }
+    parsedInput.avatar = inputRecord.avatar;
   }
 
   return [workspaceId, parsedInput];
@@ -300,6 +294,20 @@ export function registerWorkspaceIpcModule(
       handler: ({ services }, _event, id, input) => services.workspaces.updateWorkspace(id, input),
     },
   );
+
+  registerInvokeHandler<[string, Uint8Array], WorkspaceInfo>(context, registeredChannels, {
+    channel: IPC_CHANNELS.workspaces.setAvatarImage,
+    parseArgs: (args) => {
+      expectArgCount(args, 2);
+      const data = args[1];
+      if (!(data instanceof ArrayBuffer) && !(data instanceof Uint8Array)) {
+        throw AppError.badRequest("Image data must be binary.");
+      }
+      return [parseValidWorkspaceId(args[0]), new Uint8Array(data)];
+    },
+    handler: ({ services }, _event, id, data) =>
+      services.workspaces.setWorkspaceAvatarImage(id, data),
+  });
 
   registerInvokeHandler<[string], WorkspaceSettings>(context, registeredChannels, {
     channel: IPC_CHANNELS.workspaces.getSettings,

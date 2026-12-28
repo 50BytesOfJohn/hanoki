@@ -191,18 +191,20 @@ function MenuSubTrigger({ className, icon, children, ...props }: MenuSubTriggerP
 
 // A choice: a tick in the gutter marks the one in use.
 // `shortcut`: a key that picks it while the menu is open, shown as typed (“1”, “⌫”); the menu's
-// owner handles the key.
+// owner handles the key. `leading`: a picture before the name, such as a workspace's avatar.
 function MenuRadioItem({
   className,
   shortcut,
+  leading,
   children,
   ...props
-}: ComponentProps<typeof MenuRadioItemRoot> & { shortcut?: string }) {
+}: ComponentProps<typeof MenuRadioItemRoot> & { shortcut?: string; leading?: ReactNode }) {
   return (
     <MenuRadioItemRoot className={withClassName(popupItemClassName, className)} {...props}>
       <MenuItemIndicator className="absolute start-1.5 flex">
         <Tick />
       </MenuItemIndicator>
+      {leading}
       <span className="min-w-0 flex-1 truncate">{children as ReactNode}</span>
       {shortcut ? <span className={shortcutClassName}>{shortcut}</span> : null}
     </MenuRadioItemRoot>

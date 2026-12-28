@@ -40,7 +40,7 @@ import {
   SettingsSearch,
   matchesQuery,
 } from "@hanoki/ui/components/settings";
-import { WorkspaceOrb } from "@/features/workspace/workspace-orb";
+import { WorkspaceAvatar } from "@/features/workspace/workspace-avatar";
 import { getProviderIconById } from "@/lib/provider-icons";
 import { listProvidersQueryOptions } from "@/queries/providers";
 import { listWorkspacesQueryOptions } from "@/queries/workspaces";
@@ -278,7 +278,7 @@ function SectionList({
               render={<button type="button" onClick={() => pick(`workspaces/${workspace.id}`)} />}
             >
               <RowIcon>
-                <WorkspaceOrb color={workspace.color} size="row" />
+                <WorkspaceAvatar workspace={workspace} size="s" />
               </RowIcon>
               <RowLabel>{workspace.name}</RowLabel>
             </Row>

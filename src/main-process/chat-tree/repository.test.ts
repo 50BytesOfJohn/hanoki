@@ -67,6 +67,8 @@ beforeAll(() => {
       id text primary key,
       name text not null,
       color text,
+      avatar text,
+      avatar_image_id text,
       settings text not null default '{}',
       data text not null default '{}',
       metadata text not null default '{}',

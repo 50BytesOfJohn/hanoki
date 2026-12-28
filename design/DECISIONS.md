@@ -383,7 +383,7 @@ The dialog's frame, its navigation and a section's page, drawn on General with t
 | Frame      | **Stepped**: the dialog is a small Hanoki window. The navigation sits on the frame's ground (`panel`), the section on a page card (`surface`, 12 px radius) 6 px in from the top, end and bottom, with × 12 px from its corner |
 | Navigation | 232 px. “Settings” 13 px semibold on the 20 px edge in a 52 px header (4 px below centre, so it clears the dialog's corner), then a search field (the library's filter, 28 px, ⌘F) with 10 px under it                         |
 | Groups     | The app's sections first with no heading (General, Appearance, Sumi, Web search, Tools and MCP), with icons. Then **Workspaces** and **Providers**, as today, each with a 12 px muted heading and + at its end                 |
-| Rows       | 30 px (Row size L), on the frame's 20 / 44 px edges: a 16 px icon, orb or provider mark, then the name. The open section is **Row current** (4% ink, ink text), as the library's open item                                     |
+| Rows       | 30 px (Row size L), on the frame's 20 / 44 px edges: a 16 px icon, workspace avatar or provider mark, then the name. The open section is **Row current** (4% ink, ink text), as the library's open item                        |
 | Search     | Searches every setting by title and description. The list keeps sections with matches (and a count), and workspaces and providers by name; the page shows the matching rows under “Section › Group”, still working             |
 | Page       | **Rows**: title 13 px ink and description 12 px muted at the left, the control at the right, 32 px between them. Groups are open, with a 12 px muted heading; no boxes, no dividers. The column is at most 800 px, centred     |
 | Title      | 18 px semibold, the description 4 px under it in soft ink; groups start 28 px below. Deeper levels (adding a provider, a new workspace) put a way back above the title                                                         |
@@ -392,6 +392,19 @@ The dialog's frame, its navigation and a section's page, drawn on General with t
 One sheet (one ground, space alone between list and page) blurred the two into one column on a wide dialog. Toolbar (Dialog L's bar with search in it) spent 44 px on a title the list already gives, and its search read as searching the page. Groups (rows in soft blocks, macOS's look) nested three grounds and needed hairlines. Stacked (label above, the sidebars' rule) doubled the page's length and left its right half empty; it stays the rule for narrow panels. A 10% current row read as a pressed toggle. On a narrow window a row's control moves under its text.
 
 The switch is drawn here before Buttons and fields designs it: a 32 × 18 px track, 15% ink when off and ink when on, with a 14 px knob. Superseded by Switch · round 1.
+
+## Workspace avatars
+
+Requested directly, without a drawn round. They replace the coloured orbs in Settings and the initials in the rail.
+
+|             | Decision                                                                                                                                                                                                               |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| From a name | What every workspace starts with: two or three colours blended on a dark ground under a fine grain, like the app icon's light. The name picks the hues, so the same name always looks the same and renaming redraws it |
+| Hanoki's    | 32 pictures: ten marks in the app icon's style, six anime portraits, seven animals, five abstracts and four scenes. Generated with Codex; `src/renderer/features/workspace/avatars/`, 256 px WebP                      |
+| Your image  | Any image the app can draw, cut to its middle square at 512 px. Hanoki keeps its own copy with the workspace, also while another avatar is shown; choosing a new image replaces it                                     |
+| Shape       | A rounded square, the app icon's shape: 16 px in rows and menus, 22 px in the rail, 36 px beside a title, 40 px in the picker                                                                                          |
+| States      | In the rail the open workspace has the 10% ground and its avatar at full strength; the others sit at 55% until hovered. In the picker the chosen one has an ink ring                                                   |
+| Picker      | In the workspace's settings, all of them in one wrapping row, saved at once. Arrows move, Enter picks, so moving through them saves nothing                                                                            |
 
 ## Switch · round 1
 

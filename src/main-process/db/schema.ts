@@ -36,7 +36,12 @@ const jsonArray = <T extends unknown[] = unknown[]>(columnName: string) =>
 export const workspaces = sqliteTable("workspaces", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
+  // Unused since avatars replaced the coloured orbs; kept so no migration discards it.
   color: text("color"),
+  // Null: drawn from the name. Otherwise "image" or "preset:<id>".
+  avatar: text("avatar"),
+  // Names the person's own image in the workspace's assets.
+  avatarImageId: text("avatar_image_id"),
   // JSON object stored as TEXT in SQLite (parsed by app code).
   settings: jsonObject<WorkspaceSettings>("settings"),
   data: jsonObject("data"),

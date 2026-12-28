@@ -43,6 +43,13 @@
       "when": 1797946925879,
       "tag": "0005_search_texts",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1798443613898,
+      "tag": "0006_workspace_avatars",
+      "breakpoints": true
     }
   ]
 }

@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import type { WorkspaceInfo } from "@shared/ipc";
+import type { WorkspaceInfo, WorkspaceUpdateInput } from "@shared/ipc";
 
 import { workspaceApi } from "../api/workspaces";
 import { queryKeys } from "../queries/keys";
@@ -67,7 +67,7 @@ export function useUpdateWorkspace() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, ...input }: { id: string; name?: string; color?: string | null }) =>
+    mutationFn: ({ id, ...input }: { id: string } & WorkspaceUpdateInput) =>
       workspaceApi.update(id, input),
     onMutate: async ({ id, ...input }) => {
       await Promise.all([
@@ -82,13 +82,13 @@ export function useUpdateWorkspace() {
         queryClient.setQueryData(
           queryKeys.workspaces.list(),
           previousList.map((workspace) =>
-            workspace.id === id ? { ...workspace, ...input } : workspace,
+            workspace.id === id ? applyUpdate(workspace, input) : workspace,
           ),
         );
       }
 
       if (previousActive?.id === id) {
-        queryClient.setQueryData(queryKeys.workspaces.active(), { ...previousActive, ...input });
+        queryClient.setQueryData(queryKeys.workspaces.active(), applyUpdate(previousActive, input));
       }
 
       return { previousList, previousActive };
@@ -102,26 +102,52 @@ export function useUpdateWorkspace() {
         queryClient.setQueryData(queryKeys.workspaces.active(), context.previousActive);
       }
     },
-    onSuccess: (updatedWorkspace) => {
-      const previousList = queryClient.getQueryData<WorkspaceInfo[]>(queryKeys.workspaces.list());
-      if (previousList) {
-        queryClient.setQueryData(
-          queryKeys.workspaces.list(),
-          mergeWorkspaceIntoList(previousList, updatedWorkspace),
-        );
-      }
-
-      const previousActive = queryClient.getQueryData<WorkspaceInfo>(queryKeys.workspaces.active());
-      if (previousActive?.id === updatedWorkspace.id) {
-        queryClient.setQueryData(queryKeys.workspaces.active(), updatedWorkspace);
-      }
-
-      void queryClient.invalidateQueries({ queryKey: queryKeys.workspaces.list(), exact: true });
-    },
+    onSuccess: (updatedWorkspace) => storeUpdatedWorkspace(queryClient, updatedWorkspace),
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.workspaces.active(), exact: true });
     },
   });
+}
+
+export function useSetWorkspaceAvatarImage() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, data }: { id: string; data: ArrayBuffer }) =>
+      workspaceApi.setAvatarImage(id, data),
+    onSuccess: (updatedWorkspace) => storeUpdatedWorkspace(queryClient, updatedWorkspace),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.workspaces.active(), exact: true });
+    },
+  });
+}
+
+function applyUpdate(workspace: WorkspaceInfo, input: WorkspaceUpdateInput): WorkspaceInfo {
+  return {
+    ...workspace,
+    ...(input.name === undefined ? {} : { name: input.name }),
+    ...(input.avatar === undefined ? {} : { avatar: input.avatar ?? undefined }),
+  };
+}
+
+function storeUpdatedWorkspace(
+  queryClient: ReturnType<typeof useQueryClient>,
+  updatedWorkspace: WorkspaceInfo,
+): void {
+  const previousList = queryClient.getQueryData<WorkspaceInfo[]>(queryKeys.workspaces.list());
+  if (previousList) {
+    queryClient.setQueryData(
+      queryKeys.workspaces.list(),
+      mergeWorkspaceIntoList(previousList, updatedWorkspace),
+    );
+  }
+
+  const previousActive = queryClient.getQueryData<WorkspaceInfo>(queryKeys.workspaces.active());
+  if (previousActive?.id === updatedWorkspace.id) {
+    queryClient.setQueryData(queryKeys.workspaces.active(), updatedWorkspace);
+  }
+
+  void queryClient.invalidateQueries({ queryKey: queryKeys.workspaces.list(), exact: true });
 }
 
 function mergeWorkspaceIntoList(

@@ -64,7 +64,7 @@ type ButtonLookProps = {
   // Names an icon-only button and shows as its tooltip.
   label?: string;
   shortcut?: string;
-  // Square without an icon, for a short word or letter (a workspace's initial).
+  // Square without an icon, for a picture or a short word (a workspace's avatar).
   square?: boolean;
 };
 

@@ -38,6 +38,15 @@ export const workspaceApi = {
     return window.electronAPI.updateWorkspace(parsedWorkspaceId.value, input);
   },
 
+  setAvatarImage(workspaceId: string, data: ArrayBuffer) {
+    const parsedWorkspaceId = parseWorkspaceId(workspaceId);
+    if (!parsedWorkspaceId.ok) {
+      throw new Error(parsedWorkspaceId.error);
+    }
+
+    return window.electronAPI.setWorkspaceAvatarImage(parsedWorkspaceId.value, data);
+  },
+
   getSettings(workspaceId: string) {
     const parsedWorkspaceId = parseWorkspaceId(workspaceId);
     if (!parsedWorkspaceId.ok) {

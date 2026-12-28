@@ -23,6 +23,7 @@ import { Toggle } from "@hanoki/ui/components/toggle";
 
 import { listWorkspacesQueryOptions } from "@/queries/workspaces";
 import { useWorkspaceStore } from "@/features/workspace/store";
+import { WorkspaceAvatar } from "@/features/workspace/workspace-avatar";
 import type { ChatSidebarViewMode } from "@shared/ipc";
 import { useShellPreferences } from "./shell-store";
 import { useSettingsNavigation } from "@/features/settings/settings-address";
@@ -110,7 +111,7 @@ function WorkspaceIsland() {
           pressed={ws.id === workspace?.id}
           onPressedChange={() => void switchWorkspace(ws.id)}
         >
-          {initial(ws.name)}
+          <WorkspaceAvatar workspace={ws} quiet />
         </Toggle>
       ))}
       <Menu>
@@ -121,7 +122,11 @@ function WorkspaceIsland() {
             onValueChange={(id) => void switchWorkspace(id)}
           >
             {workspaces.map((ws) => (
-              <MenuRadioItem key={ws.id} value={ws.id}>
+              <MenuRadioItem
+                key={ws.id}
+                value={ws.id}
+                leading={<WorkspaceAvatar workspace={ws} size="s" />}
+              >
                 {ws.name}
               </MenuRadioItem>
             ))}
@@ -132,8 +137,4 @@ function WorkspaceIsland() {
       </Menu>
     </Island>
   );
-}
-
-function initial(name: string) {
-  return name.trim().charAt(0).toUpperCase() || "·";
 }
