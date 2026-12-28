@@ -4,6 +4,7 @@ import {
   normalizeTranslationLanguageCodes,
   normalizeTranslationPrompt,
 } from "@shared/sumi/translation";
+import { isReasoningEffort } from "@shared/models/reasoning";
 import { DEFAULT_CONFIG } from "../config/defaults";
 import { getConfig, updateConfig } from "../config";
 import {
@@ -186,6 +187,8 @@ export function createSettingsService(): SettingsService {
               ? {
                   providerId: model.providerId,
                   providerModelId: model.providerModelId,
+                  // Empty rather than missing: a config update can't remove a key.
+                  reasoningEffort: model.reasoningEffort ?? "",
                 }
               : {}),
           },
@@ -197,6 +200,7 @@ export function createSettingsService(): SettingsService {
               ? {
                   providerId: titleGenerationModel.providerId,
                   providerModelId: titleGenerationModel.providerModelId,
+                  reasoningEffort: titleGenerationModel.reasoningEffort ?? "",
                 }
               : {}),
           },
@@ -209,6 +213,7 @@ export function createSettingsService(): SettingsService {
               ? {
                   providerId: translationModel.providerId,
                   providerModelId: translationModel.providerModelId,
+                  reasoningEffort: translationModel.reasoningEffort ?? "",
                 }
               : {}),
           },
@@ -340,15 +345,18 @@ export function readSumiSettings(): SumiSettings {
   const promptActionsModel = readSumiModelReference(
     promptActionsConfig.providerId,
     promptActionsConfig.providerModelId,
+    promptActionsConfig.reasoningEffort,
   );
   const titleGenerationModel = readSumiModelReference(
     titleGenerationConfig.providerId,
     titleGenerationConfig.providerModelId,
+    titleGenerationConfig.reasoningEffort,
   );
 
   const translationModel = readSumiModelReference(
     translationConfig.providerId,
     translationConfig.providerModelId,
+    translationConfig.reasoningEffort,
   );
   const translationLanguages = Array.isArray(translationConfig.languages)
     ? normalizeTranslationLanguageCodes(translationConfig.languages)
@@ -446,6 +454,7 @@ function resolveChatFormSubmitBehavior(rawValue: unknown): ChatFormSubmitBehavio
 function readSumiModelReference(
   providerId: unknown,
   providerModelId: unknown,
+  reasoningEffort: unknown,
 ): SumiModelReference | null {
   if (
     typeof providerId !== "string" ||
@@ -459,6 +468,7 @@ function readSumiModelReference(
   return {
     providerId: providerId.trim(),
     providerModelId: providerModelId.trim(),
+    reasoningEffort: isReasoningEffort(reasoningEffort) ? reasoningEffort : null,
   };
 }
 

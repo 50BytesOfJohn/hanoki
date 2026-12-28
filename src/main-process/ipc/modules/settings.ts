@@ -1,4 +1,5 @@
 import { isCanvasMaterial, supportsCanvasMaterial, type CanvasMaterial } from "@shared/canvas";
+import { isReasoningEffort } from "@shared/models/reasoning";
 import { TRANSLATION_PROMPT_MAX_CHARS, isTranslationLanguageCode } from "@shared/sumi/translation";
 import { BrowserWindow, dialog } from "electron";
 import {
@@ -268,7 +269,7 @@ function parseTerminalToolSettingsUpdateInput(args: unknown[]): [TerminalToolSet
 
 function parseSumiModelReference(value: unknown, label: string): SumiModelReference {
   const model = expectRecord(value, label);
-  expectAllowedKeys(model, ["providerId", "providerModelId"]);
+  expectAllowedKeys(model, ["providerId", "providerModelId", "reasoningEffort"]);
 
   if (typeof model.providerId !== "string" || model.providerId.trim().length === 0) {
     throw AppError.badRequest(`${label}.providerId must be a non-empty string.`);
@@ -277,9 +278,15 @@ function parseSumiModelReference(value: unknown, label: string): SumiModelRefere
     throw AppError.badRequest(`${label}.providerModelId must be a non-empty string.`);
   }
 
+  const reasoningEffort = model.reasoningEffort ?? null;
+  if (reasoningEffort !== null && !isReasoningEffort(reasoningEffort)) {
+    throw AppError.badRequest(`${label}.reasoningEffort must be null or a known effort level.`);
+  }
+
   return {
     providerId: model.providerId.trim(),
     providerModelId: model.providerModelId.trim(),
+    reasoningEffort,
   };
 }
 

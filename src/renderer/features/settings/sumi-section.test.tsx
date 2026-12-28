@@ -17,6 +17,21 @@ vi.mock("@/features/chat/model-picker/model-picker-command", () => ({
 vi.mock("@/hooks/use-model-name", () => ({ useModelName: () => null }));
 vi.mock("./settings-address", () => ({ useSettingsNavigation: () => ({ go: vi.fn() }) }));
 
+vi.mock("@/api/models", () => ({
+  modelsApi: {
+    list: async () => [
+      {
+        id: "acme:thinker",
+        providerId: "acme",
+        providerModelId: "thinker",
+        isEnabled: true,
+        status: "active",
+        reasoningEfforts: ["none", "low", "high"],
+      },
+    ],
+  },
+}));
+
 const { queryClient } = await import("@/lib/query-client");
 const { SumiSection } = await import("./sumi-section");
 
@@ -85,4 +100,25 @@ it("keeps the text when saving fails", async () => {
 
   await screen.findByText("Disk full.");
   expect(field.value).toBe("Formal {{language}}.");
+});
+
+it("shows Default for a model saved without an effort, and saves a picked one", async () => {
+  const model = { providerId: "acme", providerModelId: "thinker" };
+  stored.translation = { ...stored.translation, model };
+  await showPrompt();
+
+  const thinking = await screen.findByRole("combobox", { name: "Thinking, model for translation" });
+  expect(thinking.textContent).toBe("Default");
+  // The other helpers have no model, so nothing to think with.
+  expect(screen.getAllByText("Thinking")).toHaveLength(1);
+
+  fireEvent.click(thinking);
+  fireEvent.click(await screen.findByRole("option", { name: "Off", hidden: true }));
+  // Translation is off here, and stays off.
+  await waitFor(() =>
+    expect(api.updateSumi).toHaveBeenCalledWith({
+      translation: { model: { ...model, reasoningEffort: "none" } },
+    }),
+  );
+  await waitFor(() => expect(thinking.textContent).toBe("Off"));
 });

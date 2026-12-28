@@ -206,6 +206,8 @@ export interface GlobalChatSettingsUpdateInput {
 export interface SumiModelReference {
   providerId: string;
   providerModelId: string;
+  /** Thinking effort; missing or null leaves it to the model's own default. */
+  reasoningEffort?: ReasoningEffort | null;
 }
 
 export interface SumiPromptActionsSettings {

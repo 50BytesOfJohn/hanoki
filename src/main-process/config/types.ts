@@ -53,6 +53,8 @@ export interface AppConfig {
       enabled: boolean;
       providerId?: string;
       providerModelId?: string;
+      /** Thinking effort; missing or empty means the model's default. */
+      reasoningEffort?: string;
     };
     titleGeneration: {
       initialized: boolean;
@@ -60,12 +62,16 @@ export interface AppConfig {
       autoGenerate: boolean;
       providerId?: string;
       providerModelId?: string;
+      /** Thinking effort; missing or empty means the model's default. */
+      reasoningEffort?: string;
     };
     translation: {
       initialized: boolean;
       enabled: boolean;
       providerId?: string;
       providerModelId?: string;
+      /** Thinking effort; missing or empty means the model's default. */
+      reasoningEffort?: string;
       /** Language codes offered in the translate menus, in this order. */
       languages: string[];
       /** Custom system prompt; empty means the default. */

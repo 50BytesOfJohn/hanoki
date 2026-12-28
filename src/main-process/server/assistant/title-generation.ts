@@ -18,7 +18,11 @@ import { getItemById, updateItemTitle } from "../../chat-tree/repository";
 import { listMessagesByChatId, type MessageRow } from "../../messages/repository";
 import { readSumiSettings } from "../../services/settings-service";
 import { SUMI_CHAT_TITLE_INSTRUCTIONS, SUMI_MARKDOWN_TITLE_INSTRUCTIONS } from "./features";
-import { createSumiLanguageModel, resolveConfiguredSumiModel } from "./sumi-model";
+import {
+  createSumiLanguageModel,
+  getSumiReasoningSettings,
+  resolveConfiguredSumiModel,
+} from "./sumi-model";
 
 interface GenerateSumiItemTitleInput {
   itemId: string;
@@ -111,7 +115,7 @@ async function generateItemTitle(
         item.type === "chat" ? SUMI_CHAT_TITLE_INSTRUCTIONS : SUMI_MARKDOWN_TITLE_INSTRUCTIONS,
       prompt: source,
       temperature: 0.4,
-      maxOutputTokens: 80,
+      ...getSumiReasoningSettings(modelTarget, 80),
     });
     title = titleFromModelText(text, kind);
   } catch {

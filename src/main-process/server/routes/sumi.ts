@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { generateText, smoothStream, streamText } from "ai";
+import { isReasoningEffort, type ReasoningEffort } from "@shared/models/reasoning";
 import { parseChatId } from "@shared/chat/chat-id";
 import {
   GRAMMAR_FIX_MAX_CHARS,
@@ -21,6 +22,7 @@ import {
 import { GrammarFixRejectedError, fixGrammarSegments } from "../assistant/grammar-fix";
 import {
   createSumiLanguageModel,
+  getSumiReasoningSettings,
   resolveConfiguredSumiModel,
   sumiModelAcceptsTemperature,
   type ResolvedSumiModel,
@@ -55,7 +57,7 @@ export function createSumiRoute() {
       return c.text("This Sumi feature is disabled.", 403);
     }
 
-    const modelTarget = resolveSumiModel(input.modelId, settings.promptActions.model);
+    const modelTarget = resolveSumiModel(input.modelId, null, settings.promptActions.model);
     if (!modelTarget) {
       return c.text("The configured Sumi model is unavailable.", 400);
     }
@@ -71,6 +73,7 @@ export function createSumiRoute() {
       experimental_transform: smoothStream({ chunking: "word" }),
       instructions: SUMI_FEATURES[input.feature].system,
       prompt: input.prompt,
+      ...getSumiReasoningSettings(modelTarget),
     });
 
     return result.toTextStreamResponse();
@@ -115,7 +118,7 @@ export function createSumiRoute() {
             instructions: SUMI_GRAMMAR_FIX_INSTRUCTIONS,
             prompt,
             temperature,
-            maxOutputTokens,
+            ...getSumiReasoningSettings(modelTarget, maxOutputTokens),
           }),
         request?.startsMidSentence === true,
       );
@@ -154,13 +157,25 @@ export function createSumiRoute() {
       return c.text("modelId must be a non-empty string.", 400);
     }
 
+    if (
+      input.reasoningEffort !== undefined &&
+      input.reasoningEffort !== null &&
+      !isReasoningEffort(input.reasoningEffort)
+    ) {
+      return c.text("reasoningEffort must be null or a known effort level.", 400);
+    }
+
     const settings = readSumiSettings();
     // A model picked for this one translation works even with no default set.
     if (!settings.translation.enabled && input.modelId === undefined) {
       return c.text("Sumi translation is turned off. Turn it on in Settings › Sumi.", 403);
     }
 
-    const modelTarget = resolveSumiModel(input.modelId, settings.translation.model);
+    const modelTarget = resolveSumiModel(
+      input.modelId,
+      input.reasoningEffort ?? null,
+      settings.translation.model,
+    );
     if (!modelTarget) {
       return c.text("The translation model is unavailable.", 400);
     }
@@ -177,7 +192,7 @@ export function createSumiRoute() {
       instructions: buildTranslationInstructions(language, settings.translation.prompt),
       prompt: input.text,
       temperature: sumiModelAcceptsTemperature(modelTarget) ? 0.3 : undefined,
-      maxOutputTokens: Math.max(2048, Math.ceil(input.text.length * 1.5)),
+      ...getSumiReasoningSettings(modelTarget, Math.max(2048, Math.ceil(input.text.length * 1.5))),
     });
 
     return result.toTextStreamResponse();
@@ -223,6 +238,8 @@ export function createSumiRoute() {
 
 function resolveSumiModel(
   overrideModelId: unknown,
+  /** Goes with the override; the configured model has its own. */
+  overrideEffort: ReasoningEffort | null,
   configuredModel: Parameters<typeof resolveConfiguredSumiModel>[0],
 ): ResolvedSumiModel | null {
   if (typeof overrideModelId === "string" && overrideModelId.trim().length > 0) {
@@ -234,6 +251,7 @@ function resolveSumiModel(
     return {
       providerId: model.providerId,
       providerModelId: model.providerModelId,
+      reasoningEffort: overrideEffort,
     };
   }
 

@@ -121,6 +121,7 @@ export function useMessageTranslation(
         source,
         sourceHash,
         modelId: model ? modelId : null,
+        reasoningEffort: model?.reasoningEffort ?? null,
         modelLabel: modelReference.providerModelId,
         previousView: view,
         queryClient,
@@ -404,7 +405,7 @@ export function MessageTranslationBar({
           Couldn’t translate into {language.name}. {job.error}
         </span>
         <TranslationBarButton
-          onClick={() => translation.translate(language.code, modelFromId(job.modelId))}
+          onClick={() => translation.translate(language.code, pickedModelOf(job))}
         >
           Try Again
         </TranslationBarButton>
@@ -470,11 +471,16 @@ function TranslationBarButton({
   );
 }
 
-function modelFromId(modelId: string | null): ModelPickerValue | undefined {
+/** The model picked for this one translation, to try again with the same one. */
+function pickedModelOf({ modelId, reasoningEffort }: TranslationJob): ModelPickerValue | undefined {
   if (!modelId) return undefined;
   const separator = modelId.indexOf(":");
   return separator > 0
-    ? { providerId: modelId.slice(0, separator), providerModelId: modelId.slice(separator + 1) }
+    ? {
+        providerId: modelId.slice(0, separator),
+        providerModelId: modelId.slice(separator + 1),
+        reasoningEffort,
+      }
     : undefined;
 }
 

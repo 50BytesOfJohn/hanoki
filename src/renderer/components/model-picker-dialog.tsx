@@ -23,11 +23,19 @@ import { Spinner } from "@/components/ui/spinner";
 import { createSearchIndex } from "@/lib/fuzzy-search";
 import { getProviderIconById } from "@/lib/provider-icons";
 import { listProviderModelsQueryOptions, listProvidersQueryOptions } from "@/queries/providers";
+import type { ProviderModelInfo } from "@shared/ipc";
 import { getModelName } from "@shared/models/model-name";
+import {
+  formatReasoningEffort,
+  getModelReasoningEfforts,
+  type ReasoningEffort,
+} from "@shared/models/reasoning";
 
 export interface ModelPickerValue {
   providerId: string;
   providerModelId: string;
+  /** Null is the model's default. */
+  reasoningEffort?: ReasoningEffort | null;
 }
 
 interface ModelPickerDialogProps {
@@ -41,6 +49,7 @@ interface ModelPickerDialogProps {
 /** Rows rendered for a search; the best matches are all anyone reads. */
 const MAX_SEARCH_ROWS = 200;
 
+/** Picks a provider, then a model, then how much it thinks if the model offers a choice. */
 export function ModelPickerDialog({
   open,
   value,
@@ -51,6 +60,8 @@ export function ModelPickerDialog({
   const { data: providers = [], isPending: areProvidersPending } =
     useQuery(listProvidersQueryOptions);
   const [providerId, setProviderId] = React.useState<string | null>(null);
+  /** The model picked, while its thinking effort is being chosen. */
+  const [thinkingModel, setThinkingModel] = React.useState<ProviderModelInfo | null>(null);
   const [search, setSearch] = React.useState("");
   const modelsQuery = useQuery({
     ...listProviderModelsQueryOptions(providerId ?? ""),
@@ -61,6 +72,7 @@ export function ModelPickerDialog({
     if (open) {
       // Reopen on the provider of the current value so its model is one step away.
       setProviderId(value?.providerId ?? null);
+      setThinkingModel(null);
       setSearch("");
     }
   }, [open, value]);
@@ -90,9 +102,22 @@ export function ModelPickerDialog({
     [deferredSearch, searchIndex],
   );
 
-  function showProviders() {
-    setProviderId(null);
+  const getEfforts = (model: ProviderModelInfo) =>
+    selectedProvider ? getModelReasoningEfforts(selectedProvider.catalogId, model.metadata) : [];
+
+  function goBack() {
+    if (thinkingModel) setThinkingModel(null);
+    else setProviderId(null);
     setSearch("");
+  }
+
+  function confirm(model: ProviderModelInfo, reasoningEffort: ReasoningEffort | null) {
+    onConfirm({
+      providerId: model.providerId,
+      providerModelId: model.providerModelId,
+      reasoningEffort,
+    });
+    onOpenChange(false);
   }
 
   return (
@@ -101,34 +126,40 @@ export function ModelPickerDialog({
         <DialogHeader className="flex-row items-center gap-1.5 border-b border-separator px-3 py-2.5 pe-12">
           {selectedProvider ? (
             <Button
-              aria-label="Back to providers"
+              aria-label={thinkingModel ? "Back to models" : "Back to providers"}
               variant="ghost"
               size="icon-xs"
               className="text-muted-foreground"
-              onClick={showProviders}
+              onClick={goBack}
             >
               <HugeiconsIcon icon={ArrowLeft01Icon} />
             </Button>
           ) : null}
           {SelectedProviderIcon ? <SelectedProviderIcon className="size-4 shrink-0" /> : null}
           <DialogTitle className="truncate text-sm">
-            {selectedProvider ? selectedProvider.displayName : "Select model"}
+            {thinkingModel
+              ? `Thinking for ${getModelName(thinkingModel)}`
+              : selectedProvider
+                ? selectedProvider.displayName
+                : "Select model"}
           </DialogTitle>
           <DialogDescription className="sr-only">
-            {selectedProvider
-              ? "Choose a model from this provider."
-              : "Choose a configured provider to browse its models."}
+            {thinkingModel
+              ? "Choose how much the model thinks first."
+              : selectedProvider
+                ? "Choose a model from this provider."
+                : "Choose a configured provider to browse its models."}
           </DialogDescription>
         </DialogHeader>
 
         <Command
           className="h-[min(32rem,calc(100vh-8rem))] rounded-none! bg-transparent"
-          // Models are ranked by fuzzySearch; cmdk still filters the providers.
-          shouldFilter={!selectedProvider}
+          // Models are ranked by fuzzySearch; cmdk still filters the providers and efforts.
+          shouldFilter={!selectedProvider || thinkingModel !== null}
           onKeyDown={(event) => {
             if (event.key === "Backspace" && !search && selectedProvider) {
               event.preventDefault();
-              showProviders();
+              goBack();
             }
           }}
         >
@@ -136,11 +167,33 @@ export function ModelPickerDialog({
             autoFocus
             value={search}
             onValueChange={setSearch}
-            isPending={isSearchPending}
-            placeholder={selectedProvider ? "Search models…" : "Search providers…"}
+            isPending={isSearchPending && !thinkingModel}
+            placeholder={
+              thinkingModel
+                ? "Search thinking levels…"
+                : selectedProvider
+                  ? "Search models…"
+                  : "Search providers…"
+            }
           />
           <CommandList className="max-h-none flex-1 scroll-py-2">
-            {selectedProvider ? (
+            {thinkingModel ? (
+              <>
+                <CommandEmpty>No matching levels.</CommandEmpty>
+                <CommandGroup>
+                  {[null, ...getEfforts(thinkingModel)].map((effort) => (
+                    <CommandItem
+                      key={effort ?? "default"}
+                      value={formatReasoningEffort(effort)}
+                      className="py-2"
+                      onSelect={() => confirm(thinkingModel, effort)}
+                    >
+                      {formatReasoningEffort(effort)}
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              </>
+            ) : selectedProvider ? (
               modelsQuery.isPending ? (
                 <CommandStateMessage>
                   <Spinner /> Loading models…
@@ -161,11 +214,12 @@ export function ModelPickerDialog({
                         }
                         className="py-2"
                         onSelect={() => {
-                          onConfirm({
-                            providerId: model.providerId,
-                            providerModelId: model.providerModelId,
-                          });
-                          onOpenChange(false);
+                          if (getEfforts(model).length === 0) {
+                            confirm(model, null);
+                            return;
+                          }
+                          setThinkingModel(model);
+                          setSearch("");
                         }}
                       >
                         <div className="min-w-0 flex-1">

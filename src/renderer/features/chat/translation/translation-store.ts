@@ -9,6 +9,7 @@ import type {
   HanokiUiMessage,
   MessageTranslation,
 } from "@shared/chat/message-metadata";
+import type { ReasoningEffort } from "@shared/models/reasoning";
 
 export interface TranslationJob {
   language: string;
@@ -17,6 +18,8 @@ export interface TranslationJob {
   error: string | null;
   /** The model picked for this one translation, if any. */
   modelId: string | null;
+  /** The thinking effort picked with `modelId`; null is the model's default. */
+  reasoningEffort: ReasoningEffort | null;
   controller: AbortController;
 }
 
@@ -51,6 +54,8 @@ export interface StartTranslationInput {
   sourceHash: string;
   /** "providerId:providerModelId" for a one-off model; null uses the default. */
   modelId: string | null;
+  /** Goes with `modelId`; the default model has its own in settings. */
+  reasoningEffort: ReasoningEffort | null;
   /** Recorded with the translation, so it can say which model made it. */
   modelLabel: string | null;
   /** The language to go back to when the translation is stopped. */
@@ -82,6 +87,7 @@ export async function startTranslation(input: StartTranslationInput): Promise<vo
         status: "running",
         error: null,
         modelId: input.modelId,
+        reasoningEffort: input.reasoningEffort,
         controller,
       },
     },
@@ -94,7 +100,9 @@ export async function startTranslation(input: StartTranslationInput): Promise<vo
       body: JSON.stringify({
         text: input.source,
         language,
-        ...(input.modelId ? { modelId: input.modelId } : {}),
+        ...(input.modelId
+          ? { modelId: input.modelId, reasoningEffort: input.reasoningEffort }
+          : {}),
       }),
       signal: controller.signal,
     });
