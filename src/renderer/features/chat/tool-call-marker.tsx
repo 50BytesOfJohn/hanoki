@@ -15,7 +15,7 @@ import {
   FileEditIcon,
   FileScriptIcon,
   Folder01Icon,
-  MessagesSquare,
+  Comment02Icon,
   FolderAddIcon,
   FolderTransferIcon,
   GlobalSearchIcon,
@@ -661,7 +661,7 @@ const TOOL_CONFIGS: Record<string, ToolMarkerConfig> = {
     Details: GenericToolDetails,
   },
   hanokiReadChat: {
-    icon: MessagesSquare,
+    icon: Comment02Icon,
     pendingLabel: () => "Reading a chat…",
     doneLabel: (_input, output) => {
       const title = getChatName(output);

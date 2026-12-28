@@ -8,7 +8,7 @@ import {
   ComputerTerminal01Icon,
   Database02Icon,
   FileScriptIcon,
-  MessagesSquare,
+  Comment02Icon,
   Search01Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -215,7 +215,7 @@ export const MentionPicker = React.forwardRef<MentionPickerHandle, MentionPicker
           kind: "chat",
           itemId: chat.itemId,
           title: chat.title,
-          icon: MessagesSquare,
+          icon: Comment02Icon,
           kindLabel: "Chat",
         });
       }
