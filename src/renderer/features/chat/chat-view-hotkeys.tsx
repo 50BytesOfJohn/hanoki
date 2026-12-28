@@ -6,6 +6,7 @@ import { getFocusedPane } from "../workspace/store/layout-tree";
 import { useChatMapOpen } from "./modules/graph/chat-map-store";
 import { useOpenChatView } from "./use-chat-view";
 import { openNewTab } from "../new-tab/open-new-tab";
+import { WORKS_IN_EDITOR } from "@/providers/hotkeys-provider";
 
 export function ChatViewHotkeys() {
   const openChatView = useOpenChatView();
@@ -47,6 +48,7 @@ export function ChatViewHotkeys() {
       { hotkey: "Shift+Escape", callback: focusChatInput },
     ],
     {
+      ...WORKS_IN_EDITOR,
       ignoreInputs: false,
       preventDefault: false,
       stopPropagation: false,

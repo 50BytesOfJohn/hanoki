@@ -72,6 +72,7 @@ import { useComposerAttachments } from "./attachments/use-composer-attachments";
 import { useFileDrop } from "./attachments/use-file-drop";
 import { ChatMessageQueue } from "./chat-message-queue";
 import { ChatMessageHotkeys } from "./chat-message-hotkeys";
+import { WORKS_IN_EDITOR } from "@/providers/hotkeys-provider";
 import { useWorkspaceStore } from "../workspace/store";
 import { Conversation } from "./conversation";
 import { useAnswerMessageReveal } from "./message-reveal";
@@ -624,6 +625,7 @@ function ActiveChatContent() {
       continueLastReply(lastMessage.id);
     },
     {
+      ...WORKS_IN_EDITOR,
       enabled: isActivePane && !canStop && !queueEdit && !isInteractionLocked,
       conflictBehavior: "allow",
       ignoreInputs: false,
