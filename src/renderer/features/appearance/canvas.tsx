@@ -1,10 +1,11 @@
 import type { CSSProperties } from "react";
 import { scrimFor } from "./scrim";
-import { tintKey, useAppearance } from "./store";
+import { useShownAppearance } from "./shown";
+import { tintKey } from "./store";
 
 // What the frame's controls sit on: "clear" when an image or the desktop shows through.
 export function useCanvasGround() {
-  return useAppearance(({ preferences, url }) =>
+  return useShownAppearance(({ preferences, url }) =>
     preferences.material !== "opaque" || (url && preferences.opacity > 0) ? "clear" : "solid",
   );
 }
@@ -16,9 +17,9 @@ const mix = (token: string, percent: number) =>
 // of the image, dimmed as the canvas dims it and fixed to the window, so split panes and the page's
 // head line up. Over a window material the page itself is see-through, down to the desktop.
 export function usePageGround(): { style?: CSSProperties; "data-hk-page"?: "clear" } {
-  const { opacity, material, pageTransparency } = useAppearance((s) => s.preferences);
-  const url = useAppearance((s) => s.softUrl);
-  const scrim = useAppearance((s) => scrimFor(s.glare, opacity));
+  const { opacity, material, pageTransparency } = useShownAppearance((s) => s.preferences);
+  const url = useShownAppearance((s) => s.softUrl);
+  const scrim = useShownAppearance((s) => scrimFor(s.glare, opacity));
   if (pageTransparency === 0) return {};
   const surface = mix("--hk-surface", 100 - pageTransparency);
   if (material !== "opaque") return { ...pageStyle(surface), "data-hk-page": "clear" };
@@ -35,11 +36,11 @@ function pageStyle(ground: string) {
 }
 
 export function Canvas() {
-  const preferences = useAppearance((s) => s.preferences);
+  const preferences = useShownAppearance((s) => s.preferences);
   const { grain, strength, opacity, material } = preferences;
   const tint = preferences[tintKey(material)];
-  const url = useAppearance((s) => s.url);
-  const scrim = useAppearance((s) => scrimFor(s.glare, opacity));
+  const url = useShownAppearance((s) => s.url);
+  const scrim = useShownAppearance((s) => scrimFor(s.glare, opacity));
   const translucent = material !== "opaque";
   return (
     <div

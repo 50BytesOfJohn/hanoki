@@ -1,9 +1,11 @@
-import { useAppearance } from "@/features/appearance/store";
+import { previewWindow, useIsPreviewing } from "@/features/appearance/shown";
 import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import {
   Add01Icon,
+  ArrowDown01Icon,
+  ArrowRight01Icon,
   DropletIcon,
   Globe02Icon,
   PaintBrush02Icon,
@@ -13,6 +15,7 @@ import {
   Cancel01Icon,
 } from "@hugeicons/core-free-icons";
 import type { IconSvgElement } from "@hugeicons/react";
+import type { WorkspaceInfo } from "@shared/ipc";
 
 import {
   AlertDialog,
@@ -29,6 +32,7 @@ import {
   DialogContent,
   DialogTitle,
 } from "@hanoki/ui/components/dialog";
+import { Icon } from "@hanoki/ui/components/icon";
 import { Input } from "@hanoki/ui/components/input";
 import { Page, PanelNote, PanelScroll, PanelSection } from "@hanoki/ui/components/panel";
 import { Row, RowEnd, RowIcon, RowLabel } from "@hanoki/ui/components/row";
@@ -59,6 +63,7 @@ import { SettingsScrollContext } from "./settings-scroll";
 import { SumiSection } from "./sumi-section";
 import { ToolsSection } from "./tools-section";
 import { WebSection } from "./web-section";
+import { WorkspaceAppearanceSection } from "./workspace-appearance-section";
 import { NewWorkspaceSection, WorkspaceSection } from "./workspace-section";
 
 /** The app's own sections, in the order the list shows them. Search covers these. */
@@ -83,7 +88,7 @@ const APP_SECTIONS: ReadonlyArray<{
 export function SettingsDialog() {
   const address = useSettingsAddress();
   const { open, close } = useSettingsNavigation();
-  const preview = useAppearance((s) => s.preview);
+  const preview = useIsPreviewing();
   const [dirty, setDirty] = React.useState(false);
   const [asking, setAsking] = React.useState(false);
 
@@ -93,7 +98,7 @@ export function SettingsDialog() {
     <Dialog
       open={address !== null}
       onOpenChange={(next) => {
-        if (!next && preview) useAppearance.setState({ preview: false });
+        if (!next && preview) previewWindow(null);
         else if (!next) close();
       }}
       dismissible={!dirty}
@@ -101,7 +106,7 @@ export function SettingsDialog() {
     >
       <DialogContent size="l" ground="frame" preview={preview} aria-label="Settings">
         {preview ? (
-          <Button autoFocus onClick={() => useAppearance.setState({ preview: false })}>
+          <Button autoFocus onClick={() => previewWindow(null)}>
             Back to Appearance
           </Button>
         ) : null}
@@ -271,17 +276,12 @@ function SectionList({
             Workspaces
           </SettingsNavLabel>
           {shownWorkspaces.map((workspace) => (
-            <Row
+            <WorkspaceRows
               key={workspace.id}
-              size="l"
-              current={isCurrent(`workspaces/${workspace.id}`)}
-              render={<button type="button" onClick={() => pick(`workspaces/${workspace.id}`)} />}
-            >
-              <RowIcon>
-                <WorkspaceAvatar workspace={workspace} size="s" />
-              </RowIcon>
-              <RowLabel>{workspace.name}</RowLabel>
-            </Row>
+              workspace={workspace}
+              address={query ? null : address}
+              onPick={pick}
+            />
           ))}
         </>
       ) : null}
@@ -334,11 +334,70 @@ function SectionList({
   );
 }
 
+/** A workspace, with its pages under it while one of them is open. Picking it again folds them. */
+function WorkspaceRows({
+  workspace,
+  address,
+  onPick,
+}: {
+  workspace: WorkspaceInfo;
+  /** Null while searching, when only names are listed. */
+  address: SettingsAddress | null;
+  onPick: (address: SettingsAddress) => void;
+}) {
+  const [isFolded, setIsFolded] = React.useState(false);
+  const home = `workspaces/${workspace.id}`;
+  const appearance = `${home}/appearance`;
+  const isExpanded = address === appearance || (address === home && !isFolded);
+
+  return (
+    <>
+      <Row
+        size="l"
+        current={address === home}
+        render={
+          <button
+            type="button"
+            aria-expanded={address === null ? undefined : isExpanded}
+            onClick={() => {
+              setIsFolded(address === home && !isFolded);
+              onPick(home);
+            }}
+          />
+        }
+      >
+        <RowIcon>
+          <WorkspaceAvatar workspace={workspace} size="s" />
+        </RowIcon>
+        <RowLabel>{workspace.name}</RowLabel>
+        {address === null ? null : (
+          <RowEnd>
+            <Icon icon={isExpanded ? ArrowDown01Icon : ArrowRight01Icon} size={14} />
+          </RowEnd>
+        )}
+      </Row>
+      {isExpanded ? (
+        <Row
+          size="l"
+          level={1}
+          current={address === appearance}
+          render={<button type="button" onClick={() => onPick(appearance)} />}
+        >
+          <RowIcon icon={PaintBrush02Icon} />
+          <RowLabel>Appearance</RowLabel>
+        </Row>
+      ) : null}
+    </>
+  );
+}
+
 function Section({ address }: { address: SettingsAddress }) {
   const [kind, id, rest] = address.split("/");
   const app = APP_SECTIONS.find((section) => section.id === kind);
   if (app) return <app.Section />;
   if (kind === "workspaces" && id === "new") return <NewWorkspaceSection />;
+  if (kind === "workspaces" && id && rest === "appearance")
+    return <WorkspaceAppearanceSection key={id} workspaceId={id} />;
   if (kind === "workspaces" && id) return <WorkspaceSection workspaceId={id} />;
   if (kind === "providers" && id === "new" && rest)
     return <ProviderSetupSection catalogId={rest} />;

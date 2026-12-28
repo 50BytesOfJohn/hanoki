@@ -406,6 +406,18 @@ Requested directly, without a drawn round. They replace the coloured orbs in Set
 | States      | In the rail the open workspace has the 10% ground and its avatar at full strength; the others sit at 55% until hovered. In the picker the chosen one has an ink ring                                                   |
 | Picker      | In the workspace's settings, all of them in one wrapping row, saved at once. Arrows move, Enter picks, so moving through them saves nothing                                                                            |
 
+## Workspace appearance
+
+Requested directly, without a drawn round. A workspace can have its own look in place of the app's.
+
+|                | Decision                                                                                                                                                                    |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Navigation     | In Settings, a workspace's row unfolds its pages under it (Appearance, one level in), with a chevron at its end. One is open at a time; picking the open one again folds it |
+| Page           | One switch, Custom appearance, off by default. On, every setting of the app's Appearance page shows under it, the mascot too                                                |
+| First time     | Starts as a copy of the app's look, image included, so turning it on changes nothing yet. Turning it off keeps the choices                                                  |
+| Switching      | The look changes in the same paint as the tabs and library. Images are loaded ahead, so nothing flashes                                                                     |
+| Preview window | Shows the look being edited, whichever workspace is open                                                                                                                    |
+
 ## Switch · round 1
 
 The switch's own look, and how it sits with a select when one thing is both “which” and “on or off” (`exploration/switch-round1.html`), drawn on Settings rows, sidebar rows and the Workflows sidebar. Research (Notes, Research tab): NN/g and Primer on switches that act at once, Apple's HIG on switches and checkboxes in macOS, GNOME and PatternFly, the WAI-ARIA switch pattern, WCAG 2.2's non-text contrast (1.4.11) and use of colour (1.4.1), and macOS's “Show toggle on/off labels”. Twenty-six looks were compared in every state, in both themes: five first (Ink, Lifted, Sage, Marked, Outline), then shape, colour, material and signal variants and their mixes. Five ways to pair a select with a switch were compared in the Workflows sidebar.

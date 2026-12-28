@@ -1,7 +1,7 @@
-import { create } from "zustand";
+import { createStore } from "zustand";
 import { isCanvasMaterial, type CanvasMaterial } from "@shared/canvas";
 import { background, makeBackground } from "./image";
-import { applyTheme } from "./theme";
+import { GLOBAL_SCOPE, scopedKey, type AppearanceScope } from "./scope";
 import { readWallpaper } from "./wallpaper";
 
 export type ImageEffect = "none" | "pixel" | "dither" | "ascii" | "noise";
@@ -46,10 +46,11 @@ export function tintKey(material: CanvasMaterial) {
   return material === "blur" || material === "frost" ? "glassTint" : "tint";
 }
 
-const key = "canvas-appearance";
-function load(): Preferences {
+const storageKey = (scope: AppearanceScope) => scopedKey("canvas-appearance", scope);
+
+function load(scope: AppearanceScope): Preferences {
   try {
-    const saved = { ...defaults, ...JSON.parse(localStorage.getItem(key) ?? "{}") };
+    const saved = { ...defaults, ...JSON.parse(localStorage.getItem(storageKey(scope)) ?? "{}") };
     if (
       !window.electronAPI?.canvasMaterialsSupported ||
       !isCanvasMaterial(saved.material, window.electronAPI.platform)
@@ -61,7 +62,7 @@ function load(): Preferences {
   }
 }
 
-interface Appearance {
+interface AppearanceState {
   preferences: Preferences;
   url?: string;
   // The blurred copy behind the page.
@@ -71,116 +72,149 @@ interface Appearance {
   effect: ImageEffect;
   busy: boolean;
   error?: string;
-  preview: boolean;
 }
 
-const initial = load();
-export const useAppearance = create<Appearance>(() => ({
-  preferences: initial,
-  effect: "none",
-  glare: 0,
-  busy: initial.hasImage,
-  preview: false,
-}));
+function createAppearance(scope: AppearanceScope) {
+  const initial = load(scope);
+  const store = createStore<AppearanceState>(() => ({
+    preferences: initial,
+    effect: "none",
+    glare: 0,
+    busy: initial.hasImage,
+  }));
+  const { setState, getState } = store;
 
-const { setState, getState } = useAppearance;
-
-export function previewCanvas(patch: Partial<Preferences>) {
-  setState({ preferences: { ...getState().preferences, ...patch } });
-}
-
-export function changeCanvas(patch: Partial<Preferences>) {
-  const preferences = { ...getState().preferences, ...patch };
-  setState({ preferences });
-  save(preferences);
-  if (patch.material !== undefined) applyMaterial(patch.material);
-}
-
-function save(preferences: Preferences) {
-  try {
-    localStorage.setItem(key, JSON.stringify(preferences));
-  } catch {
-    setState({ error: "Hanoki couldn’t save your appearance settings." });
+  /** Shows a change without saving it, while a slider moves. */
+  function preview(patch: Partial<Preferences>) {
+    setState({ preferences: { ...getState().preferences, ...patch } });
   }
-}
 
-function applyMaterial(material: CanvasMaterial) {
-  if (!window.electronAPI.canvasMaterialsSupported) return;
-  void window.electronAPI.setCanvasMaterial(material).catch(() => {
-    if (getState().preferences.material !== material) return;
-    const preferences = { ...getState().preferences, material: "opaque" as const };
-    setState({ preferences, error: "Hanoki couldn’t apply this window effect." });
-    save(preferences);
-  });
-}
-
-async function display(blob?: Blob, effect: ImageEffect = "none") {
-  const wallpaper = blob ? await readWallpaper(blob) : undefined;
-  const { url, softUrl } = getState();
-  setState({
-    url: blob ? URL.createObjectURL(blob) : undefined,
-    softUrl: wallpaper?.soft ? URL.createObjectURL(wallpaper.soft) : undefined,
-    glare: wallpaper?.glare ?? 0,
-    effect,
-  });
-  if (url) URL.revokeObjectURL(url);
-  if (softUrl) URL.revokeObjectURL(softUrl);
-  const [imageColor = null, imageSecondColor = null] = wallpaper?.colors ?? [];
-  const saved = getState().preferences;
-  if (imageColor !== saved.imageColor || imageSecondColor !== saved.imageSecondColor)
-    changeCanvas({ imageColor, imageSecondColor });
-}
-
-export async function setImage(effect: ImageEffect, file?: File) {
-  if (getState().busy) return;
-  setState({ busy: true, error: undefined });
-  try {
-    if (file && file.size > 50 * 1024 * 1024) {
-      setState({ error: "Choose an image smaller than 50 MB." });
-      return;
+  function change(patch: Partial<Preferences>) {
+    preview(patch);
+    try {
+      localStorage.setItem(storageKey(scope), JSON.stringify(getState().preferences));
+    } catch {
+      setState({ error: "Hanoki couldn’t save your appearance settings." });
     }
-    const record = await makeBackground(file, effect);
-    await background(record);
-    await display(record.rendered, effect);
-    changeCanvas({ hasImage: true });
-  } catch {
-    setState({ error: "Couldn’t save this background. Try a smaller PNG, JPEG or WebP image." });
-  } finally {
-    setState({ busy: false });
   }
-}
 
-export async function removeImage(reset = false) {
-  if (getState().busy) return;
-  setState({ busy: true, error: undefined });
-  try {
-    if (getState().preferences.hasImage) await background(null);
-    await display();
-    const { theme } = getState().preferences;
-    changeCanvas(
-      reset ? defaults : { hasImage: false, theme: theme === "image" ? "neutral" : theme },
-    );
-  } catch {
-    setState({ error: "Couldn’t remove the saved background." });
-  } finally {
-    setState({ busy: false });
+  /** The window couldn't take this material: back to the default one. */
+  function rejectMaterial(material: CanvasMaterial) {
+    if (getState().preferences.material !== material) return;
+    change({ material: "opaque" });
+    setState({ error: "Hanoki couldn’t apply this window effect." });
   }
-}
 
-applyTheme(initial);
-useAppearance.subscribe(({ preferences }, previous) => {
-  if (preferences !== previous.preferences) applyTheme(preferences);
-});
+  async function display(blob?: Blob, effect: ImageEffect = "none") {
+    const wallpaper = blob ? await readWallpaper(blob) : undefined;
+    const { url, softUrl } = getState();
+    setState({
+      url: blob ? URL.createObjectURL(blob) : undefined,
+      softUrl: wallpaper?.soft ? URL.createObjectURL(wallpaper.soft) : undefined,
+      glare: wallpaper?.glare ?? 0,
+      effect,
+    });
+    if (url) URL.revokeObjectURL(url);
+    if (softUrl) URL.revokeObjectURL(softUrl);
+    const [imageColor = null, imageSecondColor = null] = wallpaper?.colors ?? [];
+    const saved = getState().preferences;
+    if (imageColor !== saved.imageColor || imageSecondColor !== saved.imageSecondColor)
+      change({ imageColor, imageSecondColor });
+  }
 
-if (initial.material !== "opaque") applyMaterial(initial.material);
-if (initial.hasImage) {
-  void background()
-    .then((record) => {
+  async function setImage(effect: ImageEffect, file?: File) {
+    if (getState().busy) return;
+    setState({ busy: true, error: undefined });
+    try {
+      if (file && file.size > 50 * 1024 * 1024) {
+        setState({ error: "Choose an image smaller than 50 MB." });
+        return;
+      }
+      const record = await makeBackground(scope, file, effect);
+      await background(scope, record);
+      await display(record.rendered, effect);
+      change({ hasImage: true });
+    } catch {
+      setState({ error: "Couldn’t save this background. Try a smaller PNG, JPEG or WebP image." });
+    } finally {
+      setState({ busy: false });
+    }
+  }
+
+  async function removeImage(reset = false) {
+    if (getState().busy) return;
+    setState({ busy: true, error: undefined });
+    try {
+      if (getState().preferences.hasImage) await background(scope, null);
+      await display();
+      change(reset ? defaults : withoutImage(getState().preferences));
+    } catch {
+      setState({ error: "Couldn’t remove the saved background." });
+    } finally {
+      setState({ busy: false });
+    }
+  }
+
+  async function loadImage() {
+    try {
+      const record = await background(scope);
       if (!record) throw new Error("Missing background");
-      return display(record.rendered, record.effect);
-    })
-    .catch(() => {
+      await display(record.rendered, record.effect);
+    } catch {
       setState({ error: "Couldn’t load the saved background. Choose an image again." });
-    })
-    .finally(() => setState({ busy: false }));
+    } finally {
+      setState({ busy: false });
+    }
+  }
+
+  return {
+    store,
+    preview,
+    change,
+    rejectMaterial,
+    setImage,
+    removeImage,
+    /** Settles once the saved image, if any, can be shown. */
+    ready: initial.hasImage ? loadImage() : Promise.resolve(),
+  };
+}
+
+export type Appearance = ReturnType<typeof createAppearance>;
+
+function withoutImage(preferences: Preferences): Preferences {
+  const { theme } = preferences;
+  return { ...preferences, hasImage: false, theme: theme === "image" ? "neutral" : theme };
+}
+
+const appearances = new Map<AppearanceScope, Appearance>();
+
+/** One per scope, kept with its image, so going back to a workspace has nothing to load. */
+export function getAppearance(scope: AppearanceScope): Appearance {
+  let appearance = appearances.get(scope);
+  if (!appearance) {
+    appearance = createAppearance(scope);
+    appearances.set(scope, appearance);
+  }
+  return appearance;
+}
+
+/**
+ * Starts a workspace's own appearance as a copy of the app's, image included. Returns false when it
+ * already has one, which is kept.
+ */
+export async function copyGlobalAppearance(scope: AppearanceScope): Promise<boolean> {
+  if (localStorage.getItem(storageKey(scope)) !== null) return false;
+  let { preferences } = getAppearance(GLOBAL_SCOPE).store.getState();
+  if (preferences.hasImage) {
+    try {
+      const record = await background(GLOBAL_SCOPE);
+      if (!record) throw new Error("Missing background");
+      await background(scope, record);
+    } catch {
+      preferences = withoutImage(preferences);
+    }
+  }
+  localStorage.setItem(storageKey(scope), JSON.stringify(preferences));
+  await getAppearance(scope).ready;
+  return true;
 }

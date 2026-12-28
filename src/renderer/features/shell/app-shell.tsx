@@ -1,4 +1,5 @@
 import { Canvas, useCanvasGround, usePageGround } from "@/features/appearance/canvas";
+import "@/features/appearance/follow-workspace";
 import type * as React from "react";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { Add01Icon } from "@hugeicons/core-free-icons";

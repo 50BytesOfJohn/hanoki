@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { useStore } from "zustand";
 import { Button } from "@hanoki/ui/components/button";
 import {
   SettingsGroup,
@@ -10,17 +11,12 @@ import {
 import { ColorField } from "@hanoki/ui/components/color-field";
 import { Slider } from "@hanoki/ui/components/slider";
 import { Switch } from "@hanoki/ui/components/switch";
-import {
-  changeCanvas,
-  previewCanvas,
-  removeImage,
-  setImage,
-  tintKey,
-  useAppearance,
-} from "@/features/appearance/store";
+import { GLOBAL_SCOPE, type AppearanceScope } from "@/features/appearance/scope";
+import { previewWindow } from "@/features/appearance/shown";
+import { getAppearance, tintKey } from "@/features/appearance/store";
 import { MascotSprite } from "@/features/mascot/mascot-sprite";
 import { getMascot, mascots } from "@/features/mascot/registry";
-import { useMascotPreferences } from "@/features/mascot/store";
+import { getMascotPreferences } from "@/features/mascot/store";
 import { OptionSelect } from "./option-select";
 
 const effects = [
@@ -42,8 +38,27 @@ const mascotOptions = mascots.map(({ id, name }) => ({ id, label: name }));
 const percent = (value: number) => `${value}%`;
 
 export function AppearanceSection() {
+  return (
+    <>
+      <SettingsHeader
+        title="Appearance"
+        description="Changes apply as you go."
+        actions={<PreviewWindowButton scope={GLOBAL_SCOPE} />}
+      />
+      <AppearanceSettings scope={GLOBAL_SCOPE} />
+    </>
+  );
+}
+
+export function PreviewWindowButton({ scope }: { scope: AppearanceScope }) {
+  return <Button onClick={() => previewWindow(scope)}>Preview window</Button>;
+}
+
+/** Every appearance setting, for the app or for one workspace. */
+export function AppearanceSettings({ scope }: { scope: AppearanceScope }) {
   const picker = useRef<HTMLInputElement>(null);
-  const { preferences, busy, error, effect } = useAppearance();
+  const appearance = getAppearance(scope);
+  const { preferences, busy, error, effect } = useStore(appearance.store);
   const tintSetting = tintKey(preferences.material);
   const windows = window.electronAPI.platform === "win32";
   const materials = [
@@ -54,13 +69,6 @@ export function AppearanceSection() {
   ] as const;
   return (
     <>
-      <SettingsHeader
-        title="Appearance"
-        description="Changes apply as you go."
-        actions={
-          <Button onClick={() => useAppearance.setState({ preview: true })}>Preview window</Button>
-        }
-      />
       <SettingsGroup title="Canvas">
         <SettingsRow inline title="Theme" control={<SettingsValue>Dark</SettingsValue>} />
         <SettingsRow
@@ -77,7 +85,7 @@ export function AppearanceSection() {
                 label="Window background"
                 value={preferences.material}
                 options={materials}
-                onChange={(material) => changeCanvas({ material })}
+                onChange={(material) => appearance.change({ material })}
               />
             ) : (
               <SettingsValue>Default</SettingsValue>
@@ -93,8 +101,8 @@ export function AppearanceSection() {
                 label="Window tint"
                 value={preferences[tintSetting]}
                 format={percent}
-                onValueChange={(tint) => previewCanvas({ [tintSetting]: tint })}
-                onValueCommit={(tint) => changeCanvas({ [tintSetting]: tint })}
+                onValueChange={(tint) => appearance.preview({ [tintSetting]: tint })}
+                onValueCommit={(tint) => appearance.change({ [tintSetting]: tint })}
               />
             }
           />
@@ -114,8 +122,8 @@ export function AppearanceSection() {
                 max={30}
                 value={preferences.pageTransparency}
                 format={percent}
-                onValueChange={(pageTransparency) => previewCanvas({ pageTransparency })}
-                onValueCommit={(pageTransparency) => changeCanvas({ pageTransparency })}
+                onValueChange={(pageTransparency) => appearance.preview({ pageTransparency })}
+                onValueCommit={(pageTransparency) => appearance.change({ pageTransparency })}
               />
             }
           />
@@ -128,7 +136,7 @@ export function AppearanceSection() {
             <Switch
               aria-label="Grain"
               checked={preferences.grain}
-              onCheckedChange={(grain) => changeCanvas({ grain })}
+              onCheckedChange={(grain) => appearance.change({ grain })}
             />
           }
         />
@@ -143,8 +151,8 @@ export function AppearanceSection() {
               disabled={!preferences.grain}
               value={preferences.strength}
               format={percent}
-              onValueChange={(strength) => previewCanvas({ strength })}
-              onValueCommit={(strength) => changeCanvas({ strength })}
+              onValueChange={(strength) => appearance.preview({ strength })}
+              onValueCommit={(strength) => appearance.change({ strength })}
             />
           }
         />
@@ -165,7 +173,7 @@ export function AppearanceSection() {
               options={
                 preferences.hasImage ? themes : themes.filter((theme) => theme.id !== "image")
               }
-              onChange={(theme) => changeCanvas({ theme })}
+              onChange={(theme) => appearance.change({ theme })}
             />
           }
         />
@@ -178,8 +186,8 @@ export function AppearanceSection() {
               <ColorField
                 label="Tint colour"
                 value={preferences.themeColor}
-                onValueChange={(themeColor) => previewCanvas({ themeColor })}
-                onValueCommit={(themeColor) => changeCanvas({ themeColor })}
+                onValueChange={(themeColor) => appearance.preview({ themeColor })}
+                onValueCommit={(themeColor) => appearance.change({ themeColor })}
               />
             }
           />
@@ -193,8 +201,8 @@ export function AppearanceSection() {
                 label="Tint strength"
                 value={preferences.themeStrength}
                 format={percent}
-                onValueChange={(themeStrength) => previewCanvas({ themeStrength })}
-                onValueCommit={(themeStrength) => changeCanvas({ themeStrength })}
+                onValueChange={(themeStrength) => appearance.preview({ themeStrength })}
+                onValueCommit={(themeStrength) => appearance.change({ themeStrength })}
               />
             }
           />
@@ -214,11 +222,15 @@ export function AppearanceSection() {
                 onChange={(e) => {
                   const file = e.target.files?.[0];
                   e.target.value = "";
-                  if (file) void setImage(effect, file);
+                  if (file) void appearance.setImage(effect, file);
                 }}
               />
               {preferences.hasImage ? (
-                <Button variant="ghost" disabled={busy} onClick={() => void removeImage()}>
+                <Button
+                  variant="ghost"
+                  disabled={busy}
+                  onClick={() => void appearance.removeImage()}
+                >
                   Remove
                 </Button>
               ) : null}
@@ -240,7 +252,7 @@ export function AppearanceSection() {
                   options={effects}
                   value={effect}
                   disabled={busy}
-                  onChange={(next) => void setImage(next)}
+                  onChange={(next) => void appearance.setImage(next)}
                 />
               }
             />
@@ -253,21 +265,21 @@ export function AppearanceSection() {
                   label="Image opacity"
                   value={preferences.opacity}
                   format={percent}
-                  onValueChange={(opacity) => previewCanvas({ opacity })}
-                  onValueCommit={(opacity) => changeCanvas({ opacity })}
+                  onValueChange={(opacity) => appearance.preview({ opacity })}
+                  onValueCommit={(opacity) => appearance.change({ opacity })}
                 />
               }
             />
           </>
         ) : null}
       </SettingsGroup>
-      <MascotSettings />
+      <MascotSettings scope={scope} />
       <SettingsGroup>
         <SettingsRow
           title="Reset appearance"
           description="Restore the default canvas, grain and neutral theme, and remove the saved image."
           control={
-            <Button disabled={busy} onClick={() => void removeImage(true)}>
+            <Button disabled={busy} onClick={() => void appearance.removeImage(true)}>
               Reset to defaults
             </Button>
           }
@@ -277,8 +289,9 @@ export function AppearanceSection() {
   );
 }
 
-function MascotSettings() {
-  const { enabled, mascotId } = useMascotPreferences();
+function MascotSettings({ scope }: { scope: AppearanceScope }) {
+  const store = getMascotPreferences(scope);
+  const { enabled, mascotId } = useStore(store);
   const mascot = getMascot(mascotId);
   return (
     <SettingsGroup title="Mascot">
@@ -291,7 +304,7 @@ function MascotSettings() {
           <Switch
             aria-label="Show a mascot"
             checked={enabled}
-            onCheckedChange={(next) => useMascotPreferences.setState({ enabled: next })}
+            onCheckedChange={(next) => store.setState({ enabled: next })}
           />
         }
       />
@@ -306,7 +319,7 @@ function MascotSettings() {
                 label="Mascot"
                 value={mascot.id}
                 options={mascotOptions}
-                onChange={(id) => useMascotPreferences.setState({ mascotId: id })}
+                onChange={(id) => store.setState({ mascotId: id })}
               />
             </div>
           }

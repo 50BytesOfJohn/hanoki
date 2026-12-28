@@ -1,13 +1,15 @@
 import * as React from "react";
+import { useStore } from "zustand";
+import { useShownScope } from "@/features/appearance/shown";
 import { advanceMascot, createMascotState, PIXEL, startAct } from "./behaviour";
 import { MascotSprite } from "./mascot-sprite";
 import { getMascot } from "./registry";
-import { useMascotPreferences } from "./store";
+import { getMascotPreferences } from "./store";
 import type { Mascot } from "./types";
 
 /** The mascot's walk: whatever room the status bar's text leaves. Nothing when it's turned off. */
 export function StatusBarMascot() {
-  const { enabled, mascotId } = useMascotPreferences();
+  const { enabled, mascotId } = useStore(getMascotPreferences(useShownScope()));
   if (!enabled) return null;
   const mascot = getMascot(mascotId);
   return <MascotLane key={mascot.id} mascot={mascot} />;

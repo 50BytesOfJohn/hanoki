@@ -2,7 +2,9 @@
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { StatusBarMascot } from "./status-bar-mascot";
-import { useMascotPreferences } from "./store";
+import { getMascotPreferences } from "./store";
+
+const preferences = getMascotPreferences("global");
 
 let reduceMotion = false;
 
@@ -43,15 +45,15 @@ function wait(seconds: number) {
 }
 
 it("shows only when it's on, and falls back when the saved mascot is gone", () => {
-  useMascotPreferences.setState({ enabled: false, mascotId: "gone" });
+  preferences.setState({ enabled: false, mascotId: "gone" });
   const { container } = render(<StatusBarMascot />);
   expect(container.innerHTML).toBe("");
-  act(() => useMascotPreferences.setState({ enabled: true }));
+  act(() => preferences.setState({ enabled: true }));
   expect(getTransform(container)).toMatch(/^translate\(0px/);
 });
 
 it("walks", () => {
-  useMascotPreferences.setState({ enabled: true, mascotId: "bush" });
+  preferences.setState({ enabled: true, mascotId: "bush" });
   const { container } = render(<StatusBarMascot />);
   wait(4);
   expect(getTransform(container)).not.toMatch(/^translate\(0px/);
@@ -59,7 +61,7 @@ it("walks", () => {
 
 it("stands still when motion is reduced", () => {
   reduceMotion = true;
-  useMascotPreferences.setState({ enabled: true, mascotId: "bush" });
+  preferences.setState({ enabled: true, mascotId: "bush" });
   const { container } = render(<StatusBarMascot />);
   const before = container.innerHTML;
   wait(10);
