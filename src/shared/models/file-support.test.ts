@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { getModelFileSupport, getToolResultFileSupport } from "./file-support";
+import { getModelFileSupport, getToolFileSupport, getToolResultFileSupport } from "./file-support";
 
 describe("getModelFileSupport", () => {
   it.each([
@@ -81,5 +81,25 @@ describe("getToolResultFileSupport", () => {
     ["ollama", "llava", null, { images: false, pdf: false }],
   ] as const)("%s %s", (provider, model, metadata, expected) => {
     expect(getToolResultFileSupport(provider, model, metadata)).toEqual(expected);
+  });
+});
+
+describe("getToolFileSupport", () => {
+  const seesPictures = { architecture: { input_modalities: ["text", "image"] } };
+
+  it.each([
+    ["openrouter", "qwen/qwen-vl", seesPictures, { images: true, pdf: false }],
+    [
+      "openrouter",
+      "qwen/qwen",
+      { architecture: { input_modalities: ["text"] } },
+      { images: false, pdf: false },
+    ],
+    ["ollama", "llava", { capabilities: ["completion", "vision"] }, { images: true, pdf: false }],
+    ["google", "gemini-2.5-pro", null, { images: true, pdf: true }],
+    ["anthropic", "claude-opus-5-6", null, { images: true, pdf: true }],
+    ["openai-compatible", "unknown", { id: "unknown" }, { images: false, pdf: false }],
+  ] as const)("%s %s", (provider, model, metadata, expected) => {
+    expect(getToolFileSupport(provider, model, metadata)).toEqual(expected);
   });
 });

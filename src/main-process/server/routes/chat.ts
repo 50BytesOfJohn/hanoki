@@ -46,7 +46,11 @@ import { ATTACHMENT_TOOL_NAMES, createAttachmentTools } from "../assistant/attac
 import { webTools } from "../assistant/web-tools";
 import { downloadAttachments, prepareAttachments } from "../../attachments/model-attachments";
 import { getAttachmentNames, validateMessageFileParts } from "@shared/chat/attachments";
-import { getModelFileSupport, getToolResultFileSupport } from "@shared/models/file-support";
+import {
+  getModelFileSupport,
+  getToolFileSupport,
+  getToolResultFileSupport,
+} from "@shared/models/file-support";
 import { canModelUseTools, getModelDetails } from "@shared/models/model-details";
 import { formatAttachedContextInstructions } from "@shared/chat/attached-items";
 import {
@@ -60,6 +64,7 @@ import {
   resolveAttachedItemPointers,
 } from "../assistant/hanoki-tools";
 import { createFileTools, FILE_TOOL_NAMES } from "../assistant/file-tools";
+import { showToolResultFiles } from "../assistant/tool-result-files";
 import { createTerminalTools, TERMINAL_TOOL_NAMES } from "../assistant/terminal-tools";
 import {
   getTurnItemMentions,
@@ -382,7 +387,7 @@ export function createChatRoute(options?: CreateChatRouteOptions) {
         hasFileTools: isFilesEnabledForRequest,
       });
       const fileTools = createFileTools({
-        fileSupport: getToolResultFileSupport(
+        fileSupport: getToolFileSupport(
           provider.catalogId as ProviderId,
           model.providerModelId,
           model.metadata,
@@ -519,7 +524,14 @@ export function createChatRoute(options?: CreateChatRouteOptions) {
       const userSignal = c.req.raw.signal;
       // `streamText` rather than `ToolLoopAgent`: the agent has no `streamRetries`.
       const result = streamText({
-        model: languageModel,
+        model: showToolResultFiles(
+          languageModel,
+          getToolResultFileSupport(
+            provider.catalogId as ProviderId,
+            model.providerModelId,
+            model.metadata,
+          ),
+        ),
         instructions,
         messages: modelMessages,
         experimental_download: downloadAttachments,

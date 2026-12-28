@@ -35,7 +35,23 @@ export function getModelFileSupport(
 }
 
 /**
- * What may come back from a tool as a file. Elsewhere the AI SDK, or the provider, turns it into
+ * What a tool may open for the model. A model that isn't known to see pictures gets none: unlike a
+ * file the user adds, one a tool opened would make a text-only model refuse the whole chat.
+ */
+export function getToolFileSupport(
+  providerId: ProviderId,
+  providerModelId: string,
+  metadata: Record<string, unknown> | null | undefined,
+): ModelFileSupport {
+  const support = getModelFileSupport(providerId, providerModelId, metadata);
+  const inResult = getToolResultFileSupport(providerId, providerModelId, metadata);
+  // Google doesn't say, but its chat models all see pictures.
+  const isKnown = providerId === "google" || getModelInputModalities(metadata) !== null;
+  return isKnown ? support : inResult;
+}
+
+/**
+ * Which files a tool result itself can hold. Elsewhere the AI SDK, or the provider, turns them into
  * text: a picture as thousands of tokens of base64. OpenRouter passes pictures on to the same models.
  */
 export function getToolResultFileSupport(

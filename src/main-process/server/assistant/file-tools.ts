@@ -78,7 +78,7 @@ const shrinkImage: ShrinkImageFn = async (data) =>
 export function createFileTools({
   fileSupport,
 }: {
-  /** Which files the model can get back from a tool. */
+  /** Which files a tool may open for the model. */
   fileSupport: ModelFileSupport;
 }) {
   return {
