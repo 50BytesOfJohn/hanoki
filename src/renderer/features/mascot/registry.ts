@@ -1,11 +1,12 @@
 import { bush } from "./mascots/bush";
 import { fireMage } from "./mascots/fire-mage";
+import { nightOwl } from "./mascots/night-owl";
 import type { Mascot } from "./types";
 
 const DEFAULT_MASCOT = bush;
 
 /** Every mascot, in the order Settings lists them. */
-export const mascots: readonly Mascot[] = [DEFAULT_MASCOT, fireMage];
+export const mascots: readonly Mascot[] = [DEFAULT_MASCOT, fireMage, nightOwl];
 
 /** The mascot with this id, or the first one if a saved id no longer exists. */
 export function getMascot(id: string): Mascot {
