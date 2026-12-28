@@ -8,6 +8,7 @@ import {
   getWorkspaceInfoById as getWorkspaceInfoRowById,
   getWorkspaceSettings,
   listWorkspaceInfoRows,
+  reorderWorkspaces as reorderWorkspaceRecords,
   updateWorkspaceSettings as updateWorkspaceSettingsRecord,
   updateWorkspace as updateWorkspaceRecord,
   type WorkspaceRow,
@@ -27,6 +28,7 @@ export interface WorkspaceService {
   createWorkspace(name: string): WorkspaceInfo;
   setActiveWorkspace(id: string): ActiveWorkspaceInfo;
   updateWorkspace(id: string, input: WorkspaceUpdateInput): WorkspaceInfo;
+  reorderWorkspaces(ids: readonly string[]): WorkspaceInfo[];
   setWorkspaceAvatarImage(id: string, data: Uint8Array): Promise<WorkspaceInfo>;
   getWorkspaceSettings(id: string): WorkspaceSettings;
   updateWorkspaceSettings(id: string, settingsPatch: WorkspaceSettingsPatch): WorkspaceSettings;
@@ -163,6 +165,11 @@ export function createWorkspaceService(): WorkspaceService {
           avatar: input.avatar,
         }),
       );
+    },
+
+    reorderWorkspaces(ids: readonly string[]): WorkspaceInfo[] {
+      reorderWorkspaceRecords(ids);
+      return listWorkspaceInfoRows().map(toWorkspaceInfo);
     },
 
     async setWorkspaceAvatarImage(id: string, data: Uint8Array): Promise<WorkspaceInfo> {

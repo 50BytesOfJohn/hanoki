@@ -10,7 +10,12 @@
 // Search: wrap sections in <SettingsSearch query section="General">. Rows that don't match the
 // query render nothing, a group with no rows hides, headings read “General › Composer”, and the
 // matching words are marked.
-import { Alert02Icon, InformationCircleIcon, Tick02Icon } from "@hugeicons/core-free-icons";
+import {
+  Alert02Icon,
+  ArrowRight01Icon,
+  InformationCircleIcon,
+  Tick02Icon,
+} from "@hugeicons/core-free-icons";
 import { createContext, useContext, type ComponentProps, type ReactNode } from "react";
 
 import { cn } from "../lib/cn";
@@ -327,9 +332,30 @@ function SettingsMessage({
   );
 }
 
+// One of a list of things that each have a page of their own: 40 px, a chevron at its end. Its ground
+// reaches 12 px past the column when the list around it has -mx-3, so its text keeps the edge.
+function SettingsLink({ className, children, ...props }: ComponentProps<"button">) {
+  return (
+    <button
+      type="button"
+      data-slot="settings-link"
+      className={cn(
+        "flex h-10 w-full items-center gap-3 rounded-hk-md px-3 text-start text-hk-ink select-none hover:bg-hk-hover",
+        "outline-0 -outline-offset-2 outline-hk-ring focus-visible:outline-2",
+        className,
+      )}
+      {...props}
+    >
+      {children}
+      <Icon icon={ArrowRight01Icon} size={14} className="ms-auto shrink-0 text-hk-muted" />
+    </button>
+  );
+}
+
 export {
   SettingsGroup,
   SettingsHeader,
+  SettingsLink,
   SettingsMark,
   SettingsMessage,
   SettingsNavHeader,

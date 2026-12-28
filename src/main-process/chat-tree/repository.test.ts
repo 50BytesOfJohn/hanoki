@@ -69,6 +69,7 @@ beforeAll(() => {
       color text,
       avatar text,
       avatar_image_id text,
+      position integer not null default 0,
       settings text not null default '{}',
       data text not null default '{}',
       metadata text not null default '{}',

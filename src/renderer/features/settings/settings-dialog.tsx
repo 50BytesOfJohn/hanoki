@@ -13,6 +13,7 @@ import {
   SlidersHorizontalIcon,
   Wrench01Icon,
   Cancel01Icon,
+  DashboardSquare01Icon,
 } from "@hugeicons/core-free-icons";
 import type { IconSvgElement } from "@hugeicons/react";
 import type { WorkspaceInfo } from "@shared/ipc";
@@ -35,7 +36,7 @@ import {
 import { Icon } from "@hanoki/ui/components/icon";
 import { Input } from "@hanoki/ui/components/input";
 import { Page, PanelNote, PanelScroll, PanelSection } from "@hanoki/ui/components/panel";
-import { Row, RowEnd, RowIcon, RowLabel } from "@hanoki/ui/components/row";
+import { Row, RowAction, RowEnd, RowIcon, RowItem, RowLabel } from "@hanoki/ui/components/row";
 import {
   SettingsHeader,
   SettingsNavHeader,
@@ -65,6 +66,7 @@ import { ToolsSection } from "./tools-section";
 import { WebSection } from "./web-section";
 import { WorkspaceAppearanceSection } from "./workspace-appearance-section";
 import { NewWorkspaceSection, WorkspaceSection } from "./workspace-section";
+import { WorkspacesSection } from "./workspaces-section";
 
 /** The app's own sections, in the order the list shows them. Search covers these. */
 const APP_SECTIONS: ReadonlyArray<{
@@ -78,6 +80,12 @@ const APP_SECTIONS: ReadonlyArray<{
   { id: "sumi", name: "Sumi", icon: DropletIcon, Section: SumiSection },
   { id: "web", name: "Web search", icon: Globe02Icon, Section: WebSection },
   { id: "tools", name: "Tools and MCP", icon: Wrench01Icon, Section: ToolsSection },
+  {
+    id: "workspaces",
+    name: "Workspaces",
+    icon: DashboardSquare01Icon,
+    Section: WorkspacesSection,
+  },
 ];
 
 /**
@@ -236,8 +244,9 @@ function SectionList({
   const isCurrent = (target: SettingsAddress) =>
     !query && (address === target || address.startsWith(`${target}/`));
 
-  const sections = APP_SECTIONS.filter(
-    (section) => !query || counts[section.id] || matchesQuery(query, section.name),
+  const sections = APP_SECTIONS.filter((section) =>
+    // Outside a search, Workspaces heads its own group below.
+    query ? counts[section.id] || matchesQuery(query, section.name) : section.id !== "workspaces",
   );
   const shownWorkspaces = workspaces.filter((workspace) => matchesQuery(query, workspace.name));
   const shownProviders = providers.filter((provider) => matchesQuery(query, provider.displayName));
@@ -261,20 +270,28 @@ function SectionList({
 
       {!query || shownWorkspaces.length > 0 ? (
         <>
-          <SettingsNavLabel
-            action={
-              query ? null : (
-                <Button
-                  size="s"
+          {query ? (
+            <SettingsNavLabel>Workspaces</SettingsNavLabel>
+          ) : (
+            <ul className="mt-4">
+              <RowItem>
+                <Row
+                  size="l"
+                  current={address === "workspaces" || address === "workspaces/new"}
+                  render={<button type="button" onClick={() => pick("workspaces")} />}
+                >
+                  <RowIcon icon={DashboardSquare01Icon} />
+                  <RowLabel>Workspaces</RowLabel>
+                </Row>
+                <RowAction
+                  className="top-1.25"
                   icon={Add01Icon}
                   label="New workspace"
                   onClick={() => pick("workspaces/new")}
                 />
-              )
-            }
-          >
-            Workspaces
-          </SettingsNavLabel>
+              </RowItem>
+            </ul>
+          )}
           {shownWorkspaces.map((workspace) => (
             <WorkspaceRows
               key={workspace.id}
@@ -289,6 +306,7 @@ function SectionList({
       {!query || shownProviders.length > 0 ? (
         <>
           <SettingsNavLabel
+            className="mt-3"
             action={
               query ? null : (
                 <Button
@@ -393,7 +411,7 @@ function WorkspaceRows({
 
 function Section({ address }: { address: SettingsAddress }) {
   const [kind, id, rest] = address.split("/");
-  const app = APP_SECTIONS.find((section) => section.id === kind);
+  const app = APP_SECTIONS.find((section) => section.id === address);
   if (app) return <app.Section />;
   if (kind === "workspaces" && id === "new") return <NewWorkspaceSection />;
   if (kind === "workspaces" && id && rest === "appearance")

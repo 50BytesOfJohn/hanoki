@@ -17,6 +17,9 @@ export const RIGHT_PANEL_NAMES: Record<RightPanel, string> = {
   workflows: "Workflows",
 };
 
+/** How many workspaces the left rail can show; the rest are in its Workspaces menu. */
+export const RAIL_WORKSPACE_COUNTS = [1, 2, 3, 4, 5, 6, 7] as const;
+
 interface ShellPreferences {
   leftOpen: boolean;
   rightOpen: boolean;
@@ -30,6 +33,8 @@ interface ShellPreferences {
   /** Files lists every branch of the chat, not only the one you are on. */
   filesFromAllBranches: boolean;
   setFilesFromAllBranches: (all: boolean) => void;
+  railWorkspaceCount: number;
+  setRailWorkspaceCount: (count: number) => void;
   /** Search (⌘K): not remembered. */
   searchOpen: boolean;
   setSearchOpen: (open: boolean) => void;
@@ -56,6 +61,8 @@ export const useShellPreferences = create<ShellPreferences>()(
       showRightPanel: (rightPanel) => set({ rightOpen: true, rightPanel }),
       filesFromAllBranches: false,
       setFilesFromAllBranches: (filesFromAllBranches) => set({ filesFromAllBranches }),
+      railWorkspaceCount: 3,
+      setRailWorkspaceCount: (railWorkspaceCount) => set({ railWorkspaceCount }),
       searchOpen: false,
       setSearchOpen: (searchOpen) => set({ searchOpen }),
       activityType: "all",
@@ -64,11 +71,19 @@ export const useShellPreferences = create<ShellPreferences>()(
     {
       name: "shell-preferences",
       version: 1,
-      partialize: ({ leftOpen, rightOpen, rightPanel, filesFromAllBranches, activityType }) => ({
+      partialize: ({
         leftOpen,
         rightOpen,
         rightPanel,
         filesFromAllBranches,
+        railWorkspaceCount,
+        activityType,
+      }) => ({
+        leftOpen,
+        rightOpen,
+        rightPanel,
+        filesFromAllBranches,
+        railWorkspaceCount,
         activityType,
       }),
     },

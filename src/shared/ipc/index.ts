@@ -20,6 +20,7 @@ export const IPC_CHANNELS = {
     create: "workspaces:create",
     setActive: "workspaces:setActive",
     update: "workspaces:update",
+    reorder: "workspaces:reorder",
     setAvatarImage: "workspaces:setAvatarImage",
     getSettings: "workspaces:getSettings",
     updateSettings: "workspaces:updateSettings",
@@ -775,6 +776,8 @@ export interface IpcApi {
   ackMarkdownEditorsFlushed: (requestId: string) => void;
   getSystemState: () => Promise<import("../events").SystemState>;
   listWorkspaces: () => Promise<WorkspaceInfo[]>;
+  /** Takes every workspace's id in the new order; returns the list as saved. */
+  reorderWorkspaces: (ids: string[]) => Promise<WorkspaceInfo[]>;
   getActiveWorkspace: (options?: GetActiveWorkspaceOptions) => Promise<ActiveWorkspaceInfo>;
   createWorkspace: (name: string) => Promise<WorkspaceInfo>;
   setActiveWorkspace: (id: string) => Promise<ActiveWorkspaceInfo>;

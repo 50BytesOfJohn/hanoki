@@ -20,7 +20,7 @@ beforeAll(() => {
   const db = getAppDatabase();
   db.run(
     sql.raw(`create table workspaces (
-      id text primary key, name text not null, color text, avatar text, avatar_image_id text,
+      id text primary key, name text not null, color text, avatar text, avatar_image_id text, position integer not null default 0,
       settings text not null default '{}', data text not null default '{}',
       metadata text not null default '{}', extensions text not null default '{}',
       created_at integer not null, updated_at integer not null)`),

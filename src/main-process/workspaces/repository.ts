@@ -1,4 +1,4 @@
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, max } from "drizzle-orm";
 
 import { isWorkspaceAvatar, type WorkspaceAvatar } from "@shared/workspace/workspace-avatar";
 import { DEFAULT_WORKSPACE_ID } from "@shared/workspace/workspace-id";
@@ -282,8 +282,14 @@ export function getDefaultWorkspaceName(id: string): string {
   return id.replace(/[-_]+/g, " ").replace(/\b\w/g, (char) => char.toUpperCase());
 }
 
+const inOrder = [asc(workspaces.position), asc(workspaces.id)];
+
 export function listWorkspaces(): WorkspaceRow[] {
-  const rows = getAppDatabase().select().from(workspaces).orderBy(asc(workspaces.id)).all();
+  const rows = getAppDatabase()
+    .select()
+    .from(workspaces)
+    .orderBy(...inOrder)
+    .all();
   return rows.map(toWorkspaceRow);
 }
 
@@ -296,7 +302,7 @@ export function listWorkspaceInfoRows(): WorkspaceInfoRow[] {
       avatarImageId: workspaces.avatarImageId,
     })
     .from(workspaces)
-    .orderBy(asc(workspaces.id))
+    .orderBy(...inOrder)
     .all();
 
   return rows.map(toWorkspaceInfoRow);
@@ -324,13 +330,18 @@ export function getWorkspaceInfoById(id: string): WorkspaceInfoRow | null {
 
 export function createWorkspace(input: CreateWorkspaceInput): WorkspaceRow {
   const settings = input.settings ?? {};
+  const db = getAppDatabase();
+  const last = db
+    .select({ position: max(workspaces.position) })
+    .from(workspaces)
+    .get()?.position;
 
-  getAppDatabase()
-    .insert(workspaces)
+  db.insert(workspaces)
     .values({
       id: input.id,
       name: input.name,
       settings,
+      position: (last ?? -1) + 1,
     })
     .run();
 
@@ -365,6 +376,19 @@ export function updateWorkspace(id: string, patch: UpdateWorkspaceInput): Worksp
   getAppDatabase().update(workspaces).set(nextValues).where(eq(workspaces.id, id)).run();
 
   return requireWorkspaceInfoById(id);
+}
+
+/** Puts workspaces in this order. Any that aren't listed follow, in the order they had. */
+export function reorderWorkspaces(ids: readonly string[]): void {
+  const current = listWorkspaceInfoRows().map((workspace) => workspace.id);
+  const known = [...new Set(ids)].filter((id) => current.includes(id));
+  const next = [...known, ...current.filter((id) => !known.includes(id))];
+
+  getAppDatabase().transaction((tx) => {
+    next.forEach((id, position) => {
+      tx.update(workspaces).set({ position }).where(eq(workspaces.id, id)).run();
+    });
+  });
 }
 
 export function getWorkspaceSettings(id: string): WorkspaceSettings {

@@ -8,6 +8,7 @@ type WorkspaceApi = Pick<
   | "createWorkspace"
   | "setActiveWorkspace"
   | "updateWorkspace"
+  | "reorderWorkspaces"
   | "setWorkspaceAvatarImage"
   | "getWorkspaceSettings"
   | "updateWorkspaceSettings"
@@ -22,6 +23,7 @@ export function createWorkspaceApi(): WorkspaceApi {
     createWorkspace: (name) => invokeIpc(IPC_CHANNELS.workspaces.create, name),
     setActiveWorkspace: (id) => invokeIpc(IPC_CHANNELS.workspaces.setActive, id),
     updateWorkspace: (id, input) => invokeIpc(IPC_CHANNELS.workspaces.update, id, input),
+    reorderWorkspaces: (ids) => invokeIpc(IPC_CHANNELS.workspaces.reorder, ids),
     setWorkspaceAvatarImage: (id, data) =>
       invokeIpc(IPC_CHANNELS.workspaces.setAvatarImage, id, data),
     getWorkspaceSettings: (id) => invokeIpc(IPC_CHANNELS.workspaces.getSettings, id),

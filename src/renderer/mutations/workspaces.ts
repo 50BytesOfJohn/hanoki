@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { WorkspaceInfo, WorkspaceUpdateInput } from "@shared/ipc";
 
 import { workspaceApi } from "../api/workspaces";
+import { toastManager } from "../components/ui/toast";
 import { queryKeys } from "../queries/keys";
 
 export function useCreateWorkspace() {
@@ -105,6 +106,38 @@ export function useUpdateWorkspace() {
     onSuccess: (updatedWorkspace) => storeUpdatedWorkspace(queryClient, updatedWorkspace),
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.workspaces.active(), exact: true });
+    },
+  });
+}
+
+const REORDER_KEY = ["workspaces", "reorder"];
+
+export function useReorderWorkspaces() {
+  const queryClient = useQueryClient();
+  const queryKey = queryKeys.workspaces.list();
+
+  return useMutation({
+    mutationKey: REORDER_KEY,
+    mutationFn: (ids: string[]) => workspaceApi.reorder(ids),
+    onMutate: async (ids) => {
+      await queryClient.cancelQueries({ queryKey, exact: true });
+      queryClient.setQueryData<WorkspaceInfo[]>(
+        queryKey,
+        (list) => list && [...list].sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)),
+      );
+    },
+    onError: (error) => {
+      toastManager.add({
+        type: "error",
+        title: "The new order didn't save",
+        description: error.message,
+      });
+    },
+    // Only the last of several quick moves reads the list back, so an earlier one can't undo it.
+    onSettled: () => {
+      if (queryClient.isMutating({ mutationKey: REORDER_KEY }) === 1) {
+        void queryClient.invalidateQueries({ queryKey, exact: true });
+      }
     },
   });
 }

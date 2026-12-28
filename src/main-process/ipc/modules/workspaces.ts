@@ -295,6 +295,18 @@ export function registerWorkspaceIpcModule(
     },
   );
 
+  registerInvokeHandler<[string[]], WorkspaceInfo[]>(context, registeredChannels, {
+    channel: IPC_CHANNELS.workspaces.reorder,
+    parseArgs: (args) => {
+      expectArgCount(args, 1);
+      if (!Array.isArray(args[0])) {
+        throw AppError.badRequest("Workspace order must be an array of ids.");
+      }
+      return [args[0].map(parseValidWorkspaceId)];
+    },
+    handler: ({ services }, _event, ids) => services.workspaces.reorderWorkspaces(ids),
+  });
+
   registerInvokeHandler<[string, Uint8Array], WorkspaceInfo>(context, registeredChannels, {
     channel: IPC_CHANNELS.workspaces.setAvatarImage,
     parseArgs: (args) => {

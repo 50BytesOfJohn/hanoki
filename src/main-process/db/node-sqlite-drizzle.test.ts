@@ -14,6 +14,7 @@ function createInMemoryDb() {
       color TEXT,
       avatar TEXT,
       avatar_image_id TEXT,
+      position INTEGER NOT NULL DEFAULT 0,
       settings TEXT NOT NULL DEFAULT '{}',
       data TEXT NOT NULL DEFAULT '{}',
       metadata TEXT NOT NULL DEFAULT '{}',

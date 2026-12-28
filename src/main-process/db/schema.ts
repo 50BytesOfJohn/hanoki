@@ -42,6 +42,8 @@ export const workspaces = sqliteTable("workspaces", {
   avatar: text("avatar"),
   // Names the person's own image in the workspace's assets.
   avatarImageId: text("avatar_image_id"),
+  // The person's own order, from 0. Ties, from before workspaces could be moved, go by id.
+  position: integer("position").notNull().default(0),
   // JSON object stored as TEXT in SQLite (parsed by app code).
   settings: jsonObject<WorkspaceSettings>("settings"),
   data: jsonObject("data"),

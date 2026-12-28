@@ -18,9 +18,11 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "@hanoki/ui/components/menu";
+import { REORDER_KEYS, ReorderGrip, ReorderItem, ReorderList } from "@hanoki/ui/components/reorder";
 import { Spacer } from "@hanoki/ui/components/stack";
 import { Toggle } from "@hanoki/ui/components/toggle";
 
+import { useReorderWorkspaces } from "@/mutations/workspaces";
 import { listWorkspacesQueryOptions } from "@/queries/workspaces";
 import { useWorkspaceStore } from "@/features/workspace/store";
 import { WorkspaceAvatar } from "@/features/workspace/workspace-avatar";
@@ -28,8 +30,6 @@ import type { ChatSidebarViewMode } from "@shared/ipc";
 import { useShellPreferences } from "./shell-store";
 import { useSettingsNavigation } from "@/features/settings/settings-address";
 import { UpdateIsland } from "@/features/updates/update-island";
-
-const VISIBLE_WORKSPACES = 3;
 
 /** Left rail: the sidebar and search; the library's views; workspaces; an update; settings in the corner. */
 export function LeftRail() {
@@ -101,7 +101,9 @@ function WorkspaceIsland() {
   const workspace = useWorkspaceStore((s) => s.workspace);
   const switchWorkspace = useWorkspaceStore((s) => s.switchWorkspace);
   const { open: openSettings } = useSettingsNavigation();
-  const visible = workspaces.slice(0, VISIBLE_WORKSPACES);
+  const { mutate: reorder } = useReorderWorkspaces();
+  const railCount = useShellPreferences((s) => s.railWorkspaceCount);
+  const visible = workspaces.slice(0, railCount);
 
   return (
     <Island>
@@ -123,15 +125,31 @@ function WorkspaceIsland() {
             value={workspace?.id ?? null}
             onValueChange={(id) => void switchWorkspace(id)}
           >
-            {workspaces.map((ws) => (
-              <MenuRadioItem
-                key={ws.id}
-                value={ws.id}
-                leading={<WorkspaceAvatar workspace={ws} size="s" />}
-              >
-                {ws.name}
-              </MenuRadioItem>
-            ))}
+            <ReorderList
+              role="none"
+              value={workspaces.map((ws) => ws.id)}
+              onValueChange={(ids) => reorder(ids)}
+            >
+              {(id, index) => {
+                const ws = workspaces.find((candidate) => candidate.id === id);
+                return ws ? (
+                  <ReorderItem key={id} value={id} role="none" gap={index === railCount}>
+                    <MenuRadioItem
+                      value={id}
+                      aria-keyshortcuts={REORDER_KEYS}
+                      leading={
+                        <>
+                          {workspaces.length > 1 ? <ReorderGrip /> : null}
+                          <WorkspaceAvatar workspace={ws} size="s" />
+                        </>
+                      }
+                    >
+                      {ws.name}
+                    </MenuRadioItem>
+                  </ReorderItem>
+                ) : null;
+              }}
+            </ReorderList>
           </MenuRadioGroup>
           <MenuSeparator />
           <MenuItem onSelect={() => openSettings("workspaces/new")}>New workspace…</MenuItem>

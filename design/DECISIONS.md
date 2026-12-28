@@ -406,6 +406,20 @@ Requested directly, without a drawn round. They replace the coloured orbs in Set
 | States      | In the rail the open workspace has the 10% ground and its avatar at full strength; the others sit at 55% until hovered. In the picker the chosen one has an ink ring                                                   |
 | Picker      | In the workspace's settings, all of them in one wrapping row, saved at once. Arrows move, Enter picks, so moving through them saves nothing                                                                            |
 
+## Workspace order
+
+Requested directly, without a drawn round. One order everywhere; the rail shows the first few.
+
+| Part            | Decision                                                                                                                                                                                   |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Where           | On the Workspaces page in Settings and in the rail's Workspaces menu, by dragging. Settings' sidebar lists them in that order but nothing drags there: grips beside the avatars crowded it |
+| The page        | “Workspaces” in Settings' sidebar is an item, not a heading, above the workspaces themselves, with + on hover. Its page lists them in 40 px rows with a chevron that opens each one        |
+| In the rail     | 1 to 7, set on the page, 3 to start with. The rest are in the menu                                                                                                                         |
+| Grip and gap    | A muted grip before the avatar, with the grab hand, and a gap where the rail stops. Only the page says it in words; in the menu a line of text was tried and dropped                       |
+| While dragging  | The row lifts onto a solid ground and the others slide aside. Escape puts it back. A drag never opens or switches a workspace, and the menu stays open                                     |
+| Without a mouse | ⌥↑ and ⌥↓ move the focused workspace; screen readers hear its new place                                                                                                                    |
+| New workspaces  | Added at the end                                                                                                                                                                           |
+
 ## Workspace appearance
 
 Requested directly, without a drawn round. A workspace can have its own look in place of the app's.
