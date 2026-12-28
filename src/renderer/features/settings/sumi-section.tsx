@@ -2,7 +2,14 @@ import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Add01Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
 import type { ProviderModelInfo, SumiModelReference, SumiSettingsUpdateInput } from "@shared/ipc";
-import { TRANSLATION_LANGUAGES, getTranslationLanguage } from "@shared/sumi/translation";
+import {
+  DEFAULT_TRANSLATION_PROMPT,
+  TRANSLATION_LANGUAGES,
+  TRANSLATION_PROMPT_MAX_CHARS,
+  getTranslationLanguage,
+  normalizeTranslationPrompt,
+  translationPromptNamesLanguage,
+} from "@shared/sumi/translation";
 
 import { Button } from "@hanoki/ui/components/button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@hanoki/ui/components/menu";
@@ -14,6 +21,7 @@ import {
   SettingsRow,
 } from "@hanoki/ui/components/settings";
 import { Switch } from "@hanoki/ui/components/switch";
+import { Textarea } from "@hanoki/ui/components/textarea";
 import { ModelPickerCommand } from "@/features/chat/model-picker/model-picker-command";
 import type { ChatModelSelection } from "@/features/chat/model-picker/use-chat-model-selection";
 import { useModelName } from "@/hooks/use-model-name";
@@ -135,6 +143,11 @@ export function SumiSection() {
           languages={translation?.languages ?? []}
           disabled={isPending}
           onChange={(languages) => update({ translation: { languages } })}
+        />
+        <TranslationPromptRow
+          saved={translation?.prompt ?? ""}
+          disabled={isLoading}
+          onSave={(prompt) => updateSettings.mutateAsync({ translation: { prompt } })}
         />
       </SettingsGroup>
 
@@ -281,6 +294,84 @@ function LanguagesRow({
           ))}
         </ul>
       ) : null}
+    </SettingsRow>
+  );
+}
+
+/** Saved when the field lets go of focus; Esc undoes. Emptying it brings the default back. */
+function TranslationPromptRow({
+  saved,
+  disabled,
+  onSave,
+}: {
+  /** Empty means the default. */
+  saved: string;
+  disabled: boolean;
+  onSave: (prompt: string) => Promise<unknown>;
+}) {
+  const [draft, setDraft] = React.useState<string | null>(null);
+  const [error, setError] = React.useState<string | null>(null);
+  const value = draft ?? (saved || DEFAULT_TRANSLATION_PROMPT);
+  const isCustom = normalizeTranslationPrompt(value) !== "";
+
+  async function save(text: string) {
+    setError(null);
+    try {
+      const prompt = normalizeTranslationPrompt(text);
+      if (prompt !== saved) await onSave(prompt);
+      // Keep anything typed while this was saving.
+      setDraft((current) => (current === text ? null : current));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "The prompt didn't save.");
+    }
+  }
+
+  function restoreDefault() {
+    setDraft(DEFAULT_TRANSLATION_PROMPT);
+    void save(DEFAULT_TRANSLATION_PROMPT);
+  }
+
+  return (
+    <SettingsRow
+      title="System prompt"
+      htmlFor="translation-prompt"
+      description="How Sumi should translate. {{language}} becomes the language you pick."
+      keywords="translation instructions"
+      control={
+        isCustom ? (
+          <Button disabled={disabled} onClick={restoreDefault}>
+            Use the default
+          </Button>
+        ) : null
+      }
+    >
+      <Textarea
+        id="translation-prompt"
+        value={value}
+        disabled={disabled}
+        maxLength={TRANSLATION_PROMPT_MAX_CHARS}
+        aria-invalid={error ? true : undefined}
+        onChange={(event) => {
+          setDraft(event.target.value);
+          setError(null);
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== "Escape" || draft === null) return;
+          event.preventDefault();
+          event.stopPropagation();
+          setDraft(null);
+          setError(null);
+        }}
+        onBlur={() => {
+          if (draft !== null) void save(draft);
+        }}
+      />
+      {isCustom && !translationPromptNamesLanguage(value) ? (
+        <SettingsMessage>
+          {"Without {{language}}, Sumi adds the language you pick at the end."}
+        </SettingsMessage>
+      ) : null}
+      {error ? <SettingsMessage tone="error">{error}</SettingsMessage> : null}
     </SettingsRow>
   );
 }

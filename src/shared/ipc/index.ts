@@ -224,6 +224,8 @@ export interface SumiTranslationSettings {
   model: SumiModelReference | null;
   /** Language codes offered in the translate menus, in this order. */
   languages: string[];
+  /** Custom system prompt, where `{{language}}` is the target. Empty means the default. */
+  prompt: string;
 }
 
 export interface SumiSettings {
@@ -247,6 +249,7 @@ export interface SumiTranslationSettingsUpdateInput {
   enabled?: boolean;
   model?: SumiModelReference;
   languages?: string[];
+  prompt?: string;
 }
 
 export interface SumiSettingsUpdateInput {

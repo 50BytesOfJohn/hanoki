@@ -68,6 +68,8 @@ export interface AppConfig {
       providerModelId?: string;
       /** Language codes offered in the translate menus, in this order. */
       languages: string[];
+      /** Custom system prompt; empty means the default. */
+      prompt: string;
     };
   };
 }

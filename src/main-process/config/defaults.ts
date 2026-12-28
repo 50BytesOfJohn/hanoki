@@ -49,6 +49,7 @@ export const DEFAULT_CONFIG: AppConfig = {
       initialized: false,
       enabled: false,
       languages: [...DEFAULT_TRANSLATION_LANGUAGE_CODES],
+      prompt: "",
     },
   },
 };

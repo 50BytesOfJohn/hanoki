@@ -1,5 +1,5 @@
 import { isCanvasMaterial, supportsCanvasMaterial, type CanvasMaterial } from "@shared/canvas";
-import { isTranslationLanguageCode } from "@shared/sumi/translation";
+import { TRANSLATION_PROMPT_MAX_CHARS, isTranslationLanguageCode } from "@shared/sumi/translation";
 import { BrowserWindow, dialog } from "electron";
 import {
   IPC_CHANNELS,
@@ -198,7 +198,7 @@ function parseSumiSettingsUpdateInput(args: unknown[]): [SumiSettingsUpdateInput
 
   if (rawInput.translation !== undefined) {
     const rawTranslation = expectRecord(rawInput.translation, "translation settings update");
-    expectAllowedKeys(rawTranslation, ["enabled", "model", "languages"]);
+    expectAllowedKeys(rawTranslation, ["enabled", "model", "languages", "prompt"]);
 
     const translationInput: NonNullable<SumiSettingsUpdateInput["translation"]> = {};
 
@@ -221,6 +221,16 @@ function parseSumiSettingsUpdateInput(args: unknown[]): [SumiSettingsUpdateInput
         throw AppError.badRequest("translation.languages must be a list of supported languages.");
       }
       translationInput.languages = [...new Set(rawTranslation.languages)];
+    }
+
+    if (rawTranslation.prompt !== undefined) {
+      if (typeof rawTranslation.prompt !== "string") {
+        throw AppError.badRequest("translation.prompt must be a string.");
+      }
+      if (rawTranslation.prompt.length > TRANSLATION_PROMPT_MAX_CHARS) {
+        throw AppError.badRequest("This prompt is too long to save.");
+      }
+      translationInput.prompt = rawTranslation.prompt;
     }
 
     parsedInput.translation = translationInput;

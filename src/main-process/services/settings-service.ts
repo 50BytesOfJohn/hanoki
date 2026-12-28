@@ -2,6 +2,7 @@ import { statSync } from "node:fs";
 import {
   DEFAULT_TRANSLATION_LANGUAGE_CODES,
   normalizeTranslationLanguageCodes,
+  normalizeTranslationPrompt,
 } from "@shared/sumi/translation";
 import { DEFAULT_CONFIG } from "../config/defaults";
 import { getConfig, updateConfig } from "../config";
@@ -171,6 +172,10 @@ export function createSettingsService(): SettingsService {
       const translationLanguages = translationInput?.languages
         ? normalizeTranslationLanguageCodes(translationInput.languages)
         : current.translation.languages;
+      const translationPrompt =
+        translationInput?.prompt === undefined
+          ? current.translation.prompt
+          : normalizeTranslationPrompt(translationInput.prompt);
 
       updateConfig({
         sumi: {
@@ -199,6 +204,7 @@ export function createSettingsService(): SettingsService {
             initialized: true,
             enabled: translationEnabled,
             languages: translationLanguages,
+            prompt: translationPrompt,
             ...(translationModel
               ? {
                   providerId: translationModel.providerId,
@@ -223,6 +229,7 @@ export function createSettingsService(): SettingsService {
           enabled: translationEnabled,
           model: translationModel,
           languages: translationLanguages,
+          prompt: translationPrompt,
         },
       };
     },
@@ -361,6 +368,10 @@ export function readSumiSettings(): SumiSettings {
       enabled: translationConfig.enabled && translationModel !== null,
       model: translationModel,
       languages: translationLanguages,
+      prompt:
+        typeof translationConfig.prompt === "string"
+          ? normalizeTranslationPrompt(translationConfig.prompt)
+          : "",
     },
   };
 }

@@ -174,7 +174,7 @@ export function createSumiRoute() {
       abortSignal: c.req.raw.signal,
       model: languageModel,
       experimental_transform: smoothStream({ chunking: "word" }),
-      instructions: buildTranslationInstructions(language),
+      instructions: buildTranslationInstructions(language, settings.translation.prompt),
       prompt: input.text,
       temperature: sumiModelAcceptsTemperature(modelTarget) ? 0.3 : undefined,
       maxOutputTokens: Math.max(2048, Math.ceil(input.text.length * 1.5)),

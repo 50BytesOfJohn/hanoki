@@ -67,6 +67,7 @@ export function useUpdateSumiSettings() {
             enabled: translationInput?.enabled ?? previous.translation.enabled,
             model: translationInput?.model ?? previous.translation.model,
             languages: translationInput?.languages ?? previous.translation.languages,
+            prompt: translationInput?.prompt ?? previous.translation.prompt,
           },
         });
       }
