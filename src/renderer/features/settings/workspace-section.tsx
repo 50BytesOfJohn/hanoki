@@ -149,7 +149,6 @@ function AvatarRow({ workspace }: { workspace: WorkspaceInfo }) {
   return (
     <SettingsRow
       title="Avatar"
-      description="Hanoki keeps its own copy of your image. You can move the original."
       keywords="picture photo icon image colour color"
       control={
         <>
@@ -174,7 +173,7 @@ function AvatarRow({ workspace }: { workspace: WorkspaceInfo }) {
       }
     >
       <AvatarPicker aria-label="Avatar" value={avatar ?? FROM_NAME} onValueChange={choose}>
-        <AvatarOption value={FROM_NAME} label="From the name" src={drawn} />
+        <AvatarOption value={FROM_NAME} label="Automatic" src={drawn} />
         {avatarImageId ? (
           <AvatarOption
             value="image"

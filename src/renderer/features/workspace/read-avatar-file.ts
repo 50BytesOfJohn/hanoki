@@ -10,13 +10,13 @@ export async function readAvatarFile(file: File): Promise<ArrayBuffer> {
     await image.decode().catch(() => {
       throw new Error(
         /\.hei[cf]$/i.test(file.name)
-          ? `Hanoki can't read HEIC photos. Save “${file.name}” as JPEG and choose it again.`
-          : `Hanoki couldn't read “${file.name}” as an image.`,
+          ? "HEIC photos don't work here. Try a JPEG or PNG."
+          : "That image didn't open. Try another one.",
       );
     });
     const { naturalWidth: width, naturalHeight: height } = image;
     const side = Math.min(width, height);
-    if (side === 0) throw new Error(`Hanoki couldn't read “${file.name}” as an image.`);
+    if (side === 0) throw new Error("That image didn't open. Try another one.");
     // An SVG is sharp at any size, whatever size it says it is.
     const isVector = file.type === "image/svg+xml";
     const edge = isVector ? WORKSPACE_AVATAR_EDGE : Math.min(WORKSPACE_AVATAR_EDGE, side);

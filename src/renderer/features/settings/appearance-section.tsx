@@ -203,7 +203,6 @@ export function AppearanceSection() {
       <SettingsGroup title="Background image">
         <SettingsRow
           title="Image"
-          description="Hanoki keeps a local copy. You can move the original."
           keywords="canvas background wallpaper photo dither pixel ASCII noise"
           control={
             <div className="flex items-center gap-2">
