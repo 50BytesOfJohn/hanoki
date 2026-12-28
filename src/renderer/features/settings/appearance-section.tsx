@@ -298,7 +298,7 @@ function MascotSettings({ scope }: { scope: AppearanceScope }) {
       <SettingsRow
         inline
         title="Show a mascot"
-        keywords="pet companion bush elf fire mage owl night owl paper fox origami pixel animation status bar bottom bar"
+        keywords="pet companion bush elf fire mage owl night owl paper fox origami geode rock crystal pixel animation status bar bottom bar"
         description="A small companion that wanders along the bottom bar. It stands still when your system reduces motion."
         control={
           <Switch
@@ -311,7 +311,7 @@ function MascotSettings({ scope }: { scope: AppearanceScope }) {
       {enabled ? (
         <SettingsRow
           title="Mascot"
-          keywords="pet companion bush elf fire mage owl night owl paper fox origami pixel"
+          keywords="pet companion bush elf fire mage owl night owl paper fox origami geode rock crystal pixel"
           control={
             <div className="flex items-center gap-3">
               <MascotSprite mascot={mascot} />
