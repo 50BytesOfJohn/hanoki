@@ -82,9 +82,7 @@ export function BlockHandle({ editor }: { editor: Editor }) {
     >
       {/* A list's marker stands outside its item, so the handle goes further out. */}
       <div
-        className={
-          isListItem ? "flex -translate-x-5 items-center pe-1.5" : "flex items-center pe-1.5"
-        }
+        className={isListItem ? "flex -translate-x-5 items-center pe-3" : "flex items-center pe-3"}
       >
         <Button
           size="s"

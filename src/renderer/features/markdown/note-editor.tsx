@@ -190,7 +190,7 @@ export function MarkdownEditor({
   return (
     <div
       ref={container}
-      className="relative mx-auto flex min-h-full w-full max-w-3xl flex-col px-14 pt-8"
+      className="relative mx-auto flex min-h-full w-full max-w-3xl flex-col px-16 pt-4"
       onMouseDown={(event) => {
         if (editor && editable) focusEndBelowText(editor, event);
       }}

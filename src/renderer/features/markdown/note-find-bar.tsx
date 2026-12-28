@@ -235,7 +235,7 @@ function FindBar({
       ref={bar}
       role="search"
       aria-label="Find in note"
-      className="sticky top-2 z-40 -me-10 -mt-6 mb-6 flex h-0 justify-end"
+      className="sticky top-2 z-40 -me-12 -mt-2 mb-2 flex h-0 justify-end"
       onKeyDown={onKeyDown}
     >
       <Toolbar aria-label="Find in note" className="h-8">

@@ -190,7 +190,7 @@ export function MarkdownPane({ itemId, paneId }: { itemId: string; paneId: strin
         {mode === "source" ? (
           <div className="flex h-full flex-col">
             {find.isOpen ? (
-              <div className="px-14 pt-8 -mb-8">
+              <div className="px-16 pt-4 -mb-4">
                 <SourceFind source={sourceRef} markdown={markdown} find={find} />
               </div>
             ) : null}
@@ -203,7 +203,7 @@ export function MarkdownPane({ itemId, paneId }: { itemId: string; paneId: strin
               placeholder="Write Markdown…"
               onChange={(event) => updateMarkdown(event.target.value)}
               onBlur={() => void saver.flush()}
-              className="min-h-0 w-full flex-1 resize-none bg-transparent px-6 py-5 font-mono text-[13px] leading-6 text-foreground outline-none placeholder:text-muted-foreground/60"
+              className="min-h-0 w-full flex-1 resize-none bg-transparent px-6 py-4 font-mono text-[13px] leading-6 text-foreground outline-none placeholder:text-muted-foreground/60"
             />
           </div>
         ) : markdown.trim() || mode === "rich-text" ? (

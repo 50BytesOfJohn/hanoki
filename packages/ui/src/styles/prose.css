@@ -703,10 +703,79 @@
     background: var(--hk-pressed);
   }
 
-  .hk-prose > .ProseMirror-selectednode:not(:has([data-prose="file"], [data-prose="code"])),
-  .hk-prose .ProseMirror-selectednoderange {
-    border-radius: 4px;
+  /* A held block: its ground reaches past the text on every side, without moving anything. */
+  .hk-prose
+    :where(
+      p,
+      h1,
+      h2,
+      h3,
+      h4,
+      h5,
+      h6,
+      ul,
+      ol,
+      li,
+      blockquote,
+      hr,
+      .react-renderer:has(> [data-toggle])
+    ):is(.ProseMirror-selectednode, .ProseMirror-selectednoderange) {
+    --held-block: -4px;
+    --held-start: -8px;
+    position: relative;
+    isolation: isolate;
+    overflow: visible;
+  }
+
+  .hk-prose
+    :where(
+      p,
+      h1,
+      h2,
+      h3,
+      h4,
+      h5,
+      h6,
+      ul,
+      ol,
+      li,
+      blockquote,
+      hr,
+      .react-renderer:has(> [data-toggle])
+    ):is(.ProseMirror-selectednode, .ProseMirror-selectednoderange)::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset-block: var(--held-block);
+    inset-inline: var(--held-start) -8px;
+    border-radius: var(--hk-radius-lg);
     background: var(--hk-hover);
+    pointer-events: none;
+  }
+
+  /* An item's neighbours are close, and its marker stands outside it. */
+  .hk-prose li:is(.ProseMirror-selectednode, .ProseMirror-selectednoderange) {
+    --held-block: -2px;
+  }
+
+  .hk-prose li:not([data-checked]):is(.ProseMirror-selectednode, .ProseMirror-selectednoderange) {
+    --held-start: -1.8em;
+  }
+
+  .hk-prose hr:is(.ProseMirror-selectednode, .ProseMirror-selectednoderange) {
+    --held-block: -8px;
+  }
+
+  /* What has a box of its own gets a ring, like a picture. */
+  .hk-prose
+    :is(.ProseMirror-selectednode, .ProseMirror-selectednoderange)
+    > [data-prose="callout"]:not([data-toggle]),
+  .hk-prose
+    :is(.ProseMirror-selectednode, .ProseMirror-selectednoderange)
+    > [data-prose="code"]
+    > * {
+    outline: 2px solid var(--hk-ring);
+    outline-offset: 2px;
   }
 
   .hk-prose :is(.ProseMirror-selectednode, .ProseMirror-selectednoderange)::selection,
