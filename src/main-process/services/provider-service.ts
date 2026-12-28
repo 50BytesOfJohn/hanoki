@@ -25,7 +25,7 @@ import {
   type ProviderId,
   type SupportedProviderDefinition,
 } from "@shared/providers/catalog";
-import { parseProviderName } from "@shared/providers/provider-name";
+import { getProviderTypeName, parseProviderName } from "@shared/providers/provider-name";
 import { createUuidV7 } from "../db/uuidv7";
 import {
   listModelsByProviderId,
@@ -119,7 +119,7 @@ export function createProviderService(options?: ProviderServiceOptions): Provide
 
     async syncProviderModels(providerId) {
       if (!getProviderById(providerId)) {
-        throw AppError.notFound(`Provider "${providerId}" not found.`);
+        throw AppError.notFound("This provider no longer exists.");
       }
 
       const result = await syncProviderModelsInBackground(providerId, "manual");
@@ -135,12 +135,14 @@ export function createProviderService(options?: ProviderServiceOptions): Provide
     async testCredentials(input) {
       const provider = getSupportedProviderById(input.providerId);
       if (!provider || !provider.isAvailable) {
-        throw AppError.notFound(`Provider "${input.providerId}" is not available.`);
+        throw AppError.notFound(
+          `${getProviderTypeName(input.providerId) ?? "This provider"} is not available.`,
+        );
       }
 
       if (!provider.supportsCredentialTest) {
         throw AppError.badRequest(
-          `Provider "${input.providerId}" does not support credential testing.`,
+          `${getProviderTypeName(input.providerId) ?? "This provider"} does not support credential testing.`,
         );
       }
 
@@ -172,7 +174,7 @@ export function createProviderService(options?: ProviderServiceOptions): Provide
       const providerEntry = getSdkProviderRegistryEntry(input.providerId);
       if (!providerEntry) {
         throw AppError.badRequest(
-          `Provider "${input.providerId}" does not support credential testing.`,
+          `${getProviderTypeName(input.providerId) ?? "This provider"} does not support credential testing.`,
         );
       }
 
@@ -186,7 +188,9 @@ export function createProviderService(options?: ProviderServiceOptions): Provide
     async saveProvider(input) {
       const catalogEntry = getSupportedProviderById(input.catalogId);
       if (!catalogEntry || !catalogEntry.isAvailable) {
-        throw AppError.notFound(`Provider "${input.catalogId}" is not available.`);
+        throw AppError.notFound(
+          `${getProviderTypeName(input.catalogId) ?? "This provider"} is not available.`,
+        );
       }
 
       const config = parseProviderDraftConfig(catalogEntry, input.config);
@@ -222,7 +226,7 @@ export function createProviderService(options?: ProviderServiceOptions): Provide
 
       const renamed = renameStoredProvider(input.providerId, name.value);
       if (!renamed) {
-        throw AppError.notFound(`Provider "${input.providerId}" not found.`);
+        throw AppError.notFound("This provider no longer exists.");
       }
 
       return {
@@ -235,12 +239,14 @@ export function createProviderService(options?: ProviderServiceOptions): Provide
     async updateProviderSecrets(input) {
       const existing = getProviderById(input.providerId);
       if (!existing) {
-        throw AppError.notFound(`Provider "${input.providerId}" not found.`);
+        throw AppError.notFound("This provider no longer exists.");
       }
 
       const catalogEntry = getSupportedProviderById(existing.catalogId);
       if (!catalogEntry || !catalogEntry.isAvailable) {
-        throw AppError.notFound(`Provider "${existing.catalogId}" is not available.`);
+        throw AppError.notFound(
+          `${getProviderTypeName(existing.catalogId) ?? "This provider"} is not available.`,
+        );
       }
 
       if (!(await isEncryptionAvailable())) {
@@ -253,7 +259,7 @@ export function createProviderService(options?: ProviderServiceOptions): Provide
       // Read after encrypting: the row may have changed while waiting on the keychain.
       const latest = getProviderById(existing.id);
       if (!latest) {
-        throw AppError.notFound(`Provider "${input.providerId}" not found.`);
+        throw AppError.notFound("This provider no longer exists.");
       }
 
       const updated = updateProviderConfig(latest.id, {
@@ -273,7 +279,7 @@ export function createProviderService(options?: ProviderServiceOptions): Provide
     deleteProvider(providerId) {
       const existing = getProviderById(providerId);
       if (!existing) {
-        throw AppError.notFound(`Provider "${providerId}" not found.`);
+        throw AppError.notFound("This provider no longer exists.");
       }
 
       deleteStoredProvider(providerId);
@@ -282,7 +288,7 @@ export function createProviderService(options?: ProviderServiceOptions): Provide
     async getProviderBalance(providerId) {
       const providerRow = getProviderById(providerId);
       if (!providerRow) {
-        throw AppError.notFound(`Provider "${providerId}" not found.`);
+        throw AppError.notFound("This provider no longer exists.");
       }
 
       const { providerDef, parsedConfig } = await resolveProviderRuntimeContext(providerRow);
@@ -294,7 +300,7 @@ export function createProviderService(options?: ProviderServiceOptions): Provide
       return providerEntry.fetchBalance(
         getRequiredParsedSecretConfigValue(parsedConfig, "apiKey"),
         (request) =>
-          fetchJsonWithTimeout(request, `${getProviderName(providerDef.id)} balance fetch`),
+          fetchJsonWithTimeout(request, `${getProviderTypeName(providerDef.id)} balance fetch`),
       );
     },
 
@@ -629,7 +635,7 @@ async function runProviderModelSync(
 ): Promise<ProviderModelSyncResult> {
   const providerRow = getProviderById(providerId);
   if (!providerRow) {
-    return { status: "failed", error: `Provider "${providerId}" not found.` };
+    return { status: "failed", error: "This provider no longer exists." };
   }
 
   const startedAt = Date.now();
@@ -1089,7 +1095,7 @@ async function fetchSdkProviderModelsForSync(
   parseModels: (body: unknown, catalogBody?: unknown) => SyncProviderModelInput[],
   catalogRequest?: ProviderRequestSpec,
 ): Promise<SyncProviderModelInput[]> {
-  const providerName = getProviderName(providerId);
+  const providerName = getProviderTypeName(providerId);
   const [body, catalogBody] = await Promise.all([
     fetchJsonWithTimeout(request, `${providerName} model fetch`),
     // The catalog only enriches the list; sync without it rather than fail.
@@ -1131,8 +1137,4 @@ async function fetchJsonWithTimeout(
   } finally {
     clearTimeout(timeoutId);
   }
-}
-
-function getProviderName(providerId: ProviderId): string {
-  return getSupportedProviderById(providerId)?.name ?? providerId;
 }

@@ -10,6 +10,7 @@ import {
   PinOffIcon,
   ViewOffIcon,
 } from "@hugeicons/core-free-icons";
+import { getModelName } from "@shared/models/model-name";
 import type { ReasoningEffort } from "@shared/models/reasoning";
 
 import {
@@ -37,7 +38,6 @@ import { cn } from "cn";
 import {
   buildModelPickerSections,
   createModelSearchIndex,
-  getModelLabel,
   getSectionSearchRows,
   isModelPinned,
   resolveModelPickerSection,
@@ -374,7 +374,7 @@ export function ModelPickerCommand({ selection, onDone, onOpenLibrary }: ModelPi
           sideOffset={14}
           finalFocus="[data-picker-search]"
           className="min-w-48"
-          aria-label={thinkingRow ? `Thinking for ${getModelLabel(thinkingRow.model)}` : undefined}
+          aria-label={thinkingRow ? `Thinking for ${getModelName(thinkingRow.model)}` : undefined}
         />
       </Menu>
     </div>

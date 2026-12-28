@@ -1,4 +1,5 @@
 import { useFormatForDisplay, type Hotkey } from "@tanstack/react-hotkeys";
+import { getModelName } from "@shared/models/model-name";
 import type { ProviderInfo, ProviderModelInfo } from "@shared/ipc";
 import { formatReasoningEffort, type ReasoningEffort } from "@shared/models/reasoning";
 
@@ -6,8 +7,6 @@ import { Kbd } from "@/components/ui/kbd";
 import { getProviderIconById } from "@/lib/provider-icons";
 import { BrandIcon } from "@/lib/provider-icons/brand-icon";
 import { cn } from "cn";
-
-import { getModelLabel } from "./model-picker-data";
 
 /**
  * Marks the item in use with a slim accent bar on its leading edge — the same
@@ -30,7 +29,7 @@ export function ModelIcon({
     return (
       <BrandIcon
         creator={model.creator}
-        fallbackLabel={getModelLabel(model)}
+        fallbackLabel={getModelName(model)}
         className={cn("size-4 rounded-sm text-[9px]", className)}
       />
     );

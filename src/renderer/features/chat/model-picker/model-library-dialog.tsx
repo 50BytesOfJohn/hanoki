@@ -12,6 +12,7 @@ import {
   ViewOffIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+import { getModelName } from "@shared/models/model-name";
 import type { ProviderInfo, ProviderModelInfo } from "@shared/ipc";
 
 import { Button } from "@/components/ui/button";
@@ -43,7 +44,6 @@ import {
   ALL_SECTION,
   compareModelsByLabel,
   createModelSearchIndex,
-  getModelLabel,
   getPinnedModels,
   isModelPinned,
   searchModelPickerRows,
@@ -581,7 +581,7 @@ const LibraryModelRow = React.memo(function LibraryModelRow({
 }: LibraryModelRowProps) {
   const pinned = isModelPinned(model);
   const offered = model.reasoningEfforts ?? [];
-  const label = getModelLabel(model);
+  const label = getModelName(model);
 
   return (
     <ContextMenu>

@@ -23,6 +23,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { createSearchIndex } from "@/lib/fuzzy-search";
 import { getProviderIconById } from "@/lib/provider-icons";
 import { listProviderModelsQueryOptions, listProvidersQueryOptions } from "@/queries/providers";
+import { getModelName } from "@shared/models/model-name";
 
 export interface ModelPickerValue {
   providerId: string;
@@ -74,7 +75,7 @@ export function ModelPickerDialog({
         (modelsQuery.data ?? []).filter(
           (model) => model.status === "active" && (includeDisabledModels || model.isEnabled),
         ),
-        (model) => [{ text: model.displayName }, { text: model.providerModelId, weight: 0.9 }],
+        (model) => [{ text: getModelName(model) }, { text: model.providerModelId, weight: 0.9 }],
       ),
     [includeDisabledModels, modelsQuery.data],
   );
@@ -168,9 +169,7 @@ export function ModelPickerDialog({
                         }}
                       >
                         <div className="min-w-0 flex-1">
-                          <div className="truncate font-medium">
-                            {model.displayName?.trim() || model.providerModelId}
-                          </div>
+                          <div className="truncate font-medium">{getModelName(model)}</div>
                           <div className="truncate font-mono text-[11px] text-muted-foreground">
                             {model.providerModelId}
                           </div>

@@ -16,6 +16,8 @@ import { Separator } from "@/components/ui/separator";
 
 import type { ChatMessageMetadata, HanokiUiMessage } from "@shared/chat/message-metadata";
 import type { EditMessageBehavior } from "@shared/ipc";
+import { parseModelId } from "@shared/models/model-name";
+import { getProviderTypeName } from "@shared/providers/provider-name";
 import {
   useChatRegenerateMessage,
   useChatRevisionComposer,
@@ -25,7 +27,8 @@ import {
   useChatSwitchBranch,
 } from "@/features/chat/chat-context";
 import { useChatScrollToBottom } from "@/features/chat/chat-scroll-context";
-import { listProviderModelsQueryOptions, listProvidersQueryOptions } from "@/queries/providers";
+import { useModelName } from "@/hooks/use-model-name";
+import { listProvidersQueryOptions } from "@/queries/providers";
 
 import "streamdown/styles.css";
 import {
@@ -285,27 +288,17 @@ const CopyMessageButton = React.memo(function CopyMessageButton({ text }: CopyMe
 });
 
 function useMessageInfoNames(message: HanokiUiMessage): MessageInfoNames {
-  const modelId = message.metadata?.model;
-  const providerId = message.metadata?.provider;
-  const { data: providers = [] } = useQuery({
-    ...listProvidersQueryOptions,
-    enabled: Boolean(providerId),
-  });
-  const providerRecord = findMessageProvider(providers, message.metadata);
-  const { data: providerModels = [] } = useQuery({
-    ...listProviderModelsQueryOptions(providerRecord?.id ?? ""),
-    enabled: Boolean(modelId && providerRecord),
-  });
-  return React.useMemo<MessageInfoNames>(() => {
-    const modelRecord = providerModels.find((item) => item.id === modelId);
-    return {
-      modelName: modelRecord
-        ? formatKnownValue(modelRecord.displayName ?? modelRecord.providerModelId)
-        : formatKnownValue(modelId),
-      modelApiId: formatKnownValue(modelRecord?.providerModelId),
-      providerName: providerRecord?.displayName ?? formatKnownValue(providerId),
-    };
-  }, [providerModels, modelId, providerRecord, providerId]);
+  const { model: modelId, provider: catalogId } = message.metadata ?? {};
+  const { data: providers = [] } = useQuery(listProvidersQueryOptions);
+  const provider = findMessageProvider(providers, message.metadata);
+  const modelName = useModelName(modelId);
+
+  return {
+    modelName: formatKnownValue(modelName),
+    modelApiId: formatKnownValue(modelId && (parseModelId(modelId)?.providerModelId ?? modelId)),
+    // A removed provider is still known by its type.
+    providerName: formatKnownValue(provider?.displayName ?? getProviderTypeName(catalogId)),
+  };
 }
 
 interface AssistantMessageInfoDialogProps {
@@ -320,7 +313,7 @@ function AssistantMessageInfoDialog({
   onOpenChange,
 }: AssistantMessageInfoDialogProps) {
   const names = useMessageInfoNames(message);
-  const details = React.useMemo(() => getMessageInfoDetails(message, names), [message, names]);
+  const details = getMessageInfoDetails(message, names);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -530,7 +523,7 @@ function MessagePin({ chatId, message }: { chatId: string; message: HanokiUiMess
 
 // The reply's model, only when it isn't the chat's.
 function ReplyModelName({ message }: { message: HanokiUiMessage }) {
-  const { modelName } = useMessageInfoNames(message);
+  const modelName = useModelName(message.metadata?.model);
   return <span className="truncate text-hk-label text-hk-muted">{modelName}</span>;
 }
 

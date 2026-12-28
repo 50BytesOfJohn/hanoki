@@ -16,10 +16,11 @@ import {
 import { Switch } from "@hanoki/ui/components/switch";
 import { ModelPickerCommand } from "@/features/chat/model-picker/model-picker-command";
 import type { ChatModelSelection } from "@/features/chat/model-picker/use-chat-model-selection";
+import { useModelName } from "@/hooks/use-model-name";
 import { getProviderIconById } from "@/lib/provider-icons";
 import { useUpdateSumiSettings } from "@/mutations/settings";
 import { listEnabledModelsQueryOptions } from "@/queries/models";
-import { listProviderModelsQueryOptions, listProvidersQueryOptions } from "@/queries/providers";
+import { listProvidersQueryOptions } from "@/queries/providers";
 import { sumiSettingsQueryOptions } from "@/queries/settings";
 import { useSettingsNavigation } from "./settings-address";
 
@@ -158,17 +159,11 @@ function ModelRow({
   const { go } = useSettingsNavigation();
   const { data: providers = [] } = useQuery(listProvidersQueryOptions);
   const { data: enabledModels = [] } = useQuery(listEnabledModelsQueryOptions);
-  const { data: providerModels } = useQuery({
-    ...listProviderModelsQueryOptions(reference?.providerId ?? ""),
-    enabled: reference !== null,
-  });
   const provider = providers.find((candidate) => candidate.id === reference?.providerId) ?? null;
-  const model =
-    providerModels?.find((candidate) => candidate.providerModelId === reference?.providerModelId) ??
-    null;
   const ProviderIcon = provider ? getProviderIconById(provider.catalogId) : null;
-  const modelName =
-    model?.displayName?.trim() || model?.providerModelId || reference?.providerModelId || null;
+  const modelName = useModelName(
+    reference && `${reference.providerId}:${reference.providerModelId}`,
+  );
 
   const selection: ChatModelSelection = {
     model:

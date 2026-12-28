@@ -7,18 +7,18 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ModelLibraryDialog } from "@/features/chat/model-picker/model-library-dialog";
 import { ModelPickerCommand } from "@/features/chat/model-picker/model-picker-command";
-import { getModelLabel } from "@/features/chat/model-picker/model-picker-data";
 import { CURRENT_ITEM_CLASS, EffortLabel } from "@/features/chat/model-picker/model-picker-parts";
+import { useModelName } from "@/hooks/use-model-name";
 import { getProviderIconById } from "@/lib/provider-icons";
 import type { ChatModelSelection } from "@/features/chat/model-picker/use-chat-model-selection";
 import { listModelsQueryOptions } from "@/queries/models";
 import { listProvidersQueryOptions } from "@/queries/providers";
+import { getModelName } from "@shared/models/model-name";
 import type { ProviderInfo, ProviderModelInfo } from "@shared/ipc";
 import { resolveReasoningEffortForModel, type ReasoningEffort } from "@shared/models/reasoning";
 import type { WorkflowModelRef } from "@shared/workflow/graph";
 import {
   formatWorkflowModelUnavailable,
-  getProviderModelIdFromModelId,
   type WorkflowModelUnavailableReason,
 } from "@shared/workflow/model-availability";
 import { cn } from "cn";
@@ -104,8 +104,8 @@ function ModelUnavailableLabel({ reason }: { reason: WorkflowModelUnavailableRea
 }
 
 /**
- * A model's provider logo and name. A model that is gone shows the provider's
- * own id for it (e.g. on an old run). With `flagUnavailable`, a model that
+ * A model's provider logo and name. A model that is gone shows a
+ * name made from its id (e.g. on an old run). With `flagUnavailable`, a model that
  * can't run leads with a warning, for places that pick what runs next.
  */
 export function WorkflowModelName({
@@ -123,7 +123,7 @@ export function WorkflowModelName({
   });
   const getReason = useGetModelUnavailableReason();
   const reason = flagUnavailable ? (getReason?.(modelId) ?? null) : null;
-  const label = model ? getModelLabel(model) : getProviderModelIdFromModelId(modelId);
+  const label = useModelName(modelId);
   return (
     <span
       className={cn("flex min-w-0 items-center gap-1.5", className)}
@@ -201,7 +201,7 @@ export function WorkflowModelPicker({
           ) : model ? (
             <>
               <ProviderLogo model={model} />
-              <span className="truncate">{getModelLabel(model)}</span>
+              <span className="truncate">{getModelName(model)}</span>
               {effort ? (
                 <span className="shrink-0 text-muted-foreground">
                   <EffortLabel effort={effort} />

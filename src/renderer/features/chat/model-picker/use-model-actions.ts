@@ -1,11 +1,12 @@
 import * as React from "react";
+import { getModelName } from "@shared/models/model-name";
 import type { ProviderModelInfo } from "@shared/ipc";
 import type { ReasoningEffort } from "@shared/models/reasoning";
 
 import { toastManager } from "@/components/ui/toast";
 import { useRemoveRecentModel, useUpdateModel } from "@/mutations/models";
 
-import { getModelLabel, isModelPinned } from "./model-picker-data";
+import { isModelPinned } from "./model-picker-data";
 
 export function useModelActions() {
   const { mutate: updateModel } = useUpdateModel();
@@ -34,7 +35,7 @@ export function useModelActions() {
     (model: ProviderModelInfo) => {
       setEnabled(model, false);
       toastManager.add({
-        title: `${getModelLabel(model)} hidden`,
+        title: `${getModelName(model)} hidden`,
         actionProps: {
           children: "Undo",
           onClick: () => setEnabled(model, true),

@@ -30,6 +30,7 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { sumiSettingsQueryOptions } from "@/queries/settings";
 import { selectAiServerPort, useSystemStore } from "@/stores/system-store";
+import { formatProviderModelId } from "@shared/models/model-name";
 import type { HanokiUiMessage, MessageTranslation } from "@shared/chat/message-metadata";
 import {
   getTranslationLanguage,
@@ -421,7 +422,9 @@ export function MessageTranslationBar({
             <button
               type="button"
               className="-mx-1 flex items-center gap-1 rounded-md px-1 py-0.5 hover:bg-foreground/5 hover:text-foreground"
-              title={saved?.model ? `Translated with ${saved.model}` : undefined}
+              title={
+                saved?.model ? `Translated with ${formatProviderModelId(saved.model)}` : undefined
+              }
               aria-label={`Translated into ${language.name}. Change language`}
             />
           }

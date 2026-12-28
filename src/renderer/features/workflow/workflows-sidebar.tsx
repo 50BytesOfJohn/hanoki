@@ -27,13 +27,13 @@ import { useChatId, useChatModelId } from "@/features/chat/chat-context";
 import { useOptionalChatPane } from "@/features/chat/chat-pane-context";
 import { ModelLibraryDialog } from "@/features/chat/model-picker/model-library-dialog";
 import { ModelPickerCommand } from "@/features/chat/model-picker/model-picker-command";
-import { getModelLabel } from "@/features/chat/model-picker/model-picker-data";
 import { useShellPreferences } from "@/features/shell/shell-store";
 import { useWorkspaceStore } from "@/features/workspace/store";
 import { useUpdateChatSettings } from "@/mutations/chats";
 import { useCreateWorkflow } from "@/mutations/workflows";
 import { listModelsQueryOptions } from "@/queries/models";
 import { listWorkflowsQueryOptions } from "@/queries/workflows";
+import { getModelName, getModelNameFromId } from "@shared/models/model-name";
 import type { ProviderModelInfo } from "@shared/ipc";
 import { formatReasoningEffort, type ReasoningEffort } from "@shared/models/reasoning";
 import {
@@ -46,7 +46,6 @@ import {
   type WorkflowModelRef,
   type WorkflowStepNode,
 } from "@shared/workflow/graph";
-import { getProviderModelIdFromModelId } from "@shared/workflow/model-availability";
 
 import { useChatWorkflowChoice } from "./chat-workflow-store";
 import { formatInputRole, formatPassModels, formatRetries } from "./workflow-labels";
@@ -433,7 +432,7 @@ function StepModelField({
 /** "Opus 5.5 High": the model and, when it has one, its thinking level. */
 function formatModelRef(ref: WorkflowModelRef, models: readonly ProviderModelInfo[]): string {
   const model = models.find((candidate) => candidate.id === ref.modelId);
-  const label = model ? getModelLabel(model) : getProviderModelIdFromModelId(ref.modelId);
+  const label = model ? getModelName(model) : getModelNameFromId(ref.modelId);
   const effort: ReasoningEffort | null =
     ref.reasoningEffort && model?.reasoningEfforts?.includes(ref.reasoningEffort)
       ? ref.reasoningEffort

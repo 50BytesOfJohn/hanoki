@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useFormatForDisplay, useHotkey, useHotkeys } from "@tanstack/react-hotkeys";
 import { DashboardSquare01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+import { getModelName } from "@shared/models/model-name";
 import type { ProviderModelInfo } from "@shared/ipc";
 import {
   getEffortForBarCount,
@@ -33,7 +34,7 @@ import { listEnabledModelsQueryOptions, listRecentModelsQueryOptions } from "@/q
 import { listProvidersQueryOptions } from "@/queries/providers";
 import { cn } from "cn";
 
-import { getModelLabel, getPinnedModels, getRecentRows } from "./model-picker-data";
+import { getPinnedModels, getRecentRows } from "./model-picker-data";
 import { ModelPickerCommand } from "./model-picker-command";
 import { EffortMenuItems } from "./effort-control";
 import { EFFORT_LEVEL_HOTKEYS, MODEL_PICKER_HOTKEYS } from "./model-picker-hotkeys";
@@ -191,7 +192,7 @@ export function ModelPicker({
                 }
               >
                 {model ? (
-                  <span className="truncate">{getModelLabel(model)}</span>
+                  <span className="truncate">{getModelName(model)}</span>
                 ) : (
                   <span className="truncate">Select model</span>
                 )}
@@ -300,7 +301,7 @@ function ModelQuickMenu({
         onClick={() => selection.selectModel(candidate, candidateEffort)}
       >
         <ModelIcon model={candidate} provider={providersById.get(candidate.providerId)} />
-        <span className="truncate">{getModelLabel(candidate)}</span>
+        <span className="truncate">{getModelName(candidate)}</span>
         {candidateOffered.length > 0 && candidateEffort !== null ? (
           <ContextMenuShortcut className="flex items-center gap-1.5 tracking-normal">
             <EffortBars effort={candidateEffort} offered={candidateOffered} />

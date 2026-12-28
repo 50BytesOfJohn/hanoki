@@ -12,6 +12,7 @@ import {
 import type { IconSvgElement } from "@hugeicons/react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import type { ProviderModelInfo } from "@shared/ipc";
+import { getModelName } from "@shared/models/model-name";
 import {
   getModelDetails,
   type ModelCapability,
@@ -41,7 +42,7 @@ export function decorateModel(
   return {
     model,
     details: getModelDetails(model.metadata, model.providerModelId, fallbackCreator),
-    name: model.displayName?.trim() || model.providerModelId,
+    name: getModelName(model),
   };
 }
 

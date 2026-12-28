@@ -111,12 +111,6 @@ export function formatUnavailableStepsMessage(steps: readonly UnavailableWorkflo
   return `Pick new models for ${list}: ${why}.`;
 }
 
-/** The provider's own model id from an app model id (`<providerId>:<providerModelId>`). */
-export function getProviderModelIdFromModelId(modelId: string): string {
-  const separator = modelId.indexOf(":");
-  return separator >= 0 && separator < modelId.length - 1 ? modelId.slice(separator + 1) : modelId;
-}
-
 export function formatWorkflowGraphError(title: string): string {
   return `“${title}” can't be read, so it can't run. Its saved data was left as it is.`;
 }

@@ -28,7 +28,11 @@ const messages: HanokiUiMessage[] = [
   {
     id: "message-2",
     role: "assistant",
-    metadata: { parentId: "message-1", model: "model-1", createdAt: 1_750_000_001_000 },
+    metadata: {
+      parentId: "message-1",
+      model: "019cb351-a613:openai/gpt-5.4",
+      createdAt: 1_750_000_001_000,
+    },
     parts: [{ type: "text", text: "A `useful` answer.", state: "done" }],
   },
 ];
@@ -51,6 +55,8 @@ describe("chat export serialization", () => {
     expect(markdown).toContain("# Export &lt;test&gt;");
     expect(markdown).toContain("Hello **world**");
     expect(markdown).toContain("## Assistant");
+    expect(markdown).toContain("GPT-5.4");
+    expect(markdown).not.toContain("019cb351");
     expect(json.currentBranch).toEqual(["message-1", "message-2"]);
     expect(json.messages).toHaveLength(3);
     expect(html).toContain("<strong>world</strong>");

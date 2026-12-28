@@ -7,6 +7,8 @@ import {
   type ChatExportResult,
 } from "@shared/chat/chat-export";
 import { safeFileName } from "@shared/files/safe-file-name";
+import { getModelName, getModelNameFromId } from "@shared/models/model-name";
+import { getModelById } from "../models/repository";
 import type { AppServices } from "../services";
 import { renderChatAsHtml, serializeChatAsJson, serializeChatAsMarkdown } from "./serialize";
 
@@ -49,9 +51,13 @@ export async function exportChatToFile({
     const allMessages = services.chatMessages.listAllChatMessages(chatId);
     await writeFile(result.filePath, serializeChatAsJson(chat, currentBranch, allMessages), "utf8");
   } else if (format === "markdown") {
-    await writeFile(result.filePath, serializeChatAsMarkdown(chat, currentBranch), "utf8");
+    await writeFile(
+      result.filePath,
+      serializeChatAsMarkdown(chat, currentBranch, new Date(), nameStoredModel),
+      "utf8",
+    );
   } else if (format === "pdf") {
-    const pdf = await renderPdf(renderChatAsHtml(chat, currentBranch));
+    const pdf = await renderPdf(renderChatAsHtml(chat, currentBranch, new Date(), nameStoredModel));
     await writeFile(result.filePath, pdf);
   } else {
     const unsupportedFormat: never = format;
@@ -59,6 +65,11 @@ export async function exportChatToFile({
   }
 
   return { status: "saved", filePath: result.filePath };
+}
+
+function nameStoredModel(modelId: string): string {
+  const model = getModelById(modelId);
+  return model ? getModelName(model) : getModelNameFromId(modelId);
 }
 
 async function renderPdf(html: string): Promise<Buffer> {

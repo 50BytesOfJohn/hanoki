@@ -1,6 +1,7 @@
 import { AttachmentFile, AttachmentPhoto, Attachments } from "@hanoki/ui/components/attachments";
 import { isImageAttachment, type ChatAttachment } from "@shared/chat/attachments";
 import type { ProviderModelInfo } from "@shared/ipc";
+import { getModelName } from "@shared/models/model-name";
 
 import { getFileIcon } from "./stored-file";
 import type { ComposerAttachments as ComposerAttachmentsState } from "./use-composer-attachments";
@@ -56,7 +57,7 @@ export function getSupportNote(
 ): string | null {
   const support = model?.fileSupport;
   if (!model || !support) return null;
-  const name = model.displayName ?? model.providerModelId;
+  const name = getModelName(model);
   const photos = attachments.filter(isImageAttachment).length;
   const scans = attachments.filter((attachment) => attachment.hasNoText);
   const notes = [

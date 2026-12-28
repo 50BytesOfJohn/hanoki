@@ -9,6 +9,7 @@ import {
 } from "@shared/tiptap/extensions";
 import { createTiptapDocumentFromText } from "@shared/tiptap/document";
 import type { ChatInfo } from "@shared/ipc";
+import { getModelNameFromId } from "@shared/models/model-name";
 
 const messageExtensions = createMessageTiptapExtensions();
 
@@ -16,11 +17,12 @@ export function serializeChatAsMarkdown(
   chat: ChatInfo,
   messages: readonly HanokiUiMessage[],
   exportedAt = new Date(),
+  nameModel: (modelId: string) => string = getModelNameFromId,
 ): string {
   const sections = messages.map((message) => {
     const details = [
       formatTimestamp(message.metadata?.createdAt),
-      message.metadata?.model ? markdownInline(message.metadata.model) : null,
+      message.metadata?.model ? markdownInline(nameModel(message.metadata.model)) : null,
     ].filter(Boolean);
     const content = serializeMessageContent(message);
 
@@ -65,8 +67,11 @@ export function renderChatAsHtml(
   chat: ChatInfo,
   messages: readonly HanokiUiMessage[],
   exportedAt = new Date(),
+  nameModel: (modelId: string) => string = getModelNameFromId,
 ): string {
-  const document = parseMarkdownToTiptap(serializeChatAsMarkdown(chat, messages, exportedAt));
+  const document = parseMarkdownToTiptap(
+    serializeChatAsMarkdown(chat, messages, exportedAt, nameModel),
+  );
   const content = renderToHTMLString({ content: document, extensions: messageExtensions });
 
   return `<!doctype html>

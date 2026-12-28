@@ -1,3 +1,4 @@
+import { getModelName } from "@shared/models/model-name";
 import type { ProviderInfo, ProviderModelInfo, RecentModelUsage } from "@shared/ipc";
 import {
   clampReasoningEffort,
@@ -53,14 +54,10 @@ export const ALL_SECTION: ModelPickerSection = {
 export const RECENT_MODELS_SHOWN = 5;
 export const RECENT_MODELS_IN_SECTION = 10;
 
-export function getModelLabel(model: Pick<ProviderModelInfo, "displayName" | "providerModelId">) {
-  return model.displayName?.trim() || model.providerModelId;
-}
-
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 
 export function compareModelsByLabel(a: ProviderModelInfo, b: ProviderModelInfo) {
-  return collator.compare(getModelLabel(a), getModelLabel(b));
+  return collator.compare(getModelName(a), getModelName(b));
 }
 
 export function isModelPinned(model: ProviderModelInfo) {
@@ -225,7 +222,7 @@ export function createModelSearchIndex(
 ): ModelSearchIndex {
   const providerNames = new Map(providers.map((provider) => [provider.id, provider.displayName]));
   return createSearchIndex(models, (model) => [
-    { text: getModelLabel(model) },
+    { text: getModelName(model) },
     { text: model.providerModelId, weight: 0.9 },
     { text: providerNames.get(model.providerId), weight: 0.7 },
     { text: model.creator, weight: 0.7 },
@@ -302,7 +299,7 @@ export function searchModelPickerRows({
         showProvider: true,
       },
       summary,
-      label: getModelLabel(model),
+      label: getModelName(model),
     });
   }
 

@@ -1,5 +1,6 @@
 import type { LanguageModelV4, SharedV4ProviderOptions } from "@ai-sdk/provider";
 import type { LanguageModel } from "ai";
+import { getProviderTypeName } from "@shared/providers/provider-name";
 import type { ProviderBalance } from "@shared/ipc";
 import type { ProviderId } from "@shared/providers/catalog";
 import {
@@ -772,7 +773,7 @@ function normalizeModelList(
   }
 
   if (normalized.length === 0) {
-    throw new Error(`No models were returned for provider "${providerId}".`);
+    throw new Error(`${getProviderTypeName(providerId) ?? "The provider"} returned no models.`);
   }
 
   return normalized;

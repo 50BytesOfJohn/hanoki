@@ -1,4 +1,5 @@
 import { jsonSchema, tool, type JSONSchema7 } from "ai";
+import { getModelName } from "@shared/models/model-name";
 import {
   HANOKI_READ_CHAR_CEILING,
   type AttachedItemPointer,
@@ -1094,7 +1095,7 @@ export function createHanokiTools({
           id: model.id,
           providerId: model.providerId,
           providerModelId: model.providerModelId,
-          displayName: model.displayName,
+          displayName: getModelName(model),
         })),
       }),
     }),

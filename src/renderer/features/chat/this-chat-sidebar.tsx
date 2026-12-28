@@ -37,6 +37,7 @@ import {
 } from "@/features/chat/chat-context";
 import { formatBalance } from "@/lib/format-balance";
 import { listProvidersQueryOptions, providerBalanceQueryOptions } from "@/queries/providers";
+import { getModelName } from "@shared/models/model-name";
 import { getAttachmentNames, type ChatAttachment } from "@shared/chat/attachments";
 import { REASONING_EFFORT_LABELS, type ReasoningEffort } from "@shared/models/reasoning";
 import { ThisChatWorkflowField, WorkflowsSidebar } from "../workflow/workflows-sidebar";
@@ -47,7 +48,6 @@ import { ChatSettingsSidebar, ChatSystemPromptField } from "./chat-settings-side
 import { requestMessageReveal } from "./message-reveal";
 import { ChatMapDialog } from "./modules/graph/chat-map-dialog";
 import { useChatMapOpen } from "./modules/graph/chat-map-store";
-import { getModelLabel } from "./model-picker/model-picker-data";
 import { useModelPickerOpen } from "./model-picker/model-picker-store";
 import {
   useChatModelSelection,
@@ -125,7 +125,7 @@ export function ModelField({
       aria-label="Model"
       onClick={() => useModelPickerOpen.getState().setOpenChatId(pickerId)}
     >
-      {model ? getModelLabel(model) : "Choose a model"}
+      {model ? getModelName(model) : "Choose a model"}
     </SelectButton>
   );
 }
@@ -290,7 +290,7 @@ function ChatStatus() {
           <PopoverContent side="top" align="end">
             <PopoverBody>
               {used?.toLocaleString()} of {max?.toLocaleString()} tokens
-              {model ? ` in ${getModelLabel(model)}` : ""}
+              {model ? ` in ${getModelName(model)}` : ""}
             </PopoverBody>
           </PopoverContent>
         </Popover>

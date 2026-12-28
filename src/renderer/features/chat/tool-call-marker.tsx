@@ -66,6 +66,7 @@ import {
 import { queryClient } from "@/lib/query-client";
 import { queryKeys } from "@/queries/keys";
 import { useWorkspaceStore } from "@/features/workspace/store";
+import { getModelName } from "@shared/models/model-name";
 import { isItemType, type ChatTreeSnapshot } from "@shared/ipc";
 import { ITEM_TYPE_ICONS } from "@/features/items/item-type-icon";
 import { APPROVAL_TOOLS, isApprovalToolName } from "@shared/chat/tool-approval";
@@ -272,7 +273,13 @@ function ModelsSummary({ output }: { input: unknown; output: unknown }) {
   const models = getRecordArray(output, "models");
   if (models.length === 0) return <p>No models are turned on.</p>;
 
-  return <p>{models.map((model) => getStringField(model, "displayName") ?? "Model").join(", ")}</p>;
+  const names = models.map((model) =>
+    getModelName({
+      displayName: getStringField(model, "displayName"),
+      providerModelId: getStringField(model, "providerModelId") ?? "Model",
+    }),
+  );
+  return <p>{names.join(", ")}</p>;
 }
 
 function describeLocation(output: unknown): string {

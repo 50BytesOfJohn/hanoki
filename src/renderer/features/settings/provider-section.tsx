@@ -10,7 +10,7 @@ import {
 } from "@hugeicons/core-free-icons";
 import type { ProviderBalance, ProviderInfo } from "@shared/ipc";
 import { getSupportedProviderById } from "@shared/providers/catalog";
-import { parseProviderName } from "@shared/providers/provider-name";
+import { getProviderTypeName, parseProviderName } from "@shared/providers/provider-name";
 
 import {
   AlertDialog,
@@ -69,9 +69,8 @@ export function ProviderSection({ providerId }: { providerId: string }) {
     return providersQuery.isPending ? null : <SectionNotFound what="This provider" />;
   }
 
-  const catalog = getSupportedProviderById(provider.catalogId);
   const ProviderIcon = getProviderIconById(provider.catalogId);
-  const providerName = catalog?.name ?? provider.catalogId;
+  const typeName = getProviderTypeName(provider.catalogId);
 
   return (
     <>
@@ -84,8 +83,8 @@ export function ProviderSection({ providerId }: { providerId: string }) {
         title={provider.displayName}
         description={
           <>
-            {providerName !== provider.displayName ? providerName : null}
-            {providerName !== provider.displayName && balanceQuery.data ? (
+            {typeName !== provider.displayName ? typeName : null}
+            {typeName !== provider.displayName && balanceQuery.data ? (
               <span aria-hidden="true"> · </span>
             ) : null}
             {balanceQuery.data ? <Balance balance={balanceQuery.data} /> : null}

@@ -93,7 +93,7 @@ export function createModelService(): ModelService {
             : (input.rememberedEffort ?? REMEMBERED_DEFAULT_EFFORT),
       });
       if (!updated) {
-        throw AppError.notFound(`Model "${modelId}" not found.`);
+        throw AppError.notFound("This model no longer exists.");
       }
 
       return toModelResult(updated);

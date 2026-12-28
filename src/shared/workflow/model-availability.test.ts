@@ -4,7 +4,6 @@ import { createDefaultWorkflowGraph, type WorkflowAiNode, type WorkflowGraph } f
 import {
   findUnavailableWorkflowSteps,
   formatUnavailableStepsMessage,
-  getProviderModelIdFromModelId,
   getStepPinnedModel,
   getWorkflowModelUnavailableReason,
   type WorkflowModelUnavailableReason,
@@ -148,13 +147,5 @@ describe("formatUnavailableStepsMessage", () => {
     ).toBe(
       "Pick new models for “Draft”, “Review” and “Rewrite”: their models were removed or turned off.",
     );
-  });
-});
-
-describe("getProviderModelIdFromModelId", () => {
-  it("drops the provider prefix", () => {
-    expect(getProviderModelIdFromModelId("provider-1:openai/gpt-4o")).toBe("openai/gpt-4o");
-    expect(getProviderModelIdFromModelId("a:b:c")).toBe("b:c");
-    expect(getProviderModelIdFromModelId("plain")).toBe("plain");
   });
 });

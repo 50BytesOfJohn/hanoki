@@ -1,5 +1,6 @@
 import * as React from "react";
 import { PinIcon } from "@hugeicons/core-free-icons";
+import { getModelName } from "@shared/models/model-name";
 import type { ProviderInfo } from "@shared/ipc";
 import { formatReasoningEffort, type ReasoningEffort } from "@shared/models/reasoning";
 
@@ -9,7 +10,7 @@ import { Icon } from "@hanoki/ui/components/icon";
 import { Spacer } from "@hanoki/ui/components/stack";
 import { cn } from "cn";
 
-import { getModelLabel, isModelPinned, type ModelPickerRow } from "./model-picker-data";
+import { isModelPinned, type ModelPickerRow } from "./model-picker-data";
 import { ModelIcon } from "./model-picker-parts";
 import type { ModelPickerView } from "./model-picker-store";
 
@@ -66,7 +67,7 @@ export const ModelPickerItem = React.memo(function ModelPickerItem({
           {icon}
           {end}
         </span>
-        <span className="truncate">{getModelLabel(model)}</span>
+        <span className="truncate">{getModelName(model)}</span>
         <span className="flex min-w-0 items-center justify-between gap-1.5 text-hk-label text-hk-muted">
           <span className="truncate">{providerName ?? context}</span>
           {thinking}
@@ -88,12 +89,12 @@ export const ModelPickerItem = React.memo(function ModelPickerItem({
       {icon}
       {hasDetails ? (
         <span className="flex min-w-0 flex-col">
-          <span className="truncate">{getModelLabel(model)}</span>
+          <span className="truncate">{getModelName(model)}</span>
           {details ? <span className="truncate text-hk-label text-hk-muted">{details}</span> : null}
         </span>
       ) : (
         <span className="flex min-w-0 items-baseline gap-2.5">
-          <span className="truncate">{getModelLabel(model)}</span>
+          <span className="truncate">{getModelName(model)}</span>
           {providerName ? (
             <span className="truncate text-hk-label text-hk-muted">{providerName}</span>
           ) : null}
