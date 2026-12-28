@@ -8,8 +8,9 @@ import {
   RefreshIcon,
   Search01Icon,
 } from "@hugeicons/core-free-icons";
-import type { ProviderBalance } from "@shared/ipc";
+import type { ProviderBalance, ProviderInfo } from "@shared/ipc";
 import { getSupportedProviderById } from "@shared/providers/catalog";
+import { parseProviderName } from "@shared/providers/provider-name";
 
 import {
   AlertDialog,
@@ -44,6 +45,7 @@ import { getProviderIconById } from "@/lib/provider-icons";
 import { useSetProviderModelsEnabled, useUpdateModel } from "@/mutations/models";
 import {
   useDeleteProvider,
+  useRenameProvider,
   useSyncProviderModels,
   useUpdateProviderSecrets,
 } from "@/mutations/providers";
@@ -90,10 +92,72 @@ export function ProviderSection({ providerId }: { providerId: string }) {
           </>
         }
       />
+      <SettingsGroup title="Name">
+        <NameRow key={`${provider.id}:${provider.displayName}`} provider={provider} />
+      </SettingsGroup>
       <ConnectionGroup key={provider.id} providerId={provider.id} catalogId={provider.catalogId} />
       <ModelsGroup providerId={provider.id} catalogId={provider.catalogId} />
       <RemoveGroup providerId={provider.id} name={provider.displayName} />
     </>
+  );
+}
+
+function NameRow({ provider }: { provider: ProviderInfo }) {
+  const renameProvider = useRenameProvider();
+  const [value, setValue] = useState(provider.displayName);
+  const [error, setError] = useState<string | null>(null);
+
+  async function commit() {
+    if (value.trim() === provider.displayName) {
+      setValue(provider.displayName);
+      setError(null);
+      return;
+    }
+    const parsed = parseProviderName(value);
+    if (!parsed.ok) {
+      setError(parsed.error);
+      return;
+    }
+    setError(null);
+    try {
+      await renameProvider.mutateAsync({ providerId: provider.id, displayName: parsed.value });
+    } catch (cause) {
+      setError(errorMessage(cause));
+    }
+  }
+
+  return (
+    <SettingsRow
+      title="Display name"
+      htmlFor={`${provider.id}-name`}
+      description="Shown in the model picker and everywhere else this provider appears."
+      keywords="rename label"
+      control={
+        <Input
+          id={`${provider.id}-name`}
+          className="w-55"
+          autoComplete="off"
+          aria-invalid={error ? true : undefined}
+          value={value}
+          disabled={renameProvider.isPending}
+          onChange={(event) => {
+            setValue(event.target.value);
+            setError(null);
+          }}
+          onBlur={() => void commit()}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") event.currentTarget.blur();
+            if (event.key === "Escape" && value !== provider.displayName) {
+              event.stopPropagation();
+              setValue(provider.displayName);
+              setError(null);
+            }
+          }}
+        />
+      }
+    >
+      {error ? <SettingsMessage tone="error">{error}</SettingsMessage> : null}
+    </SettingsRow>
   );
 }
 

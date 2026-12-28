@@ -67,6 +67,7 @@ import { CHAT_MARKDOWN_COMPONENTS } from "./chat-code";
 import { groupTraceParts } from "./group-trace-parts";
 import { MessageAttachments } from "./attachments/message-attachments";
 import { MESSAGE_GLOW_CLASS_NAME } from "./message-glow";
+import { findMessageProvider } from "./message-provider";
 import { MessageTiptapEditor } from "./tiptap-editor";
 import { TiptapMessageContent } from "./tiptap-message-content";
 import { DeleteMessageDialog, MessageContextMenu, usePinMessage } from "./message-context-menu";
@@ -290,10 +291,7 @@ function useMessageInfoNames(message: HanokiUiMessage): MessageInfoNames {
     ...listProvidersQueryOptions,
     enabled: Boolean(providerId),
   });
-  // ponytail: metadata.provider stores the catalog id, not the provider row id
-  const providerRecord = providers.find(
-    (item) => item.catalogId === providerId || item.id === providerId,
-  );
+  const providerRecord = findMessageProvider(providers, message.metadata);
   const { data: providerModels = [] } = useQuery({
     ...listProviderModelsQueryOptions(providerRecord?.id ?? ""),
     enabled: Boolean(modelId && providerRecord),

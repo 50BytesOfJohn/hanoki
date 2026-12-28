@@ -1,7 +1,24 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import type { ProviderInfo } from "@shared/ipc";
+import type { ProviderInfo, RenameProviderInput } from "@shared/ipc";
 import { providerApi } from "../api/providers";
 import { queryKeys } from "../queries/keys";
+
+export function useRenameProvider() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: RenameProviderInput) => providerApi.rename(input),
+    onSuccess: async (renamed) => {
+      const queryKey = queryKeys.providers.list();
+      // A list fetched before the rename must not land after it.
+      await queryClient.cancelQueries({ queryKey, exact: true });
+      queryClient.setQueryData<ProviderInfo[]>(queryKey, (providers) =>
+        providers?.map((provider) => (provider.id === renamed.id ? renamed : provider)),
+      );
+      void queryClient.invalidateQueries({ queryKey, exact: true });
+    },
+  });
+}
 
 export function useUpdateProviderSecrets() {
   const queryClient = useQueryClient();

@@ -114,6 +114,7 @@ export const IPC_CHANNELS = {
     syncModels: "providers:syncModels",
     testCredentials: "providers:testCredentials",
     save: "providers:save",
+    rename: "providers:rename",
     updateSecrets: "providers:updateSecrets",
     delete: "providers:delete",
     getBalance: "providers:getBalance",
@@ -712,6 +713,11 @@ export interface SaveProviderResult {
   catalogId: ProviderId;
 }
 
+export interface RenameProviderInput {
+  providerId: string;
+  displayName: string;
+}
+
 export interface UpdateProviderSecretsInput {
   providerId: string;
   config: Record<string, unknown>;
@@ -890,6 +896,7 @@ export interface IpcApi {
     input: ProviderCredentialTestInput,
   ) => Promise<ProviderCredentialTestResult>;
   saveProvider: (input: SaveProviderInput) => Promise<SaveProviderResult>;
+  renameProvider: (input: RenameProviderInput) => Promise<ProviderInfo>;
   updateProviderSecrets: (input: UpdateProviderSecretsInput) => Promise<ProviderInfo>;
   deleteProvider: (providerId: string) => Promise<void>;
   /** Null for providers that don't report a balance. */

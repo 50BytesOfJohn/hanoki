@@ -1,6 +1,7 @@
 import "../lib/electron-api";
 import type {
   ProviderCredentialTestInput,
+  RenameProviderInput,
   SaveProviderInput,
   UpdateModelInput,
   UpdateProviderSecretsInput,
@@ -21,6 +22,9 @@ export const providerApi = {
   },
   saveProvider(input: SaveProviderInput) {
     return window.electronAPI.saveProvider(input);
+  },
+  rename(input: RenameProviderInput) {
+    return window.electronAPI.renameProvider(input);
   },
   updateSecrets(input: UpdateProviderSecretsInput) {
     return window.electronAPI.updateProviderSecrets(input);

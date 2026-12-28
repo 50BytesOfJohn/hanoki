@@ -53,6 +53,16 @@ export function createProvider(input: CreateProviderInput): ProviderTableRow {
   return created;
 }
 
+export function renameProvider(id: string, displayName: string): ProviderTableRow | null {
+  getAppDatabase()
+    .update(providers)
+    .set({ displayName, updatedAt: Date.now() })
+    .where(eq(providers.id, id))
+    .run();
+
+  return getProviderById(id);
+}
+
 export function updateProviderConfig(
   id: string,
   config: Record<string, unknown>,

@@ -12,6 +12,7 @@ import type {
   ProviderModelInfo,
   SaveProviderInput,
   SaveProviderResult,
+  RenameProviderInput,
   UpdateProviderSecretsInput,
 } from "@shared/ipc";
 import type {
@@ -24,6 +25,7 @@ import {
   type ProviderId,
   type SupportedProviderDefinition,
 } from "@shared/providers/catalog";
+import { parseProviderName } from "@shared/providers/provider-name";
 import { createUuidV7 } from "../db/uuidv7";
 import {
   listModelsByProviderId,
@@ -40,6 +42,7 @@ import {
   deleteProvider as deleteStoredProvider,
   getProviderById,
   listProviders as listStoredProviders,
+  renameProvider as renameStoredProvider,
   updateProviderConfig,
   updateProviderMetadataModelSync,
   updateProviderModelsSyncStatus,
@@ -66,6 +69,7 @@ export interface ProviderService {
   syncProviderModels(providerId: string): Promise<void>;
   testCredentials(input: ProviderCredentialTestInput): Promise<ProviderCredentialTestResult>;
   saveProvider(input: SaveProviderInput): Promise<SaveProviderResult>;
+  renameProvider(input: RenameProviderInput): ProviderInfo;
   updateProviderSecrets(input: UpdateProviderSecretsInput): Promise<ProviderInfo>;
   deleteProvider(providerId: string): void;
   getProviderBalance(providerId: string): Promise<ProviderBalance | null>;
@@ -207,6 +211,24 @@ export function createProviderService(options?: ProviderServiceOptions): Provide
         id: row.id,
         displayName: row.displayName,
         catalogId: row.catalogId as ProviderId,
+      };
+    },
+
+    renameProvider(input) {
+      const name = parseProviderName(input.displayName);
+      if (!name.ok) {
+        throw AppError.badRequest(name.error);
+      }
+
+      const renamed = renameStoredProvider(input.providerId, name.value);
+      if (!renamed) {
+        throw AppError.notFound(`Provider "${input.providerId}" not found.`);
+      }
+
+      return {
+        id: renamed.id,
+        displayName: renamed.displayName,
+        catalogId: renamed.catalogId as ProviderId,
       };
     },
 

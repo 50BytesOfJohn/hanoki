@@ -5,6 +5,7 @@ import {
   type ProviderCredentialTestInput,
   type ProviderCredentialTestResult,
   type ProviderModelInfo,
+  type RenameProviderInput,
   type SaveProviderInput,
   type SaveProviderResult,
   type UpdateProviderSecretsInput,
@@ -80,6 +81,25 @@ function parseSaveProviderInput(args: unknown[]): [SaveProviderInput] {
       config: config as Record<string, unknown>,
     },
   ];
+}
+
+function parseRenameProviderInput(args: unknown[]): [RenameProviderInput] {
+  expectArgCount(args, 1);
+
+  const rawInput = args[0];
+  if (!rawInput || typeof rawInput !== "object") {
+    throw AppError.badRequest("Rename provider input must be an object.");
+  }
+
+  const { providerId, displayName } = rawInput as { providerId?: unknown; displayName?: unknown };
+  if (typeof providerId !== "string" || !providerId.trim()) {
+    throw AppError.badRequest("providerId must be a non-empty string.");
+  }
+  if (typeof displayName !== "string") {
+    throw AppError.badRequest("displayName must be a string.");
+  }
+
+  return [{ providerId, displayName }];
 }
 
 function parseUpdateProviderSecretsInput(args: unknown[]): [UpdateProviderSecretsInput] {
@@ -160,6 +180,12 @@ export function registerProvidersIpcModule(
     channel: IPC_CHANNELS.providers.save,
     parseArgs: parseSaveProviderInput,
     handler: ({ services }, _event, input) => services.providers.saveProvider(input),
+  });
+
+  registerInvokeHandler<[RenameProviderInput], ProviderInfo>(context, registeredChannels, {
+    channel: IPC_CHANNELS.providers.rename,
+    parseArgs: parseRenameProviderInput,
+    handler: ({ services }, _event, input) => services.providers.renameProvider(input),
   });
 
   registerInvokeHandler<[UpdateProviderSecretsInput], ProviderInfo>(context, registeredChannels, {
