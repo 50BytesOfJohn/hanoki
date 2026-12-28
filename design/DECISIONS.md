@@ -450,6 +450,8 @@ The composer's own material, so it stands apart from your messages and sits well
 | Reduced transparency | Solid `surface`                                                                                                |
 | Tokens               | `--hk-composer`, `--hk-composer-shadow`, `--hk-composer-shadow-focus` (`bg-hk-composer`, `shadow-hk-composer`) |
 
+On a see-through page (`data-hk-page="clear"`) the ground is 95%: the mask that fades content under the page's head keeps the blur from hiding the text behind the composer.
+
 This amends the Composer round's “the material of your messages” and Menus' “grounds and cards stay solid” for the composer.
 
 ## Send button · round 1

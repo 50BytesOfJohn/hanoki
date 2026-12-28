@@ -287,6 +287,9 @@
   [data-hk-page="clear"] {
     --hk-page-head: none;
     --hk-page-mask: linear-gradient(to bottom, transparent 29px, #000 52px);
+    /* Inside that mask the composer's blur is painted over the sharp text, not in place of it, so
+       the ground has to hide the text. */
+    --hk-composer: color-mix(in oklab, var(--hk-surface) 95%, transparent);
   }
 }
 
