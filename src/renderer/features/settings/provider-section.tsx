@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import {
   ArrowDataTransferVerticalIcon,
   Cancel01Icon,
-  FilterHorizontalIcon,
+  FilterMailIcon,
   MoreHorizontalIcon,
   RefreshIcon,
   Search01Icon,
@@ -376,7 +376,7 @@ function ModelsGroup({ providerId, catalogId }: { providerId: string; catalogId:
               </MenuContent>
             </Menu>
             <Menu>
-              <MenuTrigger render={<Button icon={FilterHorizontalIcon} label="Show" />} />
+              <MenuTrigger render={<Button icon={FilterMailIcon} label="Show" />} />
               <MenuContent align="end">
                 <MenuRadioGroup
                   value={onlyOn ? "on" : "all"}

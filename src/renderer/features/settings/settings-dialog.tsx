@@ -8,7 +8,7 @@ import {
   ArrowRight01Icon,
   DropletIcon,
   Globe02Icon,
-  PaintBrush02Icon,
+  PaintBrush01Icon,
   Search01Icon,
   SlidersHorizontalIcon,
   Wrench01Icon,
@@ -74,7 +74,7 @@ const APP_SECTIONS: ReadonlyArray<{
   Section: () => React.ReactNode;
 }> = [
   { id: "general", name: "General", icon: SlidersHorizontalIcon, Section: GeneralSection },
-  { id: "appearance", name: "Appearance", icon: PaintBrush02Icon, Section: AppearanceSection },
+  { id: "appearance", name: "Appearance", icon: PaintBrush01Icon, Section: AppearanceSection },
   { id: "sumi", name: "Sumi", icon: DropletIcon, Section: SumiSection },
   { id: "web", name: "Web search", icon: Globe02Icon, Section: WebSection },
   { id: "tools", name: "Tools and MCP", icon: Wrench01Icon, Section: ToolsSection },
@@ -383,7 +383,7 @@ function WorkspaceRows({
           current={address === appearance}
           render={<button type="button" onClick={() => onPick(appearance)} />}
         >
-          <RowIcon icon={PaintBrush02Icon} />
+          <RowIcon icon={PaintBrush01Icon} />
           <RowLabel>Appearance</RowLabel>
         </Row>
       ) : null}

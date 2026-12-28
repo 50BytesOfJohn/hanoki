@@ -13,8 +13,8 @@ import {
   AiMagicIcon,
   Alert02Icon,
   GitBranchIcon,
-  Login03Icon,
-  Logout03Icon,
+  Login01Icon,
+  Logout01Icon,
   MergeIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -191,7 +191,7 @@ export const EndpointNodeView = React.memo(function EndpointNodeView({
     >
       {isInput ? null : <Handle type="target" position={Position.Left} className={HANDLE_CLASS} />}
       <HugeiconsIcon
-        icon={isInput ? Login03Icon : Logout03Icon}
+        icon={isInput ? Login01Icon : Logout01Icon}
         className="size-3.5 text-muted-foreground"
       />
       <span className="font-medium">{isInput ? "Input" : "Output"}</span>

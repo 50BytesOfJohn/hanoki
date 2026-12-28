@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAsyncDebouncer } from "@tanstack/react-pacer";
 import type { Editor } from "@tiptap/core";
 import { EditorContent, useEditor } from "@tiptap/react";
-import { FileScriptIcon } from "@hugeicons/core-free-icons";
+import { StickyNote03Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { ItemInfo, MarkdownInfo } from "@shared/ipc";
 import { DEFAULT_MARKDOWN_TITLE } from "@shared/markdown/title-source";
@@ -216,7 +216,7 @@ export function MarkdownPane({ itemId, paneId }: { itemId: string; paneId: strin
           <Empty className="h-full rounded-none border-0">
             <EmptyHeader>
               <EmptyMedia variant="icon">
-                <HugeiconsIcon icon={FileScriptIcon} />
+                <HugeiconsIcon icon={StickyNote03Icon} />
               </EmptyMedia>
               <EmptyTitle>Start this document</EmptyTitle>
               <EmptyDescription>

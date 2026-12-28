@@ -4,7 +4,7 @@ import {
   DashboardSquare01Icon,
   LibraryIcon,
   PinIcon,
-  SidebarLeftIcon,
+  LayoutAlignLeftIcon,
 } from "@hugeicons/core-free-icons";
 
 import { Button } from "@hanoki/ui/components/button";
@@ -83,7 +83,7 @@ export function ModelPickerFoldButton() {
   const setIsFolded = useModelPickerPreferences((state) => state.setIsFolded);
   return (
     <Button
-      icon={SidebarLeftIcon}
+      icon={LayoutAlignLeftIcon}
       label={isFolded ? "Show names" : "Hide names"}
       className="ms-0.75 self-center"
       // Keep the caret in the search field.

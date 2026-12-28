@@ -4,7 +4,7 @@
 //   photos={<AttachmentPhoto name="river.png" src={url} onRemove={remove} />}
 //   note="This model can't see pictures"
 // >
-//   <AttachmentFile name="Chapter 2.docx" icon={File01Icon} onRemove={remove} />
+//   <AttachmentFile name="Chapter 2.docx" icon={FileEmpty02Icon} onRemove={remove} />
 //   <AttachmentFile name="Plan.pdf" pending />
 // </Attachments>
 // Above a sent message, one line: <AttachmentLine>With <AttachmentLink>Plan.pdf</AttachmentLink></AttachmentLine>

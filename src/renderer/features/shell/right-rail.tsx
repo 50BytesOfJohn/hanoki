@@ -1,10 +1,10 @@
 import {
-  Files01Icon,
+  Archive02Icon,
   FlowConnectionIcon,
   Link01Icon,
-  MessageMultiple02Icon,
+  Comment02Icon,
   PinIcon,
-  SidebarRightIcon,
+  LayoutAlignRightIcon,
   SlidersHorizontalIcon,
 } from "@hugeicons/core-free-icons";
 import { Island, Rail } from "@hanoki/ui/components/island";
@@ -30,7 +30,7 @@ export function RightRail() {
     <Rail aria-label="Page tools">
       <Island>
         <Toggle
-          icon={SidebarRightIcon}
+          icon={LayoutAlignRightIcon}
           label={
             !isAvailable
               ? "Nothing to show here yet"
@@ -47,7 +47,7 @@ export function RightRail() {
       {kind === "chat" ? (
         <Island>
           <Toggle
-            icon={MessageMultiple02Icon}
+            icon={Comment02Icon}
             label="This chat"
             pressed={rightOpen && rightPanel === "this-chat"}
             onPressedChange={() => toggleRightPanel("this-chat")}
@@ -59,7 +59,7 @@ export function RightRail() {
             onPressedChange={() => toggleRightPanel("pinned")}
           />
           <Toggle
-            icon={Files01Icon}
+            icon={Archive02Icon}
             label="Files"
             pressed={rightOpen && rightPanel === "files"}
             onPressedChange={() => toggleRightPanel("files")}

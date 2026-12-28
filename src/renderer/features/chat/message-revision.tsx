@@ -1,5 +1,5 @@
 import * as React from "react";
-import { NoteEditIcon } from "@hugeicons/core-free-icons";
+import { PencilEdit01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
 import { Button } from "@/components/ui/button";
@@ -169,7 +169,7 @@ export function MessageRevisionBadge({ isInteractionLocked, message }: MessageRe
           />
         }
       >
-        <HugeiconsIcon icon={NoteEditIcon} className="size-3.5 shrink-0" />
+        <HugeiconsIcon icon={PencilEdit01Icon} className="size-3.5 shrink-0" />
         <span className="max-w-80 truncate">Revised · {revision.note}</span>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-96" initialFocus={submitRef}>

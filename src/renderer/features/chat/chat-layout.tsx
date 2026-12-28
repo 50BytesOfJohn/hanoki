@@ -14,7 +14,7 @@ import type { IconSvgElement } from "@hugeicons/react";
 import {
   ArrowDown01Icon,
   Cancel01Icon,
-  Edit02Icon,
+  PencilEdit01Icon,
   SourceCodeIcon,
   ViewIcon,
 } from "@hugeicons/core-free-icons";
@@ -493,7 +493,7 @@ function PaneContent({ tabId, pane }: { tabId: string; pane: ItemPaneState }) {
 
 const MARKDOWN_MODE_ICONS: Record<MarkdownMode, IconSvgElement> = {
   preview: ViewIcon,
-  "rich-text": Edit02Icon,
+  "rich-text": PencilEdit01Icon,
   source: SourceCodeIcon,
 };
 

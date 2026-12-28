@@ -1,9 +1,9 @@
 import * as React from "react";
 import {
-  Brain02Icon,
+  BulbIcon,
   CodeIcon,
   Database01Icon,
-  Image02Icon,
+  Image01Icon,
   Pdf01Icon,
   Video01Icon,
   VolumeHighIcon,
@@ -176,9 +176,9 @@ export function ProviderModelCard({
 }
 
 const CAPABILITIES = {
-  reasoning: { icon: Brain02Icon, label: "Thinks before it answers" },
+  reasoning: { icon: BulbIcon, label: "Thinks before it answers" },
   tools: { icon: Wrench01Icon, label: "Uses tools" },
-  vision: { icon: Image02Icon, label: "Reads pictures" },
+  vision: { icon: Image01Icon, label: "Reads pictures" },
   audio: { icon: VolumeHighIcon, label: "Listens to audio" },
   video: { icon: Video01Icon, label: "Watches video" },
   pdf: { icon: Pdf01Icon, label: "Reads PDFs" },

@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import {
   Attachment01Icon,
-  File01Icon,
+  FileEmpty02Icon,
   LeafIcon,
   PinIcon,
   UserIcon,
@@ -58,7 +58,7 @@ export function NewTabSidebar({
               Pin a reply to keep its branch here.
             </Empty>
           ) : rightPanel === "files" ? (
-            <Empty icons={[Attachment01Icon, File01Icon]} title="No files yet">
+            <Empty icons={[Attachment01Icon, FileEmpty02Icon]} title="No files yet">
               Files you add to messages are kept here.
             </Empty>
           ) : rightPanel === "workflows" ? (

@@ -1,6 +1,11 @@
 import * as React from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Add01Icon, Attachment01Icon, File01Icon, GitBranchIcon } from "@hugeicons/core-free-icons";
+import {
+  Add01Icon,
+  Attachment01Icon,
+  FileEmpty02Icon,
+  GitBranchIcon,
+} from "@hugeicons/core-free-icons";
 
 import { Empty } from "@hanoki/ui/components/empty";
 import { Icon } from "@hanoki/ui/components/icon";
@@ -96,7 +101,7 @@ export function FilesSidebar({ onAddFile }: { onAddFile: (file: ChatAttachment) 
           </ul>
         ) : isLoading || hasAllError ? null : (
           <Empty
-            icons={[Attachment01Icon, File01Icon]}
+            icons={[Attachment01Icon, FileEmpty02Icon]}
             title={showsAll ? "No files yet" : "No files on this branch"}
           >
             Files you add to messages are kept here.

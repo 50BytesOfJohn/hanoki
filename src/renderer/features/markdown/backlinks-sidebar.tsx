@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { FileScriptIcon, Link01Icon } from "@hugeicons/core-free-icons";
+import { StickyNote03Icon, Link01Icon } from "@hugeicons/core-free-icons";
 
 import { Empty } from "@hanoki/ui/components/empty";
 import { Panel, PanelHeader, PanelNote, PanelScroll } from "@hanoki/ui/components/panel";
@@ -35,7 +35,7 @@ export function BacklinksSidebar({ itemId }: { itemId: string }) {
       <PanelScroll className="flex flex-col gap-1">
         {isError ? <PanelNote>Backlinks could not be loaded.</PanelNote> : null}
         {links?.length === 0 ? (
-          <Empty icons={[FileScriptIcon, Link01Icon]} title="Nothing links here yet">
+          <Empty icons={[StickyNote03Icon, Link01Icon]} title="Nothing links here yet">
             Type [[ in another note to link to this one.
           </Empty>
         ) : null}
@@ -45,7 +45,7 @@ export function BacklinksSidebar({ itemId }: { itemId: string }) {
             multiline
             render={<button type="button" onClick={() => openNoteBeside(link.itemId)} />}
           >
-            <RowIcon icon={FileScriptIcon} />
+            <RowIcon icon={StickyNote03Icon} />
             <Stack className="flex-1">
               <RowLabel lines={2} className="text-hk-ink">
                 {link.title}

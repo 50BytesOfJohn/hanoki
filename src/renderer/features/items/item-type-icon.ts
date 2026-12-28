@@ -1,6 +1,6 @@
 import {
-  ComputerTerminal01Icon,
-  FileScriptIcon,
+  TerminalIcon,
+  StickyNote03Icon,
   FlowConnectionIcon,
   Comment02Icon,
 } from "@hugeicons/core-free-icons";
@@ -9,8 +9,8 @@ import type { ItemType } from "@shared/ipc";
 
 export const ITEM_TYPE_ICONS: Record<ItemType, IconSvgElement> = {
   chat: Comment02Icon,
-  terminal: ComputerTerminal01Icon,
-  markdown: FileScriptIcon,
+  terminal: TerminalIcon,
+  markdown: StickyNote03Icon,
   workflow: FlowConnectionIcon,
 };
 

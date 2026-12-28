@@ -15,7 +15,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import {
   Copy01Icon,
   Delete02Icon,
-  Edit01Icon,
+  PencilEdit01Icon,
   PinIcon,
   Refresh04Icon,
 } from "@hugeicons/core-free-icons";
@@ -390,7 +390,7 @@ export function MessageContextMenu({
         </>
       ) : null}
       <MenuItem
-        icon={Edit01Icon}
+        icon={PencilEdit01Icon}
         disabled={isInteractionLocked}
         onSelect={() => startEditingMessage(message.id)}
       >

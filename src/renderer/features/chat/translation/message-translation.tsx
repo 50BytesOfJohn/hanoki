@@ -1,6 +1,6 @@
 import * as React from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDown01Icon, TranslateIcon } from "@hugeicons/core-free-icons";
+import { ArrowDown01Icon, LanguagesIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
 import { ModelPickerDialog, type ModelPickerValue } from "@/components/model-picker-dialog";
@@ -311,7 +311,7 @@ export function TranslateMessageButton({
           />
         }
       >
-        <HugeiconsIcon icon={TranslateIcon} />
+        <HugeiconsIcon icon={LanguagesIcon} />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-60" aria-label="Translate message">
         <TranslationMenuItems kit={DROPDOWN_KIT} translation={translation} />
@@ -333,7 +333,7 @@ export function TranslateMenuSub({ translation }: { translation: MessageTranslat
 
   return (
     <MenuSub>
-      <MenuSubTrigger icon={TranslateIcon}>Translate</MenuSubTrigger>
+      <MenuSubTrigger icon={LanguagesIcon}>Translate</MenuSubTrigger>
       <MenuSubContent aria-label="Translate">
         {translation.languages.length > 0 ? (
           <>
@@ -430,7 +430,7 @@ export function MessageTranslationBar({
             />
           }
         >
-          <HugeiconsIcon icon={TranslateIcon} className="size-3.5" />
+          <HugeiconsIcon icon={LanguagesIcon} className="size-3.5" />
           <span>{language.name}</span>
           <HugeiconsIcon icon={ArrowDown01Icon} className="size-3" />
         </DropdownMenuTrigger>

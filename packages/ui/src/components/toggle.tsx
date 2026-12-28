@@ -1,5 +1,5 @@
 // Toggle: a button that stays on (aria-pressed), 10% ground and ink while on.
-// <Toggle icon={SidebarLeftIcon} label="Library" pressed={open} onPressedChange={setOpen} />
+// <Toggle icon={LayoutAlignLeftIcon} label="Library" pressed={open} onPressedChange={setOpen} />
 // One of a few views: <ToggleGroup aria-label="View" value={[view]} deselectable={false}
 // onValueChange={…}> around toggles that each have a `value`. One tab stop, arrows move inside.
 import { Toggle as ToggleRoot, ToggleGroup as ToggleGroupRoot } from "@ui-sdk/react/toggle";

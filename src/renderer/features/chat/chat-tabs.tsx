@@ -1,7 +1,7 @@
 import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useDroppable } from "@dnd-kit/core";
-import { PencilEdit02Icon } from "@hugeicons/core-free-icons";
+import { PencilEdit01Icon } from "@hugeicons/core-free-icons";
 import {
   SortableContext,
   horizontalListSortingStrategy,
@@ -153,7 +153,7 @@ function useTabFace(tab: Tab) {
   return {
     title,
     paneCount: getPanes(tab.layout).length,
-    icon: focusedPane.itemType === "new" ? PencilEdit02Icon : ITEM_TYPE_ICONS[focusedPane.itemType],
+    icon: focusedPane.itemType === "new" ? PencilEdit01Icon : ITEM_TYPE_ICONS[focusedPane.itemType],
     lead: isWriting ? <ChatActivityIndicator className="text-hk-muted" /> : undefined,
     preview: tab.preview,
   };

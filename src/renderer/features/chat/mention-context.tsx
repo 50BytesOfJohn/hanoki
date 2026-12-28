@@ -4,10 +4,10 @@ import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import type { MentionNodeAttrs } from "@tiptap/extension-mention";
 import type { SuggestionKeyDownProps, SuggestionProps } from "@tiptap/suggestion";
 import {
-  AiWebBrowsingIcon,
-  ComputerTerminal01Icon,
+  Globe02Icon,
+  TerminalIcon,
   Database02Icon,
-  FileScriptIcon,
+  StickyNote03Icon,
   Comment02Icon,
   Search01Icon,
 } from "@hugeicons/core-free-icons";
@@ -51,7 +51,7 @@ const TOOL_PICKER_ITEMS: ToolPickerItem[] = [
     id: WEB_TOOL_ID,
     label: CHAT_TOOL_LABELS[WEB_TOOL_ID],
     description: "Web search",
-    icon: AiWebBrowsingIcon,
+    icon: Globe02Icon,
   },
   {
     id: HANOKI_TOOL_ID,
@@ -63,7 +63,7 @@ const TOOL_PICKER_ITEMS: ToolPickerItem[] = [
     id: TERMINAL_TOOL_ID,
     label: CHAT_TOOL_LABELS[TERMINAL_TOOL_ID],
     description: "Commands & files",
-    icon: ComputerTerminal01Icon,
+    icon: TerminalIcon,
   },
 ];
 
@@ -203,7 +203,7 @@ export const MentionPicker = React.forwardRef<MentionPickerHandle, MentionPicker
           kind: "note",
           itemId: note.itemId,
           title: note.title,
-          icon: FileScriptIcon,
+          icon: StickyNote03Icon,
           kindLabel: "Note",
         });
       }

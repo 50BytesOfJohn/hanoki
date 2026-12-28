@@ -20,7 +20,7 @@ import {
   AiMagicIcon,
   Alert02Icon,
   GitBranchIcon,
-  HierarchyIcon,
+  HierarchySquare03Icon,
   MergeIcon,
   Redo02Icon,
   Undo02Icon,
@@ -534,7 +534,7 @@ function WorkflowCanvas({
           disabled={!canRedo}
           onClick={redo}
         />
-        <ToolbarIconButton label="Tidy up" icon={HierarchyIcon} onClick={tidyUp} />
+        <ToolbarIconButton label="Tidy up" icon={HierarchySquare03Icon} onClick={tidyUp} />
         {saveProblem ? (
           <Tooltip>
             <TooltipTrigger

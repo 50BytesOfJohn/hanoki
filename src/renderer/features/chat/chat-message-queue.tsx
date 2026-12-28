@@ -2,7 +2,7 @@ import {
   ArrowUp02Icon,
   Attachment01Icon,
   Cancel01Icon,
-  Edit01Icon,
+  PencilEdit01Icon,
 } from "@hugeicons/core-free-icons";
 
 import { Button } from "@hanoki/ui/components/button";
@@ -76,7 +76,12 @@ export function ChatMessageQueue({
                     label={isBusy ? "Send now (stops the current reply)" : "Send now"}
                     onClick={() => onSendNow(item.id)}
                   />
-                  <Button size="s" icon={Edit01Icon} label="Edit" onClick={() => onEdit(item.id)} />
+                  <Button
+                    size="s"
+                    icon={PencilEdit01Icon}
+                    label="Edit"
+                    onClick={() => onEdit(item.id)}
+                  />
                   <Button
                     size="s"
                     icon={Cancel01Icon}

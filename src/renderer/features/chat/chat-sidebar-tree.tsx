@@ -15,10 +15,10 @@ import {
   Add01Icon,
   ArrowDown01Icon,
   ArrowRight01Icon,
-  ChatAdd01Icon,
+  CommentAdd02Icon,
   Copy01Icon,
   Delete02Icon,
-  Edit01Icon,
+  PencilEdit01Icon,
   Folder01Icon,
   LinkSquare02Icon,
   MoreHorizontalIcon,
@@ -234,7 +234,7 @@ function ChatTreeItemContextMenu({
               Duplicate
             </MenuItem>
           ) : null}
-          <MenuItem value="rename" icon={Edit01Icon}>
+          <MenuItem value="rename" icon={PencilEdit01Icon}>
             Rename
           </MenuItem>
         </MenuGroup>
@@ -1375,7 +1375,7 @@ function ChatSidebarActivity({ workspaceId }: { workspaceId: string }) {
         <ChatTabsSection />
 
         <PanelHeader title="Activity">
-          <Button icon={ChatAdd01Icon} label="New chat" onClick={() => openNewTab()} />
+          <Button icon={CommentAdd02Icon} label="New chat" onClick={() => openNewTab()} />
           <ActivityOptionsMenu />
         </PanelHeader>
 
@@ -1385,7 +1385,7 @@ function ChatSidebarActivity({ workspaceId }: { workspaceId: string }) {
               icons={[ITEM_TYPE_ICONS.chat, ITEM_TYPE_ICONS.markdown]}
               title="Nothing here yet"
               action={
-                <Button variant="secondary" icon={ChatAdd01Icon} onClick={() => openNewTab()}>
+                <Button variant="secondary" icon={CommentAdd02Icon} onClick={() => openNewTab()}>
                   New chat
                 </Button>
               }

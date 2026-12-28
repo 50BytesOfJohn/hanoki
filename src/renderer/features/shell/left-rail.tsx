@@ -1,11 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import {
-  Activity01Icon,
-  LibrariesIcon,
+  Clock01Icon,
+  Folder01Icon,
   MoreHorizontalIcon,
   Search01Icon,
-  Setting07Icon,
-  SidebarLeftIcon,
+  Settings03Icon,
+  LayoutAlignLeftIcon,
 } from "@hugeicons/core-free-icons";
 import { Button } from "@hanoki/ui/components/button";
 import { Island, Rail } from "@hanoki/ui/components/island";
@@ -54,7 +54,7 @@ export function LeftRail() {
     <Rail aria-label="Window">
       <Island>
         <Toggle
-          icon={SidebarLeftIcon}
+          icon={LayoutAlignLeftIcon}
           label={leftOpen ? "Hide sidebar" : "Show sidebar"}
           shortcut="mod+b"
           pressed={leftOpen}
@@ -69,13 +69,13 @@ export function LeftRail() {
       </Island>
       <Island>
         <Toggle
-          icon={LibrariesIcon}
+          icon={Folder01Icon}
           label="Library"
           pressed={leftOpen && viewMode === "tree"}
           onPressedChange={() => showView("tree")}
         />
         <Toggle
-          icon={Activity01Icon}
+          icon={Clock01Icon}
           label="Activity"
           pressed={leftOpen && viewMode === "activity"}
           onPressedChange={() => showView("activity")}
@@ -86,7 +86,7 @@ export function LeftRail() {
       <UpdateIsland />
       <Island>
         <Button
-          icon={Setting07Icon}
+          icon={Settings03Icon}
           label="Settings"
           shortcut="mod+,"
           onClick={() => openSettings()}

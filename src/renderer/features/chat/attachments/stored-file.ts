@@ -1,6 +1,6 @@
 import {
   Doc01Icon,
-  File01Icon,
+  FileEmpty02Icon,
   Image01Icon,
   Pdf01Icon,
   Ppt01Icon,
@@ -29,7 +29,7 @@ const ICONS: Record<string, IconSvgElement> = {
 };
 
 export function getFileIcon(mediaType: string): IconSvgElement {
-  return ICONS[mediaType] ?? (isImageAttachment({ mediaType }) ? Image01Icon : File01Icon);
+  return ICONS[mediaType] ?? (isImageAttachment({ mediaType }) ? Image01Icon : FileEmpty02Icon);
 }
 
 /** Opens the file in the system's app for it. */

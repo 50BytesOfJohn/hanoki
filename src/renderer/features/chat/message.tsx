@@ -32,12 +32,12 @@ import { listProvidersQueryOptions } from "@/queries/providers";
 
 import "streamdown/styles.css";
 import {
-  AiBrain01Icon,
+  BulbIcon,
   ArrowLeft01Icon,
   ArrowRight01Icon,
   Copy01Icon,
   Delete02Icon,
-  Edit01Icon,
+  PencilEdit01Icon,
   PinIcon,
   MoreHorizontalIcon,
   Refresh04Icon,
@@ -183,7 +183,7 @@ const ReasoningRow = React.memo(function ReasoningRow({
     <TraceCollapsible open={open ?? running} onOpenChange={setOpen}>
       <TraceCollapsibleTrigger>
         <TraceLine status={running ? "running" : undefined}>
-          <TraceIcon>{running ? <Spinner /> : <HugeiconsIcon icon={AiBrain01Icon} />}</TraceIcon>
+          <TraceIcon>{running ? <Spinner /> : <HugeiconsIcon icon={BulbIcon} />}</TraceIcon>
           <TraceTitle>{running ? "Thinking…" : "Thought"}</TraceTitle>
         </TraceLine>
       </TraceCollapsibleTrigger>
@@ -613,7 +613,7 @@ const AssistantMessageTools = React.memo(function AssistantMessageTools({
         />
         <HkButton
           size="s"
-          icon={Edit01Icon}
+          icon={PencilEdit01Icon}
           label="Edit"
           disabled={isInteractionLocked}
           onClick={() => startEditingMessage(message.id)}
@@ -773,7 +773,7 @@ const UserMessageTools = React.memo(function UserMessageTools({
       <MessageButtonGroup>
         <HkButton
           size="s"
-          icon={Edit01Icon}
+          icon={PencilEdit01Icon}
           label="Edit"
           disabled={isInteractionLocked}
           onClick={() => startEditingMessage(message.id)}

@@ -4,21 +4,19 @@ import {
   AlertCircleIcon,
   ArrowDown01Icon,
   ArrowUpRight01Icon,
-  ChatAdd01Icon,
+  CommentAdd02Icon,
   MessageAdd01Icon,
-  ComputerTerminal01Icon,
+  TerminalIcon,
   Database02Icon,
   Delete02Icon,
   DatabaseSearchIcon,
-  Edit02Icon,
-  File01Icon,
-  FileEditIcon,
-  FileScriptIcon,
+  PencilEdit01Icon,
+  FileEmpty02Icon,
+  StickyNote03Icon,
   Folder01Icon,
   Comment02Icon,
   FolderAddIcon,
-  FolderTransferIcon,
-  GlobalSearchIcon,
+  FolderMoveToIcon,
   Globe02Icon,
   ShieldBanIcon,
   SourceCodeIcon,
@@ -210,7 +208,11 @@ function WorkspaceItemLine({ item }: { item: unknown }) {
       <TraceIcon>
         <HugeiconsIcon
           icon={
-            kind === "folder" ? Folder01Icon : isItemType(kind) ? ITEM_TYPE_ICONS[kind] : File01Icon
+            kind === "folder"
+              ? Folder01Icon
+              : isItemType(kind)
+                ? ITEM_TYPE_ICONS[kind]
+                : FileEmpty02Icon
           }
         />
       </TraceIcon>
@@ -512,7 +514,7 @@ function describeExitCode(output: unknown): string | null {
 
 const TOOL_CONFIGS: Record<string, ToolMarkerConfig> = {
   webSearch: {
-    icon: GlobalSearchIcon,
+    icon: Globe02Icon,
     pendingLabel: (input) => {
       const query = getStringField(input, "query");
       return query ? `Searching the web for “${query}”…` : "Searching the web…";
@@ -527,7 +529,7 @@ const TOOL_CONFIGS: Record<string, ToolMarkerConfig> = {
     Details: GenericToolDetails,
   },
   readAttachment: {
-    icon: File01Icon,
+    icon: FileEmpty02Icon,
     pendingLabel: (input) =>
       getStringField(input, "search")
         ? `Searching a file for “${getStringField(input, "search")}”…`
@@ -555,7 +557,7 @@ const TOOL_CONFIGS: Record<string, ToolMarkerConfig> = {
     Details: GenericToolDetails,
   },
   terminalRun: {
-    icon: ComputerTerminal01Icon,
+    icon: TerminalIcon,
     pendingLabel: (input) => {
       const command = getStringField(input, "command");
       return command ? `Running ${command}…` : "Running a command…";
@@ -569,7 +571,7 @@ const TOOL_CONFIGS: Record<string, ToolMarkerConfig> = {
     Details: TerminalRunDetails,
   },
   terminalReadFile: {
-    icon: File01Icon,
+    icon: FileEmpty02Icon,
     pendingLabel: (input) => {
       const filePath = shortenPath(getStringField(input, "path"));
       const search = getStringField(input, "search");
@@ -586,7 +588,7 @@ const TOOL_CONFIGS: Record<string, ToolMarkerConfig> = {
     Details: TerminalReadFileDetails,
   },
   terminalWriteFile: {
-    icon: FileEditIcon,
+    icon: PencilEdit01Icon,
     pendingLabel: (input) => {
       const filePath = shortenPath(getStringField(input, "path"));
       return filePath ? `Writing ${filePath}…` : "Writing a file…";
@@ -651,7 +653,7 @@ const TOOL_CONFIGS: Record<string, ToolMarkerConfig> = {
     Details: GenericToolDetails,
   },
   hanokiReadNote: {
-    icon: FileScriptIcon,
+    icon: StickyNote03Icon,
     pendingLabel: () => "Reading a note…",
     doneLabel: (_input, output) => {
       const title = getStringField(output, "title");
@@ -701,7 +703,7 @@ const TOOL_CONFIGS: Record<string, ToolMarkerConfig> = {
     Details: GenericToolDetails,
   },
   hanokiCreateChat: {
-    icon: ChatAdd01Icon,
+    icon: CommentAdd02Icon,
     pendingLabel: (input) => {
       const title = getStringField(input, "title");
       return title ? `Creating chat “${title}”…` : "Creating a Hanoki chat…";
@@ -724,7 +726,7 @@ const TOOL_CONFIGS: Record<string, ToolMarkerConfig> = {
     Details: GenericToolDetails,
   },
   hanokiCreateMarkdown: {
-    icon: FileScriptIcon,
+    icon: StickyNote03Icon,
     pendingLabel: (input) => {
       const title = getStringField(input, "title");
       return title ? `Creating note “${title}”…` : "Creating a Hanoki note…";
@@ -737,7 +739,7 @@ const TOOL_CONFIGS: Record<string, ToolMarkerConfig> = {
     Details: GenericToolDetails,
   },
   hanokiMoveItems: {
-    icon: FolderTransferIcon,
+    icon: FolderMoveToIcon,
     pendingLabel: (input) => {
       const count = getArrayLength(input, "items");
       return count > 0
@@ -752,7 +754,7 @@ const TOOL_CONFIGS: Record<string, ToolMarkerConfig> = {
     Details: GenericToolDetails,
   },
   hanokiRenameItem: {
-    icon: Edit02Icon,
+    icon: PencilEdit01Icon,
     pendingLabel: (input) => {
       const name = getStringField(input, "newName");
       return name ? `Renaming to “${name}”…` : "Renaming Hanoki item…";
@@ -774,7 +776,7 @@ const TOOL_CONFIGS: Record<string, ToolMarkerConfig> = {
     Details: GenericToolDetails,
   },
   hanokiEditNote: {
-    icon: FileEditIcon,
+    icon: PencilEdit01Icon,
     pendingLabel: () => "Editing a note…",
     doneLabel: (_input, output) => {
       const title = getStringField(output, "title");
@@ -801,7 +803,7 @@ const TOOL_CONFIGS: Record<string, ToolMarkerConfig> = {
     Details: GenericToolDetails,
   },
   hanokiCreateTerminal: {
-    icon: ComputerTerminal01Icon,
+    icon: TerminalIcon,
     pendingLabel: (input) => {
       const title = getStringField(input, "title");
       return title ? `Creating terminal “${title}”…` : "Creating a Hanoki terminal…";
@@ -814,14 +816,14 @@ const TOOL_CONFIGS: Record<string, ToolMarkerConfig> = {
     Details: GenericToolDetails,
   },
   hanokiTerminalGet: {
-    icon: ComputerTerminal01Icon,
+    icon: TerminalIcon,
     pendingLabel: () => "Reading terminal output…",
     doneLabel: () => "Read terminal output",
     errorLabel: "Reading terminal output failed",
     Details: TerminalRunDetails,
   },
   hanokiTerminalRun: {
-    icon: ComputerTerminal01Icon,
+    icon: TerminalIcon,
     pendingLabel: (input) => {
       const command = getStringField(input, "command");
       return command ? `Running ${command} in terminal…` : "Running a terminal command…";
@@ -835,14 +837,14 @@ const TOOL_CONFIGS: Record<string, ToolMarkerConfig> = {
     Details: TerminalRunDetails,
   },
   hanokiTerminalWrite: {
-    icon: ComputerTerminal01Icon,
+    icon: TerminalIcon,
     pendingLabel: () => "Writing to terminal…",
     doneLabel: () => "Wrote to terminal",
     errorLabel: "Writing to the terminal failed",
     Details: TerminalRunDetails,
   },
   hanokiTerminalInterrupt: {
-    icon: ComputerTerminal01Icon,
+    icon: TerminalIcon,
     pendingLabel: () => "Interrupting terminal…",
     doneLabel: () => "Interrupted terminal",
     errorLabel: "Interrupting the terminal failed",
