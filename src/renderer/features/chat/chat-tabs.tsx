@@ -1,7 +1,6 @@
 import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
-import { DndContext, PointerSensor, closestCenter, useSensor, useSensors } from "@dnd-kit/core";
-import type { DragEndEvent } from "@dnd-kit/core";
+import { useDroppable } from "@dnd-kit/core";
 import { PencilEdit02Icon } from "@hugeicons/core-free-icons";
 import {
   SortableContext,
@@ -18,8 +17,10 @@ import {
   MenuSeparator,
 } from "@hanoki/ui/components/menu";
 import { WindowTab } from "@hanoki/ui/components/window-tab";
+import { cn } from "cn";
 
 import { ChatActivityIndicator } from "./chat-activity-indicator";
+import { TAB_STRIP_ID, type LayoutDropData, type StripOrientation } from "./tab-drag";
 import { getItemQueryOptions } from "@/queries/items";
 import { globalChatSettingsQueryOptions } from "@/queries/settings";
 import { useChatStatus } from "@/stores/chat-store";
@@ -49,35 +50,27 @@ export function useChatTabsPosition(): ChatTabsPosition | null {
   return isPending ? null : (data?.tabsPosition ?? "top");
 }
 
-function useTabStrip() {
+function useTabStrip(orientation: StripOrientation) {
   const tabs = useWorkspaceStore((s) => s.tabs);
   const activeTabId = useWorkspaceStore((s) => s.activeTabId);
-  const moveTab = useWorkspaceStore((s) => s.moveTab);
-
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }));
-
-  const handleDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event;
-    if (!over || active.id === over.id) {
-      return;
-    }
-    const toIndex = tabs.findIndex((tab) => tab.id === over.id);
-    if (toIndex !== -1) {
-      moveTab(String(active.id), toIndex);
-    }
-  };
-
-  return { tabs, activeTabId, sensors, handleDragEnd };
+  const tabIds = React.useMemo(() => tabs.map((tab) => tab.id), [tabs]);
+  // Only a pane pulled out of a split lands on the strip itself; tabs land among the tabs.
+  const { setNodeRef, isOver } = useDroppable({
+    id: TAB_STRIP_ID,
+    data: { type: "strip", orientation } satisfies LayoutDropData,
+  });
+  return { tabs, tabIds, activeTabId, stripRef: setNodeRef, isPaneOver: isOver };
 }
 
 /* ── Horizontal strip (the top bar) ── */
 
 export function ChatTabsBar() {
-  const { tabs, activeTabId, sensors, handleDragEnd } = useTabStrip();
+  const { tabs, tabIds, activeTabId, stripRef, isPaneOver } = useTabStrip("horizontal");
   const openTab = useWorkspaceStore((s) => s.openTab);
 
   return (
     <div
+      ref={stripRef}
       onDragOver={(event) => {
         if (event.dataTransfer.types.includes(CHAT_DRAG_FORMAT)) {
           event.preventDefault();
@@ -89,52 +82,23 @@ export function ChatTabsBar() {
         event.preventDefault();
         for (const item of readDraggedItems(event)) openTab({ type: item.type, itemId: item.id });
       }}
-      className="flex h-full min-w-0 flex-1 items-center"
+      className={cn(
+        "flex h-full min-w-0 flex-1 items-center rounded-lg",
+        isPaneOver && "bg-hk-active",
+      )}
     >
-      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-        <SortableContext items={tabs.map((tab) => tab.id)} strategy={horizontalListSortingStrategy}>
-          <div
-            role="tablist"
-            aria-label="Open items"
-            aria-orientation="horizontal"
-            className="flex h-full min-w-0 items-center gap-0.5 overflow-x-auto [scrollbar-width:none]"
-          >
-            {tabs.map((tab, index) => (
-              <ChatTabItem
-                key={tab.id}
-                tab={tab}
-                orientation="horizontal"
-                isActive={activeTabId === tab.id}
-                index={index}
-                tabCount={tabs.length}
-              />
-            ))}
-          </div>
-        </SortableContext>
-      </DndContext>
-    </div>
-  );
-}
-
-/* ── Vertical list (tabs in the sidebar) ── */
-
-export function ChatTabsSidebarList() {
-  const { tabs, activeTabId, sensors, handleDragEnd } = useTabStrip();
-
-  return (
-    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-      <SortableContext items={tabs.map((tab) => tab.id)} strategy={verticalListSortingStrategy}>
+      <SortableContext items={tabIds} strategy={horizontalListSortingStrategy}>
         <div
           role="tablist"
           aria-label="Open items"
-          aria-orientation="vertical"
-          className="flex flex-col gap-0.5 px-1.5"
+          aria-orientation="horizontal"
+          className="flex h-full min-w-0 items-center gap-0.5 overflow-x-auto [scrollbar-width:none]"
         >
           {tabs.map((tab, index) => (
             <ChatTabItem
               key={tab.id}
               tab={tab}
-              orientation="vertical"
+              orientation="horizontal"
               isActive={activeTabId === tab.id}
               index={index}
               tabCount={tabs.length}
@@ -142,11 +106,81 @@ export function ChatTabsSidebarList() {
           ))}
         </div>
       </SortableContext>
-    </DndContext>
+    </div>
+  );
+}
+
+/* ── Vertical list (tabs in the sidebar) ── */
+
+export function ChatTabsSidebarList() {
+  const { tabs, tabIds, activeTabId, stripRef, isPaneOver } = useTabStrip("vertical");
+
+  return (
+    <SortableContext items={tabIds} strategy={verticalListSortingStrategy}>
+      <div
+        ref={stripRef}
+        role="tablist"
+        aria-label="Open items"
+        aria-orientation="vertical"
+        className={cn("flex flex-col gap-0.5 rounded-lg px-1.5", isPaneOver && "bg-hk-active")}
+      >
+        {tabs.map((tab, index) => (
+          <ChatTabItem
+            key={tab.id}
+            tab={tab}
+            orientation="vertical"
+            isActive={activeTabId === tab.id}
+            index={index}
+            tabCount={tabs.length}
+          />
+        ))}
+      </div>
+    </SortableContext>
   );
 }
 
 /* ── Tab item ── */
+
+/** What a tab shows, in the strip and under the pointer while it is dragged. */
+function useTabFace(tab: Tab) {
+  const focusedPane = getFocusedPane(tab);
+  // While a chat writes, its tab shows the working marker in place of its icon.
+  const status = useChatStatus(focusedPane.itemType === "chat" ? focusedPane.itemId : "");
+  const isWriting = status === "streaming" || status === "submitted";
+  const isNewTab = focusedPane.itemType === "new";
+  const { data: item } = useQuery(getItemQueryOptions(isNewTab ? null : focusedPane.itemId));
+  const title = isNewTab ? "New tab" : (item?.title ?? "");
+  return {
+    title,
+    paneCount: getPanes(tab.layout).length,
+    icon: focusedPane.itemType === "new" ? PencilEdit02Icon : ITEM_TYPE_ICONS[focusedPane.itemType],
+    lead: isWriting ? <ChatActivityIndicator className="text-hk-muted" /> : undefined,
+    preview: tab.preview,
+  };
+}
+
+function TabTitle({ title, paneCount }: { title: string; paneCount: number }) {
+  return (
+    <>
+      {title}
+      {paneCount > 1 ? (
+        <span className="ms-1.5 text-hk-muted tabular-nums">{paneCount}</span>
+      ) : null}
+    </>
+  );
+}
+
+/** The copy that follows the pointer. It sits above the window, so the strip can't cut it off. */
+export function DraggedTab({ tab }: { tab: Tab }) {
+  const { title, paneCount, ...face } = useTabFace(tab);
+  return (
+    <div data-hk-scope="" data-hk-theme="dark" data-hk-density="compact">
+      <WindowTab {...face} drag="lifted">
+        <TabTitle title={title} paneCount={paneCount} />
+      </WindowTab>
+    </div>
+  );
+}
 
 // Memoized so switching tabs re-renders the two tabs involved, not the whole strip.
 const ChatTabItem = React.memo(function ChatTabItem({
@@ -164,18 +198,12 @@ const ChatTabItem = React.memo(function ChatTabItem({
 }) {
   const store = useWorkspaceStore.getState;
   const hasClosedTabs = useWorkspaceStore((s) => s.closedTabs.length > 0);
-  const focusedPane = getFocusedPane(tab);
-  // While a chat writes, its tab shows the working marker in place of its icon.
-  const status = useChatStatus(focusedPane.itemType === "chat" ? focusedPane.itemId : "");
-  const isWriting = status === "streaming" || status === "submitted";
-  const paneCount = getPanes(tab.layout).length;
-  const isNewTab = focusedPane.itemType === "new";
-  const { data: item } = useQuery(getItemQueryOptions(isNewTab ? null : focusedPane.itemId));
-  const title = isNewTab ? "New tab" : (item?.title ?? "");
+  const { title, paneCount, ...face } = useTabFace(tab);
   const onClose = () => store().closeTab(tab.id);
 
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: tab.id,
+    data: { type: "tab", tabId: tab.id, orientation } satisfies LayoutDropData,
   });
 
   const elementRef = React.useRef<HTMLDivElement | null>(null);
@@ -200,6 +228,10 @@ const ChatTabItem = React.memo(function ChatTabItem({
       onAction={(action) => {
         const state = store();
         if (action === "keep") state.keepTab(tab.id);
+        if (action === "beside") {
+          const active = state.tabs.find((candidate) => candidate.id === state.activeTabId);
+          if (active) state.mergeTab(tab.id, active.id, active.focusedPaneId, "right");
+        }
         if (action === "close") onClose();
         if (action === "close-others") state.closeOtherTabs(tab.id);
         if (action === "close-left") state.closeTabsToLeft(tab.id);
@@ -218,18 +250,13 @@ const ChatTabItem = React.memo(function ChatTabItem({
             data-window-no-drag
             tabIndex={0}
             active={isActive}
-            icon={
-              focusedPane.itemType === "new"
-                ? PencilEdit02Icon
-                : ITEM_TYPE_ICONS[focusedPane.itemType]
-            }
-            lead={isWriting ? <ChatActivityIndicator className="text-hk-muted" /> : undefined}
-            preview={tab.preview}
+            {...face}
+            drag={isDragging ? "slot" : undefined}
             vertical={orientation === "vertical"}
             closeLabel={`Close ${title}`}
             onClose={onClose}
             title={tab.preview ? `${title} (preview: double-click to keep open)` : title}
-            style={{ transform: CSS.Transform.toString(transform), transition }}
+            style={{ transform: CSS.Translate.toString(transform), transition }}
             onClick={() => store().selectTab(tab.id)}
             onDoubleClick={() => store().keepTab(tab.id)}
             onAuxClick={(event) => {
@@ -244,17 +271,17 @@ const ChatTabItem = React.memo(function ChatTabItem({
                 store().selectTab(tab.id);
               }
             }}
-            className={isDragging ? "z-10 opacity-80" : undefined}
           />
         }
       >
-        {title}
-        {paneCount > 1 ? (
-          <span className="ms-1.5 text-hk-muted tabular-nums">{paneCount}</span>
-        ) : null}
+        <TabTitle title={title} paneCount={paneCount} />
       </MenuContextTrigger>
       <MenuContent>
         {tab.preview ? <MenuItem value="keep">Keep open</MenuItem> : null}
+        {/* The same as dragging the tab onto the page, without the drag. */}
+        <MenuItem value="beside" disabled={isActive}>
+          Open beside current tab
+        </MenuItem>
         <MenuItem value="close" shortcut="mod+w">
           Close
         </MenuItem>

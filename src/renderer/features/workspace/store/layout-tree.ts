@@ -135,7 +135,7 @@ function normalizedSizes(length: number, sizes?: readonly number[]): number[] {
 
 function splitAround(
   target: ItemLayoutNode,
-  inserted: ItemPaneState,
+  inserted: ItemLayoutNode,
   direction: SplitDirection,
 ): ItemSplitState {
   const orientation = direction === "left" || direction === "right" ? "horizontal" : "vertical";
@@ -152,7 +152,7 @@ function splitAround(
 export function insertPane(
   node: ItemLayoutNode,
   targetPaneId: string,
-  inserted: ItemPaneState,
+  inserted: ItemLayoutNode,
   direction: SplitDirection,
 ): ItemLayoutNode {
   if (node.type === "pane") {

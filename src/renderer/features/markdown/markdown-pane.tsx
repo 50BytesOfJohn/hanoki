@@ -26,7 +26,7 @@ import { NOTE_EXTENSIONS } from "./note-extensions";
 import { getNoteMarkdown, setNoteMarkdown } from "./note-markdown";
 import { NoteStatusSlot } from "./note-status";
 import { setWikilinkEditorContext, WikilinkEditor } from "./wikilink-ui";
-import { useWorkspaceStore } from "@/features/workspace/store";
+import { mayTakeFocus, useWorkspaceStore } from "@/features/workspace/store";
 import { getItemQueryOptions } from "@/queries/items";
 import { queryKeys } from "@/queries/keys";
 import { sumiSettingsQueryOptions } from "@/queries/settings";
@@ -193,7 +193,7 @@ export function MarkdownPane({ itemId, paneId }: { itemId: string; paneId: strin
       <div className="min-h-0 flex-1 overflow-auto">
         {mode === "source" ? (
           <textarea
-            autoFocus
+            autoFocus={mayTakeFocus(itemId)}
             aria-label="Markdown source"
             spellCheck
             value={markdown}
@@ -282,8 +282,8 @@ export function MarkdownEditor({
   React.useEffect(() => {
     if (!editor) return;
     editor.setEditable(editable, false);
-    if (editable) editor.commands.focus("end");
-  }, [editable, editor]);
+    if (editable && mayTakeFocus(itemId)) editor.commands.focus("end");
+  }, [editable, editor, itemId]);
 
   React.useEffect(() => {
     if (!editor) return;

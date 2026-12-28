@@ -132,6 +132,69 @@ describe("keeping a preview tab", () => {
   });
 });
 
+describe("moving between tabs and splits", () => {
+  const paneItems = (itemId: string) => getPanes(tabOf(itemId).layout).map((pane) => pane.itemId);
+  beforeEach(() => {
+    for (const itemId of ["a", "b", "c"]) state().openTab({ type: "chat", itemId });
+  });
+
+  it("moves a tab beside the open item, focuses it and removes its tab", () => {
+    const target = tabOf("c");
+    state().mergeTab(tabOf("a").id, target.id, target.focusedPaneId, "left");
+
+    expect(state().tabs).toHaveLength(2);
+    expect(paneItems("c")).toEqual(["a", "c"]);
+    expect(activeItem()).toBe("a");
+    expect(state().currentChatId).toBe("a");
+    expect(state().tabHistory).not.toContain("a");
+    expect(state().closedTabs).toEqual([]);
+  });
+
+  it("keeps the pane, so an unsent new tab keeps its text", () => {
+    state().openNewTab();
+    const pane = getFocusedPane(state().tabs.find((tab) => tab.id === state().activeTabId)!);
+    const target = tabOf("a");
+    state().mergeTab(tabOf(pane.itemId).id, target.id, target.focusedPaneId, "right");
+
+    expect(getPanes(tabOf("a").layout)[1]).toEqual(pane);
+  });
+
+  it("moves a split whole, without showing an item twice", () => {
+    const source = tabOf("a");
+    state().splitPane(source.id, source.focusedPaneId, "x", "chat", "right");
+    state().splitPane(source.id, source.focusedPaneId, "c", "chat", "right");
+    const target = state().tabs.at(-1)!;
+    state().mergeTab(source.id, target.id, target.focusedPaneId, "bottom");
+
+    expect(
+      getPanes(state().tabs.at(-1)!.layout)
+        .map((pane) => pane.itemId)
+        .sort(),
+    ).toEqual(["a", "c", "x"]);
+  });
+
+  it("does not merge a tab into itself", () => {
+    const tab = tabOf("a");
+    state().mergeTab(tab.id, tab.id, tab.focusedPaneId, "right");
+    expect(openItems()).toEqual(["a", "b", "c"]);
+  });
+
+  it("moves a pane into a tab of its own, next to the split it left", () => {
+    const tab = tabOf("a");
+    state().splitPane(tab.id, tab.focusedPaneId, "x", "chat", "right");
+    state().detachPane(tab.id, getFocusedPane(tabOf("x")).id);
+
+    expect(openItems()).toEqual(["a", "x", "b", "c"]);
+    expect(activeItem()).toBe("x");
+  });
+
+  it("leaves a pane that is alone in its tab", () => {
+    const tab = tabOf("a");
+    state().detachPane(tab.id, tab.focusedPaneId);
+    expect(openItems()).toEqual(["a", "b", "c"]);
+  });
+});
+
 describe("tab placement", () => {
   it("inserts next to the active tab by default", () => {
     state().openTab({ type: "chat", itemId: "a" });

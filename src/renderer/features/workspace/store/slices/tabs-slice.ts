@@ -365,6 +365,47 @@ export const createTabsSlice: WorkspaceSliceCreator<TabsSlice> = (set) => ({
     });
   },
 
+  mergeTab: (sourceTabId, targetTabId, targetPaneId, direction) => {
+    set((state) => {
+      const source = state.tabs.find((tab) => tab.id === sourceTabId);
+      const target = state.tabs.find((tab) => tab.id === targetTabId);
+      if (!source || !target || source === target || !findPane(target.layout, targetPaneId)) return;
+
+      // A tab can't show an item twice: what the target already has stays where it is.
+      const focusedItemId = getFocusedPane(source).itemId;
+      const shown = new Set(getPanes(target.layout).map((pane) => pane.itemId));
+      const moving = removeItems(source.layout, shown);
+      if (moving) target.layout = insertPane(target.layout, targetPaneId, moving, direction);
+      const focused =
+        findPaneByItemId(target.layout, focusedItemId) ?? findPane(target.layout, targetPaneId);
+      if (focused) target.focusedPaneId = focused.id;
+      delete target.preview;
+      activateTab(state, target);
+      // Not remembered as closed: its items are still open.
+      dropTabs(state, [sourceTabId], { remember: false });
+    });
+  },
+
+  detachPane: (tabId, paneId) => {
+    set((state) => {
+      const index = state.tabs.findIndex((candidate) => candidate.id === tabId);
+      const tab = state.tabs[index];
+      const pane = tab ? findPane(tab.layout, paneId) : null;
+      const rest = pane ? removePane(tab.layout, paneId) : null;
+      if (!pane || !rest) return;
+      tab.layout = rest;
+      if (!findPane(rest, tab.focusedPaneId)) tab.focusedPaneId = getPanes(rest)[0].id;
+      const detached: Tab = {
+        id: crypto.randomUUID(),
+        type: "item",
+        layout: pane,
+        focusedPaneId: pane.id,
+      };
+      state.tabs.splice(index + 1, 0, detached);
+      activateTab(state, detached);
+    });
+  },
+
   closePane: (tabId, paneId) => {
     set((state) => {
       const tab = state.tabs.find((candidate) => candidate.id === tabId);

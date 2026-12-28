@@ -14,6 +14,8 @@ type WindowTabProps = ComponentProps<"div"> & {
   preview?: boolean;
   // A tab in the sidebar's list instead of the top bar: full width.
   vertical?: boolean;
+  // Being dragged: the slot it leaves in the strip, and the copy under the pointer.
+  drag?: "slot" | "lifted";
   icon?: IconSvgElement;
   // Shown before the title instead of the icon, such as a “writing” marker.
   lead?: ReactNode;
@@ -25,6 +27,7 @@ function WindowTab({
   active,
   preview,
   vertical,
+  drag,
   icon,
   lead,
   closeLabel = "Close tab",
@@ -39,11 +42,15 @@ function WindowTab({
       data-active={active || undefined}
       data-preview={preview || undefined}
       data-vertical={vertical || undefined}
+      data-drag={drag}
       className={cn(
         "group/tab relative flex h-6.5 min-w-28 max-w-45 shrink basis-45 items-center gap-1.75 rounded-lg ps-2.25 pe-0.5 text-hk-list whitespace-nowrap text-hk-muted select-none",
         "outline-0 -outline-offset-2 outline-hk-ring focus-visible:outline-2",
         "hover:bg-hk-hover hover:text-hk-soft data-active:bg-hk-active data-active:text-hk-ink",
-        "data-preview:italic data-vertical:max-w-none data-vertical:basis-auto",
+        // Bracketed: in the app, shadcn's stylesheet turns data-vertical: into an orientation check.
+        "data-preview:italic data-[vertical]:max-w-none data-[vertical]:basis-auto",
+        "data-[drag=slot]:bg-hk-hover data-[drag=slot]:outline-0 data-[drag=slot]:*:invisible",
+        "data-[drag=lifted]:w-full data-[drag=lifted]:min-w-0 data-[drag=lifted]:max-w-none data-[drag=lifted]:cursor-grabbing data-[drag=lifted]:bg-hk-pop data-[drag=lifted]:text-hk-ink data-[drag=lifted]:shadow-hk-pop",
         className,
       )}
       {...props}

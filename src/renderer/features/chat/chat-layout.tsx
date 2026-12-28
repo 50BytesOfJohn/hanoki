@@ -5,12 +5,10 @@ import {
   DragOverlay,
   KeyboardSensor,
   PointerSensor,
-  pointerWithin,
   useDraggable,
   useSensor,
   useSensors,
   type DragEndEvent,
-  type DragStartEvent,
 } from "@dnd-kit/core";
 import type { IconSvgElement } from "@hugeicons/react";
 import {
@@ -64,7 +62,13 @@ import {
   HOME_NEW_TAB_ID,
   type PaneDropPosition,
 } from "@/features/workspace/store/layout-tree";
-import { CHAT_DRAG_FORMAT } from "./chat-tabs";
+import { CHAT_DRAG_FORMAT, DraggedTab } from "./chat-tabs";
+import {
+  layoutCollision,
+  placeDragged,
+  type LayoutDragData,
+  type LayoutDropData,
+} from "./tab-drag";
 import { PaneDropOverlay, type PaneDropIntent } from "./chat-pane-drop-overlay";
 import { NewTabPage } from "../new-tab/new-tab-page";
 import { ChatPaneProvider } from "./chat-pane-context";
@@ -115,6 +119,8 @@ function readChatDrag(event: DragEvent): NativeChatDrag | null {
   return item ? { kind: "item", itemId: item.id, itemType: item.type } : { kind: "unsupported" };
 }
 
+const OVERLAY_MODIFIERS = [placeDragged];
+
 export function ChatLayout() {
   return <ChatLayoutFrame />;
 }
@@ -122,14 +128,13 @@ export function ChatLayout() {
 function ChatLayoutFrame() {
   const tabs = useWorkspaceStore((state) => state.tabs);
   const activeTabId = useWorkspaceStore((state) => state.activeTabId);
-  const movePane = useWorkspaceStore((state) => state.movePane);
   const isHydrated = useIsWorkspaceHydrated();
   // Defer mounting inactive persisted tabs until the user visits them; once visited,
   // they stay mounted so switching back is instant.
   const [visitedTabIds, setVisitedTabIds] = React.useState<ReadonlySet<string>>(() =>
     activeTabId ? new Set([activeTabId]) : new Set(),
   );
-  const [draggedPaneId, setDraggedPaneId] = React.useState<string | null>(null);
+  const [drag, setDrag] = React.useState<LayoutDragData | null>(null);
   const [nativeDrag, setNativeDrag] = React.useState<NativeChatDrag | null>(null);
 
   React.useEffect(() => {
@@ -183,26 +188,37 @@ function ChatLayoutFrame() {
     };
   }, []);
 
-  const finishPaneDrag = React.useCallback(
-    (event: DragEndEvent) => {
-      const sourcePaneId = String(event.active.id).replace(/^pane:/, "");
-      const target = event.over ? parseDropId(String(event.over.id)) : null;
-      setDraggedPaneId(null);
-      if (!activeTabId || !target || target.paneId === sourcePaneId) return;
-      movePane(activeTabId, sourcePaneId, target.paneId, target.position);
-    },
-    [activeTabId, movePane],
-  );
+  const finishDrag = (event: DragEndEvent) => {
+    const source = event.active.data.current as LayoutDragData;
+    const target = event.over?.data.current as LayoutDropData | undefined;
+    setDrag(null);
+    if (!activeTabId || !target) return;
+    const store = useWorkspaceStore.getState();
+
+    if (source.type === "tab") {
+      if (target.type === "tab") {
+        const toIndex = store.tabs.findIndex((tab) => tab.id === target.tabId);
+        if (toIndex !== -1) store.moveTab(source.tabId, toIndex);
+      } else if (target.type === "zone" && target.position !== "center") {
+        store.mergeTab(source.tabId, activeTabId, target.paneId, target.position);
+      }
+      return;
+    }
+    if (target.type === "strip") store.detachPane(activeTabId, source.paneId);
+    if (target.type === "zone" && target.paneId !== source.paneId) {
+      store.movePane(activeTabId, source.paneId, target.paneId, target.position);
+    }
+  };
+  const draggedTab =
+    drag?.type === "tab" ? tabs.find((candidate) => candidate.id === drag.tabId) : undefined;
 
   return (
     <DndContext
       sensors={sensors}
-      collisionDetection={pointerWithin}
-      onDragStart={(event: DragStartEvent) => {
-        setDraggedPaneId(String(event.active.id).replace(/^pane:/, ""));
-      }}
-      onDragCancel={() => setDraggedPaneId(null)}
-      onDragEnd={finishPaneDrag}
+      collisionDetection={layoutCollision}
+      onDragStart={(event) => setDrag(event.active.data.current as LayoutDragData)}
+      onDragCancel={() => setDrag(null)}
+      onDragEnd={finishDrag}
     >
       <AppShell leftSidebar={<ChatSidebarTree />}>
         <ChatViewHotkeys />
@@ -218,7 +234,7 @@ function ChatLayoutFrame() {
                   key={tab.id}
                   tab={tab}
                   isActive={isActive}
-                  draggedPaneId={isActive ? draggedPaneId : null}
+                  drag={isActive ? drag : null}
                   nativeDrag={isActive ? nativeDrag : null}
                 />
               );
@@ -228,9 +244,11 @@ function ChatLayoutFrame() {
           <HomePage drag={nativeDrag} />
         ) : null}
       </AppShell>
-      <DragOverlay dropAnimation={null}>
-        {draggedPaneId ? (
-          <div className="flex cursor-grabbing items-center gap-2 rounded-lg bg-surface-secondary/90 px-2.5 py-1.5 text-[11px] font-medium shadow-2xl ring-1 ring-border backdrop-blur-md">
+      <DragOverlay dropAnimation={null} modifiers={OVERLAY_MODIFIERS}>
+        {draggedTab ? (
+          <DraggedTab tab={draggedTab} />
+        ) : drag?.type === "pane" ? (
+          <div className="flex w-fit cursor-grabbing items-center gap-2 whitespace-nowrap rounded-lg bg-surface-secondary/90 px-2.5 py-1.5 text-[11px] font-medium shadow-2xl ring-1 ring-border backdrop-blur-md">
             <span className="grid h-3.5 w-4.5 grid-cols-2 gap-[2px]">
               <span className="rounded-[1.5px] bg-focus" />
               <span className="rounded-[1.5px] bg-foreground/20" />
@@ -278,12 +296,12 @@ function HomePage({ drag }: { drag: NativeChatDrag | null }) {
 const TabPanel = React.memo(function TabPanel({
   tab,
   isActive,
-  draggedPaneId,
+  drag,
   nativeDrag,
 }: {
   tab: TabStateItem;
   isActive: boolean;
-  draggedPaneId: string | null;
+  drag: LayoutDragData | null;
   nativeDrag: NativeChatDrag | null;
 }) {
   return (
@@ -291,7 +309,7 @@ const TabPanel = React.memo(function TabPanel({
       aria-hidden={!isActive}
       className={cn("h-full min-h-0 w-full min-w-0", !isActive && "hidden")}
     >
-      <PaneTree tab={tab} node={tab.layout} draggedPaneId={draggedPaneId} nativeDrag={nativeDrag} />
+      <PaneTree tab={tab} node={tab.layout} drag={drag} nativeDrag={nativeDrag} />
     </div>
   );
 });
@@ -299,17 +317,17 @@ const TabPanel = React.memo(function TabPanel({
 function PaneTree({
   tab,
   node,
-  draggedPaneId,
+  drag,
   nativeDrag,
 }: {
   tab: TabStateItem;
   node: ItemLayoutNode;
-  draggedPaneId: string | null;
+  drag: LayoutDragData | null;
   nativeDrag: NativeChatDrag | null;
 }) {
   const resizeSplit = useWorkspaceStore((state) => state.resizeSplit);
   if (node.type === "pane") {
-    return <ItemPane tab={tab} pane={node} draggedPaneId={draggedPaneId} nativeDrag={nativeDrag} />;
+    return <ItemPane tab={tab} pane={node} drag={drag} nativeDrag={nativeDrag} />;
   }
 
   const defaultLayout = Object.fromEntries(
@@ -335,12 +353,7 @@ function PaneTree({
             <ResizableHandle className="group/resize w-1.5! shrink-0 cursor-col-resize bg-transparent after:w-3 before:absolute before:inset-y-1.5 before:left-1/2 before:w-px before:-translate-x-1/2 before:bg-separator before:transition-colors hover:before:bg-focus active:before:bg-focus aria-[orientation=horizontal]:h-1.5! aria-[orientation=horizontal]:cursor-row-resize aria-[orientation=horizontal]:after:h-3 aria-[orientation=horizontal]:before:inset-x-1.5 aria-[orientation=horizontal]:before:inset-y-auto aria-[orientation=horizontal]:before:top-1/2 aria-[orientation=horizontal]:before:h-px aria-[orientation=horizontal]:before:w-auto aria-[orientation=horizontal]:before:-translate-y-1/2 aria-[orientation=horizontal]:before:translate-x-0" />
           ) : null}
           <ResizablePanel id={child.id} defaultSize={`${node.sizes[index] ?? 50}%`} minSize="280px">
-            <PaneTree
-              tab={tab}
-              node={child}
-              draggedPaneId={draggedPaneId}
-              nativeDrag={nativeDrag}
-            />
+            <PaneTree tab={tab} node={child} drag={drag} nativeDrag={nativeDrag} />
           </ResizablePanel>
         </React.Fragment>
       ))}
@@ -351,30 +364,23 @@ function PaneTree({
 function ItemPane({
   tab,
   pane,
-  draggedPaneId,
+  drag,
   nativeDrag,
 }: {
   tab: TabStateItem;
   pane: ItemPaneState;
-  draggedPaneId: string | null;
+  drag: LayoutDragData | null;
   nativeDrag: NativeChatDrag | null;
 }) {
   const focusPane = useWorkspaceStore((state) => state.focusPane);
   const splitPane = useWorkspaceStore((state) => state.splitPane);
   const openItemInFocusedPane = useWorkspaceStore((state) => state.openItemInFocusedPane);
-  const {
-    attributes,
-    listeners,
-    setNodeRef: setDragHandleRef,
-    isDragging,
-  } = useDraggable({
-    id: `pane:${pane.id}`,
-    data: { type: "pane", paneId: pane.id },
-  });
   const isFocused = tab.focusedPaneId === pane.id;
   const dropIntent = React.useMemo<PaneDropIntent | null>(() => {
     // A pane is never its own drop target.
-    if (draggedPaneId !== null) return draggedPaneId === pane.id ? null : "pane";
+    if (drag?.type === "pane") return drag.paneId === pane.id ? null : "pane";
+    // Nor is a tab dropped into itself.
+    if (drag?.type === "tab") return drag.tabId === tab.id ? null : "tab";
     if (!nativeDrag) return null;
     if (nativeDrag.kind === "unsupported") return "unsupported";
     // A tab can't hold the same chat twice — `splitPane` would just refocus the existing pane,
@@ -382,7 +388,7 @@ function ItemPane({
     const existing = findPaneByItemId(tab.layout, nativeDrag.itemId);
     if (!existing) return "chat";
     return existing.id === pane.id ? "already-here" : "already-open";
-  }, [draggedPaneId, nativeDrag, pane.id, tab.layout]);
+  }, [drag, nativeDrag, pane.id, tab.id, tab.layout]);
   const paneContextValue = React.useMemo(
     () => ({ tabId: tab.id, paneId: pane.id, chatId: pane.itemId }),
     [pane.itemId, pane.id, tab.id],
@@ -420,7 +426,7 @@ function ItemPane({
       <Page
         data-pane-id={pane.id}
         data-focused={isFocused || undefined}
-        className={isDragging ? "opacity-50" : undefined}
+        className={drag?.type === "pane" && drag.paneId === pane.id ? "opacity-50" : undefined}
         onPointerDownCapture={() => focusPane(tab.id, pane.id)}
         onFocusCapture={() => {
           // A late autofocus from a tab just left must not pull the user back to it.
@@ -430,8 +436,6 @@ function ItemPane({
         <ItemPanelHeader
           pane={pane}
           isFocused={isFocused}
-          dragHandleRef={setDragHandleRef}
-          dragHandleProps={{ ...attributes, ...listeners }}
           onClose={
             getPanes(tab.layout).length > 1
               ? () => useWorkspaceStore.getState().closePane(tab.id, pane.id)
@@ -487,11 +491,6 @@ function PaneContent({ tabId, pane }: { tabId: string; pane: ItemPaneState }) {
   return <ActiveChatView chatId={pane.itemId} />;
 }
 
-function parseDropId(id: string): { paneId: string; position: PaneDropPosition } | null {
-  const match = /^drop:(.+):(center|left|right|top|bottom)$/.exec(id);
-  return match ? { paneId: match[1], position: match[2] as PaneDropPosition } : null;
-}
-
 const MARKDOWN_MODE_ICONS: Record<MarkdownMode, IconSvgElement> = {
   preview: ViewIcon,
   "rich-text": Edit02Icon,
@@ -503,16 +502,21 @@ const MARKDOWN_MODE_ICONS: Record<MarkdownMode, IconSvgElement> = {
 function ItemPanelHeader({
   pane,
   isFocused,
-  dragHandleRef,
-  dragHandleProps,
   onClose,
 }: {
   pane: ItemPaneState;
   isFocused: boolean;
-  dragHandleRef: (node: HTMLElement | null) => void;
-  dragHandleProps: React.HTMLAttributes<HTMLElement>;
   onClose?: () => void;
 }) {
+  // Here and not in ItemPane: it re-renders on every step of any drag, and the page shouldn't.
+  const { attributes, listeners, setNodeRef } = useDraggable({
+    id: `pane:${pane.id}`,
+    data: {
+      type: "pane",
+      paneId: pane.id,
+      canDetach: onClose !== undefined,
+    } satisfies LayoutDragData,
+  });
   const isNewTab = pane.itemType === "new";
   const { data: item } = useQuery(getItemQueryOptions(isNewTab ? null : pane.itemId));
   const [renamingItemId, setRenamingItemId] = React.useState<string | null>(null);
@@ -531,13 +535,13 @@ function ItemPanelHeader({
       }
     >
       <div
-        ref={renaming ? undefined : dragHandleRef}
+        ref={renaming ? undefined : setNodeRef}
         data-window-no-drag
         aria-label={
           renaming ? undefined : `Move ${item?.title ?? (isNewTab ? "new tab" : "item")} pane`
         }
         className={cn("flex min-w-0 flex-1 items-center", !isFocused && "opacity-60")}
-        {...(renaming ? {} : dragHandleProps)}
+        {...(renaming ? {} : { ...attributes, ...listeners })}
         tabIndex={-1}
       >
         {item ? <ItemPath item={item} /> : null}

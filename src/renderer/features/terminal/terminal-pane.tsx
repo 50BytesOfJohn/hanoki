@@ -5,6 +5,7 @@ import "@xterm/xterm/css/xterm.css";
 
 import { terminalsApi } from "@/api/terminals";
 import type { TerminalEvent } from "@shared/ipc";
+import { mayTakeFocus } from "@/features/workspace/store";
 
 export function TerminalPane({ itemId }: { itemId: string }) {
   const containerRef = React.useRef<HTMLDivElement>(null);
@@ -90,7 +91,7 @@ export function TerminalPane({ itemId }: { itemId: string }) {
             }
           }
           queued.length = 0;
-          terminal.focus();
+          if (mayTakeFocus(itemId)) terminal.focus();
         });
       })
       .catch((error) => {

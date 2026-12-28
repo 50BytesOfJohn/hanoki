@@ -7,10 +7,13 @@ import { CheckmarkCircle02Icon, FolderOffIcon } from "@hugeicons/core-free-icons
 import { cn } from "cn";
 import type { PaneDropPosition } from "@/features/workspace/store/layout-tree";
 import { CHAT_DRAG_FORMAT } from "./chat-tabs";
+import type { LayoutDropData } from "./tab-drag";
 
 export type PaneDropIntent =
   | "chat"
   | "pane"
+  /** Another tab, to open beside this pane. */
+  | "tab"
   /** Dragging a folder — panes only host items. */
   | "unsupported"
   /** This pane already shows the dragged item. */
@@ -27,6 +30,17 @@ const HIT_CLASS: Record<PaneDropPosition, string> = {
   top: "inset-x-[30%] top-0 h-[35%]",
   bottom: "inset-x-[30%] bottom-0 h-[35%]",
   center: "inset-x-[30%] inset-y-[35%]",
+};
+
+// A tab has no center zone: replacing would close what is here, and a swap would only look like a
+// reorder. Beside is what people come for, so left and right fill the middle, under top and bottom.
+// A pane is at least 280 px wide, so one with no room for two side by side only splits up and down.
+const TAB_HIT_CLASS: Record<PaneDropPosition, string> = {
+  left: "inset-y-0 left-0 w-1/2 @max-[566px]:hidden",
+  right: "inset-y-0 right-0 w-1/2 @max-[566px]:hidden",
+  top: "inset-x-0 top-0 h-1/2 @min-[566px]:inset-x-[30%] @min-[566px]:h-1/4",
+  bottom: "inset-x-0 bottom-0 h-1/2 @min-[566px]:inset-x-[30%] @min-[566px]:h-1/4",
+  center: "hidden",
 };
 
 // A single rect that morphs to where the chat will actually land — the preview is the result,
@@ -55,6 +69,14 @@ const PANE_LABEL: Record<PaneDropPosition, string> = {
   bottom: "Move down",
 };
 
+const TAB_LABEL: Record<PaneDropPosition, string> = {
+  center: "",
+  left: "Open on the left",
+  right: "Open on the right",
+  top: "Open above",
+  bottom: "Open below",
+};
+
 // Cell placement inside the 3x3 compass: edges span the full side, the middle column stacks.
 const COMPASS_CELL: Record<PaneDropPosition, string> = {
   left: "col-start-1 row-start-1 row-span-3",
@@ -78,7 +100,9 @@ export function PaneDropOverlay({
   const [active, setActive] = React.useState<PaneDropPosition | null>(null);
   // The hit areas must outlive the drag: the window-level `drop` capture listener clears the
   // intent before the event bubbles back here, and an unmounted node never gets its handler.
-  const armed = intent === "chat" || intent === "pane";
+  const armed = intent === "chat" || intent === "pane" || intent === "tab";
+  // Most tab drags are reorders, so the page stays quiet until the tab is over it.
+  const isQuiet = intent === "tab" && active === null;
 
   const handleOver = React.useCallback((position: PaneDropPosition, isOver: boolean) => {
     setActive((current) => (isOver ? position : current === position ? null : current));
@@ -88,7 +112,7 @@ export function PaneDropOverlay({
     if (!armed) setActive(null);
   }, [armed]);
 
-  const labels = intent === "pane" ? PANE_LABEL : CHAT_LABEL;
+  const labels = intent === "tab" ? TAB_LABEL : intent === "pane" ? PANE_LABEL : CHAT_LABEL;
 
   return (
     <div
@@ -105,8 +129,8 @@ export function PaneDropOverlay({
         if (outside) setActive(null);
       }}
       className={cn(
-        "pointer-events-none absolute inset-0 z-30 rounded-lg ring-1 ring-inset transition-colors duration-150",
-        intent === null && "opacity-0",
+        "@container pointer-events-none absolute inset-0 z-30 rounded-lg ring-1 ring-inset transition-colors duration-150",
+        (intent === null || isQuiet) && "opacity-0",
         intent === "already-here"
           ? "ring-focus/45"
           : intent === "unsupported" || intent === "already-open"
@@ -138,13 +162,17 @@ export function PaneDropOverlay({
                     "rounded-[2px] transition-colors duration-150 motion-reduce:transition-none",
                     COMPASS_CELL[position],
                     active === position ? "bg-focus" : "bg-foreground/15",
+                    intent === "tab" && position === "center" && "opacity-0",
+                    intent === "tab" &&
+                      (position === "left" || position === "right") &&
+                      "@max-[566px]:opacity-0",
                   )}
                 />
               ))}
             </div>
             {/* Fixed width: the label is the badge's widest child, so letting it size to the
                 text makes the badge jump between zones. */}
-            <p className="min-w-[76px] text-center text-[11px] leading-none font-medium">
+            <p className="min-w-[92px] text-center text-[11px] leading-none font-medium">
               {active ? labels[active] : "Drop to open"}
             </p>
           </div>
@@ -173,7 +201,8 @@ export function PaneDropOverlay({
           key={position}
           paneId={paneId}
           position={position}
-          armed={armed}
+          armed={armed && !(intent === "tab" && position === "center")}
+          hitClass={(intent === "tab" ? TAB_HIT_CLASS : HIT_CLASS)[position]}
           onOver={handleOver}
           onDropChat={onDropChat}
         />
@@ -211,17 +240,20 @@ function ZoneHit({
   paneId,
   position,
   armed,
+  hitClass,
   onOver,
   onDropChat,
 }: {
   paneId: string;
   position: PaneDropPosition;
   armed: boolean;
+  hitClass: string;
   onOver: (position: PaneDropPosition, isOver: boolean) => void;
   onDropChat: (event: React.DragEvent, position: PaneDropPosition) => void;
 }) {
   const { setNodeRef, isOver } = useDroppable({
     id: `drop:${paneId}:${position}`,
+    data: { type: "zone", paneId, position } satisfies LayoutDropData,
     disabled: !armed,
   });
 
@@ -233,7 +265,7 @@ function ZoneHit({
   return (
     <div
       ref={setNodeRef}
-      className={cn("absolute", HIT_CLASS[position], armed && "pointer-events-auto")}
+      className={cn("absolute", hitClass, armed && "pointer-events-auto")}
       onDragOver={(event) => {
         if (!event.dataTransfer.types.includes(CHAT_DRAG_FORMAT)) return;
         event.preventDefault();

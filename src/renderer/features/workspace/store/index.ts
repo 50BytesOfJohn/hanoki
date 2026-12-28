@@ -6,6 +6,7 @@ import { createWorkspaceSlice } from "./slices/workspace-slice";
 import { createTabsSlice } from "./slices/tabs-slice";
 import { createTreeSlice } from "./slices/tree-slice";
 
+import { getFocusedPane } from "./layout-tree";
 import type { WorkspaceStoreState, WorkspaceStoreValues } from "./types";
 import { sqliteStorage } from "./storage/sqlite-storage";
 
@@ -41,6 +42,16 @@ export const useWorkspaceStore = create<WorkspaceStoreState>()(
     ),
   ),
 );
+
+/**
+ * Whether an item that just mounted may take the keyboard. Rearranging panes mounts all of them
+ * again, and only the one in use should end up with the cursor.
+ */
+export function mayTakeFocus(itemId: string): boolean {
+  const { tabs, activeTabId } = useWorkspaceStore.getState();
+  const activeTab = tabs.find((tab) => tab.id === activeTabId);
+  return !activeTab || getFocusedPane(activeTab).itemId === itemId;
+}
 
 function subscribeToHydration(onChange: () => void) {
   return useWorkspaceStore.persist.onFinishHydration(onChange);

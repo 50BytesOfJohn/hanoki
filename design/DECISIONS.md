@@ -541,6 +541,20 @@ Making a chat used to save it at once, so trying the button twice left two empty
 | No tabs open    | The same page, without a tab                                                                                                                                                                                                                                                                 |
 | Old empty chats | With three or more, the page offers once per workspace to clear them out, listing them first. Only chats with no messages, no draft, no title and no setup                                                                                                                                   |
 
+## Dragging tabs
+
+Built without a design round, from what browsers and editors do. The tab under the pointer is a copy above the window, so a narrow strip never cuts it off.
+
+| Part            | Decision                                                                                                                                                       |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| On the strip    | The tab slides along it and the others make room. It holds on until the pointer is 16 px off, so a shaky reorder never splits the page                         |
+| Onto the page   | Opens beside the pane under the pointer: left, right, above or below. The tab goes away, a split moves whole. Nothing shows on the page until the tab is on it |
+| No center zone  | Replacing would close what is there; a swap would only look like a reorder                                                                                     |
+| Narrow panes    | Under 566 px there is no room for two side by side, so only above and below                                                                                    |
+| The open tab    | Only reorders: it can't open beside itself                                                                                                                     |
+| Back out        | Dragging a pane's head onto the strip gives it a tab of its own, right after the split                                                                         |
+| Without a mouse | “Open beside current tab” in the tab's menu                                                                                                                    |
+
 ## Open
 
 - Activity: light mode, all workspaces at once, system notifications and the dock badge, snooze (until a time or until something new happens).

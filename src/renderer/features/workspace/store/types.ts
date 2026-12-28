@@ -91,6 +91,15 @@ export interface TabsSlice extends TabsSliceValue {
     targetPaneId: string,
     position: "center" | "left" | "right" | "top" | "bottom",
   ) => void;
+  /** Moves everything in one tab into another, beside one of its panes. The first tab goes away. */
+  mergeTab: (
+    sourceTabId: string,
+    targetTabId: string,
+    targetPaneId: string,
+    direction: "left" | "right" | "top" | "bottom",
+  ) => void;
+  /** Moves a pane of a split into a tab of its own, right after the one it leaves. */
+  detachPane: (tabId: string, paneId: string) => void;
   closePane: (tabId: string, paneId: string) => void;
   resizeSplit: (tabId: string, splitId: string, sizes: Record<string, number>) => void;
   focusAdjacentPane: (direction: "left" | "right" | "up" | "down") => void;
