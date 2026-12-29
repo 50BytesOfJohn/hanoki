@@ -8,7 +8,7 @@ import { Button } from "@hanoki/ui/components/button";
 import { Glow } from "@hanoki/ui/components/glow";
 import { PanelLabel } from "@hanoki/ui/components/panel";
 import { Row, RowEnd, RowIcon, RowLabel } from "@hanoki/ui/components/row";
-import { Sheet, SheetBar } from "@hanoki/ui/components/sheet";
+import { Sheet, SheetBar, SheetControls } from "@hanoki/ui/components/sheet";
 import { Spacer } from "@hanoki/ui/components/stack";
 import type { ChatTreeFolderNode, ItemType } from "@shared/ipc";
 import { DEFAULT_MARKDOWN_TITLE } from "@shared/markdown/title-source";
@@ -305,17 +305,19 @@ export function NewTabPage({
                   onSubmit={submit}
                 />
                 <SheetBar>
-                  <ComposerPlusMenu
-                    sumi={sumi}
-                    settings={settings.chosen}
-                    disabled={isCreating}
-                    isActive={isActivePane && !isCreating}
-                    onAddFiles={addFiles}
-                    onChange={settings.update}
-                    onAllowAll={() => settings.update({ toolApprovalMode: "allow-all" })}
-                    onAskBeforeActions={() => settings.update({ toolApprovalMode: "ask" })}
-                  />
-                  <ModelPicker selection={settings.selection} pickerId={newTabId} />
+                  <SheetControls>
+                    <ComposerPlusMenu
+                      sumi={sumi}
+                      settings={settings.chosen}
+                      disabled={isCreating}
+                      isActive={isActivePane && !isCreating}
+                      onAddFiles={addFiles}
+                      onChange={settings.update}
+                      onAllowAll={() => settings.update({ toolApprovalMode: "allow-all" })}
+                      onAskBeforeActions={() => settings.update({ toolApprovalMode: "ask" })}
+                    />
+                    <ModelPicker selection={settings.selection} pickerId={newTabId} />
+                  </SheetControls>
                   <Spacer />
                   <Button
                     type="submit"

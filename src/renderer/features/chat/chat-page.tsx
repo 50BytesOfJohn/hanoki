@@ -1,7 +1,7 @@
 import * as React from "react";
 import { Button as HkButton } from "@hanoki/ui/components/button";
 import { DropOverlay } from "@hanoki/ui/components/attachments";
-import { Sheet, SheetBar } from "@hanoki/ui/components/sheet";
+import { Sheet, SheetBar, SheetControls } from "@hanoki/ui/components/sheet";
 import { Spacer } from "@hanoki/ui/components/stack";
 import { Glow } from "@hanoki/ui/components/glow";
 import type { HanokiUiMessage } from "@shared/chat/message-metadata";
@@ -732,12 +732,14 @@ function ActiveChatContent() {
                     onKeyDown={handleComposerKeyDown}
                   />
                   <SheetBar>
-                    <ChatPlusMenu
-                      sumi={sumi}
-                      isActive={isActivePane && !isEditingSentMessage}
-                      onAddFiles={addFiles}
-                    />
-                    <ChatModelPicker />
+                    <SheetControls>
+                      <ChatPlusMenu
+                        sumi={sumi}
+                        isActive={isActivePane && !isEditingSentMessage}
+                        onAddFiles={addFiles}
+                      />
+                      <ChatModelPicker />
+                    </SheetControls>
                     <Spacer />
                     {queueEdit ? (
                       <>
@@ -865,7 +867,9 @@ function ChatSendMenu({
   return (
     <Menu>
       <MenuTrigger
-        render={<HkButton type="button" icon={ArrowDown01Icon} label="More ways to send" />}
+        render={
+          <HkButton type="button" size="s" word icon={ArrowDown01Icon} label="More ways to send" />
+        }
       />
       <MenuContent side="top" align="end">
         {lastMessage.role === "assistant" ? (

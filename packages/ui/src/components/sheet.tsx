@@ -6,7 +6,7 @@
 //   </SheetQueue>
 //   <Attachments>…</Attachments>
 //   <Editor />
-//   <SheetBar>…<Spacer />…</SheetBar>
+//   <SheetBar><SheetControls>…</SheetControls><Spacer />…</SheetBar>
 // </Sheet>
 import type { ComponentProps, ReactNode } from "react";
 
@@ -31,6 +31,17 @@ function SheetBar({ className, ...props }: ComponentProps<"div">) {
     <div
       data-slot="sheet-bar"
       className={cn("flex min-w-0 items-center gap-1.5 px-2", className)}
+      {...props}
+    />
+  );
+}
+
+// The bar's quiet controls, side by side: their grounds sit 2 px apart and never overlap.
+function SheetControls({ className, ...props }: ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="sheet-controls"
+      className={cn("flex min-w-0 items-center gap-0.5", className)}
       {...props}
     />
   );
@@ -93,4 +104,4 @@ function SheetQueueItem({
   );
 }
 
-export { Sheet, SheetBar, SheetQueue, SheetQueueItem };
+export { Sheet, SheetBar, SheetControls, SheetQueue, SheetQueueItem };

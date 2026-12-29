@@ -93,6 +93,8 @@ export function ComposerPlusMenu({
             <Button
               ref={plusButtonRef}
               type="button"
+              size="s"
+              word
               icon={Add01Icon}
               label="Add"
               disabled={disabled}
@@ -176,9 +178,9 @@ export function ComposerPlusMenu({
         // Said in a word while it lasts: every action in this chat runs without asking.
         <Button
           type="button"
-          variant="ghost"
+          variant="warn"
           size="s"
-          className="text-hk-warn"
+          word
           disabled={isSaving}
           onClick={onAskBeforeActions}
         >

@@ -27,6 +27,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@hanoki/ui/components/popover";
 import { Button as HkButton } from "@hanoki/ui/components/button";
 import { Menu, MenuTrigger } from "@hanoki/ui/components/menu";
+import { SheetControls } from "@hanoki/ui/components/sheet";
 import { useIsActiveChatPane } from "@/features/chat/chat-pane-context";
 import { useChatId } from "@/features/chat/chat-context";
 import { useModelPickerOpen } from "./model-picker-store";
@@ -175,7 +176,7 @@ export function ModelPicker({
 
   return (
     <>
-      <div className="flex min-w-0 items-center">
+      <SheetControls>
         <ContextMenu>
           <ContextMenuTrigger render={<div className="flex min-w-0" />}>
             <Popover open={isOpen} onOpenChange={setOpen}>
@@ -185,6 +186,7 @@ export function ModelPicker({
                     ref={triggerRef}
                     variant="ghost"
                     size="s"
+                    word
                     aria-label="Model"
                     title={`Switch model (${formatForDisplay(MODEL_PICKER_HOTKEYS.open)})`}
                     className="max-w-64 min-w-0 shrink"
@@ -226,9 +228,9 @@ export function ModelPicker({
                 <HkButton
                   variant="toggle"
                   size="s"
+                  word
                   aria-label={`Thinking: ${formatReasoningEffort(effort)}`}
                   title={`Thinking (${formatForDisplay(MODEL_PICKER_HOTKEYS.openEffort)})`}
-                  className="-ms-1.5 shrink-0"
                 />
               }
             >
@@ -248,7 +250,7 @@ export function ModelPicker({
             />
           </Menu>
         ) : null}
-      </div>
+      </SheetControls>
 
       <ModelLibraryDialog
         open={isLibraryOpen}

@@ -54,6 +54,17 @@ describe("CommandMatch", () => {
 });
 
 describe("Button", () => {
+  it("keeps an icon-only word button named", () => {
+    render(
+      <Scope>
+        <Button size="s" word icon={Search01Icon} label="Search" />
+      </Scope>,
+    );
+    const button = screen.getByRole("button", { name: "Search" });
+    expect(button.hasAttribute("data-word")).toBe(true);
+    expect(button.hasAttribute("word")).toBe(false);
+  });
+
   it("defaults to a secondary M button and keeps a caller's class", () => {
     render(
       <Scope>

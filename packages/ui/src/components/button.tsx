@@ -3,6 +3,8 @@
 // <Button icon={Search01Icon} label="Search" shortcut="mod+k" />   icon-only, square, with a tooltip
 // Variants: primary, secondary, ghost, quiet (muted ghost, for status bars), toggle (aria-pressed),
 // danger, confirm (only in a confirmation), send (only the composer's send button).
+// warn: a quiet word in the warning colour, for a risky state that is on (Auto-approve).
+// word (size s): sits in a line of words, as in the composer's bar: regular weight, tight sides.
 // Sizes: xs 20 px (status bars), s 24 px, m 28 px (the frame), l 36 px (pages).
 import { Button as ButtonRoot } from "@ui-sdk/react/button";
 import type { ComponentProps, ReactNode } from "react";
@@ -19,6 +21,7 @@ type ButtonVariant =
   | "ghost"
   | "quiet"
   | "toggle"
+  | "warn"
   | "danger"
   | "confirm"
   | "send";
@@ -33,6 +36,9 @@ const buttonClassName = cn(
   "data-[size=s]:[--fs:12.5px] data-[size=s]:[--gap:4px] data-[size=s]:[--h:24px] data-[size=s]:[--px:8px] data-[size=s]:[--r:var(--hk-radius-sm)]",
   "data-[size=l]:[--fs:14px] data-[size=l]:[--gap:8px] data-[size=l]:[--h:36px] data-[size=l]:[--px:16px] data-[size=l]:[--r:var(--hk-radius-lg)]",
   "data-square:w-(--h) data-square:px-0",
+  "data-word:font-normal data-[size=s]:data-word:[--px:4px]",
+  // An icon among words is 20 px wide, so its gaps match theirs; the target stays 24 px.
+  "data-word:data-square:w-5 data-word:data-square:min-w-5 data-word:data-square:after:absolute data-word:data-square:after:inset-y-0 data-word:data-square:after:-inset-x-0.5",
   "outline-0 outline-offset-2 outline-hk-ring focus-visible:outline-2",
   "transition-[background-color,color,translate,opacity] duration-(--hk-motion-fast) ease-hk active:translate-y-px active:duration-(--hk-motion-press) motion-reduce:transition-none",
   "aria-disabled:opacity-42 data-disabled:opacity-42 aria-disabled:active:translate-y-0",
@@ -44,6 +50,7 @@ const buttonClassName = cn(
   "data-[variant=toggle]:text-hk-muted data-[variant=toggle]:hover:bg-hk-field data-[variant=toggle]:hover:text-hk-ink data-[variant=toggle]:active:bg-hk-active",
   "data-[variant=toggle]:aria-pressed:bg-hk-active data-[variant=toggle]:aria-pressed:text-hk-ink data-[variant=toggle]:data-pressed:bg-hk-active data-[variant=toggle]:data-pressed:text-hk-ink data-[variant=toggle]:data-open:bg-hk-active data-[variant=toggle]:data-open:text-hk-ink",
   "data-[variant=ghost]:data-open:bg-hk-active data-[variant=ghost]:data-open:text-hk-ink",
+  "data-[variant=warn]:text-hk-warn data-[variant=warn]:hover:bg-hk-field data-[variant=warn]:active:bg-hk-active",
   "data-[variant=danger]:bg-hk-danger-soft data-[variant=danger]:text-hk-danger data-[variant=danger]:hover:bg-hk-danger-hover data-[variant=danger]:active:bg-hk-danger-pressed",
   "data-[variant=confirm]:bg-hk-danger data-[variant=confirm]:text-hk-on-primary",
   "data-[variant=send]:isolate data-[variant=send]:overflow-clip data-[variant=send]:bg-hk-send data-[variant=send]:text-hk-on-send data-[variant=send]:shadow-hk-send",
@@ -66,6 +73,7 @@ type ButtonLookProps = {
   shortcut?: string;
   // Square without an icon, for a picture or a short word (a workspace's avatar).
   square?: boolean;
+  word?: boolean;
 };
 
 type ButtonProps = ComponentProps<typeof ButtonRoot> & ButtonLookProps;
@@ -76,6 +84,7 @@ function buttonLook({
   icon,
   label,
   square: squareProp,
+  word,
   children,
 }: ButtonLookProps & { children?: unknown }) {
   const square = squareProp ?? Boolean(icon && !children);
@@ -83,6 +92,7 @@ function buttonLook({
     "data-variant": variant ?? (square ? "ghost" : "secondary"),
     "data-size": size ?? "m",
     "data-square": square || undefined,
+    "data-word": word || undefined,
     "aria-label": square ? label : undefined,
   };
 }
@@ -121,11 +131,12 @@ function Button({
   label,
   shortcut,
   square,
+  word,
   className,
   children,
   ...props
 }: ButtonProps) {
-  const look = buttonLook({ variant, size, icon, label, square, children });
+  const look = buttonLook({ variant, size, icon, label, square, word, children });
   const button = (
     <ButtonRoot
       {...look}
