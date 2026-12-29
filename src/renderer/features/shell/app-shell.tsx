@@ -4,6 +4,7 @@ import type * as React from "react";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { Add01Icon } from "@hugeicons/core-free-icons";
 import { Button } from "@hanoki/ui/components/button";
+import { ToastRegion } from "@hanoki/ui/components/toast";
 import { cn } from "cn";
 
 import { useIgnoreStrayFileDrops } from "@/features/chat/attachments/use-file-drop";
@@ -68,6 +69,11 @@ function ShellFrame({
     gridTemplateColumns: `40px ${leftOpen ? LEFT_WIDTH : 0}px minmax(0, 1fr) ${rightOpen ? RIGHT_WIDTH : 0}px 40px`,
     gridTemplateRows: "38px minmax(0, 1fr) 32px",
   } satisfies React.CSSProperties;
+
+  const toastPlace = {
+    "--hk-toast-top": "82px",
+    "--hk-toast-end": `${52 + (rightOpen ? RIGHT_WIDTH + 6 : 0)}px`,
+  } as React.CSSProperties;
 
   return (
     <div
@@ -150,6 +156,9 @@ function ShellFrame({
         <StatusBarMascot />
         <div ref={statusSlot} className="flex min-w-0 items-center justify-end gap-1" />
       </footer>
+
+      {/* Top right of the page, under its header (DECISIONS.md, Notifications). */}
+      <ToastRegion style={toastPlace} />
     </div>
   );
 }

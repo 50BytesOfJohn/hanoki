@@ -1,7 +1,7 @@
 import * as React from "react";
 import type { RefinePreset, RefineRequest, RefineResponse } from "@shared/sumi/refine";
 
-import { toastManager } from "@/components/ui/toast";
+import { toast } from "@hanoki/ui/components/toast";
 import { modShortcut } from "@/lib/platform";
 import { selectAiServerPort, useSystemStore } from "@/stores/system-store";
 
@@ -26,10 +26,6 @@ export interface NoteRefine {
   stop: () => void;
   undo: () => void;
 }
-
-const TOAST_TIMEOUT_MS = 5_000;
-/** Longer, to read the note before deciding. */
-const UNDO_TOAST_TIMEOUT_MS = 10_000;
 
 const IDLE: RefineState = { status: "idle" };
 
@@ -82,28 +78,26 @@ export function useNoteRefine(
       }
       if (refined.trim() === markdown.trim()) {
         finish(IDLE);
-        toastManager.add({ type: "info", title: "Nothing to change", timeout: TOAST_TIMEOUT_MS });
+        toast({ type: "info", title: "Nothing to change" });
         return;
       }
 
       const ending = /\s*$/.exec(markdown)?.[0] ?? "";
       view.replace(refined.trim() + ending);
       finish({ status: "done", before: markdown, after: view.read() });
-      undoToast.current = toastManager.add({
+      undoToast.current = toast({
         type: "success",
         title: "Changes applied",
         description: `Press ${modShortcut("Z")} to undo.`,
-        timeout: UNDO_TOAST_TIMEOUT_MS,
-        actionProps: { children: "Undo", onClick: () => latestUndo.current() },
+        action: { label: "Undo", onAction: () => latestUndo.current() },
       });
     } catch (error) {
       finish(IDLE);
       if (own.signal.aborted) return;
-      toastManager.add({
+      toast({
         type: "error",
         title: `${name} failed`,
         description: error instanceof Error ? error.message : "That didn't work.",
-        timeout: TOAST_TIMEOUT_MS,
       });
     }
   };
@@ -126,7 +120,7 @@ export function useNoteRefine(
   React.useEffect(() => {
     if (!canUndo) return;
     return () => {
-      if (undoToast.current) toastManager.close(undoToast.current);
+      if (undoToast.current) toast.dismiss(undoToast.current);
       undoToast.current = null;
     };
   }, [canUndo]);

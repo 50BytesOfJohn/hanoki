@@ -7,7 +7,7 @@ import {
 } from "@shared/chat/attachments";
 
 import { attachmentsApi } from "@/api/attachments";
-import { toastManager } from "@/components/ui/toast";
+import { toast } from "@hanoki/ui/components/toast";
 import { useWorkspaceStore } from "@/features/workspace/store";
 import { readFileForAttachment } from "./read-file";
 
@@ -60,7 +60,7 @@ export function useComposerAttachments(ownerId: string) {
       const room = MAX_ATTACHMENTS_PER_MESSAGE - get().length - pendingCountRef.current;
       const accepted = files.slice(0, Math.max(0, room));
       if (accepted.length < files.length) {
-        toastManager.add({
+        toast({
           type: "error",
           title: `A message can have up to ${MAX_ATTACHMENTS_PER_MESSAGE} files`,
         });
@@ -78,7 +78,7 @@ export function useComposerAttachments(ownerId: string) {
           const current = get();
           if (!current.some(({ url }) => url === attachment.url)) set([...current, attachment]);
         } catch (error) {
-          toastManager.add({
+          toast({
             type: "error",
             title: "The file wasn't added",
             description: getMessage(error),

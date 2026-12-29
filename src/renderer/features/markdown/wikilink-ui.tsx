@@ -16,7 +16,7 @@ import type { MarkdownTitleOption } from "@shared/ipc";
 import { normalizeWikilinkTitle, oldestByItemId } from "@shared/markdown/wikilink";
 
 import { markdownApi } from "@/api/markdown";
-import { toastManager } from "@/components/ui/toast";
+import { toast } from "@hanoki/ui/components/toast";
 import { subscribeToItemTitleUpdates } from "@/features/items/item-title-events";
 import { useWorkspaceStore } from "@/features/workspace/store";
 import { queryClient } from "@/lib/query-client";
@@ -253,7 +253,7 @@ async function createLinkedNote(
     void queryClient.invalidateQueries({ queryKey: queryKeys.notes.all });
     insertWikilink(editor, range, created.title);
   } catch (error) {
-    toastManager.add({
+    toast({
       type: "error",
       title: "Note could not be created",
       description: error instanceof Error ? error.message : "The note could not be created.",

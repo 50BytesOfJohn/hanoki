@@ -32,7 +32,7 @@ import { getAttachmentId } from "@shared/chat/attachments";
 import { isWebLink } from "@shared/chat/media";
 
 import { attachmentsApi } from "@/api/attachments";
-import { toastManager } from "@/components/ui/toast";
+import { toast } from "@hanoki/ui/components/toast";
 import { openStoredFile } from "@/features/chat/attachments/stored-file";
 import { showNotePicture } from "./note-picture-viewer";
 import { useIsEditable } from "./use-is-editable";
@@ -291,7 +291,7 @@ export function copyPicture(src: string, width: number | null): void {
   image.setAttribute("src", src);
   if (width) image.setAttribute("width", String(width));
   attachmentsApi.copyPicture(id, image.outerHTML).catch(() => {
-    toastManager.add({ type: "error", title: "This picture couldn't be copied" });
+    toast({ type: "error", title: "This picture couldn't be copied" });
   });
 }
 

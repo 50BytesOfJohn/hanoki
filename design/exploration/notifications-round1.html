@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hanoki · notifications, round 1</title>
+<style>
+/* Tokens as in packages/ui/src/styles (brand.gen.css, semantic.css), copied so this page stands alone. */
+[data-th="dark"] { color-scheme: dark;
+  --bg: #0F0F0F; --panel: #0F0F0F; --surface: #171717; --pop: #272727; --line: #2F2F2F; --raise: #252525;
+  --ink: #E6E4DF; --muted: #B6B4AF; --success: #B6C7A3; --warn: #E0BE82; --danger: #FFAEA3; --on-primary: #0F0F0F;
+  --shadow: 0 0 0 .5px rgb(0 0 0 / .6), inset 0 0 0 1px rgb(255 255 255 / .07), 0 14px 36px rgb(0 0 0 / .45), 0 2px 6px rgb(0 0 0 / .25); }
+[data-th="light"] { color-scheme: light;
+  --bg: #F6F5F1; --panel: #F9F8F5; --surface: #FDFCFA; --pop: #FFFFFF; --line: #E0DDD6; --raise: #F2F1EE;
+  --ink: #1D1C1A; --muted: #605D57; --success: #4F6E53; --warn: #7A5A00; --danger: #B0352B; --on-primary: #F6F5F1;
+  --shadow: 0 0 0 .5px rgb(29 28 26 / .16), 0 14px 36px rgb(29 28 26 / .14), 0 2px 6px rgb(29 28 26 / .07); }
+[data-th] { background: var(--surface); color: var(--ink);
+  --soft: color-mix(in oklab, var(--ink) 84%, var(--muted));
+  --island: color-mix(in oklab, var(--ink) 4.5%, transparent);
+  --hover: color-mix(in oklab, var(--ink) 6%, transparent);
+  --field-hover: color-mix(in oklab, var(--ink) 9%, transparent);
+  --active: color-mix(in oklab, var(--ink) 10%, transparent);
+  --pressed: color-mix(in oklab, var(--ink) 12%, transparent);
+  --hair: color-mix(in oklab, var(--ink) 8%, transparent);
+  --twig: color-mix(in oklab, var(--ink) 30%, transparent);
+  --ring: color-mix(in oklab, var(--ink) 55%, transparent); }
+:root { --ease: cubic-bezier(.22, 1, .36, 1); --mono: ui-monospace, "SF Mono", Menlo, monospace; }
+* { box-sizing: border-box; margin: 0; min-width: 0; }
+html, body { height: 100%; }
+body { font: 13px/20px -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", "Inter Variable", sans-serif; -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: default; text-align: left; }
+:focus-visible, .foc { outline: 2px solid var(--ring); outline-offset: 2px; }
+svg { display: block; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ═════ Buttons (decided, Buttons and fields) ═════════════════════════ */
+.btn { position: relative; height: 24px; padding: 0 8px; border-radius: 6px; font-size: 12.5px; font-weight: 500; white-space: nowrap; flex: none; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--hover); transition: background-color 120ms, translate 120ms; }
+.btn:hover, .btn.hov { background: var(--pressed); } .btn:active { translate: 0 1px; }
+.btn.ghost { background: none; color: var(--soft); } .btn.ghost:hover { background: var(--hover); }
+.btn.x { width: 24px; padding: 0; background: none; color: var(--muted); } .btn.x:hover, .btn.x.hov { background: var(--hover); color: var(--ink); }
+
+/* ═════ The notification: what this round designs ═════════════════════ */
+.n { position: relative; width: 340px; max-width: 100%; border-radius: 12px; background: var(--pop); color: var(--ink); box-shadow: var(--shadow); text-align: left; --tone: var(--muted); }
+.n[data-type="done"] { --tone: var(--success); } .n[data-type="warn"] { --tone: var(--warn); } .n[data-type="danger"] { --tone: var(--danger); }
+/* Tint: mixed into the solid ground, so nothing shows through. */
+[data-tone="tint"] .n[data-type="warn"], [data-tone="tint"] .n[data-type="danger"] { background: color-mix(in oklab, var(--tone) 9%, var(--pop)); }
+.n .in { display: grid; grid-template-columns: 16px 1fr auto; column-gap: 8px; padding: 10px 8px 10px 14px; align-items: start; }
+.n .ic { height: 24px; display: grid; place-items: center; color: var(--tone); }
+.n .tx { padding: 2px 0; }
+/* Details take the full width under the title and the button, so they rarely wrap. */
+.n .de.wide { grid-column: 2 / -1; padding: 0 6px 2px 0; margin-top: -2px; }
+.n .ti { font-weight: 500; text-wrap: pretty; overflow-wrap: anywhere; }
+.n .de { color: var(--muted); font-size: 12.5px; line-height: 18px; text-wrap: pretty; overflow-wrap: anywhere; }
+.n .en { display: flex; align-items: center; gap: 4px; }
+.n .ac { grid-column: 2 / -1; display: flex; gap: 4px; padding: 6px 0 2px; }
+.spin { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid currentColor; border-right-color: transparent; animation: sp 1s linear infinite; }
+@keyframes sp { to { rotate: 360deg; } }
+/* Time left: a hairline along the foot (Slip, Line) or the stem drawing back (Stem). Off by default. */
+.n .time { display: none; position: absolute; left: 14px; right: 14px; bottom: 0; height: 1px; background: var(--twig); transform-origin: 0 50%; }
+[data-time="on"] .n[data-ms] .time { display: block; animation: drain var(--ms) linear forwards; }
+@keyframes drain { to { transform: scaleX(0); } }
+.paused .time, .paused .stem path { animation-play-state: paused !important; }
+
+/* B · Stem. The icon's line curves into what follows, as in the library's twig and the empty states. */
+.stem { position: absolute; left: 14px; top: 0; width: 24px; height: 100%; color: var(--twig); overflow: visible; pointer-events: none; }
+.stem path { stroke-width: 1; }
+.n[data-type="warn"] .stem, .n[data-type="danger"] .stem { color: color-mix(in oklab, var(--tone) 55%, transparent); }
+.n[data-c="stem"] .time { display: none !important; }
+[data-time="on"] .n[data-ms] .stem path { stroke-dasharray: 1; animation: draw var(--ms) linear forwards; }
+@keyframes draw { to { stroke-dashoffset: 1; } }
+
+/* C · Line. One line, as wide as its words. */
+.n[data-c="line"] { width: fit-content; max-width: min(560px, 100%); border-radius: 10px; }
+.n[data-c="line"] .in { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 12px; }
+.n[data-c="line"] .tx { display: flex; gap: 8px; padding: 0; text-wrap: nowrap; overflow: hidden; }
+.n[data-c="line"] .ti, .n[data-c="line"] .de { text-wrap: nowrap; overflow-wrap: normal; }
+.n[data-c="line"] .ic, .n[data-c="line"] .en { flex: none; }
+.n[data-c="line"] .ti { flex: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; } .n[data-c="line"] .de { flex: 0 100 auto; line-height: 20px; overflow: hidden; text-overflow: ellipsis; }
+.n[data-c="line"] .en { margin-left: 4px; }
+
+/* Today's, for comparison: its ground is var(--popover), which no longer exists, so it paints none. */
+.old { width: 340px; max-width: 100%; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: 14px; display: flex; gap: 8px; align-items: center; }
+.old .de { color: var(--muted); } .old svg { align-self: flex-start; margin-top: 2px; }
+.old b { font-weight: 500; } .old .p { margin-left: auto; height: 24px; padding: 0 8px; border-radius: 6px; background: var(--ink); color: var(--on-primary); font-size: 12px; font-weight: 500; display: grid; place-items: center; }
+
+/* ═════ Exploration strip (not part of the design) ════════════════════ */
+#ctl { position: sticky; top: 0; z-index: 50; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; padding: 10px 20px; font-size: 12px; background: #0a0a09; color: #E6E4DF; border-bottom: 1px solid rgb(230 228 223 / .1); }
+#ctl .g { display: flex; align-items: center; gap: 2px; } #ctl .g > span { color: rgb(230 228 223 / .6); margin-right: 6px; }
+#ctl button { height: 26px; padding: 0 9px; border-radius: 7px; color: rgb(230 228 223 / .7); }
+#ctl button:hover { color: #E6E4DF; } #ctl button[aria-pressed="true"] { color: #E6E4DF; background: rgb(230 228 223 / .13); }
+body[data-view="canvas"] .only-app, body[data-view="app"] .only-canvas, body[data-view="notes"] .only-app { display: none !important; }
+#canvas, #app, #notes { display: none; }
+body[data-view="canvas"] #canvas, body[data-view="notes"] #notes { display: block; } body[data-view="app"] #app { display: block; }
+
+/* Canvas */
+#canvas, #notes { max-width: 1280px; margin: 0 auto; padding: 32px 24px 80px; }
+h1 { font-size: 20px; line-height: 28px; font-weight: 600; } h2 { font-size: 15px; line-height: 22px; font-weight: 600; margin: 48px 0 4px; }
+.lead { color: var(--muted); max-width: 68ch; margin-top: 4px; font-size: 13.5px; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; margin-top: 16px; }
+.board { border-radius: 12px; padding: 20px; box-shadow: inset 0 0 0 1px var(--hair); }
+.board h3 { font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; } .board h3 + p { color: var(--muted); font-size: 12.5px; line-height: 18px; margin: 2px 0 16px; }
+.board h3 i { font-style: normal; font-weight: 400; color: var(--success); font-size: 12px; }
+.col { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.board.full { grid-column: 1 / -1; } .full .col { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr)); }
+.cap { font-size: 12px; line-height: 18px; color: var(--muted); margin: 0 0 6px; } .case { width: 100%; }
+.over { position: relative; min-height: 210px; overflow: hidden; } .over p { font-size: 14.5px; line-height: 24px; max-width: 60ch; margin-bottom: 12px; }
+.over .fl { position: absolute; right: 20px; top: 44px; width: 340px; max-width: calc(100% - 40px); }
+
+/* App */
+#app { height: calc(100vh - var(--ctl, 84px)); padding: 16px 20px 20px; background: var(--bg); }
+#win { height: 100%; min-height: 480px; border-radius: 12px; overflow: hidden; background: var(--panel); display: grid; grid-template: 38px 1fr 36px / 40px 220px minmax(0, 1fr) 40px; box-shadow: 0 0 0 1px var(--line), 0 24px 60px rgb(0 0 0 / .25); }
+.tb { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; padding-left: 14px; } .tb i { width: 12px; height: 12px; border-radius: 50%; background: var(--active); }
+.tab { margin-left: 12px; height: 26px; padding: 0 10px; border-radius: 7px; background: var(--active); display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+#rail { grid-column: 1; } #rail2 { grid-column: 4; }
+.rail { grid-row: 2 / 4; display: flex; flex-direction: column; align-items: center; gap: 6px; } .rail div { background: var(--island); border-radius: 10px; padding: 2px; }
+.rail span { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 7px; color: var(--muted); } .rail span.on { background: var(--active); color: var(--ink); }
+.side { grid-area: 2 / 2 / 4 / 3; } .side b { display: flex; align-items: center; height: 36px; padding-left: 20px; font-weight: 600; }
+.row { height: 26px; margin: 0 6px; padding: 0 8px 0 14px; border-radius: 7px; display: flex; align-items: center; gap: 8px; color: var(--soft); white-space: nowrap; overflow: hidden; } .row.on { background: color-mix(in oklab, var(--ink) 4%, transparent); color: var(--ink); } .row svg { color: var(--muted); }
+.page { grid-area: 2 / 3; position: relative; background: var(--surface); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+.phead { height: 36px; flex: none; display: flex; align-items: center; padding: 0 14px; font-size: 12.5px; color: var(--muted); gap: 6px; } .phead b { color: var(--ink); font-weight: 500; }
+.read { flex: 1; overflow: auto; scrollbar-width: thin; } .read > div { max-width: 680px; margin: 0 auto; padding: 12px 24px 24px; font-size: 14.5px; line-height: 24px; } .read p { margin-bottom: 14px; }
+.read .me { width: fit-content; max-width: 80%; margin: 0 0 20px auto; background: var(--raise); border-radius: 16px; padding: 8px 14px; } .read h4 { font-size: 24px; line-height: 32px; margin: 16px 0; font-weight: 600; }
+.sheet { flex: none; width: calc(100% - 48px); max-width: 680px; margin: 0 auto 14px; border-radius: 16px; background: var(--surface); box-shadow: 0 0 0 .5px var(--twig), 0 10px 28px -10px rgb(0 0 0 / .35); padding: 12px 12px 10px 14px; color: var(--muted); }
+.sheet div { display: flex; align-items: center; justify-content: space-between; margin-top: 22px; font-size: 12.5px; } .sheet em { width: 28px; height: 28px; border-radius: 7px; background: #1D1C1A; color: #F6F5F1; display: grid; place-items: center; box-shadow: 0 0 0 .5px rgb(255 255 255 / .1); }
+.foot { grid-area: 3 / 3; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; font-size: 12px; color: var(--muted); }
+body[data-scene="note"] .is-chat, body[data-scene="chat"] .is-note { display: none; }
+
+/* The region and its stack */
+#region { position: absolute; z-index: 5; width: 340px; max-width: calc(100% - 24px); outline-offset: 6px; border-radius: 12px; }
+#region[data-place="tr"] { top: 44px; right: 12px; } #region[data-place="br"] { bottom: 12px; right: 12px; }
+#region[data-place="bc"] { left: 0; right: 0; margin: 0 auto; bottom: 12px; } body[data-scene="chat"] #region[data-place="bc"] { bottom: 118px; }
+#region[data-c="line"] { width: 560px; }
+#region .slot { position: absolute; left: 0; right: 0; display: flex; justify-content: flex-end; z-index: calc(10 - var(--i)); opacity: var(--o); translate: 0 var(--y); scale: var(--s);
+  transition: translate 220ms var(--ease), scale 220ms var(--ease), opacity 160ms var(--ease); }
+#region[data-place="bc"] .slot { justify-content: center; }
+#region[data-place="tr"] .slot { top: 0; transform-origin: 50% 0; } #region:not([data-place="tr"]) .slot { bottom: 0; transform-origin: 50% 100%; }
+#region .slot.start { opacity: 0; translate: 0 calc(var(--dir) * -10px); scale: .98; }
+#region .slot.end { opacity: 0; scale: .98; transition-duration: 120ms; pointer-events: none; }
+#region .slot.behind .n { height: var(--fh); overflow: hidden; } #region .slot .in, #region .slot .stem { transition: opacity 120ms; } #region .slot.behind .in, #region .slot.behind .stem, #region .slot.behind .time { opacity: 0; }
+#bridge { position: absolute; left: 0; right: 0; } #region:not([data-place="tr"]) #bridge { bottom: 0; } #region[data-place="tr"] #bridge { top: 0; }
+@media (prefers-reduced-motion: reduce) { #region .slot { transition: opacity 120ms !important; } #region .slot.start, #region .slot.end { translate: 0 var(--y); scale: 1; } .spin, .time, .stem path { animation: none !important; } }
+@media (max-width: 860px) { #win { grid-template-columns: 0 0 minmax(0, 1fr) 0; } .rail, .side { visibility: hidden; } #app { padding: 8px; } }
+
+/* Notes */
+#notes p, #notes li { color: var(--soft); max-width: 72ch; font-size: 13.5px; line-height: 21px; } #notes p { margin: 6px 0; } #notes ul { padding-left: 18px; margin: 6px 0; } #notes li { margin: 5px 0; } #notes b { color: var(--ink); font-weight: 600; }
+#notes table { border-collapse: collapse; width: 100%; max-width: 860px; margin: 10px 0; } #notes th, #notes td { text-align: left; vertical-align: top; padding: 8px 16px 8px 0; border-bottom: 1px solid var(--hair); font-weight: 400; } #notes th { width: 130px; color: var(--muted); }
+#notes a { color: inherit; text-underline-offset: 3px; } code { font: 12px var(--mono); }
+</style>
+</head>
+<body data-view="canvas" data-th="dark" data-tone="icon" data-time="off" data-scene="chat">
+<div id="ctl"></div>
+<main id="canvas"></main>
+<main id="app"><div id="win">
+  <div class="tb"><i></i><i></i><i></i><span class="tab" id="tabname"></span></div>
+  <div class="rail" id="rail"></div>
+  <div class="side"><b>Library</b><div id="rows"></div></div>
+  <div class="page">
+    <div class="phead"><span>Letters /</span><b class="is-chat">Letter to Mika</b><b class="is-note">Packing for January</b></div>
+    <div class="read"><div class="is-chat">
+      <div class="me">Can you make the opening warmer, and keep the part about the garden?</div>
+      <p>Dear Mika,</p><p>I've been meaning to write since the boxes started piling up in the hall. We move at the end of January. It isn't far, but it's far enough that the garden stays behind, and with it the lemon tree you planted the summer you stayed with us.</p><p>I went out this morning to look at it. There are three lemons on it, small and very yellow, and I thought you should be the first to know.</p>
+      <div class="me">Lovely. Now a line about spring.</div><p>Come in April, if you can. The new place has a balcony that gets the sun until four, and a chair we've already decided is yours.</p>
+    </div><div class="is-note"><h4>Packing for January</h4><p>Books first, because they are heavy and nobody needs them before spring. Keep the cookbooks out until the last week.</p><p>The hall cupboard still has the winter coats, the good lamp and a box with no label. Open the box before the movers come.</p><p>Ask the neighbours about the lemon tree. Water on Sundays, more in July. It doesn't like the wind from the north side, so leave the screen where it is.</p><p>Call about the internet by the tenth.</p></div></div>
+    <div class="sheet is-chat">Write a message<div><span style="color:var(--soft)">Opus 5.6 High</span><em id="send"></em></div></div>
+    <section id="region" aria-label="Notifications"></section>
+  </div>
+  <div class="rail" id="rail2"></div>
+  <div class="foot"><span class="is-chat">Anthropic</span><span class="is-note">Rich text · 9 lines, 112 words</span><span class="is-chat">12% of context</span></div>
+</div></main>
+<main id="notes"></main>
+<script>
+/* Hugeicons, as in the app */
+const P = {
+  note: '<path d="M16.5 2V5M7.5 2V5M12 2V5"/><path d="M13 3.5H11C7.70017 3.5 6.05025 3.5 5.02513 4.52513C4 5.55025 4 7.20017 4 10.5V15C4 18.2998 4 19.9497 5.02513 20.9749C6.05025 22 7.70017 22 11 22H13C16.2998 22 17.9497 22 18.9749 20.9749C20 19.9497 20 18.2998 20 15V10.5C20 7.20017 20 5.55025 18.9749 4.52512C17.9497 3.5 16.2998 3.5 13 3.5Z"/><path d="M8 15H12M8 11H16"/>',
+  info: '<circle cx="12" cy="12" r="10"/><path d="M12 16V12"/><path d="M12 8.2v.1" stroke-width="2.2"/>',
+  tick: '<path d="M5 14L8.5 17.5L19 6.5"/>',
+  warn: '<path d="M13.9248 21H10.0752C5.44476 21 3.12955 21 2.27636 19.4939C1.42317 17.9879 2.60736 15.9914 4.97574 11.9985L6.90057 8.75333C9.17559 4.91778 10.3131 3 12 3C13.6869 3 14.8244 4.91777 17.0994 8.75332L19.0243 11.9985C21.3926 15.9914 22.5768 17.9879 21.7236 19.4939C20.8704 21 18.5552 21 13.9248 21Z"/><path d="M12 9V13"/><path d="M12 16.7v.1" stroke-width="2.2"/>',
+  danger: '<circle cx="12" cy="12" r="10"/><path d="M12 8V12"/><path d="M12 15.7v.1" stroke-width="2.2"/>',
+  x: '<path d="M19 5L5 19M5 5L19 19"/>', up: '<path d="M12 19V5M6 11l6-6 6 6"/>', chat: '<path d="M4 5h16v11H10l-5 4v-4H4z"/>', search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+  update: '<circle cx="12" cy="12" r="10"/><path d="M12 16V8M8.5 11.5L12 8l3.5 3.5"/>',
+};
+const ic = (n, s = 16) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+/* ms: how long it stays; 0 stays until closed */
+const CASES = {
+  note:   { cap: 'New note, with Undo', icon: 'note', ti: 'Note created', de: 'In Letters', act: ['Undo'], undone: 'Note removed', ms: 10000 },
+  plain:  { cap: 'Normal', icon: 'info', ti: 'That message is on another branch', de: 'Go to it once the reply is finished.', ms: 6000 },
+  short:  { cap: 'Normal, one line', icon: 'info', ti: 'Nothing to change', ms: 5000 },
+  done:   { cap: 'Done, with Undo', type: 'done', icon: 'tick', ti: 'Changes applied', act: ['Undo'], undone: 'Changes undone', ms: 10000 },
+  busy:   { cap: 'Working, turns into Done', icon: 'spin', ti: 'Fixing grammar…', act: ['Stop'], ms: 0 },
+  update: { cap: 'Two buttons', icon: 'update', ti: 'Hanoki 1.4 is ready', de: 'Restart to finish updating.', act: ['Restart', 'Later'], ms: 0 },
+  warn:   { cap: 'Warning', type: 'warn', icon: 'warn', ti: '3 files skipped', de: '12 notes imported. The rest weren’t Markdown.', act: ['Show files'], ms: 10000 },
+  danger: { cap: 'Danger', type: 'danger', icon: 'danger', ti: 'The note couldn’t be saved', de: 'The disk is full. Your text is still here.', act: ['Try again'], ms: 0 },
+  danger2:{ cap: 'Danger, two buttons', type: 'danger', icon: 'danger', ti: 'The reply stopped halfway', de: 'The provider didn’t answer in time.', act: ['Try again', 'Details'], ms: 0 },
+  long:   { cap: 'Long words', type: 'danger', icon: 'danger', ti: '“Interview with the harbour master, second recording.m4a” couldn’t be added', de: 'It was moved or deleted after you picked it. Choose the file again.', ms: 0 },
+};
+const S = { view: 'canvas', c: 'slip', tone: 'icon', time: 'off', place: 'tr', scene: 'chat', th: 'dark' };
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+function card(k, c = S.c) {
+  const n = typeof k === 'string' ? CASES[k] : k, acts = n.act || [];
+  const below = c === 'stem' ? acts.length && n.de || acts.length > 1 : c === 'slip' && acts.length > 1;
+  const btns = acts.map((a, i) => `<button class="btn${i ? ' ghost' : ''}" data-act="${a}">${a}</button>`).join('');
+  const stem = c === 'stem' && (n.de || below) ? '<svg class="stem"><path pathLength="1"/></svg>' : '';
+  return `<div class="n" data-c="${c}" data-type="${n.type || 'normal'}"${n.ms ? ` data-ms style="--ms:${n.ms}ms"` : ''}>${stem}<div class="in"><span class="ic">${n.icon === 'spin' ? '<i class="spin"></i>' : ic(n.icon)}</span>
+    <div class="tx"><div class="ti">${n.ti}</div>${n.de && c === 'line' ? `<div class="de">${n.de}</div>` : ''}</div>
+    <div class="en">${below ? '' : btns}<button class="btn x" data-close aria-label="Close">${ic('x', 14)}</button></div>${n.de && c !== 'line' ? `<div class="de wide">${n.de}</div>` : ''}${below ? `<div class="ac">${btns}</div>` : ''}</div><i class="time"></i></div>`;
+}
+/* The stem runs from under the icon to the middle of the last line, with the twig's 5 px curve. */
+function drawStems(root = document) {
+  $$('.n[data-c="stem"]', root).forEach(n => { const p = $('.stem path', n); if (!p || !n.offsetHeight) return;
+    const el = $('.ac', n) || $('.de', n), h = el.classList.contains('ac') ? $('.btn', el) : el;
+    let y = 0, e = h; while (e && e !== n) { y += e.offsetTop; e = e.offsetParent; }
+    y += h.classList.contains('btn') ? 12 : 9; p.setAttribute('d', `M8 33V${y - 5}Q8 ${y} 13 ${y}H20`); });
+}
+
+/* ── Canvas ── */
+const LOOK = {
+  slip: ['A · Slip', 'A small solid sheet. Icon, words and one button on one line; the icon alone carries the colour.'],
+  stem: ['B · Stem', 'The library’s twig grows from the icon to the details and buttons under it. The most Hanoki of the three, and the tallest.'],
+  line: ['C · Line', 'One line, as wide as its words. The quietest, but long words are cut off.'],
+};
+const cs = (keys, c) => keys.map(k => `<div class="case"><p class="cap">${CASES[k].cap}</p>${card(k, c)}</div>`).join('');
+function canvas() {
+  const text = '<p>I went out this morning to look at the lemon tree. There are three lemons on it, small and very yellow, and I thought you should be the first to know. Come in April, if you can. The new place has a balcony that gets the sun until four, and a chair we’ve already decided is yours.</p><p>We’ll leave a note for the new people to water it on Sundays, the way you always did.</p>';
+  $('#canvas').innerHTML = `<h1>Notifications, round 1</h1><p class="lead">Three directions, each for normal, warning and danger, with and without buttons. All have a solid background. Pick a concept above to see it in every case, then open “In the app” to try it live.</p>
+  <h2>Today and new</h2><p class="lead">The same message over the same text.</p>
+  <div class="grid2"><div class="board over" data-th="${S.th}"><p class="cap">Today</p>${text}<div class="fl"><div class="old">${ic('note')}<div><b>Note created</b><div class="de">In Letters</div></div><span class="p">Undo</span></div></div></div>
+  <div class="board over" data-th="${S.th}"><p class="cap">New · ${LOOK[S.c][0].slice(4)}</p>${text}<div class="fl">${card('note')}</div></div></div>
+  <h2>Three directions</h2><p class="lead">The same six messages in each.</p>
+  <div class="grid2">${Object.keys(LOOK).map(c => `<div class="board${c === 'line' ? ' full' : ''}" data-th="${S.th}"><h3>${LOOK[c][0]}${c === 'slip' ? '<i>Recommended</i>' : ''}</h3><p>${LOOK[c][1]}</p><div class="col">${cs(['note', 'plain', 'done', 'warn', 'danger', 'danger2'], c)}</div></div>`).join('')}</div>
+  <h2>${LOOK[S.c][0].slice(4)}, every case</h2><p class="lead">In both themes. Hover, press and Tab work on every button.</p>
+  <div class="grid2">${['dark', 'light'].map(th => `<div class="board" data-th="${th}"><div class="col">${cs(Object.keys(CASES), S.c)}</div></div>`).join('')}</div>
+  <h2>Colour on warning and danger</h2><p class="lead">On the icon only, or also a trace of it (9%) mixed into the solid background.</p>
+  <div class="grid2">${['icon', 'tint'].map(t => `<div class="board" data-th="${S.th}" data-tone="${t}"><p class="cap">${t === 'icon' ? 'Icon only' : 'Tinted background'}</p><div class="col">${card('warn')}${card('danger')}</div></div>`).join('')}</div>`;
+  drawStems($('#canvas'));
+}
+
+/* ── Live region ── */
+let list = [], uid = 0, open = false, away = false;
+const region = $('#region'), first = el => $('[data-act]', el) || $('.btn', el);
+region.innerHTML = '<div id="bridge"></div>';
+const said = document.createElement('div'); said.setAttribute('role', 'status'); said.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)'; region.append(said);
+function push(key) { const t = { id: ++uid, n: { ...CASES[key] }, left: CASES[key].ms }; const el = document.createElement('div'); el.className = 'slot start'; el.dataset.id = t.id; t.el = el; region.append(el); fill(t); list.unshift(t); layout(); el.offsetHeight; el.classList.remove('start');
+  if (key === 'busy') t.job = setTimeout(() => { t.n = { ...CASES.done, ti: 'Grammar fixed' }; t.left = t.n.ms; fill(t); layout(); }, 2600); }
+function fill(t) { t.el.innerHTML = card(t.n, S.c); drawStems(t.el); said.textContent = [t.n.ti, t.n.de].filter(Boolean).join('. '); }
+function drop(t) { if (!list.includes(t)) return; clearTimeout(t.job); const had = t.el.contains(document.activeElement); list = list.filter(x => x !== t); t.el.classList.add('end'); setTimeout(() => t.el.remove(), 140); if (!list.length) open = false; layout(); if (had) list[0] ? first(list[0].el).focus({ preventScroll: true }) : document.activeElement.blur(); }
+function layout() {
+  region.dataset.place = S.place; region.dataset.c = S.c; const dir = S.place === 'tr' ? 1 : -1; region.style.setProperty('--dir', dir);
+  let off = 0; const h = list.map(t => { t.el.classList.remove('behind'); return t.el.firstElementChild.offsetHeight; });
+  list.forEach((t, i) => { const s = t.el.style, back = !open && i > 0; s.setProperty('--i', i); s.setProperty('--fh', h[0] + 'px'); t.el.classList.toggle('behind', back); t.el.inert = back;
+    s.setProperty('--y', dir * (open ? off : i * 8) + 'px'); s.setProperty('--s', open ? 1 : 1 - i * .05); s.setProperty('--o', i < 3 || open && i < 5 ? 1 : 0); off += h[i] + 8; });
+  $('#bridge').style.height = open ? off + 'px' : 0; region.style.height = (h[0] || 0) + 'px'; region.style.pointerEvents = list.length ? '' : 'none';
+}
+function setOpen(v) { if (open === v) return; open = v; region.classList.toggle('paused', v || away); layout(); }
+region.addEventListener('pointerenter', () => setOpen(true));
+region.addEventListener('pointerleave', () => { if (!region.contains(document.activeElement)) setOpen(false); });
+region.addEventListener('focusin', () => { if (document.activeElement.matches(':focus-visible')) setOpen(true); });
+region.addEventListener('focusout', e => { if (!region.contains(e.relatedTarget) && !region.matches(':hover')) setOpen(false); });
+addEventListener('blur', () => { away = true; region.classList.add('paused'); }); addEventListener('focus', () => { away = false; region.classList.toggle('paused', open); });
+let last = performance.now(); setInterval(() => { const now = performance.now(), d = now - last; last = now; if (open || away || document.hidden || S.view !== 'app') return; [...list].forEach(t => { if (t.left > 0 && (t.left -= d) <= 0) drop(t); }); }, 100);
+region.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const t = list.find(x => x.el.contains(b)); if (!t) return;
+  if (b.dataset.act === 'Undo') { t.n = { icon: 'tick', ti: t.n.undone, ms: 2500 }; t.left = 2500; fill(t); layout(); first(t.el).focus({ preventScroll: true }); if (!region.matches(':hover')) setOpen(false); } else drop(t); });
+addEventListener('keydown', e => { if (e.key === 'F6' && list.length) { e.preventDefault(); first(list[0].el).focus(); setOpen(true); } if (e.key === 'Escape' && region.contains(document.activeElement)) { const t = list.find(x => x.el.contains(document.activeElement)); if (t) drop(t); } });
+
+/* ── Notes ── */
+$('#notes').innerHTML = `<h1>Notes</h1>
+<h2>Recommendation: Slip, icon colour only, top right of the page</h2>
+<ul><li><b>Slip</b> uses what is already decided: the menus’ solid ground and shadow, the 16 px icon column, small secondary buttons. Undo sits beside the words, so the most common notification stays two short lines.</li>
+<li><b>Stem</b> has the most character. It costs a row on every message with a button, and it gives the twig a third meaning beside the open item and empty lists.</li>
+<li><b>Line</b> suits “Note created · Undo”, but errors carry a reason and often a file name, and those get cut off.</li>
+<li><b>Top right</b> keeps clear of the composer, Send and Stop, and the newest reply. Bottom right covers Send in a normal window; bottom centre covers the last lines you are reading. It does cover the right end of the page’s first lines for a few seconds.</li>
+<li><b>Icon only.</b> The tint is legible too, but it makes a small problem look like an alarm.</li></ul>
+<h2>Why today’s is see-through</h2><p>The old component paints its background with <code>--popover</code>. That variable is gone; the theme now has only <code>--color-popover</code>, so the browser drops the background. The new design fixes this by moving to <code>@hanoki/ui</code> tokens.</p>
+<h2>Kinds</h2><table>
+<tr><th>Normal</th><td>Muted icon: the thing it is about (a note), or the information mark. Never sage for something that merely happened</td></tr>
+<tr><th>Done</th><td>A tick in <code>success</code>. Only when the result isn’t already visible, or it can be undone</td></tr>
+<tr><th>Working</th><td>The spinner, then the same notification turns into Done or Danger in place</td></tr>
+<tr><th>Warning</th><td>It worked, but not fully. Triangle in <code>warn</code></td></tr>
+<tr><th>Danger</th><td>It failed. Circle in <code>danger</code>, what happened, then why or what is safe. Different shapes, so colour is never the only sign</td></tr></table>
+<h2>Spec</h2><table>
+<tr><th>Box</th><td>340 px, 12 px radius, solid <code>pop</code>, the menus’ edge and shadow. Light mode needs a softer shadow than today’s token, drawn here</td></tr>
+<tr><th>Inside</th><td>Icon 16 px at 14 px, words at 38 px. Title 13/20 px medium in ink, details 12.5/18 px muted. The title shares its line with the button; details run the full width under both. Text wraps, never cut</td></tr>
+<tr><th>Buttons</th><td>S, 24 px. One: secondary, beside the words. Two: under them, the second a ghost. × always there, muted. Never a red button: trying again isn’t dangerous</td></tr>
+<tr><th>Time</th><td>5–6 s for words alone, 10 s with a button or a warning. Danger and questions stay until closed. Paused under the pointer, with keyboard focus, and while the window is in the background</td></tr>
+<tr><th>Undo</th><td>Pressing it turns the same notification into “Note removed” for 2.5 s, so you see that it worked</td></tr>
+<tr><th>Stack</th><td>Newest in front, two more peeking 8 px behind. Pointer or focus opens the stack, 8 px apart</td></tr>
+<tr><th>Motion</th><td>In: 10 px and opacity, 220 ms, <code>ease-hk</code>. Out: 120 ms. Reduced motion: opacity only</td></tr>
+<tr><th>Keyboard</th><td>F6 goes to the newest, Tab through its buttons, Esc closes it. Never takes focus by itself; danger is read out at once, the rest wait for a pause</td></tr>
+<tr><th>Built on</th><td>UI SDK’s Toast: types, stack, timers, async actions and announcements are there already</td></tr></table>
+<h2>Research</h2><ul>
+<li><a href="https://emilkowal.ski/ui/building-a-toast-component">Emil Kowalski, Sonner</a>: stack by index, give the ones behind the front one’s height, and use transitions rather than keyframes so quick arrivals never jump. Used here.</li>
+<li><a href="https://developer.gnome.org/hig/patterns/feedback/toasts.html">GNOME</a>: short titles, a button only when it is directly relevant, Undo after a destructive action; bottom centre, which is concept C’s home.</li>
+<li><a href="https://primer.style/accessibility/toasts/">Primer</a> advises against toasts: success should be visible in itself, and failures should stay. So danger stays here, and Done is kept for what you can’t see or can undo.</li>
+<li><a href="https://polaris-react.shopify.com/components/deprecated/toast">Polaris</a>: at least 10 s when there is an action, and one-verb labels.</li>
+<li><a href="https://www.w3.org/WAI/WCAG22/Understanding/timing-adjustable.html">WCAG 2.2.1</a>: people need enough time to act. Hence the pauses and the × on everything.</li></ul>
+<h2>Still open</h2><ul><li>Creating a note shows no notification today. Showing one with Undo is new behaviour: Undo would remove the note only while it is still empty.</li><li>The library round decided that moves, renames and trash show an undo line at the sidebar’s foot. It isn’t built; these notifications could replace it, so there is one place for Undo.</li></ul>`;
+
+/* ── Controls ── */
+const CTL = [['view', '', [['canvas', 'Canvas'], ['app', 'In the app'], ['notes', 'Notes']]], ['c', 'Concept', [['slip', 'Slip'], ['stem', 'Stem'], ['line', 'Line']]], ['tone', 'Colour', [['icon', 'Icon'], ['tint', 'Tint']]], ['time', 'Time left', [['off', 'Hidden'], ['on', 'Shown']], 'only-app'], ['place', 'Place', [['tr', 'Top right'], ['br', 'Bottom right'], ['bc', 'Bottom centre']], 'only-app'], ['scene', 'Page', [['chat', 'Chat'], ['note', 'Note']], 'only-app'], ['th', 'Theme', [['dark', 'Dark'], ['light', 'Light']]]];
+$('#ctl').innerHTML = CTL.map(([k, l, o, cl]) => `<div class="g ${cl || ''}">${l ? `<span>${l}</span>` : ''}${o.map(([v, t]) => `<button data-k="${k}" data-v="${v}">${t}</button>`).join('')}</div>`).join('') +
+  `<div class="g only-app"><span>Show</span>${[['note', 'New note'], ['plain', 'Normal'], ['busy', 'Working'], ['update', 'Two buttons'], ['warn', 'Warning'], ['danger', 'Danger'], ['long', 'Long']].map(([k, t]) => `<button data-push="${k}">${t}</button>`).join('')}<button data-clear>Clear</button></div>`;
+$('#ctl').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.push) return push(b.dataset.push); if ('clear' in b.dataset) return [...list].forEach(drop); S[b.dataset.k] = b.dataset.v; render(b.dataset.k); });
+function render(k) {
+  Object.assign(document.body.dataset, { view: S.view, tone: S.tone, time: S.view === 'app' ? S.time : 'off', scene: S.scene, th: S.th });
+  $$('#ctl [data-k]').forEach(b => b.setAttribute('aria-pressed', S[b.dataset.k] === b.dataset.v));
+  $('#tabname').innerHTML = S.scene === 'chat' ? ic('chat', 14) + 'Letter to Mika' : ic('note', 14) + 'Packing for January';
+  $('#rows').innerHTML = [['chat', 'Letter to Mika'], ['note', 'Packing for January'], ['chat', 'Chapter 3, the harbour'], ['note', 'Journal, 18 December'], ['chat', 'Lemon tree care']].map(([i, t]) => `<div class="row${(S.scene === 'chat') === (t === 'Letter to Mika') && i === S.scene && t !== 'Journal, 18 December' ? ' on' : ''}">${ic(i, 15)}${t}</div>`).join('');
+  if (S.view === 'canvas') { const y = scrollY; canvas(); if (k !== 'view') scrollTo(0, y); }
+  document.documentElement.style.setProperty('--ctl', $('#ctl').offsetHeight + 'px');
+  if (S.view === 'app') { list.forEach(fill); layout(); if (k === 'view' && !list.length) push('note'); }
+}
+$('#rail').innerHTML = `<div><span>${ic('search', 14)}</span></div><div><span class="on">${ic('note', 14)}</span><span>${ic('chat', 14)}</span></div>`; $('#rail2').innerHTML = `<div><span>${ic('info', 14)}</span></div>`; $('#send').innerHTML = ic('up', 14);
+addEventListener('resize', () => { document.documentElement.style.setProperty('--ctl', $('#ctl').offsetHeight + 'px'); drawStems(); if (S.view === 'app') layout(); });
+render();
+</script>
+</body>
+</html>

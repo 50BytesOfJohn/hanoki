@@ -11,7 +11,7 @@ import {
   getPastedFiles,
   hasFiles,
 } from "@/features/chat/attachments/transfer-files";
-import { toastManager } from "@/components/ui/toast";
+import { toast } from "@hanoki/ui/components/toast";
 import { parseMarkdownNodes } from "./note-markdown";
 import { copyPicture, getSelectedPicture } from "./note-image-view";
 import { insertFiles, keepPictures, notePastedPicture } from "./note-upload";
@@ -267,7 +267,7 @@ function handleDrop(editor: Editor, view: EditorView, event: DragEvent): boolean
   if (!hasFiles(event.dataTransfer)) return false;
   event.preventDefault();
   const { files, hasFolder } = getDroppedFiles(event.dataTransfer);
-  if (hasFolder) toastManager.add({ type: "info", title: "Folders can't be added to a note" });
+  if (hasFolder) toast({ type: "info", title: "Folders can't be added to a note" });
   const pos = view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos;
   void insertFiles(editor, files, pos);
   view.focus();

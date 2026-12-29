@@ -15,7 +15,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/menu";
-import { toastManager } from "@/components/ui/toast";
+import { toast } from "@hanoki/ui/components/toast";
 import { requestSidebarFolderReveal } from "@/features/chat/sidebar-reveal";
 import { notifyChatTreeChanged } from "@/features/items/item-title-events";
 import { useWorkspaceStore } from "@/features/workspace/store";
@@ -365,7 +365,7 @@ function MoveCard({ output, label, details }: ToolResultCardProps) {
       if (tree.workspaceId) notifyChatTreeChanged(tree.workspaceId);
     },
     onError: (error) => {
-      toastManager.add({
+      toast({
         type: "error",
         title: "Couldn't move back",
         description: error instanceof Error ? error.message : undefined,

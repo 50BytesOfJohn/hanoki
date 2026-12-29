@@ -23,7 +23,7 @@ import {
 } from "@hanoki/ui/components/menu";
 import { Page, PageHeader } from "@hanoki/ui/components/panel";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
-import { toastManager } from "@/components/ui/toast";
+import { toast } from "@hanoki/ui/components/toast";
 import { markdownApi } from "@/api/markdown";
 import { chatTreeApi } from "@/api/chat-tree";
 import { queryKeys } from "@/queries/keys";
@@ -630,7 +630,7 @@ function ItemTitleMenu({ item, onRename }: { item: ItemInfo; onRename: () => voi
       if (item.type === "markdown") await markdownApi.flushContent(item.id);
       await generateSumiItemTitle({ apiUrl: `http://127.0.0.1:${port}/api/sumi`, itemId: item.id });
     } catch (error) {
-      toastManager.add({
+      toast({
         type: "error",
         title: "Title generation failed",
         description:

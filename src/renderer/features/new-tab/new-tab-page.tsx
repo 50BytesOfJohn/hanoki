@@ -10,7 +10,7 @@ import { PanelLabel } from "@hanoki/ui/components/panel";
 import { Row, RowEnd, RowIcon, RowLabel } from "@hanoki/ui/components/row";
 import { Sheet, SheetBar, SheetControls } from "@hanoki/ui/components/sheet";
 import { Spacer } from "@hanoki/ui/components/stack";
-import type { ChatTreeFolderNode, ItemType } from "@shared/ipc";
+import type { ItemType } from "@shared/ipc";
 import { DEFAULT_MARKDOWN_TITLE } from "@shared/markdown/title-source";
 import {
   createEmptyTiptapDocument,
@@ -23,6 +23,7 @@ import { DEFAULT_WORKFLOW_TITLE } from "@shared/workflow/graph";
 
 import markUrl from "@/assets/hanoki-mark.png";
 import { chatTreeApi } from "@/api/chat-tree";
+import { findFolder } from "@/features/items/find-folder";
 import { formatAge, flattenSnapshotItems } from "@/features/chat/chat-sidebar-tree";
 import { useIsActiveChatPane } from "@/features/chat/chat-pane-context";
 import { ComposerAttachments } from "@/features/chat/attachments/composer-attachments";
@@ -341,12 +342,4 @@ export function NewTabPage({
 function readDraft(newTabId: string): TiptapDocument {
   const parsed = parseTiptapDocument(useWorkspaceStore.getState().chatDrafts[newTabId]);
   return parsed.ok ? parsed.value.document : createEmptyTiptapDocument();
-}
-
-function findFolder(folders: readonly ChatTreeFolderNode[], id: string): ChatTreeFolderNode | null {
-  for (const folder of folders) {
-    const found = folder.id === id ? folder : findFolder(folder.folders, id);
-    if (found) return found;
-  }
-  return null;
 }

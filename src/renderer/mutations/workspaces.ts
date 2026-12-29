@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { WorkspaceInfo, WorkspaceUpdateInput } from "@shared/ipc";
 
 import { workspaceApi } from "../api/workspaces";
-import { toastManager } from "../components/ui/toast";
+import { toast } from "@hanoki/ui/components/toast";
 import { queryKeys } from "../queries/keys";
 
 export function useCreateWorkspace() {
@@ -127,7 +127,7 @@ export function useReorderWorkspaces() {
       );
     },
     onError: (error) => {
-      toastManager.add({
+      toast({
         type: "error",
         title: "The new order didn't save",
         description: error.message,

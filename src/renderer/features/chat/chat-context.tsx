@@ -5,7 +5,7 @@ import { useStore } from "zustand";
 import { createStore, type StoreApi } from "zustand/vanilla";
 
 import { messagesApi } from "@/api/messages";
-import { toastManager } from "@/components/ui/toast";
+import { toast } from "@hanoki/ui/components/toast";
 import { getChatRequestWorkflowBlockReason } from "@/features/workflow/workflow-model-availability";
 import { queryClient } from "@/lib/query-client";
 import { queryKeys } from "@/queries/keys";
@@ -241,7 +241,7 @@ function createChatContextStore({
         messages: transportRefs.getMessages?.() ?? [],
       });
       if (workflowBlockReason) {
-        toastManager.add({
+        toast({
           type: "error",
           title: "The workflow can't run",
           description: workflowBlockReason,

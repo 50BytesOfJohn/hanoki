@@ -9,8 +9,13 @@ vi.mock("@/stores/system-store", () => ({
   useSystemStore: (select: () => number) => select(),
 }));
 
-const toasts = vi.hoisted(() => ({ add: vi.fn(() => "toast"), close: vi.fn() }));
-vi.mock("@/components/ui/toast", () => ({ toastManager: toasts }));
+const toast = vi.hoisted(() =>
+  Object.assign(
+    vi.fn(() => "toast"),
+    { dismiss: vi.fn() },
+  ),
+);
+vi.mock("@hanoki/ui/components/toast", () => ({ toast }));
 
 const { useNoteRefine } = await import("./use-note-refine");
 
@@ -61,18 +66,18 @@ it("replaces the note, keeps how it ended, and undoes until the note changes aga
   await reply("the cat");
   await waitFor(() => expect(note.current.markdown).toBe("the cat\n"));
   expect(note.current.refine.canUndo).toBe(true);
-  expect(toasts.add).toHaveBeenCalledWith(expect.objectContaining({ title: "Changes applied" }));
-  expect(toasts.close).not.toHaveBeenCalled();
+  expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Changes applied" }));
+  expect(toast.dismiss).not.toHaveBeenCalled();
 
   act(() => note.current.refine.undo());
-  expect(toasts.close).toHaveBeenCalledTimes(1);
+  expect(toast.dismiss).toHaveBeenCalledTimes(1);
   expect(note.current.markdown).toBe("teh cat\n");
   expect(note.current.refine.canUndo).toBe(false);
 
   act(() => void note.current.refine.run(preset));
   await reply("the cat");
   act(() => note.current.replace("the cat sat"));
-  expect(toasts.close).toHaveBeenCalledTimes(2);
+  expect(toast.dismiss).toHaveBeenCalledTimes(2);
   expect(note.current.refine.canUndo).toBe(false);
 });
 
@@ -83,7 +88,7 @@ it("leaves the note alone when it changed while waiting", async () => {
   await reply("the cat");
   expect(note.current.markdown).toBe("teh cat sat");
   expect(note.current.refine.state.status).toBe("idle");
-  expect(toasts.add).toHaveBeenCalledWith(
+  expect(toast).toHaveBeenCalledWith(
     expect.objectContaining({ type: "error", title: "Fix grammar failed" }),
   );
 });
@@ -92,13 +97,11 @@ it("says so when there is nothing to change, and shows what went wrong", async (
   const note = openNote("the cat\n");
   act(() => void note.current.refine.run(preset));
   await reply("the cat");
-  expect(toasts.add).toHaveBeenLastCalledWith(
-    expect.objectContaining({ title: "Nothing to change" }),
-  );
+  expect(toast).toHaveBeenLastCalledWith(expect.objectContaining({ title: "Nothing to change" }));
 
   act(() => void note.current.refine.run(preset));
   await act(async () => answer(new Response("No credit.", { status: 502 })));
-  expect(toasts.add).toHaveBeenLastCalledWith(
+  expect(toast).toHaveBeenLastCalledWith(
     expect.objectContaining({ type: "error", description: "No credit." }),
   );
 });
@@ -107,7 +110,7 @@ it("stops, and can start again", async () => {
   const note = openNote("teh cat");
   act(() => void note.current.refine.run(preset));
   await act(async () => note.current.refine.stop());
-  expect(toasts.add).not.toHaveBeenCalled();
+  expect(toast).not.toHaveBeenCalled();
   expect(note.current.refine.state.status).toBe("idle");
   act(() => void note.current.refine.run(preset));
   await reply("the cat");

@@ -13,7 +13,7 @@ import { useHotkey } from "@tanstack/react-hotkeys";
 import { useDebouncedCallback } from "@tanstack/react-pacer";
 
 import { ArrowDown01Icon, ArrowUp02Icon, StopIcon } from "@hugeicons/core-free-icons";
-import { toastManager } from "@/components/ui/toast";
+import { toast } from "@hanoki/ui/components/toast";
 import {
   useChatCanStop,
   ChatContextProvider,
@@ -469,11 +469,11 @@ function ActiveChatContent() {
         return;
       }
       updateChatQueue(chatId, (latest) => removeItem(latest, id));
-      toastManager.add({
+      toast({
         title: "Queued message removed",
-        actionProps: {
-          children: "Undo",
-          onClick: () => updateChatQueue(chatId, (latest) => restoreItem(latest, item, index)),
+        action: {
+          label: "Undo",
+          onAction: () => updateChatQueue(chatId, (latest) => restoreItem(latest, item, index)),
         },
       });
     },

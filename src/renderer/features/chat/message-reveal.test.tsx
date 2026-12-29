@@ -21,7 +21,7 @@ vi.mock("./chat-context", () => {
     useChatSwitchBranch: () => mocks.switchBranch,
   };
 });
-vi.mock("@/components/ui/toast", () => ({ toastManager: { add: mocks.toast } }));
+vi.mock("@hanoki/ui/components/toast", () => ({ toast: mocks.toast }));
 
 const scrolled = vi.fn();
 let pageHeight = 0;

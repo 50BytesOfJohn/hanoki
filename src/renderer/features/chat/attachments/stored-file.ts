@@ -16,7 +16,7 @@ import {
 } from "@shared/chat/attachments";
 
 import { attachmentsApi } from "@/api/attachments";
-import { toastManager } from "@/components/ui/toast";
+import { toast } from "@hanoki/ui/components/toast";
 
 const ICONS: Record<string, IconSvgElement> = {
   [PDF_MEDIA_TYPE]: Pdf01Icon,
@@ -37,6 +37,6 @@ export function openStoredFile(file: { url: string; filename?: string }) {
   const id = getAttachmentId(file.url);
   if (!id) return;
   attachmentsApi.openAttachment(id, getAttachmentName(file)).catch(() => {
-    toastManager.add({ type: "error", title: `“${getAttachmentName(file)}” couldn't be opened` });
+    toast({ type: "error", title: `“${getAttachmentName(file)}” couldn't be opened` });
   });
 }

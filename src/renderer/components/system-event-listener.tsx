@@ -1,9 +1,10 @@
 import { useEffect } from "react";
+import { CircleArrowUp01Icon } from "@hugeicons/core-free-icons";
 import { queryClient } from "@/lib/query-client";
 import { queryKeys } from "@/queries/keys";
 import { scheduleBalanceRefresh } from "@/queries/providers";
 import { updatesApi } from "@/api/updates";
-import { toastManager } from "@/components/ui/toast";
+import { toast } from "@hanoki/ui/components/toast";
 import {
   applyItemTitleUpdate,
   notifyChatTreeChanged,
@@ -74,17 +75,12 @@ export function SystemEventListener() {
         // The main process stops checking once an update is staged, so `ready`
         // is broadcast exactly once per download — no toast de-duping needed.
         if (event.update.status === "ready") {
-          toastManager.add({
-            type: "success",
+          toast({
+            icon: CircleArrowUp01Icon,
             title: `${event.update.readyVersion ?? "A new version"} is ready`,
             description: "Restart Hanoki to finish updating.",
-            timeout: 0,
-            actionProps: {
-              children: "Restart",
-              onClick: () => {
-                void updatesApi.install();
-              },
-            },
+            action: { label: "Restart", onAction: () => void updatesApi.install() },
+            cancel: { label: "Later" },
           });
         }
         return;

@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { terminalsApi } from "../api/terminals";
-import { toastManager } from "../components/ui/toast";
+import { toast } from "@hanoki/ui/components/toast";
 import { seedItemCache } from "../queries/items";
 import { queryKeys } from "../queries/keys";
 
@@ -22,7 +22,7 @@ export function useCreateTerminal() {
       void queryClient.invalidateQueries({ queryKey: queryKeys.items.all });
     },
     onError: (error) => {
-      toastManager.add({
+      toast({
         type: "error",
         title: "Terminal could not be created",
         description: error.message,

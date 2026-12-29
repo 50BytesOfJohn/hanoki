@@ -13,7 +13,7 @@ import {
 
 const { updateGraph } = vi.hoisted(() => ({ updateGraph: vi.fn() }));
 vi.mock("@/api/workflows", () => ({ workflowsApi: { updateGraph } }));
-vi.mock("@/components/ui/toast", () => ({ toastManager: { add: vi.fn() } }));
+vi.mock("@hanoki/ui/components/toast", () => ({ toast: vi.fn() }));
 
 const WORKFLOW_ID = "01a19c36-9708-70f5-b2e1-d165bdef8da6";
 

@@ -1,6 +1,6 @@
 import * as React from "react";
 
-import { toastManager } from "@/components/ui/toast";
+import { toast } from "@hanoki/ui/components/toast";
 import { getDroppedFiles, getPastedFiles, hasFiles } from "./transfer-files";
 
 /**
@@ -69,7 +69,7 @@ export function useFileDrop({
       setIsDragging(false);
       const { files, hasFolder } = getDroppedFiles(event.dataTransfer);
       if (hasFolder) {
-        toastManager.add({
+        toast({
           type: "error",
           title: "Folders can't be added",
           description: "Drop the files inside it instead.",

@@ -2,7 +2,6 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { RouterProvider, createHashHistory, createRouter } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen";
-import { ToastProvider } from "./components/ui/toast";
 import { HotkeysProvider } from "./providers/hotkeys-provider";
 import { QueryProvider } from "./providers/query-provider";
 import { SystemEventListener } from "./components/system-event-listener";
@@ -37,9 +36,7 @@ createRoot(rootElement).render(
     <QueryProvider>
       <SystemEventListener />
       <HotkeysProvider>
-        <ToastProvider>
-          <RouterProvider router={router} />
-        </ToastProvider>
+        <RouterProvider router={router} />
       </HotkeysProvider>
     </QueryProvider>
   </StrictMode>,

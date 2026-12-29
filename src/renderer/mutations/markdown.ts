@@ -7,13 +7,17 @@ import {
 } from "@shared/markdown/folder-io";
 
 import { markdownApi } from "../api/markdown";
-import { toastManager } from "../components/ui/toast";
+import { toast } from "@hanoki/ui/components/toast";
+import { notifyChatTreeChanged } from "../features/items/item-title-events";
+import { showNoteCreated } from "../features/markdown/note-created-toast";
 import { useWorkspaceStore } from "../features/workspace/store";
 import { queryKeys } from "../queries/keys";
+import { useDeleteChatTreeItems } from "./chat-tree";
 
 export function useCreateMarkdown() {
   const queryClient = useQueryClient();
   const openTab = useWorkspaceStore((state) => state.openTab);
+  const { mutateAsync: deleteItems } = useDeleteChatTreeItems();
 
   return useMutation({
     mutationFn: ({
@@ -30,9 +34,14 @@ export function useCreateMarkdown() {
       void queryClient.invalidateQueries({ queryKey: queryKeys.chatTree.all });
       void queryClient.invalidateQueries({ queryKey: queryKeys.notes.all });
       openTab({ type: "markdown", itemId: item.id });
+      void showNoteCreated(item, async () => {
+        const { workspaceId, id } = item;
+        await deleteItems({ workspaceId, items: [{ kind: "item", id }] });
+        notifyChatTreeChanged(workspaceId);
+      });
     },
     onError: (error) => {
-      toastManager.add({
+      toast({
         type: "error",
         title: "Markdown item could not be created",
         description: error.message,
@@ -62,14 +71,14 @@ export function useExportMarkdownNotesFolder() {
     onSuccess: (result) => {
       if (result.status !== "exported") return;
       const empty = result.noteCount === 0;
-      toastManager.add({
+      toast({
         type: empty || result.skippedNonMarkdownCount > 0 ? "warning" : "success",
         title: empty ? "Nothing to export" : "Markdown notes exported",
         description: formatNotesFolderExportSummary(result),
       });
     },
     onError: (error) => {
-      toastManager.add({
+      toast({
         type: "error",
         title: "Markdown notes could not be exported",
         description: error.message,
@@ -91,14 +100,14 @@ export function useImportMarkdownNotesFolder() {
         result.ignoredNonMarkdownCount > 0 ||
         result.ignoredDirectoryNames.length > 0 ||
         result.skippedCount > 0;
-      toastManager.add({
+      toast({
         type: hasSkips ? "warning" : "success",
         title: "Markdown notes imported",
         description: formatNotesFolderImportSummary(result),
       });
     },
     onError: (error) => {
-      toastManager.add({
+      toast({
         type: "error",
         title: "Markdown notes could not be imported",
         description: error.message,

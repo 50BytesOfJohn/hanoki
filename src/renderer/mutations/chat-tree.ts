@@ -5,7 +5,7 @@ import { isItemType, type ChatTreeItemRef, type ItemInfo } from "@shared/ipc";
 import { chatTreeApi } from "../api/chat-tree";
 import { itemsApi } from "../api/items";
 import { foldersApi } from "../api/folders";
-import { toastManager } from "../components/ui/toast";
+import { toast } from "@hanoki/ui/components/toast";
 import { applyItemTitleUpdate } from "../features/items/item-title-events";
 import { flushOpenMarkdownEditors } from "../features/markdown/markdown-session";
 import {
@@ -58,7 +58,7 @@ export function useRenameChatTreeItem() {
       void queryClient.invalidateQueries({ queryKey: queryKeys.chatTree.all });
     },
     onError: (error) => {
-      toastManager.add({
+      toast({
         type: "error",
         title: "Rename failed",
         description: error instanceof Error ? error.message : "The name could not be saved.",

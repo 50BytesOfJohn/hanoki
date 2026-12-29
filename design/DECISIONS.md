@@ -622,8 +622,29 @@ The bar at the top of a chat, a note or any other item. Three were tried on the 
 
 Dropped: the island, because a ground that is always there draws the eye to the title; and glass without a bar, because text shows above and beside it while scrolling.
 
+## Notifications · round 1
+
+What the app says about something that just happened (`exploration/notifications-round1.html`): a chat moved, an export done, an error, an Undo. Research: Sonner for the stack, GNOME and Polaris on short titles and ten seconds for anything with a button, Primer's case against toasts (failures must stay), and WCAG 2.2.1 on time to act. Three shapes were compared on the same messages, in both themes and live in the window: Slip, Stem and Line. **Slip** won, with colour on the icon only, at the top right of the page. The old one was see-through because its ground read a variable that no longer exists.
+
+| Part     | Decision                                                                                                                                                                                   |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Ground   | A solid sheet, never glass: `pop`, the menus' edge and shadow, 12 px radius, 340 px wide. Buttons on it are tints of the ink, as the solid field colours are darker than the sheet         |
+| Layout   | A 16 px icon at 14 px, the title medium beside it, the details muted under it. Text wraps and is never cut. × is always there                                                              |
+| Colour   | The icon only. Plain: the thing's own icon, muted. Done: a tick in `success`. Warning: `warn`. Danger: `danger`. Work: the spinner, muted. The ground and the words never change           |
+| Buttons  | Size S. One sits on the title's line, secondary. Two sit under the words, the second ghost and only closing. Never red                                                                     |
+| Undo     | Pressing it turns the same notification into what happened (“Note removed”) for 2.5 seconds                                                                                                |
+| Time     | 5 seconds; 10 with a button or a warning. Danger, work and questions stay until closed. The clock stops under the pointer, with the keyboard in it, and while the window is behind another |
+| Place    | Top right of the page: 12 px from its right edge, 44 px from its top, under the head. It moves with the right sidebar and stays clear of the composer                                      |
+| Stack    | Newest in front, two more peeking 8 px below. Pointing at it or reaching it from the keyboard opens the stack with 8 px gaps                                                               |
+| Motion   | In from 10 px above, in the dialogs' time; out by fading. The rest glide                                                                                                                   |
+| Keyboard | F6 goes to the newest and back, Tab through its buttons, Esc closes it. Danger is read out at once, the rest when there's a pause                                                          |
+| New note | “Note created”, in which folder, with Undo. The offer goes as soon as the note has text or a name, and a note with either is never removed                                                 |
+
+Dropped: Stem (a row more for every button, and a third meaning for the twig), Line (an error's reason gets cut off), a tinted ground (a small problem looked like an alarm), a time-left bar, and the bottom right (over Send) and bottom centre (over the last lines).
+
 ## Open
 
+- Notifications: light mode, moves and trash in the library (its Undo line at the sidebar's foot isn't built and could be one of these).
 - Activity: light mode, all workspaces at once, system notifications and the dock badge, snooze (until a time or until something new happens).
 - Bundle Inter (`@fontsource-variable/inter`) and Geist Mono with `@hanoki/ui`, so the fallbacks exist on Linux.
 - Design rounds for tool steps and workflow runs.

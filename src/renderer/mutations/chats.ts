@@ -4,7 +4,7 @@ import type { ChatInfo, ChatSettings, ChatSettingsUpdateInput } from "@shared/ip
 import { DEFAULT_CHAT_TITLE } from "@shared/markdown/title-source";
 
 import { chatsApi } from "../api/chats";
-import { toastManager } from "../components/ui/toast";
+import { toast } from "@hanoki/ui/components/toast";
 import { notifyChatTreeChanged } from "../features/items/item-title-events";
 import { seedItemCache } from "../queries/items";
 import { queryKeys } from "../queries/keys";
@@ -35,7 +35,7 @@ export function useCreateChat() {
       notifyChatTreeChanged(chat.workspaceId);
     },
     onError: (error) => {
-      toastManager.add({
+      toast({
         type: "error",
         title: "The chat could not be created",
         description: error.message,

@@ -16,7 +16,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { toastManager } from "@/components/ui/toast";
+import { toast } from "@hanoki/ui/components/toast";
 import { markdownApi } from "@/api/markdown";
 import { generateSumiItemTitle } from "@/features/items/sumi-item-title-generation";
 import { useFlushMarkdownContent } from "@/mutations/markdown";
@@ -119,7 +119,7 @@ export function MarkdownPane({ itemId, paneId }: { itemId: string; paneId: strin
           itemId: saved.id,
           mode: "auto",
         }).catch((titleError) => {
-          toastManager.add({
+          toast({
             type: "error",
             title: "Title generation failed",
             description:
@@ -134,7 +134,7 @@ export function MarkdownPane({ itemId, paneId }: { itemId: string; paneId: strin
     {
       wait: 500,
       onError: (saveError) => {
-        toastManager.add({
+        toast({
           type: "error",
           title: "Markdown save failed",
           description:

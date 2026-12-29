@@ -2,7 +2,7 @@ import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { GrammarFixRequest, GrammarFixSegments } from "@shared/sumi/grammar-fix";
 
-import { toastManager } from "@/components/ui/toast";
+import { toast, type ToastOptions } from "@hanoki/ui/components/toast";
 import { modShortcut } from "@/lib/platform";
 import { sumiSettingsQueryOptions } from "@/queries/settings";
 import { selectAiServerPort, useSystemStore } from "@/stores/system-store";
@@ -17,9 +17,7 @@ export interface GrammarFixTarget {
 
 const runningFixes = new WeakSet<object>();
 
-const TOAST_TIMEOUT_MS = 5_000;
-
-function getOutcomeToast(outcome: ReturnType<GrammarFixTarget["apply"]>) {
+function getOutcomeToast(outcome: ReturnType<GrammarFixTarget["apply"]>): ToastOptions {
   switch (outcome) {
     case "applied":
       return {
@@ -65,24 +63,20 @@ async function runGrammarFix(apiUrl: string, source: object, target: GrammarFixT
     return;
   }
   if (target.segments.length === 0) {
-    toastManager.add({ type: "info", title: "No text to fix" });
+    toast({ type: "info", title: "No text to fix" });
     return;
   }
 
   runningFixes.add(source);
-  const loadingToast = toastManager.add({ type: "loading", title: "Fixing grammar…", timeout: 0 });
+  const loadingToast = toast({ type: "loading", title: "Fixing grammar…" });
   try {
     const corrected = await requestCorrections(apiUrl, target);
-    toastManager.update(loadingToast, {
-      ...getOutcomeToast(target.apply(corrected)),
-      timeout: TOAST_TIMEOUT_MS,
-    });
+    toast.update(loadingToast, getOutcomeToast(target.apply(corrected)));
   } catch (error) {
-    toastManager.update(loadingToast, {
+    toast.update(loadingToast, {
       type: "error",
       title: "Grammar fix failed",
       description: error instanceof Error ? error.message : "Sumi could not fix this text.",
-      timeout: TOAST_TIMEOUT_MS,
     });
   } finally {
     runningFixes.delete(source);

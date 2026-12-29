@@ -56,7 +56,7 @@ Set up the system without changing what users see.
 
 ## Phase 3 · Shell, navigation and global overlays
 
-- Migrate the window chrome, sidebar, the notes and chapters tree, the command palette and the toast host as one unit, so every overlay comes from a single system.
+- Migrate the window chrome, sidebar, the notes and chapters tree, the command palette and the toast host (done early) as one unit, so every overlay comes from a single system.
 - Then migrate the remaining settings pages.
 
 **Exit gate.**

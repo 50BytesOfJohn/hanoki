@@ -3,7 +3,7 @@ import { getModelName } from "@shared/models/model-name";
 import type { ProviderModelInfo } from "@shared/ipc";
 import type { ReasoningEffort } from "@shared/models/reasoning";
 
-import { toastManager } from "@/components/ui/toast";
+import { toast } from "@hanoki/ui/components/toast";
 import { useRemoveRecentModel, useUpdateModel } from "@/mutations/models";
 
 import { isModelPinned } from "./model-picker-data";
@@ -34,12 +34,9 @@ export function useModelActions() {
   const hide = React.useCallback(
     (model: ProviderModelInfo) => {
       setEnabled(model, false);
-      toastManager.add({
+      toast({
         title: `${getModelName(model)} hidden`,
-        actionProps: {
-          children: "Undo",
-          onClick: () => setEnabled(model, true),
-        },
+        action: { label: "Undo", onAction: () => setEnabled(model, true) },
       });
     },
     [setEnabled],

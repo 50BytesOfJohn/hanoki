@@ -2,7 +2,7 @@ import { getAttachmentId } from "@shared/chat/attachments";
 import { canOpenMediaFile, isWebLink, type ShownMedia } from "@shared/chat/media";
 
 import { attachmentsApi } from "@/api/attachments";
-import { toastManager } from "@/components/ui/toast";
+import { toast } from "@hanoki/ui/components/toast";
 import { SHOW_IN_FOLDER_LABEL } from "@/lib/platform";
 import { openStoredFile } from "../attachments/stored-file";
 
@@ -23,13 +23,13 @@ export function openShownMedia(item: ShownMedia): void {
       openStoredFile({ url: item.url, filename: item.name });
       return;
     }
-    toastManager.add({ type: "error", title: `“${item.name}” couldn't be opened` });
+    toast({ type: "error", title: `“${item.name}” couldn't be opened` });
   });
 }
 
 /** Shows the original in the system's file manager. */
 export function showInFolder(item: ShownMedia): void {
   attachmentsApi.showMediaInFolder(item.source).catch(() => {
-    toastManager.add({ type: "error", title: `“${item.name}” was moved or deleted` });
+    toast({ type: "error", title: `“${item.name}” was moved or deleted` });
   });
 }

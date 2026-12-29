@@ -27,7 +27,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@hanoki/ui/components/popover";
 import { SelectButton } from "@hanoki/ui/components/select";
 import { Stack } from "@hanoki/ui/components/stack";
-import { toastManager } from "@/components/ui/toast";
+import { toast } from "@hanoki/ui/components/toast";
 import { ModelPickerCommand } from "@/features/chat/model-picker/model-picker-command";
 import { ThinkingField } from "@/features/chat/this-chat-sidebar";
 import { useSettingsNavigation } from "@/features/settings/settings-address";
@@ -76,7 +76,7 @@ export function RefineSidebar({ refine }: { refine: NoteRefine }) {
                 { refine: { model: next } },
                 {
                   onError: (error) =>
-                    toastManager.add({
+                    toast({
                       type: "error",
                       title: "The model couldn't be saved",
                       description: error.message,

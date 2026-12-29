@@ -2,7 +2,7 @@ import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import { workflowsApi } from "@/api/workflows";
-import { toastManager } from "@/components/ui/toast";
+import { toast } from "@hanoki/ui/components/toast";
 import { queryClient } from "@/lib/query-client";
 import { getItemQueryOptions } from "@/queries/items";
 import { queryKeys } from "@/queries/keys";
@@ -280,7 +280,7 @@ async function flushWorkflowSave(workflowId: string): Promise<void> {
     }
   } catch (error) {
     if (forgottenWorkflows.has(workflowId)) return;
-    toastManager.add({
+    toast({
       type: "error",
       title: "Workflow could not be saved",
       description: error instanceof Error ? error.message : undefined,

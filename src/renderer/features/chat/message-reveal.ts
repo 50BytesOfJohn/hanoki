@@ -1,7 +1,7 @@
 import * as React from "react";
 import { create } from "zustand";
 
-import { toastManager } from "@/components/ui/toast";
+import { toast } from "@hanoki/ui/components/toast";
 import {
   useChatGetMessages,
   useChatId,
@@ -63,7 +63,7 @@ export function useAnswerMessageReveal(isActive: boolean): void {
       showWhenSettled(request, token);
     } else if (isLocked) {
       // A reply being written stays in view; its branch can't be left halfway.
-      toastManager.add({
+      toast({
         title: "That message is on another branch",
         description: "Go to it once the reply or your edit is finished.",
       });
@@ -74,7 +74,7 @@ export function useAnswerMessageReveal(isActive: boolean): void {
         },
         (error: unknown) => {
           if (token !== currentReveal) return;
-          toastManager.add({
+          toast({
             type: "error",
             title: "Couldn't switch to that branch",
             description: error instanceof Error ? error.message : undefined,

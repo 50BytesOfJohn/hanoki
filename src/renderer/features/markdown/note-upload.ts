@@ -7,7 +7,7 @@ import { getAttachmentId, isImageAttachment, type StoredNoteFile } from "@shared
 import { isWebLink } from "@shared/chat/media";
 
 import { attachmentsApi } from "@/api/attachments";
-import { toastManager } from "@/components/ui/toast";
+import { toast } from "@hanoki/ui/components/toast";
 import { findBlockDepth } from "./note-blocks";
 import { NOTE_FILE_NODE } from "./note-file";
 
@@ -90,7 +90,7 @@ async function storeFile(file: File): Promise<StoredNoteFile> {
 
 function reportFailure(name: string, reason: unknown): void {
   const message = reason instanceof Error ? reason.message : "";
-  toastManager.add({
+  toast({
     type: "error",
     title: `“${name}” couldn't be added`,
     description: message.replace(/^Error invoking remote method '[^']*':\s*(?:\w*Error:\s*)?/, ""),
