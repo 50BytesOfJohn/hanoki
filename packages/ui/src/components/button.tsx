@@ -5,6 +5,8 @@
 // danger, confirm (only in a confirmation), send (only the composer's send button).
 // warn: a quiet word in the warning colour, for a risky state that is on (Auto-approve).
 // word (size s): sits in a line of words, as in the composer's bar: regular weight, tight sides.
+// busyLabel: set while the button's own work runs, when that outlives the press or needs words
+// (“Fixing grammar…”). A spinner takes the icon's place. Without it, a promise from onClick is enough.
 // Sizes: xs 20 px (status bars), s 24 px, m 28 px (the frame), l 36 px (pages).
 import { Button as ButtonRoot } from "@ui-sdk/react/button";
 import type { ComponentProps, ReactNode } from "react";
@@ -42,6 +44,7 @@ const buttonClassName = cn(
   "outline-0 outline-offset-2 outline-hk-ring focus-visible:outline-2",
   "transition-[background-color,color,translate,opacity] duration-(--hk-motion-fast) ease-hk active:translate-y-px active:duration-(--hk-motion-press) motion-reduce:transition-none",
   "aria-disabled:opacity-42 data-disabled:opacity-42 aria-disabled:active:translate-y-0",
+  "data-busy:aria-disabled:opacity-100 data-busy:data-disabled:opacity-100",
   "data-[variant=primary]:bg-hk-primary data-[variant=primary]:text-hk-on-primary data-[variant=primary]:hover:bg-hk-primary-hover data-[variant=primary]:active:bg-hk-primary-pressed",
   "data-[variant=secondary]:bg-hk-field data-[variant=secondary]:text-hk-ink data-[variant=secondary]:hover:bg-hk-field-hover data-[variant=secondary]:active:bg-hk-field-pressed",
   "data-[variant=secondary]:[backdrop-filter:var(--hk-field-backdrop)] data-[variant=secondary]:[box-shadow:var(--hk-field-edge)]",
@@ -76,7 +79,8 @@ type ButtonLookProps = {
   word?: boolean;
 };
 
-type ButtonProps = ComponentProps<typeof ButtonRoot> & ButtonLookProps;
+type ButtonProps = ComponentProps<typeof ButtonRoot> &
+  ButtonLookProps & { busyLabel?: string | null };
 
 function buttonLook({
   variant,
@@ -132,6 +136,7 @@ function Button({
   shortcut,
   square,
   word,
+  busyLabel,
   className,
   children,
   ...props
@@ -143,10 +148,23 @@ function Button({
       aria-label={props["aria-label"] ?? look["aria-label"]}
       className={withClassName(buttonClassName, className)}
       {...props}
+      // Disabled but focusable, so the press that started the work doesn't lose its place.
+      {...(busyLabel
+        ? { "data-busy": "", "aria-busy": true, disabled: true, focusableWhenDisabled: true }
+        : null)}
     >
-      <ButtonContent icon={icon} iconEnd={iconEnd} size={size}>
-        {children as ReactNode}
-      </ButtonContent>
+      {busyLabel ? (
+        <>
+          <span className="-ms-0.5 grid size-4 shrink-0 place-items-center">
+            <Spinner />
+          </span>
+          <span className="truncate">{busyLabel}</span>
+        </>
+      ) : (
+        <ButtonContent icon={icon} iconEnd={iconEnd} size={size}>
+          {children as ReactNode}
+        </ButtonContent>
+      )}
     </ButtonRoot>
   );
   return !look["data-square"] ? (

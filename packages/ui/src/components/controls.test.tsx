@@ -130,6 +130,29 @@ describe("Button", () => {
     await act(async () => finish());
     expect(button.hasAttribute("data-pending")).toBe(false);
   });
+
+  it("says what it is doing while busy, keeps focus and ignores presses", () => {
+    const onClick = vi.fn();
+    const view = (busyLabel: string | null) => (
+      <Scope>
+        <Button icon={Search01Icon} busyLabel={busyLabel} onClick={onClick}>
+          Fix grammar
+        </Button>
+      </Scope>
+    );
+    const { rerender } = render(view(null));
+    const button = screen.getByRole("button", { name: "Fix grammar" });
+    button.focus();
+    rerender(view("Fixing grammar…"));
+    expect(screen.getByRole("button", { name: "Fixing grammar…" })).toBe(button);
+    expect(button.getAttribute("aria-busy")).toBe("true");
+    expect(document.activeElement).toBe(button);
+    fireEvent.click(button);
+    expect(onClick).not.toHaveBeenCalled();
+    rerender(view(null));
+    fireEvent.click(button);
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("ToggleGroup", () => {
