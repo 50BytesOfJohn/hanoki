@@ -6,7 +6,7 @@ import { persist } from "zustand/middleware";
  * Where Settings is open (DECISIONS.md, Settings · the container): one address per section, kept in
  * the `settings` search parameter, so links, restarts and tests reach it without a route of its own.
  *
- * general · appearance · sumi · web · tools · workspaces · workspaces/new · workspaces/<id> ·
+ * general · appearance · sumi · refine · refine/new · refine/<id> · web · tools · workspaces · workspaces/new · workspaces/<id> ·
  * workspaces/<id>/appearance · providers/new · providers/new/<catalogId> · providers/<id>
  */
 export type SettingsAddress = string;

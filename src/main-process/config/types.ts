@@ -1,4 +1,5 @@
 import type { ToolDefaults } from "@shared/chat/tool-groups";
+import type { RefinePreset } from "@shared/sumi/refine";
 import type {
   ChatFormSubmitBehavior,
   ChatSidebarViewMode,
@@ -79,6 +80,14 @@ export interface AppConfig {
       languages: string[];
       /** Custom system prompt; empty means the default. */
       prompt: string;
+    };
+    refine: {
+      /** Missing until one is picked: the model for wording is used. */
+      providerId?: string;
+      providerModelId?: string;
+      /** Thinking effort; missing or empty means the model's default. */
+      reasoningEffort?: string;
+      presets: RefinePreset[];
     };
   };
 }

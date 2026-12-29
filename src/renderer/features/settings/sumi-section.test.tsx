@@ -42,6 +42,7 @@ beforeEach(() => {
     promptActions: { enabled: false, model: null },
     titleGeneration: { enabled: false, autoGenerate: false, model: null },
     translation: { enabled: false, model: null, languages: ["pl"], prompt: "" },
+    refine: { model: null, presets: [] },
   };
   api.getSumi.mockImplementation(async () => stored);
   api.updateSumi.mockImplementation(async (input: SumiSettingsUpdateInput) => {

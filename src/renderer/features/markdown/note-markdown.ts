@@ -1,5 +1,6 @@
 import type { Editor, JSONContent } from "@tiptap/core";
 import type { MarkdownManager } from "@tiptap/markdown";
+import { closeHistory } from "@tiptap/pm/history";
 import { Fragment, type Node as ProseMirrorNode, type Schema } from "@tiptap/pm/model";
 import remarkFrontmatter from "remark-frontmatter";
 import remarkGfm from "remark-gfm";
@@ -70,10 +71,113 @@ export function setNoteMarkdown(editor: Editor, markdown: string): void {
       .setMeta("addToHistory", false),
   );
 
-  // Looked up by node object, which ProseMirror keeps for every node an edit doesn't touch.
-  const byNode = new WeakMap<ProseMirrorNode, SourceBlock>();
+  const byNode: NoteSource["blocks"] = new WeakMap();
+  rememberBlocks(byNode, blocks, editor.state.doc, 0);
+  noteSources.set(editor, {
+    blocks: byNode,
+    lead: note.lead,
+    tail: note.tail,
+    newline: markdown.includes("\r\n") ? "\r\n" : "\n",
+  });
+}
+
+/**
+ * Changes the note as one edit of its own, which undo takes back whole. Blocks that stay the same
+ * at the start and the end aren't touched, so the cursor and pictures there stay put.
+ */
+export function editNoteMarkdown(editor: Editor, markdown: string): void {
+  const source = noteSources.get(editor);
+  const newline = source?.newline ?? "\n";
+  const text = markdown.trim().replace(/\r?\n/g, newline);
+  const { schema, state, view } = editor;
+  const blocks = parseNote(getManager(editor), text).blocks.map((block) =>
+    createSourceBlock(schema, block),
+  );
+  for (const [index, block] of blocks.entries()) block.next = blocks[index + 1] ?? null;
+
+  const current = readCurrentBlocks(editor, newline);
+  const isSame = (index: number, blockIndex: number) => {
+    const before = current[index]!;
+    const after = blocks[blockIndex]!;
+    return (
+      before.source === after.source &&
+      before.separator === after.separator &&
+      before.nodes.length === after.nodes.length &&
+      before.nodes.every((node, offset) => node.eq(after.nodes[offset]!))
+    );
+  };
+  const shared = Math.min(current.length, blocks.length);
+  let start = 0;
+  while (start < shared && isSame(start, start)) start += 1;
+  let end = 0;
+  while (end < shared - start && isSame(current.length - 1 - end, blocks.length - 1 - end)) {
+    end += 1;
+  }
+
+  const keptNodes = current.slice(0, start).flatMap((block) => block.nodes);
+  const oldNodes = current.slice(start, current.length - end).flatMap((block) => block.nodes);
+  const changed = blocks.slice(start, blocks.length - end);
+  const from = sizeOf(keptNodes);
+  const tr = state.tr.replaceWith(
+    from,
+    from + sizeOf(oldNodes),
+    changed.flatMap((block) => [...block.nodes]),
+  );
+  // Before the update event, which reads the note. The old blocks stay known, for undo.
+  if (source) rememberBlocks(source.blocks, changed, tr.doc, keptNodes.length);
+  view.dispatch(closeHistory(tr));
+}
+
+interface CurrentBlock {
+  nodes: readonly ProseMirrorNode[];
+  source: string;
+  separator: string;
+}
+
+/** The note as it stands in the editor, without the empty lines kept at its end. */
+function readCurrentBlocks(editor: Editor, newline: string): CurrentBlock[] {
+  const manager = getManager(editor);
+  const known = noteSources.get(editor);
   const { doc } = editor.state;
-  let index = 0;
+  let count = doc.childCount;
+  while (count > 0 && isEmptyParagraph(doc.child(count - 1))) count -= 1;
+
+  const found: { nodes: readonly ProseMirrorNode[]; source: string; block: SourceBlock | null }[] =
+    [];
+  for (let index = 0; index < count;) {
+    const node = doc.child(index);
+    const block = getIntactBlock(known, doc, index);
+    const nodes = block?.nodes ?? [node];
+    const source =
+      block?.source ??
+      manager
+        .serialize({ type: "doc", content: [node.toJSON() as JSONContent] })
+        .replaceAll("\n", newline);
+    found.push({ nodes, source, block });
+    index += nodes.length;
+  }
+  return found.map(({ nodes, source, block }, index) => {
+    const next = found[index + 1];
+    return { nodes, source, separator: next ? separatorBetween(block, next.block, newline) : "" };
+  });
+}
+
+function isEmptyParagraph(node: ProseMirrorNode): boolean {
+  return node.type.name === "paragraph" && node.content.size === 0;
+}
+
+function sizeOf(nodes: readonly ProseMirrorNode[]): number {
+  return nodes.reduce((size, node) => size + node.nodeSize, 0);
+}
+
+/** Looked up by node object, which ProseMirror keeps for every node an edit doesn't touch. */
+function rememberBlocks(
+  byNode: NoteSource["blocks"],
+  blocks: readonly SourceBlock[],
+  doc: ProseMirrorNode,
+  firstChild: number,
+): void {
+  let index = firstChild;
   for (const block of blocks) {
     const loaded = block.nodes.map((_node, offset) => doc.maybeChild(index + offset));
     index += block.nodes.length;
@@ -81,12 +185,18 @@ export function setNoteMarkdown(editor: Editor, markdown: string): void {
     block.nodes = loaded as ProseMirrorNode[];
     for (const node of block.nodes) byNode.set(node, block);
   }
-  noteSources.set(editor, {
-    blocks: byNode,
-    lead: note.lead,
-    tail: note.tail,
-    newline: markdown.includes("\r\n") ? "\r\n" : "\n",
-  });
+}
+
+/** The block that starts at this child, if all of it is still there. */
+function getIntactBlock(
+  source: NoteSource | undefined,
+  doc: ProseMirrorNode,
+  index: number,
+): SourceBlock | null {
+  const block = source?.blocks.get(doc.child(index));
+  return block?.nodes.every((member, offset) => doc.maybeChild(index + offset) === member)
+    ? block
+    : null;
 }
 
 export function getNoteMarkdown(editor: Editor): string {
@@ -107,8 +217,8 @@ export function getNoteMarkdown(editor: Editor): string {
 
   for (let index = 0; index < doc.childCount;) {
     const node = doc.child(index);
-    const block = source?.blocks.get(node);
-    if (block?.nodes.every((member, offset) => doc.maybeChild(index + offset) === member)) {
+    const block = getIntactBlock(source, doc, index);
+    if (block) {
       finishEdited();
       pieces.push({ text: block.source, block });
       index += block.nodes.length;

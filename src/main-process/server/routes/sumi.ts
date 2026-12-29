@@ -8,6 +8,12 @@ import {
   type GrammarFixSegments,
 } from "@shared/sumi/grammar-fix";
 import {
+  BUILT_IN_REFINE_PRESETS,
+  REFINE_NOTE_MAX_CHARS,
+  type RefineRequest,
+  type RefineResponse,
+} from "@shared/sumi/refine";
+import {
   TRANSLATION_MAX_CHARS,
   buildTranslationInstructions,
   getTranslationLanguage,
@@ -21,6 +27,11 @@ import {
 } from "../assistant/features";
 import { GrammarFixRejectedError, fixGrammarSegments } from "../assistant/grammar-fix";
 import {
+  buildRefineInstructions,
+  readRefinedNote,
+  shortenFileUrls,
+} from "../assistant/refine-note";
+import {
   createSumiLanguageModel,
   getSumiReasoningSettings,
   resolveConfiguredSumiModel,
@@ -28,6 +39,7 @@ import {
   type ResolvedSumiModel,
 } from "../assistant/sumi-model";
 import { generateSumiItemTitle } from "../assistant/title-generation";
+import { getChatStreamErrorMessage } from "../chat-stream-error";
 
 export function createSumiRoute() {
   const app = new Hono();
@@ -196,6 +208,60 @@ export function createSumiRoute() {
     });
 
     return result.toTextStreamResponse();
+  });
+
+  app.post("/api/sumi/refine", async (c) => {
+    const body = await c.req.json().catch(() => null);
+    const { markdown, presetId } = (body ?? {}) as Partial<RefineRequest>;
+    if (typeof markdown !== "string" || markdown.trim().length === 0) {
+      return c.text("There is nothing in this note yet.", 400);
+    }
+    const { prompt, restore } = shortenFileUrls(markdown);
+    if (prompt.length > REFINE_NOTE_MAX_CHARS) {
+      return c.text("This note is too long to change at once.", 413);
+    }
+
+    const { refine } = readSumiSettings();
+    const preset = [...BUILT_IN_REFINE_PRESETS, ...refine.presets].find(
+      (candidate) => candidate.id === presetId,
+    );
+    if (!preset) return c.text("This preset is gone.", 404);
+
+    const modelTarget = resolveConfiguredSumiModel(refine.model);
+    const languageModel = modelTarget ? await createSumiLanguageModel(modelTarget) : null;
+    if (!modelTarget || !languageModel) {
+      return c.text("This model is unavailable. Choose another one.", 400);
+    }
+
+    try {
+      // Streamed only so a long note doesn't run into a provider's response timeout.
+      const result = streamText({
+        abortSignal: c.req.raw.signal,
+        model: languageModel,
+        instructions: buildRefineInstructions(preset.instructions),
+        prompt,
+        ...getSumiReasoningSettings(modelTarget),
+      });
+      let reply = "";
+      let finishReason: string | null = null;
+      for await (const part of result.fullStream) {
+        if (part.type === "text-delta") reply += part.text;
+        else if (part.type === "finish") finishReason = part.finishReason;
+        else if (part.type === "error") throw part.error;
+      }
+
+      // The reply replaces the whole note, so one that was cut off must not get there.
+      if (finishReason === "length") {
+        return c.text("The model ran out of room before the end of the note.", 502);
+      }
+      const refined = restore(readRefinedNote(reply, markdown));
+      if (!refined || !finishReason || ["error", "content-filter"].includes(finishReason)) {
+        return c.text("The model didn't return the whole note.", 502);
+      }
+      return c.json({ markdown: refined } satisfies RefineResponse);
+    } catch (error) {
+      return c.text(getChatStreamErrorMessage(error), 502);
+    }
   });
 
   app.post("/api/sumi/title", async (c) => {

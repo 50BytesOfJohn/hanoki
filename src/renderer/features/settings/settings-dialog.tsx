@@ -9,6 +9,7 @@ import {
   DropletIcon,
   Globe02Icon,
   PaintBrush01Icon,
+  QuillWrite01Icon,
   Search01Icon,
   SlidersHorizontalIcon,
   Wrench01Icon,
@@ -53,6 +54,7 @@ import { AddProviderSection, ProviderSetupSection } from "./add-provider-section
 import { AppearanceSection } from "./appearance-section";
 import { GeneralSection } from "./general-section";
 import { ProviderSection } from "./provider-section";
+import { RefinePresetSection, RefineSection } from "./refine-section";
 import {
   DEFAULT_SETTINGS_ADDRESS,
   useSettingsAddress,
@@ -78,6 +80,7 @@ const APP_SECTIONS: ReadonlyArray<{
   { id: "general", name: "General", icon: SlidersHorizontalIcon, Section: GeneralSection },
   { id: "appearance", name: "Appearance", icon: PaintBrush01Icon, Section: AppearanceSection },
   { id: "sumi", name: "Sumi", icon: DropletIcon, Section: SumiSection },
+  { id: "refine", name: "Refine", icon: QuillWrite01Icon, Section: RefineSection },
   { id: "web", name: "Web search", icon: Globe02Icon, Section: WebSection },
   { id: "tools", name: "Tools and MCP", icon: Wrench01Icon, Section: ToolsSection },
   {
@@ -413,6 +416,8 @@ function Section({ address }: { address: SettingsAddress }) {
   const [kind, id, rest] = address.split("/");
   const app = APP_SECTIONS.find((section) => section.id === address);
   if (app) return <app.Section />;
+  if (kind === "refine" && id)
+    return <RefinePresetSection key={id} presetId={id === "new" ? null : id} />;
   if (kind === "workspaces" && id === "new") return <NewWorkspaceSection />;
   if (kind === "workspaces" && id && rest === "appearance")
     return <WorkspaceAppearanceSection key={id} workspaceId={id} />;

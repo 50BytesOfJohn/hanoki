@@ -104,6 +104,7 @@ export function MarkdownEditor({
   markdown,
   editable,
   find,
+  onEditor,
   onChange,
   onBlur,
 }: {
@@ -113,6 +114,8 @@ export function MarkdownEditor({
   markdown: string;
   editable: boolean;
   find?: NoteFindControl;
+  /** The editor while it is there, for changes that come from outside the text. */
+  onEditor?: (editor: Editor | null) => void;
   onChange: (markdown: string) => void;
   onBlur: () => void;
 }) {
@@ -145,6 +148,11 @@ export function MarkdownEditor({
   React.useEffect(() => {
     editorRef.current = editor;
   }, [editor]);
+
+  React.useEffect(() => {
+    onEditor?.(editor);
+    return () => onEditor?.(null);
+  }, [editor, onEditor]);
 
   // While editing, the editor is ahead of `markdown`, so it only follows it in the preview.
   const loadedEditorRef = React.useRef<Editor | null>(null);

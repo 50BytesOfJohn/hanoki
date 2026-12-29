@@ -1,7 +1,7 @@
 import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Add01Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
-import type { ProviderModelInfo, SumiModelReference, SumiSettingsUpdateInput } from "@shared/ipc";
+import type { SumiModelReference, SumiSettingsUpdateInput } from "@shared/ipc";
 import {
   DEFAULT_TRANSLATION_PROMPT,
   TRANSLATION_LANGUAGES,
@@ -10,11 +10,7 @@ import {
   normalizeTranslationPrompt,
   translationPromptNamesLanguage,
 } from "@shared/sumi/translation";
-import {
-  REASONING_EFFORT_LABELS,
-  clampReasoningEffort,
-  type ReasoningEffort,
-} from "@shared/models/reasoning";
+import { REASONING_EFFORT_LABELS } from "@shared/models/reasoning";
 
 import { Button } from "@hanoki/ui/components/button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@hanoki/ui/components/menu";
@@ -28,11 +24,10 @@ import {
 import { Switch } from "@hanoki/ui/components/switch";
 import { Textarea } from "@hanoki/ui/components/textarea";
 import { ModelPickerCommand } from "@/features/chat/model-picker/model-picker-command";
-import type { ChatModelSelection } from "@/features/chat/model-picker/use-chat-model-selection";
+import { useSumiModelSelection } from "@/features/sumi/use-sumi-model-selection";
 import { useModelName } from "@/hooks/use-model-name";
 import { getProviderIconById } from "@/lib/provider-icons";
 import { useUpdateSumiSettings } from "@/mutations/settings";
-import { listModelsQueryOptions } from "@/queries/models";
 import { listProvidersQueryOptions } from "@/queries/providers";
 import { sumiSettingsQueryOptions } from "@/queries/settings";
 import { OptionSelect } from "./option-select";
@@ -183,45 +178,18 @@ function ModelRow({
   const [open, setOpen] = React.useState(false);
   const { go } = useSettingsNavigation();
   const { data: providers = [] } = useQuery(listProvidersQueryOptions);
-  const { data: models = [] } = useQuery(listModelsQueryOptions);
   const provider = providers.find((candidate) => candidate.id === reference?.providerId) ?? null;
   const ProviderIcon = provider ? getProviderIconById(provider.catalogId) : null;
   const modelName = useModelName(
     reference && `${reference.providerId}:${reference.providerModelId}`,
   );
 
-  const model =
-    models.find(
-      (candidate) =>
-        candidate.providerId === reference?.providerId &&
-        candidate.providerModelId === reference?.providerModelId,
-    ) ?? null;
-  const offered = model?.reasoningEfforts ?? [];
-  const saved = reference?.reasoningEffort ?? null;
-  const effort = saved && offered.includes(saved) ? saved : null;
-
-  // Not the effort last used with the model in a chat: a helper usually needs less.
-  // Another model starts with the level closest to this helper's own.
-  const getEffortFor = (candidate: ProviderModelInfo) =>
-    candidate.id === model?.id
-      ? effort
-      : effort && clampReasoningEffort(effort, candidate.reasoningEfforts ?? []);
-  const selectModel = (
-    picked: ProviderModelInfo,
-    reasoningEffort: ReasoningEffort | null = getEffortFor(picked),
-  ) =>
-    onUpdate({
-      enabled: true,
-      model: {
-        providerId: picked.providerId,
-        providerModelId: picked.providerModelId,
-        reasoningEffort,
-      },
-    });
-  const setEffort = (reasoningEffort: ReasoningEffort | null) => {
-    if (reference) onUpdate({ model: { ...reference, reasoningEffort } });
-  };
-  const selection: ChatModelSelection = { model, effort, getEffortFor, selectModel, setEffort };
+  const selection = useSumiModelSelection(reference, {
+    onSelect: (model) => onUpdate({ enabled: true, model }),
+    onEffort: (model) => onUpdate({ model }),
+  });
+  const { effort, setEffort } = selection;
+  const offered = selection.model?.reasoningEfforts ?? [];
 
   const modelRow = (
     <SettingsRow

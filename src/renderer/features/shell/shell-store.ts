@@ -17,6 +17,14 @@ export const RIGHT_PANEL_NAMES: Record<RightPanel, string> = {
   workflows: "Workflows",
 };
 
+/** What it shows for a note. Kept apart, so a chat and a note each keep their panel. */
+export type NotePanel = "refine" | "backlinks";
+
+export const NOTE_PANEL_NAMES: Record<NotePanel, string> = {
+  refine: "Refine",
+  backlinks: "Backlinks",
+};
+
 /** How many workspaces the left rail can show; the rest are in its Workspaces menu. */
 export const RAIL_WORKSPACE_COUNTS = [1, 2, 3, 4, 5, 6, 7] as const;
 
@@ -30,6 +38,8 @@ interface ShellPreferences {
   /** Its rail button: opens the sidebar on that panel, or closes it if the panel is showing. */
   toggleRightPanel: (panel: RightPanel) => void;
   showRightPanel: (panel: RightPanel) => void;
+  notePanel: NotePanel;
+  toggleNotePanel: (panel: NotePanel) => void;
   /** Files lists every branch of the chat, not only the one you are on. */
   filesFromAllBranches: boolean;
   setFilesFromAllBranches: (all: boolean) => void;
@@ -59,6 +69,13 @@ export const useShellPreferences = create<ShellPreferences>()(
             : { rightOpen: true, rightPanel: panel },
         ),
       showRightPanel: (rightPanel) => set({ rightOpen: true, rightPanel }),
+      notePanel: "backlinks",
+      toggleNotePanel: (panel) =>
+        set((state) =>
+          state.rightOpen && state.notePanel === panel
+            ? { rightOpen: false }
+            : { rightOpen: true, notePanel: panel },
+        ),
       filesFromAllBranches: false,
       setFilesFromAllBranches: (filesFromAllBranches) => set({ filesFromAllBranches }),
       railWorkspaceCount: 3,
@@ -75,6 +92,7 @@ export const useShellPreferences = create<ShellPreferences>()(
         leftOpen,
         rightOpen,
         rightPanel,
+        notePanel,
         filesFromAllBranches,
         railWorkspaceCount,
         activityType,
@@ -82,6 +100,7 @@ export const useShellPreferences = create<ShellPreferences>()(
         leftOpen,
         rightOpen,
         rightPanel,
+        notePanel,
         filesFromAllBranches,
         railWorkspaceCount,
         activityType,

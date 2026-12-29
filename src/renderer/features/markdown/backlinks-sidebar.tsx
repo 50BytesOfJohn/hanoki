@@ -6,21 +6,8 @@ import { Panel, PanelHeader, PanelNote, PanelScroll } from "@hanoki/ui/component
 import { Row, RowIcon, RowLabel } from "@hanoki/ui/components/row";
 import { Stack } from "@hanoki/ui/components/stack";
 import { markdownApi } from "@/api/markdown";
-import { selectRightSidebarPaneId } from "@/features/shell/right-sidebar";
-import { ShellPortal } from "@/features/shell/shell-slots";
-import { useWorkspaceStore } from "@/features/workspace/store";
 import { queryKeys } from "@/queries/keys";
 import { openNoteBeside } from "./wikilink-ui";
-
-/** Fills the right sidebar while it belongs to this note's pane. Every open pane stays mounted. */
-export function BacklinksSlot({ itemId, paneId }: { itemId: string; paneId: string }) {
-  const isShown = useWorkspaceStore((state) => selectRightSidebarPaneId(state) === paneId);
-  return isShown ? (
-    <ShellPortal name="right-sidebar">
-      <BacklinksSidebar itemId={itemId} />
-    </ShellPortal>
-  ) : null;
-}
 
 /** Backlinks: the notes that link to this one, each with the words around its link. */
 export function BacklinksSidebar({ itemId }: { itemId: string }) {

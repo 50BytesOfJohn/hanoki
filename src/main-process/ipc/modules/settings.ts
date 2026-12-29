@@ -2,6 +2,7 @@ import { isCanvasMaterial, supportsCanvasMaterial, type CanvasMaterial } from "@
 import { TOOL_GROUPS, type ToolDefaults } from "@shared/chat/tool-groups";
 import { isReasoningEffort } from "@shared/models/reasoning";
 import { TRANSLATION_PROMPT_MAX_CHARS, isTranslationLanguageCode } from "@shared/sumi/translation";
+import { REFINE_PRESETS_MAX, parseRefinePreset, type RefinePreset } from "@shared/sumi/refine";
 import { BrowserWindow, dialog } from "electron";
 import {
   IPC_CHANNELS,
@@ -139,7 +140,7 @@ function parseSumiSettingsUpdateInput(args: unknown[]): [SumiSettingsUpdateInput
   expectArgCount(args, 1);
 
   const rawInput = expectRecord(args[0], "Sumi settings update payload");
-  expectAllowedKeys(rawInput, ["promptActions", "titleGeneration", "translation"]);
+  expectAllowedKeys(rawInput, ["promptActions", "titleGeneration", "translation", "refine"]);
   const parsedInput: SumiSettingsUpdateInput = {};
 
   if (rawInput.promptActions !== undefined) {
@@ -238,7 +239,36 @@ function parseSumiSettingsUpdateInput(args: unknown[]): [SumiSettingsUpdateInput
     parsedInput.translation = translationInput;
   }
 
+  if (rawInput.refine !== undefined) {
+    const rawRefine = expectRecord(rawInput.refine, "refine settings update");
+    expectAllowedKeys(rawRefine, ["model", "presets"]);
+    parsedInput.refine = {
+      ...(rawRefine.model === undefined
+        ? {}
+        : { model: parseSumiModelReference(rawRefine.model, "refine.model") }),
+      ...(rawRefine.presets === undefined
+        ? {}
+        : { presets: parseRefinePresets(rawRefine.presets) }),
+    };
+  }
+
   return [parsedInput];
+}
+
+function parseRefinePresets(value: unknown): RefinePreset[] {
+  if (!Array.isArray(value)) throw AppError.badRequest("refine.presets must be a list.");
+  if (value.length > REFINE_PRESETS_MAX) {
+    throw AppError.badRequest(`You can keep up to ${REFINE_PRESETS_MAX} presets.`);
+  }
+  const presets = value.map((item) => {
+    const preset = parseRefinePreset(item);
+    if (!preset) throw AppError.badRequest("A preset needs a short name and instructions.");
+    return preset;
+  });
+  if (new Set(presets.map((preset) => preset.id)).size !== presets.length) {
+    throw AppError.badRequest("Two presets have the same id.");
+  }
+  return presets;
 }
 
 function parseTerminalToolSettingsUpdateInput(args: unknown[]): [TerminalToolSettingsUpdateInput] {

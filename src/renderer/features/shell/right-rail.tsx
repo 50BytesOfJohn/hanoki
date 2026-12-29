@@ -2,6 +2,7 @@ import {
   Archive02Icon,
   FlowConnectionIcon,
   Link01Icon,
+  QuillWrite01Icon,
   Comment02Icon,
   PinIcon,
   LayoutAlignRightIcon,
@@ -18,7 +19,7 @@ import { useShellPreferences } from "./shell-store";
  * Right rail (DECISIONS.md, Composer round 2): the sidebar toggle, then the panels and tools for
  * the page in front. What is in the chat comes first (This chat, Pinned, Files), then how it runs
  * (Tools and MCP, Workflows, Chat settings). The map opens from This chat. Side chat gets its button
- * with its round. A note has one panel, Backlinks. Terminals and workflows have none yet: the toggle
+ * with its round. A note has Refine and Backlinks. Terminals and workflows have none yet: the toggle
  * stays, disabled, to hold its place.
  */
 export function RightRail() {
@@ -27,6 +28,8 @@ export function RightRail() {
   const toggleRight = useShellPreferences((s) => s.toggleRight);
   const rightPanel = useShellPreferences((s) => s.rightPanel);
   const toggleRightPanel = useShellPreferences((s) => s.toggleRightPanel);
+  const notePanel = useShellPreferences((s) => s.notePanel);
+  const toggleNotePanel = useShellPreferences((s) => s.toggleNotePanel);
 
   return (
     <Rail aria-label="Page tools">
@@ -89,10 +92,16 @@ export function RightRail() {
       ) : kind === "note" ? (
         <Island>
           <Toggle
+            icon={QuillWrite01Icon}
+            label="Refine"
+            pressed={rightOpen && notePanel === "refine"}
+            onPressedChange={() => toggleNotePanel("refine")}
+          />
+          <Toggle
             icon={Link01Icon}
             label="Backlinks"
-            pressed={rightOpen}
-            onPressedChange={toggleRight}
+            pressed={rightOpen && notePanel === "backlinks"}
+            onPressedChange={() => toggleNotePanel("backlinks")}
           />
         </Island>
       ) : null}

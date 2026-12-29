@@ -52,7 +52,7 @@ export function useUpdateSumiSettings() {
       const promptActionsInput = input.promptActions;
       const titleGenerationInput = input.titleGeneration;
       const translationInput = input.translation;
-      if (previous && (promptActionsInput || titleGenerationInput || translationInput)) {
+      if (previous) {
         queryClient.setQueryData<SumiSettings>(queryKeys.settings.sumi(), {
           promptActions: {
             enabled: promptActionsInput?.enabled ?? previous.promptActions.enabled,
@@ -70,6 +70,7 @@ export function useUpdateSumiSettings() {
             languages: translationInput?.languages ?? previous.translation.languages,
             prompt: translationInput?.prompt ?? previous.translation.prompt,
           },
+          refine: { ...previous.refine, ...input.refine },
         });
       }
 

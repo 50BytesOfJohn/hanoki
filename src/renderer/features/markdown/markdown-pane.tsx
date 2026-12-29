@@ -1,4 +1,5 @@
 import * as React from "react";
+import type { Editor } from "@tiptap/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAsyncDebouncer } from "@tanstack/react-pacer";
 import { StickyNote03Icon } from "@hugeicons/core-free-icons";
@@ -20,10 +21,13 @@ import { markdownApi } from "@/api/markdown";
 import { generateSumiItemTitle } from "@/features/items/sumi-item-title-generation";
 import { useFlushMarkdownContent } from "@/mutations/markdown";
 import { registerMarkdownSaver } from "./markdown-session";
-import { BacklinksSlot } from "./backlinks-sidebar";
 import { MarkdownEditor } from "./note-editor";
 import { SourceFind, useNoteFind } from "./note-find-bar";
+import { editNoteMarkdown, getNoteMarkdown } from "./note-markdown";
+import { NoteSidebarSlot } from "./note-sidebar";
 import { NoteStatusSlot } from "./note-status";
+import { useNoteRefine, type NoteWriter } from "./use-note-refine";
+import { findChangedRange, replaceTextUndoably } from "@/features/sumi/grammar-fix-text-control";
 import { mayTakeFocus, useWorkspaceStore } from "@/features/workspace/store";
 import { getItemQueryOptions } from "@/queries/items";
 import { queryKeys } from "@/queries/keys";
@@ -65,6 +69,10 @@ export function MarkdownPane({ itemId, paneId }: { itemId: string; paneId: strin
   const port = useSystemStore(selectAiServerPort);
   const paneRef = React.useRef<HTMLDivElement>(null);
   const sourceRef = React.useRef<HTMLTextAreaElement>(null);
+  const editorRef = React.useRef<Editor | null>(null);
+  const setEditor = React.useCallback((editor: Editor | null) => {
+    editorRef.current = editor;
+  }, []);
   const find = useNoteFind(paneId, paneRef);
   const flushContent = useFlushMarkdownContent();
   const [document, setDocument] = React.useState<LoadedMarkdownDocument | null>(null);
@@ -176,6 +184,13 @@ export function MarkdownPane({ itemId, paneId }: { itemId: string; paneId: strin
     });
   }, [itemId, saver]);
 
+  const writer = getNoteWriter({
+    source: mode === "source" ? sourceRef : null,
+    editor: editorRef,
+    onReadingChange: updateMarkdown,
+  });
+  const refine = useNoteRefine(itemId, markdown, writer);
+
   if (error) {
     return (
       <div className="flex flex-1 items-center justify-center px-6 text-sm text-destructive">
@@ -223,6 +238,7 @@ export function MarkdownPane({ itemId, paneId }: { itemId: string; paneId: strin
             markdown={markdown}
             editable={mode === "rich-text"}
             find={find}
+            onEditor={setEditor}
             onChange={updateMarkdown}
             onBlur={() => void saver.flush()}
           />
@@ -243,8 +259,52 @@ export function MarkdownPane({ itemId, paneId }: { itemId: string; paneId: strin
           </Empty>
         )}
       </div>
-      <BacklinksSlot itemId={itemId} paneId={paneId} />
+      <NoteSidebarSlot itemId={itemId} paneId={paneId} refine={refine} />
       <NoteStatusSlot note={markdownItem} markdown={markdown} paneId={paneId} />
     </div>
   );
+}
+
+/** Changes the note in the view that is open, through that view's own undo. */
+function getNoteWriter({
+  source,
+  editor,
+  onReadingChange,
+}: {
+  source: React.RefObject<HTMLTextAreaElement | null> | null;
+  editor: React.RefObject<Editor | null>;
+  /** The preview's editor doesn't report changes itself. */
+  onReadingChange: (markdown: string) => void;
+}): NoteWriter {
+  if (source) {
+    const getField = () => {
+      if (!source.current) throw new Error("The note isn't open.");
+      return source.current;
+    };
+    return {
+      read: () => getField().value,
+      replace: (markdown) => {
+        const field = getField();
+        const { start, sourceEnd, nextEnd } = findChangedRange(field.value, markdown);
+        if (!replaceTextUndoably(field, start, sourceEnd, markdown.slice(start, nextEnd))) {
+          throw new Error("The note couldn't be changed.");
+        }
+      },
+      undo: () => {
+        getField().focus({ preventScroll: true });
+        document.execCommand("undo");
+      },
+    };
+  }
+
+  const change = (edit: (editor: Editor) => void) => {
+    if (!editor.current) throw new Error("The note isn't open.");
+    edit(editor.current);
+    if (!editor.current.isEditable) onReadingChange(getNoteMarkdown(editor.current));
+  };
+  return {
+    read: () => (editor.current ? getNoteMarkdown(editor.current) : ""),
+    replace: (markdown) => change((current) => editNoteMarkdown(current, markdown)),
+    undo: () => change((current) => current.commands.undo()),
+  };
 }

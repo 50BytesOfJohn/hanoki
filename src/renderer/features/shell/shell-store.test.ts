@@ -24,4 +24,15 @@ describe("right sidebar panels", () => {
     toggleRightPanel("this-chat");
     expect(useShellPreferences.getState().rightOpen).toBe(false);
   });
+
+  it("keeps a note's panel apart from a chat's", () => {
+    useShellPreferences.getState().toggleNotePanel("refine");
+    expect(useShellPreferences.getState()).toMatchObject({
+      rightOpen: true,
+      notePanel: "refine",
+      rightPanel: "this-chat",
+    });
+    useShellPreferences.getState().toggleNotePanel("refine");
+    expect(useShellPreferences.getState().rightOpen).toBe(false);
+  });
 });

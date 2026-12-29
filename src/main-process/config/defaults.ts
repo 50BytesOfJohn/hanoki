@@ -53,5 +53,8 @@ export const DEFAULT_CONFIG: AppConfig = {
       languages: [...DEFAULT_TRANSLATION_LANGUAGE_CODES],
       prompt: "",
     },
+    refine: {
+      presets: [],
+    },
   },
 };

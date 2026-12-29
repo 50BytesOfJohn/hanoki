@@ -2,7 +2,7 @@ import type { ItemPaneState } from "@shared/ipc";
 import { useWorkspaceStore } from "../workspace/store";
 import { getFocusedPane, getPanes } from "../workspace/store/layout-tree";
 import type { WorkspaceStoreState } from "../workspace/store/types";
-import { RIGHT_PANEL_NAMES, useShellPreferences } from "./shell-store";
+import { NOTE_PANEL_NAMES, RIGHT_PANEL_NAMES, useShellPreferences } from "./shell-store";
 
 type TabsState = Pick<WorkspaceStoreState, "tabs" | "activeTabId">;
 
@@ -45,9 +45,10 @@ export function useRightSidebar(): {
   const kind = useWorkspaceStore(selectRightSidebarKind);
   const isPreferred = useShellPreferences((state) => state.rightOpen);
   const rightPanel = useShellPreferences((state) => state.rightPanel);
+  const notePanel = useShellPreferences((state) => state.notePanel);
   return {
     kind,
-    panelName: kind === "note" ? "Backlinks" : RIGHT_PANEL_NAMES[rightPanel],
+    panelName: kind === "note" ? NOTE_PANEL_NAMES[notePanel] : RIGHT_PANEL_NAMES[rightPanel],
     isOpen: kind !== null && isPreferred,
   };
 }

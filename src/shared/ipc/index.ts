@@ -10,6 +10,7 @@ import type { PinnedBranchSummary } from "../chat/pinned-branch";
 import type { TiptapDocument } from "../tiptap/document";
 import type { ApprovalToolName, ToolApprovalMode } from "../chat/tool-approval";
 import type { ToolDefaults } from "../chat/tool-groups";
+import type { RefinePreset } from "../sumi/refine";
 import type { WorkflowGraph, WorkflowModelOverride } from "../workflow/graph";
 import type { WorkspaceAvatar } from "../workspace/workspace-avatar";
 
@@ -238,10 +239,17 @@ export interface SumiTranslationSettings {
   prompt: string;
 }
 
+export interface SumiRefineSettings {
+  model: SumiModelReference | null;
+  /** The person's own, after the ones that come with the app. */
+  presets: RefinePreset[];
+}
+
 export interface SumiSettings {
   promptActions: SumiPromptActionsSettings;
   titleGeneration: SumiTitleGenerationSettings;
   translation: SumiTranslationSettings;
+  refine: SumiRefineSettings;
 }
 
 export interface SumiPromptActionsSettingsUpdateInput {
@@ -266,6 +274,7 @@ export interface SumiSettingsUpdateInput {
   promptActions?: SumiPromptActionsSettingsUpdateInput;
   titleGeneration?: SumiTitleGenerationSettingsUpdateInput;
   translation?: SumiTranslationSettingsUpdateInput;
+  refine?: { model?: SumiModelReference; presets?: RefinePreset[] };
 }
 
 /**

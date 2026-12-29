@@ -4,7 +4,7 @@ import { Editor } from "@tiptap/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { NOTE_EXTENSIONS } from "./note-extensions";
-import { getNoteMarkdown, setNoteMarkdown } from "./note-markdown";
+import { editNoteMarkdown, getNoteMarkdown, setNoteMarkdown } from "./note-markdown";
 import { Wikilink } from "./wikilink-extension";
 
 const editors: Editor[] = [];
@@ -198,5 +198,40 @@ describe("note markdown", () => {
     expect(getNoteMarkdown(editor)).toBe("");
     editor.commands.insertContent("Hello");
     expect(getNoteMarkdown(editor)).toBe("Hello");
+  });
+});
+
+describe("editing the whole note at once", () => {
+  const before = "# Title\ntext\n\n* a\n* b\n\nmiddel\n\n| a |\n|:-|\n| 1 |\n";
+  const after = "# Title\ntext\n\n- a\n- b\n\nmiddle\n\n| a |\n|:-|\n| 1 |";
+
+  it("keeps the Markdown it was given, tells of the change, and is undone in one step", () => {
+    const heard: string[] = [];
+    const editor: Editor = openNote(before, () => heard.push(getNoteMarkdown(editor)));
+    typeAfter(editor, "text", "!");
+    const typed = getNoteMarkdown(editor);
+    editNoteMarkdown(editor, after);
+    expect(heard.at(-1)).toBe(`${after}\n`);
+
+    editor.commands.undo();
+    expect(heard.at(-1)).toBe(typed);
+    editor.commands.redo();
+    expect(getNoteMarkdown(editor)).toBe(`${after}\n`);
+  });
+
+  it("leaves the blocks around a change alone, also in a note written just now", () => {
+    const editor = openNote("");
+    editor.commands.insertContent("<p>one</p><p>tow</p><p>three</p><p></p>");
+    const { doc } = editor.state;
+    editNoteMarkdown(editor, "one\n\ntwo\n\nthree");
+    expect(getNoteMarkdown(editor)).toBe("one\n\ntwo\n\nthree");
+    expect(editor.state.doc.child(0)).toBe(doc.child(0));
+    expect(editor.state.doc.child(2)).toBe(doc.child(2));
+  });
+
+  it("can make a note shorter", () => {
+    const editor = openNote("one\n\ntwo\n\nthree");
+    editNoteMarkdown(editor, "one\n\nthree");
+    expect(getNoteMarkdown(editor)).toBe("one\n\nthree");
   });
 });

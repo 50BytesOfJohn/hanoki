@@ -4,6 +4,7 @@ import {
   normalizeTranslationLanguageCodes,
   normalizeTranslationPrompt,
 } from "@shared/sumi/translation";
+import { REFINE_PRESETS_MAX, parseRefinePreset } from "@shared/sumi/refine";
 import { isReasoningEffort } from "@shared/models/reasoning";
 import { DEFAULT_TOOL_DEFAULTS, type ToolDefaults, type ToolGroup } from "@shared/chat/tool-groups";
 import { DEFAULT_CONFIG } from "../config/defaults";
@@ -185,6 +186,10 @@ export function createSettingsService(): SettingsService {
           ? current.translation.prompt
           : normalizeTranslationPrompt(translationInput.prompt);
 
+      const refineModel = input.refine?.model;
+      if (refineModel) validateSumiModelReference(refineModel);
+      const refinePresets = input.refine?.presets ?? current.refine.presets;
+
       updateConfig({
         sumi: {
           promptActions: {
@@ -224,26 +229,21 @@ export function createSettingsService(): SettingsService {
                 }
               : {}),
           },
+          refine: {
+            presets: refinePresets,
+            // Only one picked here is kept, so until then it follows the model for wording.
+            ...(refineModel
+              ? {
+                  providerId: refineModel.providerId,
+                  providerModelId: refineModel.providerModelId,
+                  reasoningEffort: refineModel.reasoningEffort ?? "",
+                }
+              : {}),
+          },
         },
       });
 
-      return {
-        promptActions: {
-          enabled: promptActionsEnabled,
-          model,
-        },
-        titleGeneration: {
-          enabled: titleGenerationEnabled,
-          autoGenerate,
-          model: titleGenerationModel,
-        },
-        translation: {
-          enabled: translationEnabled,
-          model: translationModel,
-          languages: translationLanguages,
-          prompt: translationPrompt,
-        },
-      };
+      return readSumiSettings();
     },
   };
 }
@@ -377,6 +377,12 @@ export function readSumiSettings(): SumiSettings {
     translationConfig.providerModelId,
     translationConfig.reasoningEffort,
   );
+  const refineConfig = getConfig().sumi.refine;
+  const refineModel = readSumiModelReference(
+    refineConfig.providerId,
+    refineConfig.providerModelId,
+    refineConfig.reasoningEffort,
+  );
   const translationLanguages = Array.isArray(translationConfig.languages)
     ? normalizeTranslationLanguageCodes(translationConfig.languages)
     : [...DEFAULT_TRANSLATION_LANGUAGE_CODES];
@@ -399,6 +405,14 @@ export function readSumiSettings(): SumiSettings {
         typeof translationConfig.prompt === "string"
           ? normalizeTranslationPrompt(translationConfig.prompt)
           : "",
+    },
+    refine: {
+      model: refineModel ?? promptActionsModel,
+      presets: Array.isArray(refineConfig.presets)
+        ? refineConfig.presets
+            .flatMap((preset) => parseRefinePreset(preset) ?? [])
+            .slice(0, REFINE_PRESETS_MAX)
+        : [],
     },
   };
 }

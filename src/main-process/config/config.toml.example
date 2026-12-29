@@ -30,3 +30,9 @@ enabled = false
 initialized = false
 enabled = false
 autoGenerate = false
+
+# Your own presets for a note's Refine panel, one block each.
+# [[sumi.refine.presets]]
+# id = "funnier"
+# name = "Make it funnier"
+# instructions = "Make the note funnier. Keep the facts."

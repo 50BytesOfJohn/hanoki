@@ -77,7 +77,12 @@ function moveOffset(
  * React. Assigning `value` would wipe that stack, and no non-deprecated API can
  * replace this. Cursor and selection are set after, leaving undo unaffected.
  */
-function replaceTextUndoably(control: TextControlElement, from: number, to: number, text: string) {
+export function replaceTextUndoably(
+  control: TextControlElement,
+  from: number,
+  to: number,
+  text: string,
+) {
   const previousFocus = document.activeElement;
   control.focus({ preventScroll: true });
   control.setSelectionRange(from, to);
