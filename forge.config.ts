@@ -12,6 +12,7 @@ import { VitePlugin } from "@electron-forge/plugin-vite";
 import { AutoUnpackNativesPlugin } from "@electron-forge/plugin-auto-unpack-natives";
 import { FusesPlugin } from "@electron-forge/plugin-fuses";
 import { FuseV1Options, FuseVersion } from "@electron/fuses";
+import { lockCheckout } from "./src/shared/dev/checkout-lock";
 import { macArtifactName } from "./src/shared/release/mac-artifact-name";
 
 const APP_NAME = "Hanoki";
@@ -209,6 +210,9 @@ const config: ForgeConfig = {
   },
   rebuildConfig: {},
   hooks: {
+    // These run before the Vite plugin's own hooks, which delete `.vite`.
+    preStart: () => lockCheckout(__dirname),
+    prePackage: () => lockCheckout(__dirname),
     postPackage: async (_forgeConfig, packageResult) => {
       if (packageResult.platform !== "darwin" || process.platform !== "darwin") {
         return;

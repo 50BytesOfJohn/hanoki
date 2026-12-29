@@ -51,4 +51,6 @@ Rules:
 | `pnpm test`                            | Vitest for `src` and `packages`                             |
 | `node design/scripts/build-assets.mjs` | Rebuild brand assets and tokens after editing the generator |
 
+Only one Electron Forge process (`start`, `package`, `make`) can run per checkout: each one deletes `.vite/`, which blanks an app already running from it. `forge.config.ts` refuses the second one. Don't work around that or stop the user's app; to run your own copy, use a separate git worktree with another port in `vite.renderer.config.mts`.
+
 Commits follow Conventional Commits (`feat(scope): …`).
