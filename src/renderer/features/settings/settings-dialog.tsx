@@ -330,7 +330,7 @@ function SectionList({
                 render={<button type="button" onClick={() => pick(`providers/${provider.id}`)} />}
               >
                 <RowIcon>
-                  <ProviderIcon className="size-3.75" />
+                  <ProviderIcon className="size-3.5" />
                 </RowIcon>
                 <RowLabel>{provider.displayName}</RowLabel>
               </Row>

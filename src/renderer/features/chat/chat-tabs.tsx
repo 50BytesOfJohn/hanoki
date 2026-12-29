@@ -154,7 +154,7 @@ function useTabFace(tab: Tab) {
     title,
     paneCount: getPanes(tab.layout).length,
     icon: focusedPane.itemType === "new" ? PencilEdit01Icon : ITEM_TYPE_ICONS[focusedPane.itemType],
-    lead: isWriting ? <ChatActivityIndicator className="text-hk-muted" /> : undefined,
+    lead: isWriting ? <ChatActivityIndicator className="size-3 text-hk-muted" /> : undefined,
     preview: tab.preview,
   };
 }

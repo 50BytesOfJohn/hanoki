@@ -119,7 +119,7 @@ function RowIcon({
         className,
       )}
     >
-      {icon ? <Icon icon={icon} size={15} /> : children}
+      {icon ? <Icon icon={icon} size={14} /> : children}
     </span>
   );
 }
