@@ -113,13 +113,13 @@ export function AppearanceSettings({ scope }: { scope: AppearanceScope }) {
             keywords="background chat see-through"
             description={
               preferences.material === "opaque"
-                ? "Lets a soft blur of the image into chats and notes."
+                ? "Lets a soft blur of the image into chats and notes. Image opacity sets how strong it is."
                 : "Lets what’s behind the window into chats and notes. Dark backgrounds read best."
             }
             control={
               <Slider
                 label="Page transparency"
-                max={30}
+                max={80}
                 value={preferences.pageTransparency}
                 format={percent}
                 onValueChange={(pageTransparency) => appearance.preview({ pageTransparency })}

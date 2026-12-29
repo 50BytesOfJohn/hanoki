@@ -16,7 +16,7 @@ export interface Preferences {
   strength: number;
   opacity: number;
   hasImage: boolean;
-  // Percent of the wallpaper that shows through the page.
+  // Percent of the canvas (the image, or the window material) that shows through the page.
   pageTransparency: number;
   theme: ThemeColor;
   themeColor: string;
