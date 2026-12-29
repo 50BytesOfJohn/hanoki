@@ -434,6 +434,8 @@ Requested directly, without a drawn round. A workspace can have its own look in 
 
 ## Switch · round 1
 
+Its look and colours are superseded by Switch · round 2.
+
 The switch's own look, and how it sits with a select when one thing is both “which” and “on or off” (`exploration/switch-round1.html`), drawn on Settings rows, sidebar rows and the Workflows sidebar. Research (Notes, Research tab): NN/g and Primer on switches that act at once, Apple's HIG on switches and checkboxes in macOS, GNOME and PatternFly, the WAI-ARIA switch pattern, WCAG 2.2's non-text contrast (1.4.11) and use of colour (1.4.1), and macOS's “Show toggle on/off labels”. Twenty-six looks were compared in every state, in both themes: five first (Ink, Lifted, Sage, Marked, Outline), then shape, colour, material and signal variants and their mixes. Five ways to pair a select with a switch were compared in the Workflows sidebar.
 
 |                  | Decision                                                                                                                                                                                                                         |
@@ -450,6 +452,28 @@ The switch's own look, and how it sits with a select when one thing is both “w
 | “None” in a list | Where a choice includes none and is set once (a default in Settings), “Off” as the list's first item instead of a switch (W4)                                                                                                    |
 
 Ink (the provisional switch) was the safe choice and stays the base: Squircle squares it to the 7 px fields so it reads as Hanoki's rather than iOS's, and Sweep gives it motion that belongs to ink. Lifted, Well and Gradient were raised or shiny in an app of flat grounds (Bezel was dropped for the same reason). Every sage variant spent the colour that means yours on “on”. Rail's knob overhangs its track and misaligns rows (Material dropped it in M3). Outline reached 3:1 at rest only with an edge; the knob already carries the state. Words was wide and breaks in other languages. Brush was the most memorable and too much repeated twenty times in Settings. A tick in the knob (Tick) is the candidate for increased contrast. Beside (today's) left the switch unnamed on screen; Inside put two targets in one field's shape; a joined toggle borrowed the segmented join and a power icon.
+
+## Switch · round 2
+
+The switch takes the tint, with a little depth (`exploration/switch-round2.html`, 17 variants beside round 1's, and `exploration/switch-round3.html`, the chosen one in every state). Founder: the switch should pick up the theme, and feel cozier. This amends round 1's Look, Colour, Hover and Disabled, and its “flat grounds” reason for dropping raised and gradient looks: the send button already carries light and grain, and the switch now belongs with it. Sizes, corners, press, focus, labels and the select pairing stay.
+
+|           | Decision                                                                                                                                                                                                                     |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Look      | **Dusk**: a slightly sunk track, a gradient fill and a softly raised squircle knob                                                                                                                                           |
+| Fill      | The tint, with a touch (22%) of the second hue at the start edge, gone by 30%; the second is the image's other colour, or 50° away. At 100°, lightness 0.56 to 0.61. The canvas grain over it at 40%, overlay, a 128 px tile |
+| Knob      | Dim when off, paper when on, in both themes                                                                                                                                                                                  |
+| Off track | The knob's colour at 24% (32% hovered, 12% disabled) with a 1 px edge at 26%, so it steps away from any ground                                                                                                               |
+| Neutral   | A warm grey with little chroma. No sage: it marks what is yours, not what is on                                                                                                                                              |
+| Themes    | Tinted in dark and light. The switch is the first control to take the tint in light, where the grounds stay neutral                                                                                                          |
+| Motion    | The fill stays still and is uncovered under the knob, 200 ms (`--hk-motion-switch`) on `--hk-ease`. Reduced motion: none                                                                                                     |
+| Hover     | The track one step when off; the fill a little deeper when on                                                                                                                                                                |
+| Disabled  | Its own flat colours: no gradient, grain or shadow                                                                                                                                                                           |
+| Contrast  | At least 3:1 for the knob on its track, in both themes, on solid grounds and on a canvas like the founder's                                                                                                                  |
+| Tokens    | `--hk-switch-*` in `semantic.css`: formulas once, lightness per theme                                                                                                                                                        |
+
+Changed after use on an image: the fill ran the whole way from the second hue, and a magenta second colour turned a blue theme's switches purple; the off track was solid and vanished on a canvas of its own lightness. The round 3 page shows both as first drawn.
+
+Tried and dropped: flat tints (Washed ink, Midtone, Lamp), other knobs (nubs, ridges, a keycap, a dimple, clay), and other gradients (Top light, Two lights, Ember). Nubs read as dice at real size and got busy down a page of settings.
 
 ## Composer material · round 1
 
@@ -505,6 +529,7 @@ A tint for the whole window, chosen by the person. Neutral stays the default. Th
 | Colour from image | Material Color Utilities ranks the image's colours; the first tints the grounds, never its palettes. An image without colour leaves the theme neutral                                                                              |
 | New chat glow     | Follows the tint, a little stronger than sage and earth so it shows on a tinted page: the tint from the top left, the image's second colour (or a hue 50° away) from the bottom right. Neutral keeps sage and earth                |
 | Send button       | Its two lights take the same hues as the new chat glow, at the lightness of sage and earth. The ink ground and paper arrow stay. Neutral keeps sage and earth                                                                      |
+| Switch            | Takes the tint in dark and light (Switch · round 2)                                                                                                                                                                                |
 | Never tinted      | Text, sage and red. Sage means yours and red means danger, whatever the theme                                                                                                                                                      |
 | Page transparency | 0% by default, up to 30%: a copy of the image blurred once in advance, dimmed as the canvas dims it. Over a window material the page itself is see-through, and content fades out under its head. Solid under reduced transparency |
 | Tokens            | `data-hk-tint`, `--hk-tint`, `--hk-tint-second` and `--hk-tint-strength` on the root; `--hk-page-ground` for the page                                                                                                              |
