@@ -23,6 +23,7 @@ function Panel({ className, ...props }: ComponentProps<"section">) {
   );
 }
 
+// Its buttons are `size="s"` (24 px), as in the page's head.
 function PanelHeader({
   title,
   className,

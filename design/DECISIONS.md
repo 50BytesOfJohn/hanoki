@@ -58,7 +58,7 @@ Four concepts were compared (`exploration/layout-concepts.html`): Two rails, Des
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Layout            | Two rails, two resizable sidebars, page in the middle                                                                                                                                     |
 | Left rail         | Sidebar toggle, Search (⌘K); Library and Activity; up to 4 item types, the rest behind “More types”; tabs-in-sidebar switch; 3 workspaces then “More” below them; settings at the bottom  |
-| Left sidebar      | Title, view options, + for the type in view, a filter field for the list shown                                                                                                            |
+| Left sidebar      | Title, view options, then + (a menu of item types) at the end, the same in Library and Activity; a filter field for the list shown                                                        |
 | Right rail        | This chat (model, system prompt, pinned branches, mini map, stacked), Map, Side chat, Scratch note, Tools, Context, Outline; Sumi at the bottom. New tools add a button, not a section    |
 | Tabs              | In the top bar, starting right after the traffic lights. Shrink, then scroll; an “All tabs” list when many are open. Closing the sidebar brings tabs from the sidebar back to the top bar |
 | Sizing            | Top bar 38 px, page and sidebar heads 36 px, rails 40 px with 28 px buttons and 14 px icons, rows and tabs 26 px, 13 px text, 6 px gaps, 12 px card radius                                |
@@ -588,12 +588,12 @@ Built without a design round, from what browsers and editors do. The tab under t
 
 The bar at the top of a chat, a note or any other item. Three were tried on the real pages, at rest, hovered, scrolled, split and over a background image: a compact bar, the path and title in an island with the same fade, and the island alone as glass with no bar.
 
-| Part     | Decision                                                                                                                                             |
-| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Size     | 36 px, with 24 px controls 6 px in on every side, so their 6 px corners follow the page's 12 px. Sidebar heads are 36 px too, so titles share a line |
-| Type     | 12.5 px: the path muted, the title medium, not semibold. The page's own headings carry the weight                                                    |
-| Hover    | The title's ground only, clear of the slash                                                                                                          |
-| Scrolled | Chats, new tabs and notes run under the head and fade out, solid to 28 px and clear by 48 px. Terminals and workflows sit below it                   |
+| Part     | Decision                                                                                                                                                        |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Size     | 36 px, with 24 px controls 6 px in on every side, so their 6 px corners follow the page's 12 px. Sidebar heads are the same, so titles and buttons share a line |
+| Type     | 12.5 px: the path muted, the title medium, not semibold. The page's own headings carry the weight                                                               |
+| Hover    | The title's ground only, clear of the slash                                                                                                                     |
+| Scrolled | Chats, new tabs and notes run under the head and fade out, solid to 28 px and clear by 48 px. Terminals and workflows sit below it                              |
 
 Dropped: the island, because a ground that is always there draws the eye to the title; and glass without a bar, because text shows above and beside it while scrolling.
 

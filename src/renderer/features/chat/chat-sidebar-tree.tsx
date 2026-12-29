@@ -164,7 +164,8 @@ function selectRenameInputText(event: React.FocusEvent<HTMLInputElement>) {
 }
 
 // What can be made, the same list in the header's + and a folder's New submenu.
-function NewItemMenuItems() {
+// Activity lists no folders, so its menu leaves them out.
+function NewItemMenuItems({ withFolder = true }: { withFolder?: boolean }) {
   return (
     <>
       <MenuItem value="add-chat" icon={ITEM_TYPE_ICONS.chat}>
@@ -179,10 +180,14 @@ function NewItemMenuItems() {
       <MenuItem value="add-workflow" icon={ITEM_TYPE_ICONS.workflow}>
         Workflow
       </MenuItem>
-      <MenuSeparator />
-      <MenuItem value="add-folder" icon={Folder01Icon}>
-        Folder
-      </MenuItem>
+      {withFolder ? (
+        <>
+          <MenuSeparator />
+          <MenuItem value="add-folder" icon={Folder01Icon}>
+            Folder
+          </MenuItem>
+        </>
+      ) : null}
     </>
   );
 }
@@ -301,7 +306,7 @@ function ChatSidebarViewModeMenu({
 
   return (
     <Menu>
-      <MenuTrigger render={<Button icon={MoreHorizontalIcon} label="Library options" />} />
+      <MenuTrigger render={<Button size="s" icon={MoreHorizontalIcon} label="Library options" />} />
       <MenuContent align="end">
         {viewMode === "tree" ? (
           <>
@@ -825,7 +830,7 @@ function ChatSidebarTreeInner({
               else if (value === "add-folder") void createFolder(null);
             }}
           >
-            <MenuTrigger render={<Button icon={Add01Icon} label="New" />} />
+            <MenuTrigger render={<Button size="s" icon={Add01Icon} label="New" />} />
             <MenuContent align="end">
               <NewItemMenuItems />
             </MenuContent>
@@ -1212,7 +1217,9 @@ function ActivityOptionsMenu() {
   const setActivityType = useShellPreferences((s) => s.setActivityType);
   return (
     <Menu>
-      <MenuTrigger render={<Button icon={MoreHorizontalIcon} label="Activity options" />} />
+      <MenuTrigger
+        render={<Button size="s" icon={MoreHorizontalIcon} label="Activity options" />}
+      />
       <MenuContent align="end">
         <MenuRadioGroup
           value={activityType}
@@ -1259,8 +1266,30 @@ function ChatSidebarActivity({ workspaceId }: { workspaceId: string }) {
   const openItemId = useWorkspaceStore(selectActiveItemId);
 
   const cloneChatMutation = useCloneChat();
+  const createTerminalMutation = useCreateTerminal();
+  const createMarkdownMutation = useCreateMarkdown();
+  const createWorkflowMutation = useCreateWorkflow();
   const deleteItemsMutation = useDeleteChatTreeItems();
   const renameChatTreeItem = useRenameChatTreeItem();
+
+  const handleNewItem = (value: string) => {
+    if (value === "add-chat") {
+      openNewTab();
+    } else if (value === "add-markdown") {
+      // The mutation opens the note itself.
+      createMarkdownMutation.mutate({ workspaceId, title: DEFAULT_MARKDOWN_TITLE, folderId: null });
+    } else if (value === "add-terminal") {
+      createTerminalMutation.mutate(
+        { workspaceId, title: "New terminal", folderId: null },
+        { onSuccess: (terminal) => openTab({ type: "terminal", itemId: terminal.id }) },
+      );
+    } else if (value === "add-workflow") {
+      createWorkflowMutation.mutate(
+        { workspaceId, title: DEFAULT_WORKFLOW_TITLE, folderId: null },
+        { onSuccess: (workflow) => openTab({ type: "workflow", itemId: workflow.id }) },
+      );
+    }
+  };
 
   const [pendingDeleteItems, setPendingDeleteItems] = React.useState<ChatTreeItemRef[] | null>(
     null,
@@ -1375,8 +1404,13 @@ function ChatSidebarActivity({ workspaceId }: { workspaceId: string }) {
         <ChatTabsSection />
 
         <PanelHeader title="Activity">
-          <Button icon={CommentAdd02Icon} label="New chat" onClick={() => openNewTab()} />
           <ActivityOptionsMenu />
+          <Menu onAction={handleNewItem}>
+            <MenuTrigger render={<Button size="s" icon={Add01Icon} label="New" />} />
+            <MenuContent align="end">
+              <NewItemMenuItems withFolder={false} />
+            </MenuContent>
+          </Menu>
         </PanelHeader>
 
         {sections.length === 0 ? (

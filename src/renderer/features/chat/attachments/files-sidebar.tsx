@@ -76,6 +76,7 @@ export function FilesSidebar({ onAddFile }: { onAddFile: (file: ChatAttachment) 
     <Panel>
       <PanelHeader title="Files">
         <Toggle
+          size="s"
           icon={GitBranchIcon}
           label="Files from all branches"
           pressed={showsAll}
