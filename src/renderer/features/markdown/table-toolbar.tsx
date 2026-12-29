@@ -1,7 +1,6 @@
 import type { Editor } from "@tiptap/core";
 import { CellSelection, isInTable, selectedRect } from "@tiptap/pm/tables";
 import { useEditorState } from "@tiptap/react";
-import { BubbleMenu } from "@tiptap/react/menus";
 import {
   ArrowDown01Icon,
   Delete02Icon,
@@ -25,6 +24,8 @@ import {
 } from "@hanoki/ui/components/menu";
 import { Toolbar, ToolbarButton, ToolbarSeparator } from "@hanoki/ui/components/toolbar";
 
+import { NoteMenu } from "./note-menu";
+
 const ALIGNMENTS = [
   { id: "left", label: "Align left", icon: TextAlignLeftIcon },
   { id: "center", label: "Align center", icon: TextAlignCenterIcon },
@@ -42,7 +43,7 @@ export function TableToolbar({ editor }: { editor: Editor }) {
   });
   const toText = () => editor.view.dom;
   return (
-    <BubbleMenu
+    <NoteMenu
       editor={editor}
       pluginKey="noteTableToolbar"
       updateDelay={0}
@@ -130,7 +131,7 @@ export function TableToolbar({ editor }: { editor: Editor }) {
           onClick={() => editor.chain().focus().deleteTable().run()}
         />
       </Toolbar>
-    </BubbleMenu>
+    </NoteMenu>
   );
 }
 

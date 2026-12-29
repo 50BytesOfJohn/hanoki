@@ -2,7 +2,7 @@ import * as React from "react";
 import type { Editor } from "@tiptap/core";
 import { TextSelection } from "@tiptap/pm/state";
 import { useEditorState } from "@tiptap/react";
-import { BubbleMenu, type BubbleMenuProps } from "@tiptap/react/menus";
+import type { BubbleMenuProps } from "@tiptap/react/menus";
 import {
   ArrowDown01Icon,
   Copy01Icon,
@@ -24,6 +24,7 @@ import { Toolbar, ToolbarButton, ToolbarSeparator } from "@hanoki/ui/components/
 
 import { BLOCK_TYPES, getActiveBlockType, turnInto } from "./note-blocks";
 import { EDIT_LINK, getLinkAtCursor, openLink, requestLinkEdit, toLinkAddress } from "./note-links";
+import { NoteMenu } from "./note-menu";
 
 const MARKS = [
   { name: "bold", label: "Bold", icon: TextBoldIcon, shortcut: "mod+b" },
@@ -61,7 +62,7 @@ export function SelectionToolbar({ editor }: { editor: Editor }) {
   }, [editor]);
 
   return (
-    <BubbleMenu
+    <NoteMenu
       editor={editor}
       pluginKey="noteSelectionToolbar"
       updateDelay={120}
@@ -74,7 +75,7 @@ export function SelectionToolbar({ editor }: { editor: Editor }) {
       ) : (
         <FormattingToolbar editor={editor} />
       )}
-    </BubbleMenu>
+    </NoteMenu>
   );
 }
 
@@ -226,7 +227,7 @@ export function LinkToolbar({ editor }: { editor: Editor }) {
     selector: ({ editor: current }) => getLinkAtCursor(current),
   });
   return (
-    <BubbleMenu
+    <NoteMenu
       editor={editor}
       pluginKey="noteLinkToolbar"
       updateDelay={0}
@@ -266,6 +267,6 @@ export function LinkToolbar({ editor }: { editor: Editor }) {
           />
         </Toolbar>
       ) : null}
-    </BubbleMenu>
+    </NoteMenu>
   );
 }
