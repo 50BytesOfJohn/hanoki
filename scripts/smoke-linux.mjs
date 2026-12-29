@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -15,6 +15,26 @@ assert.ok(existsSync(path.join(path.dirname(executable), "resources/icon.png")))
 
 const profile = mkdtempSync(path.join(tmpdir(), "hanoki-linux-smoke-"));
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** One second of silence: 8 kHz, mono, 8-bit. */
+function silentWav() {
+  const rate = 8_000;
+  const wav = Buffer.alloc(44 + rate, 128);
+  wav.write("RIFF", 0);
+  wav.writeUInt32LE(36 + rate, 4);
+  wav.write("WAVEfmt ", 8);
+  wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20);
+  wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(rate, 24);
+  wav.writeUInt32LE(rate, 28);
+  wav.writeUInt16LE(1, 32);
+  wav.writeUInt16LE(8, 34);
+  wav.write("data", 36);
+  wav.writeUInt32LE(rate, 40);
+  return wav;
+}
+
 const server = createServer();
 await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
 const port = server.address().port;
@@ -138,6 +158,16 @@ try {
   })()`);
   assert.equal(terminal, "running");
 
+  // Finding out what a file is loads modules of its own, which the bundle has missed before.
+  const sound = path.join(profile, "smoke.wav");
+  writeFileSync(sound, silentWav());
+  const duration = await evaluate(`new Promise((resolve, reject) => {
+    const audio = new Audio(${JSON.stringify(`hanoki-file://media/${encodeURIComponent(sound)}`)});
+    audio.onloadedmetadata = () => resolve(audio.duration);
+    audio.onerror = () => reject(new Error("A sound file on this computer did not load."));
+  })`);
+  assert.equal(duration, 1);
+
   await evaluate("document.querySelector('button[aria-label=\"Settings\"]').click()");
   let settings = false;
   for (let attempt = 0; attempt < 20; attempt++) {
@@ -149,7 +179,7 @@ try {
   }
   assert.equal(settings, true);
   assert.deepEqual(exceptions, []);
-  console.log("Linux packaged app: chat, settings, AI server, and pseudoterminal passed.");
+  console.log("Linux packaged app: chat, settings, AI server, pseudoterminal and media passed.");
 } catch (error) {
   console.error(appStderr);
   throw error;
