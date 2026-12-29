@@ -1,4 +1,5 @@
-import { fileTypeFromBuffer, fileTypeFromFile, type FileTypeResult } from "file-type";
+import { openAsBlob } from "node:fs";
+import { fileTypeFromBlob, fileTypeFromBuffer, type FileTypeResult } from "file-type";
 
 import type { ShownMediaKind } from "@shared/chat/media";
 
@@ -34,7 +35,10 @@ export async function detectFileMediaType(
   filePath: string,
   head: Uint8Array,
 ): Promise<string | undefined> {
-  return isSvg(head) ? "image/svg+xml" : normalize(await fileTypeFromFile(filePath));
+  if (isSvg(head)) return "image/svg+xml";
+  // Not `fileTypeFromFile`: it loads `strtok3` by an import Vite can't see, so the packaged app,
+  // which has no `node_modules`, fails on every file.
+  return normalize(await fileTypeFromBlob(await openAsBlob(filePath)));
 }
 
 export async function detectMediaType(head: Uint8Array): Promise<string | undefined> {
