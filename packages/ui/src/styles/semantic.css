@@ -71,8 +71,8 @@
     0 0 0 0.5px var(--hk-composer-edge-focus), inset 0 1px 0 var(--hk-composer-highlight),
     var(--hk-composer-drop);
   /* The send button (DECISIONS.md, Send button): light-theme ink in both themes, lit by the icon's
-     sage and earth, or by the tint (Tinted theme, below). */
-  --hk-send: #1d1c1a;
+     sage and earth. A tint takes over the ground and both lights, so --hk-send, --hk-send-sage and
+     --hk-send-earth are set per theme, below. */
   --hk-on-send: #f6f5f1;
   --hk-send-edge: 0 0 0 0.5px color-mix(in oklab, #fff 10%, transparent);
   --hk-send-glow:
@@ -304,13 +304,24 @@
     from var(--hk-tint-second, oklch(from var(--hk-tint) l c calc(h - 50))) 0.61
       calc((0.07 + 0.1 * var(--hk-tint-strength)) * min(1, c / 0.04)) h / 0.22
   );
-  /* The send button's two lights, the same hues at the lightness of sage and earth. */
-  --hk-send-sage: oklch(
-    from var(--hk-tint) 0.9 calc((0.05 + 0.08 * var(--hk-tint-strength)) * min(1, c / 0.04)) h
+  /* The send button: a ground in the tint, a light in the tint, and one that is mostly the tint with
+     a touch of the second hue. The first is darker than sage, since a blue as light turns grey. */
+  --hk-send: oklch(
+    from var(--hk-tint) 0.25 calc((0.02 + 0.05 * var(--hk-tint-strength)) * min(1, c / 0.04)) h
   );
-  --hk-send-earth: oklch(
-    from var(--hk-tint-second, oklch(from var(--hk-tint) l c calc(h - 50))) 0.6
-      calc((0.08 + 0.08 * var(--hk-tint-strength)) * min(1, c / 0.04)) h
+  --hk-send-sage: oklch(
+    from var(--hk-tint) 0.76 calc((0.06 + 0.12 * var(--hk-tint-strength)) * min(1, c / 0.04)) h
+  );
+  --hk-send-earth: color-mix(
+    in oklab,
+    oklch(
+        from var(--hk-tint-second, oklch(from var(--hk-tint) l c calc(h - 50))) 0.6
+          calc((0.08 + 0.08 * var(--hk-tint-strength)) * min(1, c / 0.04)) h
+      )
+      30%,
+    oklch(
+      from var(--hk-tint) 0.55 calc((0.08 + 0.12 * var(--hk-tint-strength)) * min(1, c / 0.04)) h
+    )
   );
   --hk-bg: oklch(
     from var(--hk-tint) 0.1684 calc(0.1684 * 0.2 * var(--hk-tint-strength) * min(1, c / 0.04)) h
@@ -365,6 +376,7 @@
 
 :where(:root),
 [data-hk-theme] {
+  --hk-send: #1d1c1a;
   --hk-send-sage: var(--hk-icon-sage);
   --hk-send-earth: var(--hk-icon-earth);
   --hk-page-ground: var(--hk-surface);

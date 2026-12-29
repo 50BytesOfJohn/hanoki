@@ -496,15 +496,15 @@ This amends the Composer round's “the material of your messages” and Menus' 
 
 The composer's send button (`exploration/send-button-round1.html`, D3).
 
-|                 | Decision                                                                                                            |
-| --------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Ground          | Light-theme ink (`#1D1C1A`) in both themes, a paper arrow, a 0.5 px edge of white at 10%                            |
-| Light           | Sage at 75% from the top left and earth at 95% from the bottom right, screen-blended at 85%                         |
-| Grain           | The canvas grain at 35%, overlay                                                                                    |
-| Hover           | The light goes to 100% and grows to 115%, 180 ms                                                                    |
-| Nothing to send | `active` ground and a muted arrow, no light, grain or edge                                                          |
-| Use             | `variant="send"` on Button, only for sending in the composer                                                        |
-| Tokens          | `--hk-send`, `--hk-on-send`, `--hk-send-edge`, `--hk-send-glow` (`bg-hk-send`, `text-hk-on-send`, `shadow-hk-send`) |
+|                 | Decision                                                                                                                                        |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ground          | Light-theme ink (`#1D1C1A`) in both themes, a paper arrow, a 0.5 px edge of white at 10%. A tint replaces the ink and the lights (Theme colour) |
+| Light           | Sage at 75% from the top left and earth at 95% from the bottom right, screen-blended at 85%                                                     |
+| Grain           | The canvas grain at 35%, overlay                                                                                                                |
+| Hover           | The light goes to 100% and grows to 115%, 180 ms                                                                                                |
+| Nothing to send | `active` ground and a muted arrow, no light, grain or edge                                                                                      |
+| Use             | `variant="send"` on Button, only for sending in the composer                                                                                    |
+| Tokens          | `--hk-send`, `--hk-on-send`, `--hk-send-edge`, `--hk-send-glow` (`bg-hk-send`, `text-hk-on-send`, `shadow-hk-send`)                             |
 
 ## Controls on the canvas
 
@@ -522,18 +522,18 @@ Solid dark fields read as patches once an image or the desktop shows through the
 
 A tint for the whole window, chosen by the person. Neutral stays the default. This amends “the app never turns green or brown” (Layout, Moss and Hinoki): neutral by default, tinted only by choice.
 
-|                   | Decision                                                                                                                                                                                                                           |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Choices           | Neutral, From background image, Custom. Custom works without an image                                                                                                                                                              |
-| Method            | Every dark ground keeps its OKLCH lightness and takes the tint's hue, with chroma in step with lightness (up to 20% of it, 10% by default). Contrast stays within 2% of neutral                                                    |
-| Colour from image | Material Color Utilities ranks the image's colours; the first tints the grounds, never its palettes. An image without colour leaves the theme neutral                                                                              |
-| New chat glow     | Follows the tint, a little stronger than sage and earth so it shows on a tinted page: the tint from the top left, the image's second colour (or a hue 50° away) from the bottom right. Neutral keeps sage and earth                |
-| Send button       | Its two lights take the same hues as the new chat glow, at the lightness of sage and earth. The ink ground and paper arrow stay. Neutral keeps sage and earth                                                                      |
-| Switch            | Takes the tint in dark and light (Switch · round 2)                                                                                                                                                                                |
-| Never tinted      | Text, sage and red. Sage means yours and red means danger, whatever the theme                                                                                                                                                      |
-| Page transparency | 0% by default, up to 30%: a copy of the image blurred once in advance, dimmed as the canvas dims it. Over a window material the page itself is see-through, and content fades out under its head. Solid under reduced transparency |
-| Tokens            | `data-hk-tint`, `--hk-tint`, `--hk-tint-second` and `--hk-tint-strength` on the root; `--hk-page-ground` for the page                                                                                                              |
-| Component         | `ColorField`: a field with the colour and its hex, the picker in a popover                                                                                                                                                         |
+|                   | Decision                                                                                                                                                                                                                            |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Choices           | Neutral, From background image, Custom. Custom works without an image                                                                                                                                                               |
+| Method            | Every dark ground keeps its OKLCH lightness and takes the tint's hue, with chroma in step with lightness (up to 20% of it, 10% by default). Contrast stays within 2% of neutral                                                     |
+| Colour from image | Material Color Utilities ranks the image's colours; the first tints the grounds, never its palettes. An image without colour leaves the theme neutral                                                                               |
+| New chat glow     | Follows the tint, a little stronger than sage and earth so it shows on a tinted page: the tint from the top left, the image's second colour (or a hue 50° away) from the bottom right. Neutral keeps sage and earth                 |
+| Send button       | The ground and both lights take the tint; the second light has a touch (30%) of the glow's second hue. The first light is darker than sage, since a light blue turns grey. The arrow stays paper. Neutral keeps ink, sage and earth |
+| Switch            | Takes the tint in dark and light (Switch · round 2)                                                                                                                                                                                 |
+| Never tinted      | Text, sage and red. Sage means yours and red means danger, whatever the theme                                                                                                                                                       |
+| Page transparency | 0% by default, up to 30%: a copy of the image blurred once in advance, dimmed as the canvas dims it. Over a window material the page itself is see-through, and content fades out under its head. Solid under reduced transparency  |
+| Tokens            | `data-hk-tint`, `--hk-tint`, `--hk-tint-second` and `--hk-tint-strength` on the root; `--hk-page-ground` for the page                                                                                                               |
+| Component         | `ColorField`: a field with the colour and its hex, the picker in a popover                                                                                                                                                          |
 
 ## Search
 
