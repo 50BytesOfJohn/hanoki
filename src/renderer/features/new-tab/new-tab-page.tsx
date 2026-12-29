@@ -194,7 +194,7 @@ export function NewTabPage({
         <DropOverlay title="Drop to add to your message" detail="Photos, PDFs and documents" />
       ) : null}
       {isActivePane ? <NewTabSidebar newTabId={newTabId} settings={settings} /> : null}
-      <div className="hk-under-head relative min-w-0 flex-1 overflow-auto pt-9.5">
+      <div className="hk-under-head relative min-w-0 flex-1 overflow-auto pt-(--hk-head-h)">
         <div className="flex min-h-full flex-col justify-end">
           <img
             src={markUrl}

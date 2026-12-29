@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAsyncDebouncer } from "@tanstack/react-pacer";
 import { StickyNote03Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+import { cn } from "cn";
 import type { ItemInfo, MarkdownInfo } from "@shared/ipc";
 import { DEFAULT_MARKDOWN_TITLE } from "@shared/markdown/title-source";
 
@@ -186,11 +187,19 @@ export function MarkdownPane({ itemId, paneId }: { itemId: string; paneId: strin
 
   return (
     <div ref={paneRef} className="flex min-h-0 flex-1 flex-col">
-      <div data-note-scroll className="min-h-0 flex-1 overflow-auto">
+      {/* Isolated, so what floats over the text stays under the page's head. The source scrolls in
+          its own field, which goes under the head instead. */}
+      <div
+        data-note-scroll
+        className={cn(
+          "isolate min-h-0 flex-1 overflow-auto",
+          mode !== "source" && "hk-under-head scroll-pt-12 pt-(--hk-head-h)",
+        )}
+      >
         {mode === "source" ? (
           <div className="flex h-full flex-col">
             {find.isOpen ? (
-              <div className="px-16 pt-4 -mb-4">
+              <div className="px-16 pt-14 -mb-14">
                 <SourceFind source={sourceRef} markdown={markdown} find={find} />
               </div>
             ) : null}
@@ -203,7 +212,7 @@ export function MarkdownPane({ itemId, paneId }: { itemId: string; paneId: strin
               placeholder="Write Markdown…"
               onChange={(event) => updateMarkdown(event.target.value)}
               onBlur={() => void saver.flush()}
-              className="min-h-0 w-full flex-1 resize-none bg-transparent px-6 py-4 font-mono text-[13px] leading-6 text-foreground outline-none placeholder:text-muted-foreground/60"
+              className="hk-under-head min-h-0 w-full flex-1 resize-none bg-transparent px-6 pt-13 pb-4 font-mono text-[13px] leading-6 text-foreground outline-none placeholder:text-muted-foreground/60"
             />
           </div>
         ) : markdown.trim() || mode === "rich-text" ? (

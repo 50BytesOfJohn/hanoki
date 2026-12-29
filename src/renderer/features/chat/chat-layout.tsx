@@ -510,7 +510,7 @@ function ItemPanelHeader({
 
   return (
     <PageHeader
-      overlay={pane.itemType === "chat" || isNewTab}
+      overlay={pane.itemType === "chat" || pane.itemType === "markdown" || isNewTab}
       actions={
         onClose ? (
           <Button size="s" icon={Cancel01Icon} label="Close pane" onClick={onClose} />
@@ -554,7 +554,7 @@ function ItemPath({ item }: { item: ItemInfo }) {
   const hidden = folders.length > 2 ? folders.slice(1, -1) : [];
   const shown = folders.length > 2 ? [folders[0], null, folders.at(-1)] : folders;
   return (
-    <span className="flex min-w-0 shrink items-center gap-1 ps-1.5 text-hk-muted">
+    <span className="flex min-w-0 shrink items-center gap-0.5 ps-1 pe-1 text-hk-list text-hk-muted">
       {shown.map((folder, index) => (
         <React.Fragment key={folder?.id ?? "more"}>
           {folder ? (
@@ -645,8 +645,9 @@ function ItemTitleMenu({ item, onRename }: { item: ItemInfo; onRename: () => voi
         render={
           <Button
             variant="ghost"
+            size="s"
             iconEnd={ArrowDown01Icon}
-            className="ms-1 min-w-0 shrink ps-1.5 pe-2 font-semibold"
+            className="min-w-0 shrink"
             onDoubleClick={canRename ? onRename : undefined}
             onPointerDown={(event) => event.stopPropagation()}
           />
@@ -689,8 +690,9 @@ function ItemTitleRenameInput({ item, onDone }: { item: ItemInfo; onDone: () => 
   return (
     <Input
       autoFocus
+      size="s"
       aria-label="Item title"
-      className="ms-1 max-w-80 min-w-0 flex-1 px-1.5 font-semibold"
+      className="max-w-80 min-w-0 flex-1 font-medium outline-offset-0"
       value={value}
       onChange={(event) => setValue(event.target.value)}
       onPointerDown={(event) => event.stopPropagation()}

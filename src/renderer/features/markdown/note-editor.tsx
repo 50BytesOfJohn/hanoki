@@ -95,6 +95,8 @@ interface Place {
 }
 const places = new Map<string, Place>();
 
+const SCROLL_ROOM = { top: 84, right: 48, bottom: 48, left: 48 };
+
 export function MarkdownEditor({
   itemId,
   workspaceId,
@@ -129,9 +131,10 @@ export function MarkdownEditor({
         "aria-label": editable ? "Markdown rich text editor" : "Markdown preview",
         class: "hk-prose",
       },
-      // Room around the cursor, so writing at the bottom isn't at the very edge.
-      scrollMargin: 48,
-      scrollThreshold: 48,
+      // Room around the cursor, so writing at the bottom isn't at the very edge. The page's head
+      // covers the top 36 px.
+      scrollMargin: SCROLL_ROOM,
+      scrollThreshold: SCROLL_ROOM,
     },
     onUpdate: ({ editor: current, transaction }) => {
       if (current.isEditable || transaction.getMeta(TICKED)) onChange(getNoteMarkdown(current));

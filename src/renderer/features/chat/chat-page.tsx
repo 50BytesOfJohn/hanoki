@@ -86,8 +86,8 @@ import { useChatWorkflowStatus } from "../workflow/workflow-model-availability";
 
 const STOP_GENERATION_HOTKEY = { key: ".", mod: true } as const;
 const STOP_GENERATION_SHORTCUT = "mod+.";
-// 24 px of air below the pane's floating head (38 px).
-const MESSAGE_NAVIGATION_TOP_OFFSET = 24 + 38;
+// 24 px of air below the pane's floating head (36 px).
+const MESSAGE_NAVIGATION_TOP_OFFSET = 24 + 36;
 const MESSAGE_NAVIGATION_VISIBILITY_PADDING = 8;
 
 export function ChatPage() {
@@ -681,7 +681,7 @@ function ActiveChatContent() {
           role="region"
           aria-label="Conversation"
           data-chat-conversation=""
-          className="hk-under-head relative min-w-0 flex-1 overflow-auto pt-9.5"
+          className="hk-under-head relative min-w-0 flex-1 overflow-auto pt-(--hk-head-h)"
         >
           <ChatMessageHotkeys />
 

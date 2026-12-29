@@ -61,7 +61,7 @@ Four concepts were compared (`exploration/layout-concepts.html`): Two rails, Des
 | Left sidebar      | Title, view options, + for the type in view, a filter field for the list shown                                                                                                            |
 | Right rail        | This chat (model, system prompt, pinned branches, mini map, stacked), Map, Side chat, Scratch note, Tools, Context, Outline; Sumi at the bottom. New tools add a button, not a section    |
 | Tabs              | In the top bar, starting right after the traffic lights. Shrink, then scroll; an “All tabs” list when many are open. Closing the sidebar brings tabs from the sidebar back to the top bar |
-| Sizing            | Top bar 38 px, rails 40 px with 28 px buttons and 14 px icons, rows and tabs 26 px, 13 px text, 6 px gaps, 12 px card radius                                                              |
+| Sizing            | Top bar 38 px, page and sidebar heads 36 px, rails 40 px with 28 px buttons and 14 px icons, rows and tabs 26 px, 13 px text, 6 px gaps, 12 px card radius                                |
 | Material          | Solid by default. Translucency, if added, is one opt-in setting (tinted window with lightly frosted cards), never a set of materials                                                      |
 | Grounds (dark)    | **Stepped**: window `#0E0D0C` (`bg`), sidebars `#1A1917` (`panel`), page `#252321` (`surface`). Same hue as Sumi, bigger steps so the layers read at a glance                             |
 | Borders and shade | Sidebars one step darker than the page. No card borders on solid grounds; a 1 px hairline only on translucent ones                                                                        |
@@ -214,7 +214,7 @@ The right sidebar's first panel: the controls for the chat in front of you and a
 | Jump          | Click moves the page, not the list: it scrolls smoothly and the message glows once (2 s, held until the scroll lands): soft ink behind a reply, your own bubble a step brighter, never sage. ⌥↑ and ⌥↓ step between your messages. Reduced motion: no animation                                                   |
 | Way back      | **“Back to where you are”** at the list's edge, on the side where the page's part is, with an arrow; it scrolls the list there. Shown only while that part is out of the list's sight and the pointer or focus is in the sidebar. No button means you are there. The menus' ground and shadow, 26 px, 7 px radius |
 | Text edge     | **20 px** for the title, labels, values and list icons; names and list text at 44 px. Grounds 6 px from the sidebar's edge                                                                                                                                                                                        |
-| Spacing       | 4 px inside a group (model and thinking; prompt and saved prompt), 16 px between groups, labels 12 px muted with 6 px to their field. Title in the 38 px header on the same edge                                                                                                                                  |
+| Spacing       | 4 px inside a group (model and thinking; prompt and saved prompt), 16 px between groups, labels 12 px muted with 6 px to their field. Title in the 36 px header on the same edge                                                                                                                                  |
 
 The field ground stays at 6% rather than lighter: 10% already means “this one is on” (open tab, pressed rail button, open activity item), states need room above rest, and 6% over the sidebar sits at about the page's own lightness, one step up. The ground alone is about 1.2:1 against the sidebar; the value and chevrons identify the control, as with the filter. Tried and dropped: thinking as words in an island (no room for more levels), labels beside fields (the label column cost 92–104 px), a name above the system prompt, Show all and Edit, bubbles in the list (distracting, too tall), numbers (felt odd), the controls at the foot, the list following the page, a line or brighter entries marking what the page shows, marks on the page's edge and the miniature (unreadable without hovering).
 
@@ -583,6 +583,19 @@ Built without a design round, from what browsers and editors do. The tab under t
 | The open tab    | Only reorders: it can't open beside itself                                                                                                                     |
 | Back out        | Dragging a pane's head onto the strip gives it a tab of its own, right after the split                                                                         |
 | Without a mouse | “Open beside current tab” in the tab's menu                                                                                                                    |
+
+## Page head
+
+The bar at the top of a chat, a note or any other item. Three were tried on the real pages, at rest, hovered, scrolled, split and over a background image: a compact bar, the path and title in an island with the same fade, and the island alone as glass with no bar.
+
+| Part     | Decision                                                                                                                                             |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Size     | 36 px, with 24 px controls 6 px in on every side, so their 6 px corners follow the page's 12 px. Sidebar heads are 36 px too, so titles share a line |
+| Type     | 12.5 px: the path muted, the title medium, not semibold. The page's own headings carry the weight                                                    |
+| Hover    | The title's ground only, clear of the slash                                                                                                          |
+| Scrolled | Chats, new tabs and notes run under the head and fade out, solid to 28 px and clear by 48 px. Terminals and workflows sit below it                   |
+
+Dropped: the island, because a ground that is always there draws the eye to the title; and glass without a bar, because text shows above and beside it while scrolling.
 
 ## Open
 

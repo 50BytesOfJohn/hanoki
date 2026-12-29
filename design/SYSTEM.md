@@ -104,7 +104,7 @@ The standard for sidebars, panels, menus and anything else built from fields and
 | Between groups   | **16 px**. Never the same gap inside and between groups: that is what makes a panel look crowded                                                                                 |
 | Labels           | 12 px, muted, above their control with 6 px to it; a 24 px line. Leave the label out when the value says what it is (“High” under a model)                                       |
 | Controls         | Full width in a panel, no label column beside them. Fields 28 px, 7 px radius, value at the text edge, chevrons at the right. Menus open under the field, at least as wide as it |
-| Rows and headers | Rows 26 px, 7 px radius. Panel header 38 px, its title on the text edge. List text 12.5 px on 18 px lines                                                                        |
+| Rows and headers | Rows 26 px, 7 px radius. Panel and page heads 36 px (`--hk-head-h`), a panel's title on the text edge. List text 12.5 px on 18 px lines                                          |
 | Grid             | Every measure on 4 px, except the 6 px ground edge                                                                                                                               |
 | Type             | Hierarchy by size and colour only: 12 px muted labels, 12.5–13 px values in ink. No bold labels, no dividers between groups; the gap separates                                   |
 | Grounds          | Ink over the panel: 4.5% island, 6% resting field and row hover, 9% field hover, 10% on or open, 15% strong. A resting control never takes 10%, which means “this one is on”     |

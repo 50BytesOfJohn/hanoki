@@ -24,7 +24,7 @@ import {
 } from "@hanoki/ui/components/menu";
 import { Toolbar, ToolbarButton, ToolbarSeparator } from "@hanoki/ui/components/toolbar";
 
-import { NoteMenu } from "./note-menu";
+import { FLOATING_PADDING, NoteMenu } from "./note-menu";
 
 const ALIGNMENTS = [
   { id: "left", label: "Align left", icon: TextAlignLeftIcon },
@@ -47,7 +47,12 @@ export function TableToolbar({ editor }: { editor: Editor }) {
       editor={editor}
       pluginKey="noteTableToolbar"
       updateDelay={0}
-      options={{ placement: "top-end", offset: 6, flip: { padding: 12 }, shift: { padding: 12 } }}
+      options={{
+        placement: "top-end",
+        offset: 6,
+        flip: { padding: FLOATING_PADDING },
+        shift: { padding: FLOATING_PADDING },
+      }}
       getReferencedVirtualElement={() => getTableElement(editor)}
       shouldShow={({ editor: current, state }) =>
         current.isEditable &&

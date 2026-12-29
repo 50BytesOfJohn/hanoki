@@ -32,7 +32,7 @@ function PanelHeader({
   return (
     <header
       data-slot="panel-header"
-      className={cn("flex h-9.5 shrink-0 items-center gap-0.5 ps-5 pe-1.5", className)}
+      className={cn("flex h-(--hk-head-h) shrink-0 items-center gap-0.5 ps-5 pe-1.5", className)}
       {...props}
     >
       <h2 className="min-w-0 flex-1 truncate text-hk-ui font-semibold">{title}</h2>
@@ -143,8 +143,8 @@ function Page({ className, ...props }: ComponentProps<"section">) {
 }
 
 // overlay: the head floats over a page that scrolls beneath it, fading from the surface to
-// clear. The fade runs past the head and lets pointers through; the content pads its own top and
-// takes `hk-under-head`, which does the fading where the page is see-through.
+// clear. The fade runs past the head and lets pointers through; the content pads its own top
+// (`pt-(--hk-head-h)`) and takes `hk-under-head`, which does the fading where the page is see-through.
 function PageHeader({
   actions,
   overlay = false,
@@ -157,9 +157,9 @@ function PageHeader({
       data-slot="page-header"
       data-overlay={overlay || undefined}
       className={cn(
-        "flex h-9.5 shrink-0 items-center gap-0.5 ps-2.5 pe-1.5",
+        "flex h-(--hk-head-h) shrink-0 items-center gap-0.5 px-1.5",
         "data-overlay:absolute data-overlay:inset-x-0 data-overlay:top-0 data-overlay:z-10",
-        "data-overlay:before:pointer-events-none data-overlay:before:absolute data-overlay:before:inset-x-0 data-overlay:before:top-0 data-overlay:before:-z-10 data-overlay:before:h-13 data-overlay:before:[background:var(--hk-page-head)] data-overlay:before:[mask-image:linear-gradient(to_bottom,#000_55%,transparent)] data-overlay:before:content-['']",
+        "data-overlay:before:pointer-events-none data-overlay:before:absolute data-overlay:before:inset-x-0 data-overlay:before:top-0 data-overlay:before:-z-10 data-overlay:before:h-12 data-overlay:before:[background:var(--hk-page-head)] data-overlay:before:[mask-image:linear-gradient(to_bottom,#000_28px,transparent)] data-overlay:before:content-['']",
         className,
       )}
       {...props}

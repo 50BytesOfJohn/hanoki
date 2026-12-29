@@ -143,7 +143,8 @@ export function SourceFind({
     if (!match || !field) return;
     field.setSelectionRange(match.from, match.to);
     const bottom = getTextHeight(field, match.to);
-    const isInView = bottom > field.scrollTop + 72 && bottom < field.scrollTop + field.clientHeight;
+    const isInView =
+      bottom > field.scrollTop + 108 && bottom < field.scrollTop + field.clientHeight;
     if (!isInView) field.scrollTop = bottom - field.clientHeight / 2;
   };
 

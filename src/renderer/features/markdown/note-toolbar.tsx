@@ -24,7 +24,7 @@ import { Toolbar, ToolbarButton, ToolbarSeparator } from "@hanoki/ui/components/
 
 import { BLOCK_TYPES, getActiveBlockType, turnInto } from "./note-blocks";
 import { EDIT_LINK, getLinkAtCursor, openLink, requestLinkEdit, toLinkAddress } from "./note-links";
-import { NoteMenu } from "./note-menu";
+import { FLOATING_PADDING, NoteMenu } from "./note-menu";
 
 const MARKS = [
   { name: "bold", label: "Bold", icon: TextBoldIcon, shortcut: "mod+b" },
@@ -37,8 +37,8 @@ const MARKS = [
 const FLOATING: BubbleMenuProps["options"] = {
   placement: "top",
   offset: 8,
-  flip: { padding: 12 },
-  shift: { padding: 12 },
+  flip: { padding: FLOATING_PADDING },
+  shift: { padding: FLOATING_PADDING },
   hide: true,
 };
 

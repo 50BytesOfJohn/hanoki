@@ -114,6 +114,8 @@
   --hk-edge-ground: 6px;
   --hk-edge-text: 20px;
   --hk-edge-name: 44px;
+  /* The head of a page or a sidebar: a 24 px control with the ground edge above and below it. */
+  --hk-head-h: 36px;
 
   --hk-motion-fast: 120ms;
   --hk-motion-base: 180ms;
@@ -286,7 +288,7 @@
   /* A see-through page can't cover what scrolls under its head, so the content fades out instead. */
   [data-hk-page="clear"] {
     --hk-page-head: none;
-    --hk-page-mask: linear-gradient(to bottom, transparent 29px, #000 52px);
+    --hk-page-mask: linear-gradient(to bottom, transparent 28px, #000 48px);
     /* Inside that mask the composer's blur is painted over the sharp text, not in place of it, so
        the ground has to hide the text. */
     --hk-composer: color-mix(in oklab, var(--hk-surface) 95%, transparent);
