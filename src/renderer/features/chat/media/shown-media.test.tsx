@@ -8,8 +8,8 @@ import { openShownMedia, showInFolder } from "./open-shown-media";
 import { ShownMediaBlock } from "./shown-media";
 
 // Media Chrome needs more of a browser than jsdom is.
+vi.mock("@hanoki/ui/components/audio-player", () => ({ AudioPlayer: () => null }));
 vi.mock("@hanoki/ui/components/media-player", () => ({
-  AudioPlayer: () => null,
   VideoPlayer: () => null,
 }));
 vi.mock("./open-shown-media", () => ({ openShownMedia: vi.fn(), showInFolder: vi.fn() }));

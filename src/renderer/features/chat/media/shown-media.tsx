@@ -15,10 +15,15 @@ import { isWebLink, type ShownMedia, type ShownMediaKind } from "@shared/chat/me
 import { getFileIcon } from "../attachments/stored-file";
 import type { ShownMediaPart } from "./media-parts";
 import { openShownMedia } from "./open-shown-media";
-import { createShownMediaMenu, ShownMediaArea, ShownMediaMenu } from "./shown-media-menu";
+import {
+  createShownMediaMenu,
+  ShownMediaArea,
+  ShownMediaMenu,
+  ShownMediaMenuItems,
+} from "./shown-media-menu";
 
 const AudioPlayer = React.lazy(() =>
-  import("@hanoki/ui/components/media-player").then((module) => ({ default: module.AudioPlayer })),
+  import("@hanoki/ui/components/audio-player").then((module) => ({ default: module.AudioPlayer })),
 );
 const VideoPlayer = React.lazy(() =>
   import("@hanoki/ui/components/media-player").then((module) => ({ default: module.VideoPlayer })),
@@ -151,6 +156,8 @@ function Sound({ item }: { item: ShownMedia }) {
           title={item.title ?? item.name}
           artist={item.artist}
           cover={item.cover}
+          duration={item.duration}
+          menu={<ShownMediaMenuItems item={item} />}
           onError={() => setHasFailed(true)}
         />
       </React.Suspense>

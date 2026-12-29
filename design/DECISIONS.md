@@ -642,6 +642,25 @@ What the app says about something that just happened (`exploration/notifications
 
 Dropped: Stem (a row more for every button, and a third meaning for the twig), Line (an error's reason gets cut off), a tinted ground (a small problem looked like an alarm), a time-left bar, and the bottom right (over Send) and bottom centre (over the last lines).
 
+## Music player
+
+The player for a song in a reply or a note. Round 1 (`exploration/music-player-round1.html`) tried timelines on the real card; round 2 (`exploration/music-player-round2.html`) mixed the two best, Ripple's wave and Lamp's light, and added seven more ideas. The mix, **Moonlit**, won.
+
+| Part     | Decision                                                                                                                                                              |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Card     | 56 px on `island`: the cover, the name with the artist muted, the time, More. Under 300 px or so the full length goes, the time stays                                 |
+| Play     | On the cover, under a scrim. Without a cover, or when it fails, the same square in `hover`                                                                            |
+| Knob     | The switch's: a 12 × 14 px rounded square, 4 px wider while dragged                                                                                                   |
+| Line     | The switch's fill, lighter toward the knob. While it plays, the last 150 px are a wave that grows toward the knob; the track starts at the knob, never under the wave |
+| Light    | The tint around the knob, with grain in the dark. Faint at rest, full while playing                                                                                   |
+| More     | What the right click offers: Open, Show in Finder and Copy path in a chat; Open and Delete in a note. Speed is left out                                               |
+| Keyboard | Arrows move 5 seconds, Page Up and Page Down 30, Home and End to the ends                                                                                             |
+| At rest  | The wave settles into a line when paused, dragged or loading, and is always a line with reduced motion                                                                |
+
+Speed: the wave is 48 frames drawn once and slid past a window 20 times a second, by a timer that stops when paused, off screen or in a hidden window. Measured in Electron at 60 Hz, renderer and GPU together, in ms of CPU per second of playing: the old player 282, this one 80 to 105, the audio alone 12. Paused it costs nothing, and off screen only the audio. Files are read when a player comes near the screen: with 60 songs on a page, 5 instead of 60.
+
+Dropped: redrawing the wave on every frame (twice the cost for the same picture), a canvas, and Media Chrome for sound, which moved its line by layout 60 times a second.
+
 ## Open
 
 - Notifications: light mode, moves and trash in the library (its Undo line at the sidebar's foot isn't built and could be one of these).

@@ -39,7 +39,9 @@ function createEditorExtensions(getEditor: () => Editor | null): Extensions {
     ...createNoteExtensions({
       callout: Callout.extend({ addNodeView: () => ReactNodeViewRenderer(CalloutView) }),
       codeBlock: HighlightedCodeBlock,
-      file: NoteFile.extend({ addNodeView: () => ReactNodeViewRenderer(NoteFileView) }),
+      file: NoteFile.extend({
+        addNodeView: () => ReactNodeViewRenderer(NoteFileView, { stopEvent: isControlEvent }),
+      }),
       image: NoteImage.extend({
         draggable: true,
         addNodeView: () =>
@@ -81,10 +83,14 @@ function getPlaceholder(node: ProseMirrorNode, editor: Editor): string {
   return container === "doc" ? "Write, or type / for blocks" : "";
 }
 
-/** The picture's buttons and fields are theirs; a press on the picture itself is the editor's. */
+/** A block's buttons, fields and menus are theirs; a press on the block itself is the editor's. */
 function isControlEvent({ event }: { event: Event }): boolean {
   const target = event.target instanceof Element ? event.target : null;
-  return Boolean(target?.closest("button, input, [data-prose='picture-handle']"));
+  return Boolean(
+    target?.closest(
+      "button, input, [role='menu'], [data-slot='slider'], [data-prose='picture-handle']",
+    ),
+  );
 }
 
 /** Where each note was left, for as long as the app runs. */

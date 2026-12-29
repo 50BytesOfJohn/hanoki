@@ -1,11 +1,10 @@
-// Players for one video or one sound, on Media Chrome's controls. Loaded only where one is shown.
+// The player for one video, on Media Chrome's controls. Loaded only where one is shown. Sound has
+// its own, AudioPlayer.
 // <VideoPlayer src={url} name="river.mp4" width={1920} height={1080} />
-// <AudioPlayer src={url} title="Nocturne" artist="Chopin" cover={coverUrl} />
 // Starting one pauses the one that was playing.
 import {
   FullScreenIcon,
   MinimizeScreenIcon,
-  MusicNote01Icon,
   PauseIcon,
   PlayIcon,
   VolumeHighIcon,
@@ -22,18 +21,11 @@ import {
   MediaTimeDisplay,
   MediaTimeRange,
 } from "media-chrome/react";
-import { useState } from "react";
-import type { CSSProperties, SyntheticEvent } from "react";
+import type { CSSProperties } from "react";
 
 import { cn } from "../lib/cn";
+import { playAlone } from "../lib/play-alone";
 import type { IconSvgElement } from "./icon";
-
-let playing: HTMLMediaElement | null = null;
-
-function pauseOther({ currentTarget }: SyntheticEvent<HTMLMediaElement>) {
-  if (playing !== currentTarget) playing?.pause();
-  playing = currentTarget;
-}
 
 const controlVars = {
   "--media-control-background": "transparent",
@@ -60,16 +52,6 @@ const videoVars = {
   "--media-range-thumb-background": "var(--hk-on-photo)",
   "--media-range-track-background": "color-mix(in oklab, var(--hk-on-photo) 30%, transparent)",
   "--media-focus-box-shadow": "inset 0 0 0 2px var(--hk-on-photo)",
-} as CSSProperties;
-
-const audioVars = {
-  ...controlVars,
-  "--media-primary-color": "var(--hk-ink)",
-  "--media-text-color": "var(--hk-muted)",
-  "--media-range-bar-color": "var(--hk-ink)",
-  "--media-range-thumb-background": "var(--hk-ink)",
-  "--media-range-track-background": "var(--hk-strong)",
-  "--media-focus-box-shadow": "0 0 0 2px var(--hk-ring)",
 } as CSSProperties;
 
 // The base styles take away the padding Media Chrome gives its own elements.
@@ -132,7 +114,7 @@ function VideoPlayer({
         preload="metadata"
         autoPlay={autoPlay}
         playsInline
-        onPlay={pauseOther}
+        onPlay={playAlone}
         onError={onError}
         className="size-full object-contain"
       />
@@ -155,63 +137,4 @@ function VideoPlayer({
   );
 }
 
-function AudioPlayer({
-  src,
-  title,
-  artist,
-  cover,
-  className,
-  onError,
-}: {
-  src: string;
-  title: string;
-  artist?: string;
-  cover?: string;
-  className?: string;
-  onError?: () => void;
-}) {
-  const [hasCover, setHasCover] = useState(true);
-  return (
-    <MediaController
-      audio
-      data-slot="audio-player"
-      aria-label={title}
-      hotkeys="noarrowleft noarrowright noarrowup noarrowdown"
-      className={cn("block w-full rounded-hk-lg bg-hk-island", className)}
-      style={audioVars}
-    >
-      <audio slot="media" src={src} preload="metadata" onPlay={pauseOther} onError={onError} />
-      <div className="flex w-full min-w-0 items-center gap-2 p-2">
-        <span className="grid size-10 shrink-0 place-items-center overflow-clip rounded-hk-sm bg-hk-hover text-hk-muted">
-          {cover && hasCover ? (
-            <img
-              src={cover}
-              alt=""
-              draggable={false}
-              onError={() => setHasCover(false)}
-              className="size-full object-cover"
-            />
-          ) : (
-            <HugeiconsIcon icon={MusicNote01Icon} size={16} strokeWidth={1.6} aria-hidden />
-          )}
-        </span>
-        <PlayButton className="rounded-full" />
-        <div className="flex min-w-0 flex-1 flex-col">
-          <div className="flex min-w-0 items-baseline gap-2 px-1">
-            <span
-              title={artist ? `${title}, ${artist}` : title}
-              className="min-w-0 truncate text-hk-ui text-hk-ink"
-            >
-              {title}
-              {artist ? <span className="text-hk-muted"> {artist}</span> : null}
-            </span>
-            <MediaTimeDisplay showDuration className="ms-auto shrink-0 p-0 tabular-nums" />
-          </div>
-          <MediaTimeRange className="mx-1 h-5 w-auto" />
-        </div>
-      </div>
-    </MediaController>
-  );
-}
-
-export { AudioPlayer, VideoPlayer };
+export { VideoPlayer };

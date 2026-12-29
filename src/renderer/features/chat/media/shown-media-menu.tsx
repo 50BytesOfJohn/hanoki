@@ -33,7 +33,8 @@ export function ShownMediaMenu({ controller }: { controller: ShownMediaMenuContr
   );
 }
 
-function ShownMediaMenuItems({ item }: { item: ShownMedia }) {
+/** What the right-click menu and a player's More button both offer. */
+export function ShownMediaMenuItems({ item }: { item: ShownMedia }) {
   const isLink = isWebLink(item.source);
   return (
     <>
