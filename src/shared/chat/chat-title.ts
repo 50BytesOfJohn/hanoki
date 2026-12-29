@@ -40,6 +40,9 @@ export function parseChatTitle(input: unknown): ParseChatTitleResult {
 
 export const GENERATED_TITLE_MAX_LENGTH = 60;
 
+/** Longer plain text is a model answering or refusing, not a title. */
+const PLAIN_TITLE_MAX_LENGTH = 120;
+
 const TRAILING_PUNCTUATION = /[.!?…,;:。！？]+$/u;
 const FILENAME_UNSAFE = /[<>:"/\\|?*]/g;
 
@@ -52,7 +55,9 @@ export function sanitizeGeneratedTitle(
     value = stripControls(value).replace(FILENAME_UNSAFE, "");
   }
   value = value
-    .replace(/[`'"“”‘’]/g, "")
+    .replace(/[`"“”]/g, "")
+    // Keep apostrophes inside words: "Khloe's", "don't".
+    .replace(/(?<![\p{L}\p{N}])['‘’]|['‘’](?![\p{L}\p{N}])/gu, "")
     .replace(/\s+/g, " ")
     .trim()
     .replace(TRAILING_PUNCTUATION, "")
@@ -66,7 +71,8 @@ export function sanitizeGeneratedTitle(
 export function titleFromModelText(input: string, kind: "chat" | "note"): string | null {
   const trimmed = input.trim();
   const jsonTitle = readJsonTitle(trimmed);
-  const raw = jsonTitle ?? (trimmed.includes("{") ? null : trimmed);
+  const isPlainTitle = !trimmed.includes("{") && trimmed.length <= PLAIN_TITLE_MAX_LENGTH;
+  const raw = jsonTitle ?? (isPlainTitle ? trimmed : null);
   if (!raw) return null;
   return sanitizeGeneratedTitle(raw, kind);
 }

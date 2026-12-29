@@ -19,6 +19,14 @@ describe("titleFromModelText", () => {
     expect(sanitizeGeneratedTitle("Ch 03 / The Bridge:", "note")).toBe("Ch 03 The Bridge");
   });
 
+  it("keeps apostrophes inside words", () => {
+    expect(sanitizeGeneratedTitle("'Theo’s don't-wake-me list'")).toBe("Theo’s don't-wake-me list");
+  });
+
+  it("rejects an answer or refusal in place of a title", () => {
+    expect(titleFromModelText("I'm not able to write this story. ".repeat(5), "chat")).toBeNull();
+  });
+
   it("rejects an empty title", () => {
     expect(titleFromModelText("   ", "chat")).toBeNull();
     expect(titleFromModelText('{"title":""}', "note")).toBeNull();

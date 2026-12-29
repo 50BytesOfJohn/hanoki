@@ -1,8 +1,10 @@
-const USER_SLICE = 350;
-const LATEST_USER_SLICE = 250;
-const ASSISTANT_SLICE = 200;
-const EARLY_USER_COUNT = 3;
-export const CHAT_TITLE_PACK_MAX_LENGTH = 2_000;
+/**
+ * The opening message names the chat, but its specifics often sit after a long
+ * shared setup, so it gets most of the room. The next few show where it went.
+ */
+const FIRST_USER_LENGTH = 4_000;
+const FOLLOW_UP_LENGTH = 500;
+const FOLLOW_UP_COUNT = 3;
 
 export interface ChatTitleMessage {
   role: string;
@@ -10,40 +12,38 @@ export interface ChatTitleMessage {
 }
 
 function humanText(text: string): string {
-  return text
-    .replace(/```[\s\S]*?```/g, " ")
-    .replace(/~~~[\s\S]*?~~~/g, " ")
-    .replace(/```[\s\S]*$/g, " ")
-    .replace(/~~~[\s\S]*$/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+  return text.replace(/\s+/g, " ").trim();
+}
+
+/** Keeps the start and the end: instructions can come before or after pasted text. */
+function clip(text: string, length: number): string {
+  if (text.length <= length) return text;
+  const tail = Math.floor(length / 4);
+  return `${text.slice(0, length - tail)} […] ${text.slice(-tail)}`;
 }
 
 export function buildChatTitleSource(messages: readonly ChatTitleMessage[]): string | null {
-  const users = messages
-    .filter((message) => message.role === "user")
-    .map((message) => humanText(message.text))
-    .filter(Boolean);
-  const assistant = messages
-    .filter((message) => message.role === "assistant")
-    .map((message) => humanText(message.text))
-    .find(Boolean);
+  const textsOf = (role: string) =>
+    messages
+      .filter((message) => message.role === role)
+      .map((message) => humanText(message.text))
+      .filter(Boolean);
 
-  if (users.length === 0 && !assistant) return null;
-
-  const lines = users
-    .slice(0, EARLY_USER_COUNT)
-    .map((text) => `User: ${text.slice(0, USER_SLICE)}`);
-  const latest = users.length > EARLY_USER_COUNT ? users[users.length - 1] : undefined;
-  if (latest) {
-    lines.push(`Latest user: ${latest.slice(0, LATEST_USER_SLICE)}`);
-  }
-  if (assistant) {
-    lines.push(`Assistant: ${assistant.slice(0, ASSISTANT_SLICE)}`);
+  const [first, ...rest] = textsOf("user");
+  const lines: string[] = [];
+  if (first) {
+    lines.push(`User: ${clip(first, FIRST_USER_LENGTH)}`);
+    for (const text of rest.slice(0, FOLLOW_UP_COUNT)) {
+      lines.push(`User: ${clip(text, FOLLOW_UP_LENGTH)}`);
+    }
+  } else {
+    const reply = textsOf("assistant")[0];
+    if (!reply) return null;
+    lines.push(`Assistant: ${clip(reply, FOLLOW_UP_LENGTH)}`);
   }
 
-  const packed = lines.join("\n").slice(0, CHAT_TITLE_PACK_MAX_LENGTH);
-  return packed.length > 0 ? packed : null;
+  // Ending on the task keeps smaller models from answering the chat instead.
+  return `<chat>\n${lines.join("\n")}\n</chat>\n\nName this chat.`;
 }
 
 export function firstUserTitleLine(messages: readonly ChatTitleMessage[]): string | null {

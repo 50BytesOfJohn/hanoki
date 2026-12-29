@@ -16,6 +16,8 @@ export interface ResolvedSumiModel {
   reasoningEffort: ReasoningEffort | null;
 }
 
+const LIGHT_EFFORTS: readonly ReasoningEffort[] = ["none", "minimal", "low"];
+
 type SumiLanguageModel = Parameters<typeof generateText>[0]["model"];
 
 export function resolveConfiguredSumiModel(
@@ -67,6 +69,29 @@ export function sumiModelAcceptsTemperature(modelTarget: ResolvedSumiModel): boo
 
   const storedModel = getModelById(`${modelTarget.providerId}:${modelTarget.providerModelId}`);
   return getModelTemperatureMax(provider.catalogId as ProviderId, storedModel?.metadata) !== null;
+}
+
+/**
+ * Keeps thinking as light as the model allows for a short task when the user left
+ * it on "Default". Only trusts what the model's own metadata says, since some models
+ * reject a request that disables thinking; the rest keep their default.
+ */
+export function withLightestThinking(modelTarget: ResolvedSumiModel): ResolvedSumiModel {
+  if (modelTarget.reasoningEffort) return modelTarget;
+
+  const metadata = getModelById(
+    `${modelTarget.providerId}:${modelTarget.providerModelId}`,
+  )?.metadata;
+  const reasoning = metadata?.["reasoning"] as
+    | { mandatory?: unknown; supported_efforts?: unknown }
+    | null
+    | undefined;
+  const supported = reasoning?.supported_efforts;
+  if (Array.isArray(supported)) {
+    const lightest = LIGHT_EFFORTS.find((effort) => supported.includes(effort)) ?? null;
+    return { ...modelTarget, reasoningEffort: lightest };
+  }
+  return reasoning?.mandatory === false ? { ...modelTarget, reasoningEffort: "none" } : modelTarget;
 }
 
 /**

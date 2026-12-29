@@ -22,6 +22,7 @@ import {
   createSumiLanguageModel,
   getSumiReasoningSettings,
   resolveConfiguredSumiModel,
+  withLightestThinking,
 } from "./sumi-model";
 
 interface GenerateSumiItemTitleInput {
@@ -29,6 +30,9 @@ interface GenerateSumiItemTitleInput {
   sourcePrompt?: string | null;
   mode?: "auto" | "explicit";
 }
+
+/** Room for models that think by default: a tight limit is spent before the title. */
+const TITLE_MAX_OUTPUT_TOKENS = 2_000;
 
 const pendingTitleGenerations = new Map<string, Promise<ItemTitleUpdatedEvent | null>>();
 
@@ -115,7 +119,7 @@ async function generateItemTitle(
         item.type === "chat" ? SUMI_CHAT_TITLE_INSTRUCTIONS : SUMI_MARKDOWN_TITLE_INSTRUCTIONS,
       prompt: source,
       temperature: 0.4,
-      ...getSumiReasoningSettings(modelTarget, 80),
+      ...getSumiReasoningSettings(withLightestThinking(modelTarget), TITLE_MAX_OUTPUT_TOKENS),
     });
     title = titleFromModelText(text, kind);
   } catch {
