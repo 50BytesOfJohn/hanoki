@@ -15,6 +15,7 @@ import { ShellPortal } from "@/features/shell/shell-slots";
 import { useWorkspaceStore } from "@/features/workspace/store";
 import { getFocusedPane } from "@/features/workspace/store/layout-tree";
 import { getNoteCounts, getNoteStats, getReadingMinutes, type NoteCounts } from "./note-stats";
+import { NoteViewMenu } from "./note-view-menu";
 
 const COUNT_DELAY_MS = 300;
 
@@ -23,7 +24,8 @@ interface NoteStatusProps {
   markdown: string;
 }
 
-/** Fills the status bar while this note's pane is focused. Notes behind it count nothing. */
+/** Fills the status bar while this note's pane is focused: its view, then its length. Notes
+ * behind it count nothing. */
 export function NoteStatusSlot({ paneId, ...props }: NoteStatusProps & { paneId: string }) {
   const isFocused = useWorkspaceStore((state) => {
     const tab = state.tabs.find((candidate) => candidate.id === state.activeTabId);
@@ -31,6 +33,7 @@ export function NoteStatusSlot({ paneId, ...props }: NoteStatusProps & { paneId:
   });
   return isFocused ? (
     <ShellPortal name="status-bar">
+      <NoteViewMenu />
       <NoteStatus {...props} />
     </ShellPortal>
   ) : null;

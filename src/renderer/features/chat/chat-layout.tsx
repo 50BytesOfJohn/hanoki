@@ -10,20 +10,18 @@ import {
   useSensors,
   type DragEndEvent,
 } from "@dnd-kit/core";
-import type { IconSvgElement } from "@hugeicons/react";
-import {
-  ArrowDown01Icon,
-  Cancel01Icon,
-  PencilEdit01Icon,
-  SourceCodeIcon,
-  ViewIcon,
-} from "@hugeicons/core-free-icons";
+import { ArrowDown01Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
 
 import { Button } from "@hanoki/ui/components/button";
 import { Input } from "@hanoki/ui/components/input";
-import { Menu, MenuContent, MenuItem, MenuTrigger } from "@hanoki/ui/components/menu";
+import {
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuSeparator,
+  MenuTrigger,
+} from "@hanoki/ui/components/menu";
 import { Page, PageHeader } from "@hanoki/ui/components/panel";
-import { Toggle, ToggleGroup } from "@hanoki/ui/components/toggle";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { toastManager } from "@/components/ui/toast";
 import { markdownApi } from "@/api/markdown";
@@ -35,14 +33,8 @@ import { ChatScrollActionsProvider } from "@/features/chat/chat-scroll-actions-c
 import { AppShell } from "@/features/shell/app-shell";
 import { ChatViewHotkeys } from "@/features/chat/chat-view-hotkeys";
 import { getItemQueryOptions } from "@/queries/items";
-import {
-  isMarkdownMode,
-  MARKDOWN_MODES,
-  MARKDOWN_MODE_IDS,
-  MarkdownPaneProvider,
-  useMarkdownPane,
-  type MarkdownMode,
-} from "@/features/markdown/markdown-pane-context";
+import { MarkdownPaneProvider } from "@/features/markdown/markdown-pane-context";
+import { NoteViewSubmenu } from "@/features/markdown/note-view-menu";
 import { sumiSettingsQueryOptions } from "@/queries/settings";
 import { useIsWorkspaceHydrated, useWorkspaceStore } from "@/features/workspace/store";
 import { cn } from "cn";
@@ -491,12 +483,6 @@ function PaneContent({ tabId, pane }: { tabId: string; pane: ItemPaneState }) {
   return <ActiveChatView chatId={pane.itemId} />;
 }
 
-const MARKDOWN_MODE_ICONS: Record<MarkdownMode, IconSvgElement> = {
-  preview: ViewIcon,
-  "rich-text": PencilEdit01Icon,
-  source: SourceCodeIcon,
-};
-
 // The page's head (DECISIONS.md, Chat window): the folder path, the title and its menu. Views,
 // settings and the map live in the rails and This chat, not here. Close shows only for a split.
 function ItemPanelHeader({
@@ -526,12 +512,9 @@ function ItemPanelHeader({
     <PageHeader
       overlay={pane.itemType === "chat" || isNewTab}
       actions={
-        <>
-          {pane.itemType === "markdown" ? <MarkdownHeaderActions /> : null}
-          {onClose ? (
-            <Button size="s" icon={Cancel01Icon} label="Close pane" onClick={onClose} />
-          ) : null}
-        </>
+        onClose ? (
+          <Button size="s" icon={Cancel01Icon} label="Close pane" onClick={onClose} />
+        ) : null
       }
     >
       <div
@@ -678,6 +661,12 @@ function ItemTitleMenu({ item, onRename }: { item: ItemInfo; onRename: () => voi
             {isReplaceableItemTitle(item.title) ? "Generate a title" : "Generate a new title"}
           </MenuItem>
         ) : null}
+        {item.type === "markdown" ? (
+          <>
+            <MenuSeparator />
+            <NoteViewSubmenu />
+          </>
+        ) : null}
       </MenuContent>
     </Menu>
   );
@@ -712,34 +701,5 @@ function ItemTitleRenameInput({ item, onDone }: { item: ItemInfo; onDone: () => 
         if (event.key === "Escape") finish(false);
       }}
     />
-  );
-}
-
-// How this pane shows its note. It stays in the head, not the status bar or the right sidebar:
-// those follow the focused pane, and two notes side by side can each have their own mode.
-function MarkdownHeaderActions() {
-  const { mode, setMode } = useMarkdownPane();
-  return (
-    <ToggleGroup
-      aria-label="Note view"
-      value={[mode]}
-      deselectable={false}
-      onValueChange={([next]) => {
-        if (next && isMarkdownMode(next)) setMode(next);
-      }}
-    >
-      {MARKDOWN_MODE_IDS.map((value) => {
-        const option = MARKDOWN_MODES[value];
-        return (
-          <Toggle
-            key={value}
-            value={value}
-            size="s"
-            label={`${option.label}: ${option.description}`}
-            icon={MARKDOWN_MODE_ICONS[value]}
-          />
-        );
-      })}
-    </ToggleGroup>
   );
 }
