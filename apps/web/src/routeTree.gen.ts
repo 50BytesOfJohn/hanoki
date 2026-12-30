@@ -16,6 +16,7 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RolePlayRouteImport } from './routes/role-play'
 import { Route as WritingRouteImport } from './routes/writing'
 import { Route as ApiReleasesRouteImport } from './routes/api/releases'
+import { Route as ApiMarketplaceV1CatalogRouteImport } from './routes/api/marketplace/v1/catalog'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -52,6 +53,11 @@ const ApiReleasesRoute = ApiReleasesRouteImport.update({
   path: '/api/releases',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiMarketplaceV1CatalogRoute = ApiMarketplaceV1CatalogRouteImport.update({
+  id: '/api/marketplace/v1/catalog',
+  path: '/api/marketplace/v1/catalog',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -61,6 +67,7 @@ export interface FileRoutesByFullPath {
   '/role-play': typeof RolePlayRoute
   '/writing': typeof WritingRoute
   '/api/releases': typeof ApiReleasesRoute
+  '/api/marketplace/v1/catalog': typeof ApiMarketplaceV1CatalogRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -70,6 +77,7 @@ export interface FileRoutesByTo {
   '/role-play': typeof RolePlayRoute
   '/writing': typeof WritingRoute
   '/api/releases': typeof ApiReleasesRoute
+  '/api/marketplace/v1/catalog': typeof ApiMarketplaceV1CatalogRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -80,6 +88,7 @@ export interface FileRoutesById {
   '/role-play': typeof RolePlayRoute
   '/writing': typeof WritingRoute
   '/api/releases': typeof ApiReleasesRoute
+  '/api/marketplace/v1/catalog': typeof ApiMarketplaceV1CatalogRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -91,6 +100,7 @@ export interface FileRouteTypes {
     | '/role-play'
     | '/writing'
     | '/api/releases'
+    | '/api/marketplace/v1/catalog'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -100,6 +110,7 @@ export interface FileRouteTypes {
     | '/role-play'
     | '/writing'
     | '/api/releases'
+    | '/api/marketplace/v1/catalog'
   id:
     | '__root__'
     | '/'
@@ -109,6 +120,7 @@ export interface FileRouteTypes {
     | '/role-play'
     | '/writing'
     | '/api/releases'
+    | '/api/marketplace/v1/catalog'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -119,6 +131,7 @@ export interface RootRouteChildren {
   RolePlayRoute: typeof RolePlayRoute
   WritingRoute: typeof WritingRoute
   ApiReleasesRoute: typeof ApiReleasesRoute
+  ApiMarketplaceV1CatalogRoute: typeof ApiMarketplaceV1CatalogRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -172,6 +185,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiReleasesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/marketplace/v1/catalog': {
+      id: '/api/marketplace/v1/catalog'
+      path: '/api/marketplace/v1/catalog'
+      fullPath: '/api/marketplace/v1/catalog'
+      preLoaderRoute: typeof ApiMarketplaceV1CatalogRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -183,6 +203,7 @@ const rootRouteChildren: RootRouteChildren = {
   RolePlayRoute: RolePlayRoute,
   WritingRoute: WritingRoute,
   ApiReleasesRoute: ApiReleasesRoute,
+  ApiMarketplaceV1CatalogRoute: ApiMarketplaceV1CatalogRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

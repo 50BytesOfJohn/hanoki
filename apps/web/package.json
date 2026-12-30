@@ -11,6 +11,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
+    "marketplace:check": "node scripts/check-marketplace.mjs",
     "deploy": "pnpm run build && cf deploy --prebuilt"
   },
   "dependencies": {
