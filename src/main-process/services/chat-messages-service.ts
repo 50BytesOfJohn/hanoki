@@ -12,7 +12,7 @@ import {
   type TiptapDocument,
 } from "@shared/tiptap/document";
 import { getAttachmentNames } from "@shared/chat/attachments";
-import { getTiptapMessageDisplayText } from "@shared/tiptap/extensions";
+import { getTiptapMessageDisplayText, serializeReplyDocument } from "@shared/tiptap/extensions";
 import { buildWorkflowMessageParts } from "@shared/workflow/message-parts";
 import {
   getAllWorkflowStepPasses,
@@ -135,10 +135,10 @@ export function createChatMessagesService(): ChatMessagesService {
         throw new Error(`Message "${messageId}" is not editable.`);
       }
 
-      const nextContentParts = createTiptapMessageParts(parsedDocument.value.document);
-      if (originalMessage.role === "assistant" && nextContentParts[0]?.type === "text") {
-        nextContentParts[0] = { ...nextContentParts[0], state: "done" };
-      }
+      const nextContentParts: HanokiUiMessage["parts"] =
+        originalMessage.role === "assistant"
+          ? [{ type: "text", text: serializeReplyDocument(document), state: "done" }]
+          : createTiptapMessageParts(parsedDocument.value.document);
 
       if (behavior === "overwrite") {
         upsertMessage({

@@ -7,6 +7,7 @@ import remarkGfm from "remark-gfm";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
 
+import { fingerprint } from "@shared/markdown/fingerprint";
 import { MARKDOWN_SOURCE_NODE } from "./markdown-source-block";
 
 /**
@@ -45,9 +46,6 @@ interface ParsedNote {
   lead: string;
   tail: string;
 }
-
-/** Left out when comparing two syntax trees: where things are, and how loosely a list is spaced. */
-const IGNORED_TREE_KEYS = new Set(["position", "spread", "data"]);
 
 type MarkdownTree = ReturnType<typeof markdownParser.parse>["children"][number];
 
@@ -343,12 +341,6 @@ function normalizeCallouts(source: string, tree: MarkdownTree): MarkdownTree[] {
 function parseBlankLines(manager: MarkdownManager, separator: string): JSONContent[] {
   if (separator.split("\n").length <= 3) return [];
   return (manager.parse(`a${separator}b`).content ?? []).slice(1, -1);
-}
-
-function fingerprint(tree: MarkdownTree[]): string {
-  return JSON.stringify(tree, (key, value: unknown) =>
-    IGNORED_TREE_KEYS.has(key) ? undefined : value,
-  );
 }
 
 function sourceContent(source: string): JSONContent {

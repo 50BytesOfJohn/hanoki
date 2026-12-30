@@ -37,7 +37,7 @@ import {
 import { collapseTrace, collapseTraces, findOpenTrace, hasOpenTraces } from "@/components/ui/trace";
 import { messagesApi } from "@/api/messages";
 import type { HanokiUiMessage } from "@shared/chat/message-metadata";
-import { getTiptapMessageDisplayText } from "@shared/tiptap/extensions";
+import { getMessageMarkdown, getTiptapMessageDisplayText } from "@shared/tiptap/extensions";
 import {
   useChatDeleteMessage,
   useChatRegenerateMessage,
@@ -443,7 +443,9 @@ export function MessageContextMenu({
           const conversation =
             target instanceof Element ? target.closest("[data-chat-conversation]") : null;
           textMenu.prepare(target);
-          setMessageText(getTiptapMessageDisplayText(message));
+          setMessageText(
+            isAssistant ? getMessageMarkdown(message) : getTiptapMessageDisplayText(message),
+          );
           setTraceTarget({
             target,
             conversation,

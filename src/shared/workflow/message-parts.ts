@@ -1,5 +1,4 @@
 import type { HanokiUiMessage } from "../chat/message-metadata";
-import { normalizeAssistantTiptapParts } from "../tiptap/extensions";
 import { getStepPartId, type WorkflowRunState, type WorkflowStepState } from "./run";
 
 /** A workflow message as it is stored: the run, one part per step and pass, then the reply text. */
@@ -17,7 +16,7 @@ export function buildWorkflowMessageParts(
     })),
   ];
   if (text?.trim()) {
-    parts.push(...normalizeAssistantTiptapParts([{ type: "text", text, state: "done" }]));
+    parts.push({ type: "text", text, state: "done" });
   }
   return parts;
 }

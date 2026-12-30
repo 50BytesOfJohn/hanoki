@@ -75,10 +75,7 @@ import {
   isWebToolEnabledForRequest,
   validateTiptapMessageParts,
 } from "@shared/tiptap/document";
-import {
-  getTiptapMessageDisplayText,
-  normalizeAssistantTiptapParts,
-} from "@shared/tiptap/extensions";
+import { getTiptapMessageDisplayText } from "@shared/tiptap/extensions";
 import {
   persistGeneratedAssistantMessage,
   persistRequestUserMessage,
@@ -763,7 +760,7 @@ export function createChatRoute(options?: CreateChatRouteOptions) {
             );
             const mergedParts = appendContinuationParts(
               continuationTargetMessage.parts as HanokiUiMessage["parts"],
-              normalizeAssistantTiptapParts(continuationParts),
+              continuationParts,
             );
 
             upsertMessage({
@@ -788,10 +785,7 @@ export function createChatRoute(options?: CreateChatRouteOptions) {
 
           persistGeneratedAssistantMessage({
             chatId: chat.id,
-            message: {
-              ...responseMessage,
-              parts: normalizeAssistantTiptapParts(responseMessage.parts),
-            },
+            message: responseMessage,
             fallbackParentId: responseParentId,
             // Streamed metadata is not persisted, so the revision link is added
             // here; capturedResponseMetadata is reassigned on error and abort.

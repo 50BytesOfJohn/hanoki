@@ -11,7 +11,6 @@ import { messagesApi } from "@/api/messages";
 import { flushPendingWorkflowSaves } from "@/features/workflow/workflow-graph-store";
 import { chatMessageMetadataSchema, type HanokiUiMessage } from "@shared/chat/message-metadata";
 import { createUuidV7 } from "@shared/uuidv7";
-import { normalizeAssistantTiptapParts } from "@shared/tiptap/extensions";
 
 interface ChatStoreState {
   chatEntries: Map<string, Chat<HanokiUiMessage>>;
@@ -73,8 +72,7 @@ export const useChatStore = create<ChatStoreState>((set, get) => ({
     const existing = get().chatEntries.get(chatId);
     if (existing) return existing;
 
-    let chat: Chat<HanokiUiMessage>;
-    chat = new Chat<HanokiUiMessage>({
+    const chat = new Chat<HanokiUiMessage>({
       id: chatId,
       generateId: createUuidV7,
       transport: createChatTransport(apiUrl, chatId),
@@ -82,16 +80,6 @@ export const useChatStore = create<ChatStoreState>((set, get) => ({
       // Once every pending tool approval has an answer, resume the generation
       // automatically instead of making the user send another message.
       sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithApprovalResponses,
-      onFinish: ({ message, messages }) => {
-        if (message.role !== "assistant") {
-          return;
-        }
-        chat.messages = messages.map((candidate) =>
-          candidate.id === message.id
-            ? { ...candidate, parts: normalizeAssistantTiptapParts(candidate.parts) }
-            : candidate,
-        );
-      },
     });
 
     set((state) => {

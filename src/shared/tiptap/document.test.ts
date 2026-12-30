@@ -17,9 +17,11 @@ import {
 } from "./document";
 import {
   createMessageTiptapExtensions,
+  createReplyDocument,
+  getMessageMarkdown,
   getTiptapMessageDisplayText,
-  normalizeAssistantTiptapParts,
   parseMarkdownToTiptap,
+  serializeReplyDocument,
   serializeTiptapToMarkdown,
 } from "./extensions";
 
@@ -315,24 +317,50 @@ describe("parseTiptapDocument", () => {
     expect(isWebToolEnabledForRequest(false, plainMessage)).toBe(false);
   });
 
-  it("normalizes completed assistant blocks without moving tool calls", () => {
-    const toolPart = {
-      type: "dynamic-tool",
-      toolName: "webSearch",
-      toolCallId: "call-1",
-      state: "output-available",
-      input: { query: "Tiptap" },
-      output: { results: [] },
-    } as HanokiUiMessage["parts"][number];
-    const normalized = normalizeAssistantTiptapParts([
-      { type: "text", text: "**Before**" },
-      toolPart,
-      { type: "text", text: "After" },
-    ]);
+  it.each([
+    ["a table among text", "Intro **x**\n\n| A | B |\n|---|---|\n| 1 | **2** |\n\nend"],
+    ["only a table", "| A | B |\n|---|---|\n| 1 | 2 |"],
+    ["a task list", "- [ ] todo\n- [x] done"],
+    ["an image", "See ![alt](https://example.com/x.png) here"],
+    ["a footnote", "Hi[^1]\n\n[^1]: note"],
+    ["code nested in a list", "1. a\n\n   ```js\n   x\n   ```\n2. b"],
+  ])("edits a reply with %s as its Markdown source", (_name, markdown) => {
+    const reply = {
+      role: "assistant" as const,
+      parts: [{ type: "text" as const, text: markdown }],
+    };
 
-    expect(normalized.map((part) => part.type)).toEqual(["data-tiptap", "dynamic-tool", "text"]);
-    expect(normalized[1]).toBe(toolPart);
-    expect(normalized[2]).toMatchObject({ type: "text", text: "After", state: "done" });
+    const document = createReplyDocument(reply);
+
+    expect(document.content).toMatchObject([
+      { type: "codeBlock", content: [{ type: "text", text: markdown }] },
+    ]);
+    expect(parseTiptapDocument(document).ok).toBe(true);
+    expect(serializeReplyDocument(document)).toBe(markdown);
+
+    document.content.push({
+      type: "paragraph",
+      content: [{ type: "text", text: "more", marks: [{ type: "bold" }] }],
+    });
+    expect(serializeReplyDocument(document)).toBe(`${markdown}\n\n**more**`);
+  });
+
+  it("edits a simple reply as formatted text, and saves it as Markdown", () => {
+    const markdown = "# Heading\n\nA **bold** answer";
+    const document = createReplyDocument({ parts: [{ type: "text", text: markdown }] });
+
+    expect(document.content[0]?.type).toBe("heading");
+    expect(serializeReplyDocument(document)).toBe(markdown);
+  });
+
+  it("joins the text around tool calls, and reads replies stored as documents", () => {
+    const parts = [
+      { type: "text", text: "**Before**" },
+      { type: "dynamic-tool", toolName: "webSearch", toolCallId: "call-1" },
+      { type: "data-tiptap", data: parseMarkdownToTiptap("*After*") },
+    ] as HanokiUiMessage["parts"];
+
+    expect(getMessageMarkdown({ parts })).toBe("**Before**\n\n*After*");
   });
 
   it("preserves assistant Markdown when serialized for Streamdown", () => {

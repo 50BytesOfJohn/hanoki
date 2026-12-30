@@ -62,6 +62,8 @@ import {
   type TiptapDocument,
 } from "@shared/tiptap/document";
 import {
+  createReplyDocument,
+  getMessageMarkdown,
   getTiptapMessageDisplayText,
   parseMarkdownToTiptap,
   serializeTiptapToMarkdown,
@@ -967,10 +969,8 @@ const AssistantMessage = React.memo(function AssistantMessage({
   const startEditingMessage = useChatStartEditingMessage();
   const stopEditingMessage = useChatStopEditingMessage();
   const submitEditedMessage = useChatSubmitEditedMessage();
-  // While animating the display text is only needed for the toolbar copy button,
-  // and computing it re-parses the streamed markdown every chunk.
   const messageText = React.useMemo(
-    () => (isAnimating ? "" : getTiptapMessageDisplayText(message)),
+    () => (isAnimating ? "" : getMessageMarkdown(message)),
     [isAnimating, message],
   );
   const runs = React.useMemo(
@@ -1147,6 +1147,8 @@ export const ChatMessage = React.memo(function ChatMessage({
 });
 
 function getEditableMessageDocument(message: HanokiUiMessage): TiptapDocument {
+  if (message.role === "assistant") return createReplyDocument(message);
+
   const contentParts = message.parts.filter(
     (part) => part.type === "text" || part.type === "data-tiptap",
   );
@@ -1154,13 +1156,7 @@ function getEditableMessageDocument(message: HanokiUiMessage): TiptapDocument {
     return contentParts[0].data;
   }
 
-  const text = getTiptapMessageDisplayText(message);
-  const hasLegacyAssistantMarkdown = contentParts.some(
-    (part) => part.type === "text" && part.state !== "done",
-  );
-  return message.role === "assistant" && hasLegacyAssistantMarkdown
-    ? parseMarkdownToTiptap(text)
-    : createTiptapDocumentFromText(text);
+  return createTiptapDocumentFromText(getTiptapMessageDisplayText(message));
 }
 
 function hasDocumentText(document: TiptapDocument): boolean {
