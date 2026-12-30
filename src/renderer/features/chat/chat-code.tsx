@@ -15,6 +15,7 @@ import {
   type CodeBlockLineVariant,
 } from "@hanoki/ui/components/code-block";
 
+import { MarkdownTable } from "./chat-table";
 import { codePlugin, languageName, PROSE_LANGUAGES, type BundledLanguage } from "./code-highlight";
 
 function trimTrailingNewlines(code: string) {
@@ -146,4 +147,5 @@ function MarkdownCode({ node, className, children, ...props }: MarkdownCodeProps
 export const CHAT_MARKDOWN_COMPONENTS: Components = {
   // SAFETY: Streamdown calls `code` with the hast node and its `pre`'s data-block mark.
   code: MarkdownCode as Components["code"],
+  table: MarkdownTable,
 };

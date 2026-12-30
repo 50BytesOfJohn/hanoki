@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/trace";
 import { useChatRerunWorkflowFrom, useChatApplyWorkflowStep } from "@/features/chat/chat-context";
 import { useChatScrollToBottom } from "@/features/chat/chat-scroll-context";
+import { MarkdownTable } from "@/features/chat/chat-table";
 import type { HanokiUiMessage } from "@shared/chat/message-metadata";
 import {
   getOrderedSteps,
@@ -47,6 +48,8 @@ import {
 } from "@shared/workflow/run";
 
 import { WorkflowModelName } from "./workflow-model-picker";
+
+const WORKFLOW_MARKDOWN_COMPONENTS = { table: MarkdownTable };
 
 /**
  * The text a running workflow is writing into the message: the step that
@@ -173,6 +176,7 @@ const WorkflowStepRow = React.memo(function WorkflowStepRow({
           <Streamdown
             mode={isActive ? "streaming" : "static"}
             isAnimating={isActive}
+            components={WORKFLOW_MARKDOWN_COMPONENTS}
             className="text-[13px] leading-relaxed text-muted-foreground"
           >
             {output}
@@ -320,6 +324,7 @@ function EarlierPasses({
               ) : pass.output ? (
                 <Streamdown
                   mode="static"
+                  components={WORKFLOW_MARKDOWN_COMPONENTS}
                   className="text-[13px] leading-relaxed text-muted-foreground"
                 >
                   {pass.output}
