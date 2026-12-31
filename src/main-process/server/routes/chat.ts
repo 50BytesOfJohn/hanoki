@@ -11,6 +11,7 @@ import { parseChatId } from "@shared/chat/chat-id";
 import { appendContinuationParts, getContinuationParts } from "@shared/chat/continuation";
 import { insertRevisionTurn } from "@shared/chat/revision";
 import { decideToolApproval } from "@shared/chat/tool-approval";
+import { isMcpToolName } from "@shared/mcp/tool-name";
 import { resolveChatTools } from "@shared/chat/tool-groups";
 import type {
   ChatCostUpdatedEvent,
@@ -67,6 +68,8 @@ import { createFileTools, FILE_TOOL_NAMES } from "../assistant/file-tools";
 import { createMediaTool } from "../assistant/media-tool";
 import { showToolResultFiles } from "../assistant/tool-result-files";
 import { createTerminalTools, TERMINAL_TOOL_NAMES } from "../assistant/terminal-tools";
+import { createMcpHistoryTools, openChatMcpTools, type ChatMcpTools } from "../assistant/mcp-tools";
+import { isReadOnlyMcpTool } from "../../mcp/connection";
 import {
   getTurnItemMentions,
   isFilesToolEnabledForRequest,
@@ -107,6 +110,7 @@ interface CreateChatRouteOptions {
   onChatMessagesChanged?: (event: Omit<ChatMessagesChangedEvent, "type">) => void;
   onChatCostUpdated?: (event: Omit<ChatCostUpdatedEvent, "type">) => void;
   onChatGenerationRequested?: (event: Omit<ChatGenerationRequestedEvent, "type">) => void;
+  onMcpServersChanged?: () => void;
   flushMarkdownContent?: (id: string) => {
     id: string;
     workspaceId: string;
@@ -139,6 +143,7 @@ export function createChatRoute(options?: CreateChatRouteOptions) {
       typeof body.targetMessageId === "string" ? body.targetMessageId : undefined;
     const parsedChatId = parseChatId(requestChatId);
     let generationHandoffStarted = false;
+    let mcp: ChatMcpTools | null = null;
 
     try {
       for (const message of messages) {
@@ -384,13 +389,12 @@ export function createChatRoute(options?: CreateChatRouteOptions) {
         configuredCwd: terminalSettings.workingDirectory,
         hasFileTools: isFilesEnabledForRequest,
       });
-      const fileTools = createFileTools({
-        fileSupport: getToolFileSupport(
-          provider.catalogId as ProviderId,
-          model.providerModelId,
-          model.metadata,
-        ),
-      });
+      const toolFileSupport = getToolFileSupport(
+        provider.catalogId as ProviderId,
+        model.providerModelId,
+        model.metadata,
+      );
+      const fileTools = createFileTools({ fileSupport: toolFileSupport });
       const showMedia = createMediaTool({
         allowFiles: isFilesEnabledForRequest || isTerminalEnabledForRequest,
       });
@@ -398,6 +402,7 @@ export function createChatRoute(options?: CreateChatRouteOptions) {
         await toModelMessages(modelInputMessages, {
           terminalReadFile: fileTools.terminalReadFile,
           showMedia,
+          ...createMcpHistoryTools(modelInputMessages, toolFileSupport.images),
         }),
         {
           support: getModelFileSupport(
@@ -409,6 +414,15 @@ export function createChatRoute(options?: CreateChatRouteOptions) {
           canReadMore: canUseTools,
         },
       );
+
+      mcp = await openChatMcpTools({
+        serverIds: canUseTools ? (chat.data.settings.mcpServerIds ?? []) : [],
+        messages,
+        canSeeImages: toolFileSupport.images,
+        signal: c.req.raw.signal,
+        onServersChanged: options?.onMcpServersChanged,
+      });
+      const chatMcp = mcp;
 
       const tools = {
         ...webTools,
@@ -427,6 +441,8 @@ export function createChatRoute(options?: CreateChatRouteOptions) {
         ...fileTools,
         ...terminalTools,
         showMedia,
+        // Their names are only known now; the ones above keep theirs for type checking.
+        ...(chatMcp.tools as Record<never, never>),
       };
       // Tool search: only core Hanoki tools start active. Deferred tools are
       // discovered with hanokiFindTools and activated by prepareStep below, so
@@ -450,6 +466,7 @@ export function createChatRoute(options?: CreateChatRouteOptions) {
           active.push("showMedia");
         }
         if (shortened.size > 0 && canUseTools) active.push(...ATTACHMENT_TOOL_NAMES);
+        active.push(...(Object.keys(chatMcp.tools) as (keyof typeof tools)[]));
         return active;
       };
       // Discovery survives approval resumptions and follow-up turns: recover
@@ -464,7 +481,7 @@ export function createChatRoute(options?: CreateChatRouteOptions) {
       const toolApproval = ({
         toolCall,
       }: {
-        toolCall: { toolName: string; input: unknown };
+        toolCall: { toolName: string; input: unknown; toolMetadata?: unknown };
       }): ToolApprovalStatus => {
         if (
           toolCall.toolName === "hanokiSendMessage" &&
@@ -480,6 +497,8 @@ export function createChatRoute(options?: CreateChatRouteOptions) {
           mode: settings.toolApprovalMode,
           allowedTools: settings.allowedTools,
           computerToolsAlwaysAllowed: readTerminalToolSettings().mode === "always",
+          isReadOnlyMcpTool:
+            isMcpToolName(toolCall.toolName) && isReadOnlyMcpTool(toolCall.toolMetadata),
         });
         return decision.type === "not-applicable" ? undefined : decision;
       };
@@ -511,6 +530,7 @@ export function createChatRoute(options?: CreateChatRouteOptions) {
           isHanokiEnabledForRequest
             ? "Additional Hanoki tools (creating, editing, deleting, moving, renaming, sending messages, and Hanoki terminals) are loaded on demand. Call hanokiFindTools with your goal to discover and load them before saying an action is unavailable."
             : "",
+          ...chatMcp.instructions,
         ]
           .filter((part) => part.length > 0)
           .join("\n\n") || undefined;
@@ -716,6 +736,7 @@ export function createChatRoute(options?: CreateChatRouteOptions) {
         },
         onEnd: ({ isAborted, responseMessage }) => {
           endChatGeneration(chat.id);
+          void chatMcp.close();
           if (isAborted) {
             capturedResponseMetadata = buildResponseMetadata(
               completedStepUsage,
@@ -797,8 +818,9 @@ export function createChatRoute(options?: CreateChatRouteOptions) {
         },
       });
     } finally {
-      if (!generationHandoffStarted && parsedChatId.ok) {
-        clearChatKickReservation(parsedChatId.value);
+      if (!generationHandoffStarted) {
+        void mcp?.close();
+        if (parsedChatId.ok) clearChatKickReservation(parsedChatId.value);
       }
     }
   });

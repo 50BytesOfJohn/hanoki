@@ -83,6 +83,9 @@ if (!app.requestSingleInstanceLock()) {
         onChatGenerationRequested: (event) => {
           broadcastSystemEvent({ type: "chat:generation-requested", ...event });
         },
+        onMcpServersChanged: () => {
+          broadcastSystemEvent({ type: "mcp-servers:changed" });
+        },
         flushMarkdownContent: (id) => {
           if (!backend) throw new Error("Backend is not initialized.");
           return backend.services.chatTree.flushMarkdownContent(id);

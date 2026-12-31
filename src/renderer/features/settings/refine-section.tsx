@@ -15,6 +15,7 @@ import {
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogTitle,
+  AlertDialogTrigger,
 } from "@hanoki/ui/components/alert-dialog";
 import { Button } from "@hanoki/ui/components/button";
 import { Input } from "@hanoki/ui/components/input";
@@ -132,7 +133,6 @@ function PresetForm({ preset, presets }: { preset: RefinePreset | null; presets:
   const [name, setName] = React.useState(preset?.name ?? "");
   const [instructions, setInstructions] = React.useState(preset?.instructions ?? "");
   const [isIncomplete, setIsIncomplete] = React.useState(false);
-  const [asking, setAsking] = React.useState(false);
   const isChanged =
     name.trim() !== (preset?.name ?? "") || instructions.trim() !== (preset?.instructions ?? "");
   useSettingsDirty(isChanged && !isSaving);
@@ -165,7 +165,12 @@ function PresetForm({ preset, presets }: { preset: RefinePreset | null; presets:
   }
 
   return (
-    <>
+    <AlertDialog
+      onOpenChange={(open, { returnValue }) => {
+        if (open || returnValue !== "confirm") return;
+        void saveAndLeave(presets.filter((candidate) => candidate.id !== preset?.id));
+      }}
+    >
       <SettingsHeader
         back={
           <Button variant="ghost" icon={ArrowLeft01Icon} onClick={() => go("refine")}>
@@ -216,9 +221,9 @@ function PresetForm({ preset, presets }: { preset: RefinePreset | null; presets:
         </SettingsGroup>
         <div className="mt-4 flex justify-end gap-1.5">
           {preset ? (
-            <Button variant="danger" disabled={isSaving} onClick={() => setAsking(true)}>
+            <AlertDialogTrigger disabled={isSaving} render={<Button variant="danger" />}>
               Delete…
-            </Button>
+            </AlertDialogTrigger>
           ) : null}
           <Button type="submit" variant="primary" disabled={isSaving}>
             {preset ? "Save" : "Add preset"}
@@ -226,26 +231,19 @@ function PresetForm({ preset, presets }: { preset: RefinePreset | null; presets:
         </div>
       </form>
       {preset ? (
-        <AlertDialog open={asking} onOpenChange={setAsking}>
-          <AlertDialogContent>
-            <AlertDialogTitle>Delete “{preset.name}”?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Its instructions are deleted too. Notes it changed stay as they are.
-            </AlertDialogDescription>
-            <AlertDialogActions>
-              <AlertDialogClose>Cancel</AlertDialogClose>
-              <AlertDialogClose
-                variant="confirm"
-                action={() =>
-                  saveAndLeave(presets.filter((candidate) => candidate.id !== preset.id))
-                }
-              >
-                Delete
-              </AlertDialogClose>
-            </AlertDialogActions>
-          </AlertDialogContent>
-        </AlertDialog>
+        <AlertDialogContent>
+          <AlertDialogTitle>Delete “{preset.name}”?</AlertDialogTitle>
+          <AlertDialogDescription>
+            Its instructions are deleted too. Notes it changed stay as they are.
+          </AlertDialogDescription>
+          <AlertDialogActions>
+            <AlertDialogClose>Cancel</AlertDialogClose>
+            <AlertDialogClose variant="confirm" value="confirm">
+              Delete
+            </AlertDialogClose>
+          </AlertDialogActions>
+        </AlertDialogContent>
       ) : null}
-    </>
+    </AlertDialog>
   );
 }

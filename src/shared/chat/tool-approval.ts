@@ -1,3 +1,5 @@
+import { isMcpToolName, type McpToolName } from "../mcp/tool-name";
+
 /**
  * One approval policy for every tool, shared by the chat route (which decides)
  * and the renderer (which labels the prompt and the chat's allowances).
@@ -41,6 +43,9 @@ export const APPROVAL_TOOLS = {
 
 export type ApprovalToolName = keyof typeof APPROVAL_TOOLS;
 
+/** A tool that "Allow for this chat" can be chosen on: one of the app's own, or an MCP server's. */
+export type AllowableToolName = ApprovalToolName | McpToolName;
+
 /** What the legacy `terminalAutoApprove` flag covered. */
 export const LEGACY_TERMINAL_APPROVAL_TOOLS: readonly ApprovalToolName[] = [
   "terminalRun",
@@ -52,6 +57,10 @@ export function isApprovalToolName(name: unknown): name is ApprovalToolName {
   return typeof name === "string" && Object.hasOwn(APPROVAL_TOOLS, name);
 }
 
+export function isAllowableToolName(name: unknown): name is AllowableToolName {
+  return isApprovalToolName(name) || isMcpToolName(name);
+}
+
 export function isToolApprovalMode(value: unknown): value is ToolApprovalMode {
   return value === "ask" || value === "allow-all";
 }
@@ -61,6 +70,8 @@ export interface ToolApprovalPolicy {
   allowedTools?: readonly string[];
   /** App-wide "Run without asking" for commands and files on this computer. */
   computerToolsAlwaysAllowed: boolean;
+  /** The MCP server says this tool changes nothing. Its word is taken: the user added the server. */
+  isReadOnlyMcpTool?: boolean;
 }
 
 export type ToolApprovalDecision =
@@ -72,9 +83,16 @@ export function decideToolApproval(
   toolName: string,
   policy: ToolApprovalPolicy,
 ): ToolApprovalDecision {
-  if (!isApprovalToolName(toolName)) return { type: "not-applicable" };
+  if (!isAllowableToolName(toolName) || policy.isReadOnlyMcpTool) {
+    return { type: "not-applicable" };
+  }
   if (policy.mode === "allow-all") {
     return { type: "approved", reason: "All actions are allowed in this chat." };
+  }
+  if (isMcpToolName(toolName)) {
+    return policy.allowedTools?.includes(toolName)
+      ? { type: "approved", reason: "You allowed this tool in this chat." }
+      : { type: "user-approval" };
   }
   if (policy.allowedTools?.includes(toolName)) {
     return { type: "approved", reason: `Allowed ${APPROVAL_TOOLS[toolName].label} in this chat.` };
@@ -85,7 +103,10 @@ export function decideToolApproval(
   return { type: "user-approval" };
 }
 
-/** Deduped, known names only, in table order so stored lists compare cleanly. */
-export function normalizeAllowedTools(value: readonly unknown[]): ApprovalToolName[] {
-  return (Object.keys(APPROVAL_TOOLS) as ApprovalToolName[]).filter((name) => value.includes(name));
+/** Deduped, known names only, in table order so stored lists compare cleanly. MCP tools follow. */
+export function normalizeAllowedTools(value: readonly unknown[]): AllowableToolName[] {
+  return [
+    ...(Object.keys(APPROVAL_TOOLS) as ApprovalToolName[]).filter((name) => value.includes(name)),
+    ...[...new Set(value.filter(isMcpToolName))].sort(),
+  ];
 }

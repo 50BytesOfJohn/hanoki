@@ -8,7 +8,8 @@ import type { ChatExportFormat, ChatExportResult } from "../chat/chat-export";
 import type { NotesFolderExportResult, NotesFolderImportResult } from "../markdown/folder-io";
 import type { PinnedBranchSummary } from "../chat/pinned-branch";
 import type { TiptapDocument } from "../tiptap/document";
-import type { ApprovalToolName, ToolApprovalMode } from "../chat/tool-approval";
+import type { MarketplaceCatalog, MarketplaceSource } from "../marketplace/catalog";
+import type { AllowableToolName, ToolApprovalMode } from "../chat/tool-approval";
 import type { ToolDefaults } from "../chat/tool-groups";
 import type { RefinePreset } from "../sumi/refine";
 import type { WorkflowGraph, WorkflowModelOverride } from "../workflow/graph";
@@ -127,6 +128,20 @@ export const IPC_CHANNELS = {
     updateSecrets: "providers:updateSecrets",
     delete: "providers:delete",
     getBalance: "providers:getBalance",
+  },
+  mcpServers: {
+    list: "mcpServers:list",
+    add: "mcpServers:add",
+    signIn: "mcpServers:signIn",
+    cancelSignIn: "mcpServers:cancelSignIn",
+    refresh: "mcpServers:refresh",
+    rename: "mcpServers:rename",
+    delete: "mcpServers:delete",
+  },
+  marketplace: {
+    getSavedCatalog: "marketplace:getSavedCatalog",
+    getCatalog: "marketplace:getCatalog",
+    addServer: "marketplace:addServer",
   },
   models: {
     list: "models:list",
@@ -471,10 +486,12 @@ export interface ChatSettings {
   filesEnabled?: boolean;
   hanokiEnabled?: boolean;
   terminalEnabled?: boolean;
+  /** The MCP servers this chat may use. Unset means none. */
+  mcpServerIds?: string[];
   /** Unset means "ask". See `decideToolApproval`. */
   toolApprovalMode?: ToolApprovalMode;
   /** Tools the user chose "Allow for this chat" on; they stop asking here. */
-  allowedTools?: ApprovalToolName[];
+  allowedTools?: AllowableToolName[];
   /** The workflow new replies run through; unset sends messages straight to the model. */
   workflowId?: string | null;
   /**
@@ -502,9 +519,11 @@ export interface ChatSettingsUpdateInput {
   filesEnabled?: boolean;
   hanokiEnabled?: boolean;
   terminalEnabled?: boolean;
+  /** Replaces the whole list. */
+  mcpServerIds?: string[];
   toolApprovalMode?: ToolApprovalMode;
   /** Replaces the whole list; an empty list forgets every allowance. */
-  allowedTools?: ApprovalToolName[];
+  allowedTools?: AllowableToolName[];
   workflowId?: string | null;
   /** Sets one step's model override; a null `model` removes it. */
   workflowModelOverride?: {
@@ -749,6 +768,31 @@ export interface UpdateProviderSecretsInput {
   config: Record<string, unknown>;
 }
 
+export interface McpToolInfo {
+  name: string;
+  title: string;
+  description: string;
+  /** The server says it changes nothing, so it runs without asking. */
+  isReadOnly: boolean;
+}
+
+export interface McpServerInfo {
+  id: string;
+  name: string;
+  url: string;
+  /** Its sign-in ended; it can't be used until the user signs in again. */
+  needsSignIn: boolean;
+  /** As last reported by the server. */
+  tools: McpToolInfo[];
+  /** Unset when the user typed its address instead. */
+  marketplace?: MarketplaceSource;
+}
+
+export interface MarketplaceCatalogInfo extends MarketplaceCatalog {
+  /** When this copy was downloaded, in epoch milliseconds. */
+  savedAt: number;
+}
+
 export interface UpdateModelInput {
   isEnabled?: boolean;
   displayName?: string | null;
@@ -939,6 +983,22 @@ export interface IpcApi {
   deleteProvider: (providerId: string) => Promise<void>;
   /** Null for providers that don't report a balance. */
   getProviderBalance: (providerId: string) => Promise<ProviderBalance | null>;
+  listMcpServers: () => Promise<McpServerInfo[]>;
+  /** Opens the server's sign-in in the browser; resolves once it is done and the server is saved. */
+  addMcpServer: (url: string) => Promise<McpServerInfo>;
+  signInToMcpServer: (id: string) => Promise<McpServerInfo>;
+  /** Stops waiting for the browser; the pending add or sign-in rejects. */
+  cancelMcpSignIn: () => Promise<void>;
+  /** Connects to the server and reads its tools again. */
+  refreshMcpServer: (id: string) => Promise<McpServerInfo>;
+  renameMcpServer: (id: string, name: string) => Promise<McpServerInfo>;
+  deleteMcpServer: (id: string) => Promise<void>;
+  /** The copy on this computer, however old, without going online. Null when there is none. */
+  getSavedMarketplaceCatalog: () => Promise<MarketplaceCatalogInfo | null>;
+  /** Downloads the catalog, unless the saved copy is recent. */
+  getMarketplaceCatalog: () => Promise<MarketplaceCatalogInfo>;
+  /** Like `addMcpServer`, for a server in the catalog; the server remembers where it came from. */
+  addMarketplaceServer: (source: MarketplaceSource) => Promise<McpServerInfo>;
   /** Every active model, enabled or not, with picker preferences. */
   listModels: () => Promise<ProviderModelInfo[]>;
   listRecentModels: () => Promise<RecentModelUsage[]>;

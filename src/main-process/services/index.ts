@@ -1,5 +1,7 @@
 import { createChatMessagesService, type ChatMessagesService } from "./chat-messages-service";
 import { createChatTreeService, type ChatTreeService } from "./chat-tree-service";
+import { createMarketplaceService, type MarketplaceService } from "./marketplace-service";
+import { createMcpService, type McpService } from "./mcp-service";
 import { createModelService, type ModelService } from "./model-service";
 import { createProviderService, type ProviderService } from "./provider-service";
 import { createSettingsService, type SettingsService } from "./settings-service";
@@ -15,6 +17,8 @@ export interface AppServices {
   settings: SettingsService;
   chatTree: ChatTreeService;
   chatMessages: ChatMessagesService;
+  mcp: McpService;
+  marketplace: MarketplaceService;
   models: ModelService;
   providers: ProviderService;
   terminals: TerminalService;
@@ -32,11 +36,14 @@ interface AppServicesOptions {
 
 export function createAppServices(options?: AppServicesOptions): AppServices {
   const terminals = createTerminalService();
+  const mcp = createMcpService();
   return {
     workspaces: createWorkspaceService(),
     settings: createSettingsService(),
     chatTree: createChatTreeService(),
     chatMessages: createChatMessagesService(),
+    mcp,
+    marketplace: createMarketplaceService(mcp),
     models: createModelService(),
     providers: createProviderService({
       onModelSyncCompleted: options?.onProviderModelsSyncCompleted,

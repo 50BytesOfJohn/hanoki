@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 
+import "../../../../packages/ui/src/lib/jsdom.test-setup";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { SumiSettings, SumiSettingsUpdateInput } from "@shared/ipc";
 
@@ -12,6 +14,7 @@ const { api, go } = vi.hoisted(() => ({
 vi.mock("@/api/settings", () => ({ settingsApi: api }));
 vi.mock("./settings-address", () => ({ useSettingsNavigation: () => ({ go }) }));
 
+const { Dialog, DialogContent } = await import("@hanoki/ui/components/dialog");
 const { queryClient } = await import("@/lib/query-client");
 const { RefinePresetSection, RefineSection } = await import("./refine-section");
 
@@ -81,4 +84,29 @@ it("changes a preset in place, and keeps what was typed when saving fails", asyn
   fireEvent.click(save);
   await waitFor(() => expect(go).toHaveBeenCalledWith("refine"));
   expect(stored.refine.presets).toEqual([{ ...funnier, instructions: "Add puns." }]);
+});
+
+it("deletes a preset once the question has closed, and Settings comes back", async () => {
+  // As in the app, where leaving takes the preset's page away.
+  function Page() {
+    const [isLeft, setIsLeft] = useState(false);
+    go.mockImplementation(() => setIsLeft(true));
+    return isLeft ? null : <RefinePresetSection presetId="1" />;
+  }
+  show(
+    <Dialog open>
+      <DialogContent aria-label="Settings">
+        <Page />
+      </DialogContent>
+    </Dialog>,
+  );
+  const settings = screen.getByRole("dialog", { name: "Settings" });
+  fireEvent.click(await screen.findByRole("button", { name: "Delete…" }));
+  const question = await screen.findByRole("alertdialog");
+  expect(settings.hasAttribute("data-nested-open")).toBe(true);
+
+  fireEvent.click(within(question).getByRole("button", { name: "Delete" }));
+  await waitFor(() => expect(go).toHaveBeenCalledWith("refine"));
+  expect(stored.refine.presets).toEqual([]);
+  expect(settings.hasAttribute("data-nested-open")).toBe(false);
 });

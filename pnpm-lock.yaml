@@ -203,6 +203,9 @@ importers:
       '@ai-sdk/huggingface':
         specifier: ^2.0.113
         version: 2.0.113(zod@4.6.7)
+      '@ai-sdk/mcp':
+        specifier: ^2.0.122
+        version: 2.0.122(zod@4.6.7)
       '@ai-sdk/mistral':
         specifier: ^4.0.106
         version: 4.0.106(zod@4.6.7)
@@ -407,6 +410,9 @@ importers:
       file-type:
         specifier: ^22.4.0
         version: 22.4.0(supports-color@10.2.2)
+      guarded-fetch:
+        specifier: ^0.3.0
+        version: 0.3.0
       hono:
         specifier: ^5.0.5
         version: 5.0.5
@@ -754,6 +760,12 @@ packages:
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
 
+  '@ai-sdk/mcp@2.0.122':
+    resolution: {integrity: sha512-rqYzyeIV1+2HIAHkFkBupYKPGoRuWO5zIlAv07eNk5fWe6j6xlHSIt85/KtVkcXm8/yetwhhIe1YPaThEoRexg==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      zod: ^3.25.76 || ^4.1.8
+
   '@ai-sdk/mistral@4.0.106':
     resolution: {integrity: sha512-C4DuKCe8m5vDVXgUMEDDUwMw4ZD4/T+D2EaVhk5LlFzn8dF2YY7vZH9+bL7jB1G7AJtfzC6lqJdh632iWX2jAg==}
     engines: {node: '>=22'}
@@ -778,6 +790,12 @@ packages:
 
   '@ai-sdk/provider-utils@5.0.98':
     resolution: {integrity: sha512-p2vDkPKt9n/8OuP7LNnZWuNHKADkmEvkCZC0mZStFFduf4wdiAzKjBEogJfzYRzHQeLnmJVM5sV8Gn7ln/O1dw==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      zod: ^3.25.76 || ^4.1.8
+
+  '@ai-sdk/provider-utils@5.0.99':
+    resolution: {integrity: sha512-ipq+05Rc8X9CrtCHGBi/t9HUs6BQpW7rlAKp9ddCuJufNufdcbO7adsywg/FUswF0mzap+sGDrdls1K0PoYMlg==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
@@ -5276,6 +5294,10 @@ packages:
   graceful-fs@4.2.12:
     resolution: {integrity: sha512-iuyGF2E4oafQfPsRrG2wtY2ILupMhvtdrhzrxB+0VcjsPpSPttpfYdjnGFGsTi5MaJFjI1jOKHPQ6UTbTj9TAw==}
 
+  guarded-fetch@0.3.0:
+    resolution: {integrity: sha512-R5qi/Y+EJYslzFaARJfoJr7251JN4rR/PKf/haJD5WDwLaV47LAQ6PtLg2ST7r31knyNrzzn791EZiS4h5EBoQ==}
+    engines: {node: '>=20.19'}
+
   hast-util-from-parse5@8.0.4:
     resolution: {integrity: sha512-Yq7XlXor0Cpb71sI2E0zpv8QxQ5a6rfhDEETk4bcgrFX2SvJAY2PHocWwFtL6U9qyfiyByW3wZ6sZEfP2kW81g==}
 
@@ -5382,6 +5404,10 @@ packages:
   ip-address@10.7.8:
     resolution: {integrity: sha512-+8FnKCMojco38ZaIPeXH3tuGvPugGeu9qn3047/yst8m7wfd4B9H4rXTi9rD3hRTIQqYEj8EAea0MpBHR0m6Lg==}
     engines: {node: '>= 12'}
+
+  ipaddr.js@2.2.0:
+    resolution: {integrity: sha512-Ag3wB2o37wslZS19hZqorUnrnzSkpOVy+IiiDEiTqNubEYpYuHWIf6K4psgN2ZWKExS4xhVCrRVfb/wfW8fWJA==}
+    engines: {node: '>= 10'}
 
   is-alphabetical@2.0.1:
     resolution: {integrity: sha512-FWyyY60MeTNyeSRpkM2Iry0G9hpr7/9kD40mD/cGQEuilcZYS4okz8SN2Q6rLCJ8gbCt6fN+rC+6tMGS99LaxQ==}
@@ -6891,6 +6917,10 @@ packages:
     resolution: {integrity: sha512-C+UmjyhIX6k9Mtr3VtxoPU6FmxV44MSEX/y/TSJG67OkAAYdrCUyBf9V9WGGejinKm/x3vj9CYCTmF5NV0cq2w==}
     engines: {node: '>=18.17'}
 
+  undici@7.30.1:
+    resolution: {integrity: sha512-03KrMbjIFDWQR5RNPrSw3bd1r12JpyFQl9/yxjUbJtqkjmllqC5lFjZh6ujeuJCKr8EOQvRW872Oy/az+nLYxg==}
+    engines: {node: '>=20.18.1'}
+
   undici@7.30.5:
     resolution: {integrity: sha512-i3Q7zyqV+qOwVSWUtILr0mXTQt0oUevFobbyCKiQ2MZKgYufbel4+RtdTcfvFt89g0kIaLkTzuYsNZNrUNnwHA==}
     engines: {node: '>=20.18.1'}
@@ -7425,6 +7455,14 @@ snapshots:
       pkce-challenge: 5.0.2
       zod: 4.6.7
 
+  '@ai-sdk/mcp@2.0.122(zod@4.6.7)':
+    dependencies:
+      '@ai-sdk/provider': 4.0.43
+      '@ai-sdk/provider-utils': 5.0.99(zod@4.6.7)
+      cross-spawn: 7.1.2
+      pkce-challenge: 5.0.2
+      zod: 4.6.7
+
   '@ai-sdk/mistral@4.0.106(zod@4.6.7)':
     dependencies:
       '@ai-sdk/provider': 4.0.43
@@ -7444,6 +7482,14 @@ snapshots:
       zod: 4.6.7
 
   '@ai-sdk/provider-utils@5.0.98(zod@4.6.7)':
+    dependencies:
+      '@ai-sdk/provider': 4.0.43
+      '@standard-schema/spec': 1.1.0
+      '@workflow/serde': 4.1.0
+      eventsource-parser: 3.1.1
+      zod: 4.6.7
+
+  '@ai-sdk/provider-utils@5.0.99(zod@4.6.7)':
     dependencies:
       '@ai-sdk/provider': 4.0.43
       '@standard-schema/spec': 1.1.0
@@ -11849,6 +11895,11 @@ snapshots:
 
   graceful-fs@4.2.12: {}
 
+  guarded-fetch@0.3.0:
+    dependencies:
+      ipaddr.js: 2.2.0
+      undici: 7.30.1
+
   hast-util-from-parse5@8.0.4:
     dependencies:
       '@types/hast': 3.0.5
@@ -12022,6 +12073,8 @@ snapshots:
   inline-style-parser@0.2.10: {}
 
   ip-address@10.7.8: {}
+
+  ipaddr.js@2.2.0: {}
 
   is-alphabetical@2.0.1: {}
 
@@ -13901,6 +13954,8 @@ snapshots:
   undici-types@8.9.0: {}
 
   undici@6.29.2: {}
+
+  undici@7.30.1: {}
 
   undici@7.30.5: {}
 

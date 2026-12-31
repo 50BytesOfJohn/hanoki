@@ -276,13 +276,14 @@ function SettingsValue({ mono, className, ...props }: ComponentProps<"span"> & {
   );
 }
 
-// A provider's or tool's picture beside a section's title: a 36 px tile on the field's ground.
+// A provider's or tool's picture beside a section's title: a 36 px tile on the field's ground. An
+// image fills it.
 function SettingsMark({ className, ...props }: ComponentProps<"span">) {
   return (
     <span
       aria-hidden
       className={cn(
-        "grid size-9 shrink-0 place-items-center rounded-hk-lg bg-hk-hover text-hk-ink [&>svg]:size-5",
+        "grid size-9 shrink-0 place-items-center overflow-hidden rounded-hk-lg bg-hk-hover text-hk-ink [&>img]:size-full [&>img]:object-contain [&>svg]:size-5",
         className,
       )}
       {...props}
@@ -334,13 +335,20 @@ function SettingsMessage({
 
 // One of a list of things that each have a page of their own: 40 px, a chevron at its end. Its ground
 // reaches 12 px past the column when the list around it has -mx-3, so its text keeps the edge.
-function SettingsLink({ className, children, ...props }: ComponentProps<"button">) {
+// size="l" is 56 px, for a SettingsMark and a SettingsLinkText with two lines.
+function SettingsLink({
+  size = "m",
+  className,
+  children,
+  ...props
+}: ComponentProps<"button"> & { size?: "m" | "l" }) {
   return (
     <button
       type="button"
       data-slot="settings-link"
+      data-size={size}
       className={cn(
-        "flex h-10 w-full items-center gap-3 rounded-hk-md px-3 text-start text-hk-ink select-none hover:bg-hk-hover",
+        "flex h-10 w-full data-[size=l]:h-14 items-center gap-3 rounded-hk-md px-3 text-start text-hk-ink select-none hover:bg-hk-hover",
         "outline-0 -outline-offset-2 outline-hk-ring focus-visible:outline-2",
         className,
       )}
@@ -352,15 +360,45 @@ function SettingsLink({ className, children, ...props }: ComponentProps<"button"
   );
 }
 
+function SettingsLinkText({ title, description }: { title: ReactNode; description?: ReactNode }) {
+  return (
+    <span className="min-w-0 flex-1">
+      <span className="block truncate leading-5">{title}</span>
+      {description ? (
+        <span className="block truncate text-hk-label leading-[17px] text-hk-muted">
+          {description}
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
+// A wide picture in a section's column. Its place is kept while it loads.
+function SettingsPicture({ className, alt, ...props }: ComponentProps<"img">) {
+  return (
+    <img
+      data-slot="settings-picture"
+      alt={alt}
+      className={cn(
+        "block aspect-1200/630 w-full rounded-hk-lg bg-hk-hover object-contain",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
 export {
   SettingsGroup,
   SettingsHeader,
   SettingsLink,
+  SettingsLinkText,
   SettingsMark,
   SettingsMessage,
   SettingsNavHeader,
   SettingsNavLabel,
   SettingsPage,
+  SettingsPicture,
   SettingsRow,
   SettingsSearch,
   SettingsValue,

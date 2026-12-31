@@ -15,6 +15,7 @@ import { Switch } from "@hanoki/ui/components/switch";
 import { settingsApi } from "@/api/settings";
 import { useUpdateTerminalToolSettings, useUpdateToolDefaults } from "@/mutations/settings";
 import { toolSettingsQueryOptions } from "@/queries/settings";
+import { McpServersGroup } from "./mcp-server-section";
 import { OptionSelect } from "./option-select";
 
 const DEFAULT_TOOLS: ReadonlyArray<{ id: ToolGroup; title: string; description: string }> = [
@@ -154,13 +155,7 @@ export function ToolsSection() {
 
       {error ? <SettingsMessage tone="error">{error}</SettingsMessage> : null}
 
-      <SettingsGroup title="MCP servers">
-        <SettingsRow
-          title="Connect an MCP server"
-          description="Model Context Protocol servers aren't supported yet."
-          keywords="mcp"
-        />
-      </SettingsGroup>
+      <McpServersGroup />
     </>
   );
 }

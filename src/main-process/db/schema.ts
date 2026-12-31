@@ -12,6 +12,7 @@ import {
 import type {
   ChatItemData,
   MarkdownItemData,
+  McpToolInfo,
   TerminalItemData,
   WorkflowItemData,
   WorkspaceSettings,
@@ -274,6 +275,26 @@ export const modelUsage = sqliteTable(
     index("model_usage_used_at_idx").on(table.usedAt),
   ],
 );
+
+/** MCP servers the user added, app-global like providers. Each chat chooses which ones it uses. */
+export const mcpServers = sqliteTable("mcp_servers", {
+  id: text("id").primaryKey(),
+  displayName: text("display_name").notNull(),
+  url: text("url").notNull(),
+  // Starts the names models call this server's tools by. Kept when the server is renamed, so
+  // earlier calls and "Allow for this chat" still match.
+  toolPrefix: text("tool_prefix").notNull(),
+  // OAuth client and tokens under `oauth`, as an encrypted secret wrapper like a provider's key.
+  config: jsonObject("config"),
+  needsSignIn: integer("needs_sign_in", { mode: "boolean" }).notNull().default(false),
+  // As last reported by the server, for display.
+  tools: jsonArray<McpToolInfo[]>("tools"),
+  // Ids from the marketplace catalog, both null for a server added by its address.
+  marketplacePluginId: text("marketplace_plugin_id"),
+  marketplaceComponentId: text("marketplace_component_id"),
+  createdAt: timestampMs("created_at"),
+  updatedAt: timestampMs("updated_at"),
+});
 
 export const workspaceProviderOverrides = sqliteTable(
   "workspace_provider_overrides",

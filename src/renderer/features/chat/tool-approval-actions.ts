@@ -1,7 +1,7 @@
 import * as React from "react";
 import { getToolOrDynamicToolName, isToolUIPart } from "ai";
 import type { ChatInfo, ChatSettingsUpdateInput } from "@shared/ipc";
-import { normalizeAllowedTools, type ApprovalToolName } from "@shared/chat/tool-approval";
+import { normalizeAllowedTools, type AllowableToolName } from "@shared/chat/tool-approval";
 
 import { useUpdateChatSettings } from "@/mutations/chats";
 import { queryClient } from "@/lib/query-client";
@@ -50,7 +50,7 @@ export function useToolApprovalActions() {
   );
 
   const allowToolForChat = React.useCallback(
-    (toolName: ApprovalToolName) => {
+    (toolName: AllowableToolName) => {
       const current =
         queryClient.getQueryData<ChatInfo>(queryKeys.chats.byId(chatId))?.data.settings
           .allowedTools ?? [];

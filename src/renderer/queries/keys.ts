@@ -57,6 +57,15 @@ export const queryKeys = {
     balances: () => [...queryKeys.providers.all, "balance"] as const,
     balance: (id: string) => [...queryKeys.providers.balances(), id] as const,
   },
+  mcpServers: {
+    all: ["mcpServers"] as const,
+    list: () => [...queryKeys.mcpServers.all, "list"] as const,
+  },
+  marketplace: {
+    all: ["marketplace"] as const,
+    saved: () => [...queryKeys.marketplace.all, "saved"] as const,
+    catalog: () => [...queryKeys.marketplace.all, "catalog"] as const,
+  },
   models: {
     all: ["models"] as const,
     list: () => [...queryKeys.models.all, "list"] as const,

@@ -15,13 +15,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger } from "@hanoki/ui/com
 import { Stack } from "@hanoki/ui/components/stack";
 import { Switch } from "@hanoki/ui/components/switch";
 import { useChatId, useChatIsInteractionLocked } from "@/features/chat/chat-context";
+import { useSettingsNavigation } from "@/features/settings/settings-address";
 import { RIGHT_PANEL_NAMES } from "@/features/shell/shell-store";
 import { useUpdateChatSettings } from "@/mutations/chats";
 import { getChatQueryOptions } from "@/queries/chats";
+import { listMcpServersQueryOptions } from "@/queries/mcp-servers";
 import { toolSettingsQueryOptions } from "@/queries/settings";
 import { resolveChatTools } from "@shared/chat/tool-groups";
-import type { ChatSettings, ChatSettingsUpdateInput } from "@shared/ipc";
-import { CHAT_TOOLS } from "./chat-tools";
+import type { ChatSettingsUpdateInput } from "@shared/ipc";
+import { CHAT_TOOLS, toggleMcpServer, type ChatToolSettings } from "./chat-tools";
 import { useToolApprovalActions } from "./tool-approval-actions";
 
 /**
@@ -66,17 +68,7 @@ export function ToolsFields({
   onAskBeforeActions,
   onForgetAllowedTools,
 }: {
-  settings:
-    | Pick<
-        ChatSettings,
-        | "webEnabled"
-        | "filesEnabled"
-        | "hanokiEnabled"
-        | "terminalEnabled"
-        | "toolApprovalMode"
-        | "allowedTools"
-      >
-    | undefined;
+  settings: ChatToolSettings | undefined;
   disabled?: boolean;
   onChange: (input: ChatSettingsUpdateInput) => void;
   onAllowAll: () => void;
@@ -134,10 +126,61 @@ export function ToolsFields({
           <PanelNote tone="warn">Every action in this chat runs without asking.</PanelNote>
         ) : null}
       </div>
-      <div>
-        <PanelLabel>MCP servers</PanelLabel>
-        <PanelNote>MCP servers aren&apos;t supported yet.</PanelNote>
-      </div>
+      <McpServerFields settings={settings} disabled={disabled} onChange={onChange} />
     </Stack>
+  );
+}
+
+function McpServerFields({
+  settings,
+  disabled,
+  onChange,
+}: {
+  settings: ChatToolSettings | undefined;
+  disabled: boolean;
+  onChange: (input: ChatSettingsUpdateInput) => void;
+}) {
+  const id = React.useId();
+  const { open } = useSettingsNavigation();
+  const { data: servers } = useQuery(listMcpServersQueryOptions);
+  const isOn = (serverId: string) => settings?.mcpServerIds?.includes(serverId) ?? false;
+  const signedOut = servers?.filter((server) => server.needsSignIn && isOn(server.id)) ?? [];
+
+  return (
+    <div>
+      <PanelLabel>MCP servers</PanelLabel>
+      {servers?.map((server) => (
+        <PanelRow key={server.id} label={server.name} htmlFor={`${id}-${server.id}`}>
+          <Switch
+            id={`${id}-${server.id}`}
+            checked={isOn(server.id)}
+            disabled={disabled}
+            onCheckedChange={(checked) => onChange(toggleMcpServer(settings, server.id, checked))}
+          />
+        </PanelRow>
+      ))}
+      {signedOut.map((server) => (
+        <React.Fragment key={server.id}>
+          <PanelNote tone="warn">
+            {server.name} can&apos;t be used until you sign in again.
+          </PanelNote>
+          <PanelSection>
+            <Button variant="secondary" onClick={() => open(`tools/${server.id}`)}>
+              Sign in to {server.name}…
+            </Button>
+          </PanelSection>
+        </React.Fragment>
+      ))}
+      {servers?.length === 0 ? (
+        <>
+          <PanelNote>None yet. Add one to use its tools in chats.</PanelNote>
+          <PanelSection>
+            <Button variant="secondary" onClick={() => open("tools/new")}>
+              Add a server…
+            </Button>
+          </PanelSection>
+        </>
+      ) : null}
+    </div>
   );
 }

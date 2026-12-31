@@ -1,13 +1,19 @@
 // AlertDialog: a question that needs an answer before anything else (delete, discard).
 // The S dialog (DECISIONS.md, Dialogs): 360 px, the answers at the end, the agreeing one last.
 // Inside a Dialog's content it opens above it, and the dialog steps back.
-// <AlertDialog open={open} onOpenChange={setOpen}>
+// Deleting: the question closes first, then the thing goes. Its page may hold the question.
+// <AlertDialog
+//   onOpenChange={(open, { returnValue }) => {
+//     if (!open && returnValue === "confirm") remove();
+//   }}
+// >
+//   <AlertDialogTrigger render={<Button variant="danger" />}>Delete…</AlertDialogTrigger>
 //   <AlertDialogContent>
 //     <AlertDialogTitle>Delete “Draft”?</AlertDialogTitle>
 //     <AlertDialogDescription>It goes for good.</AlertDialogDescription>
 //     <AlertDialogActions>
 //       <AlertDialogClose>Cancel</AlertDialogClose>
-//       <AlertDialogClose variant="confirm" action={remove}>Delete</AlertDialogClose>
+//       <AlertDialogClose variant="confirm" value="confirm">Delete</AlertDialogClose>
 //     </AlertDialogActions>
 //   </AlertDialogContent>
 // </AlertDialog>

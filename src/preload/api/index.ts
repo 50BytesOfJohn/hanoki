@@ -9,6 +9,8 @@ import { createFoldersApi } from "./folders";
 import { createMessagesApi } from "./messages";
 import { createItemsApi } from "./items";
 import { createMarkdownApi } from "./markdown";
+import { createMarketplaceApi } from "./marketplace";
+import { createMcpServersApi } from "./mcp-servers";
 import { createModelsApi } from "./models";
 import { createProvidersApi } from "./providers";
 import { createSettingsApi } from "./settings";
@@ -35,6 +37,8 @@ export function createElectronApi(): IpcApi {
     ...createTerminalsApi(),
     ...createModelsApi(),
     ...createProvidersApi(),
+    ...createMcpServersApi(),
+    ...createMarketplaceApi(),
     ...createUpdatesApi(),
     ...createEventsApi(),
   };

@@ -15,6 +15,7 @@ import {
   Wrench01Icon,
   Cancel01Icon,
   DashboardSquare01Icon,
+  Store01Icon,
 } from "@hugeicons/core-free-icons";
 import type { IconSvgElement } from "@hugeicons/react";
 import type { WorkspaceInfo } from "@shared/ipc";
@@ -53,6 +54,8 @@ import { listWorkspacesQueryOptions } from "@/queries/workspaces";
 import { AddProviderSection, ProviderSetupSection } from "./add-provider-section";
 import { AppearanceSection } from "./appearance-section";
 import { GeneralSection } from "./general-section";
+import { MarketplacePluginSection, MarketplaceSection } from "./marketplace-section";
+import { AddMcpServerSection, McpServerSection } from "./mcp-server-section";
 import { ProviderSection } from "./provider-section";
 import { RefinePresetSection, RefineSection } from "./refine-section";
 import {
@@ -83,6 +86,7 @@ const APP_SECTIONS: ReadonlyArray<{
   { id: "refine", name: "Refine", icon: QuillWrite01Icon, Section: RefineSection },
   { id: "web", name: "Web search", icon: Globe02Icon, Section: WebSection },
   { id: "tools", name: "Tools and MCP", icon: Wrench01Icon, Section: ToolsSection },
+  { id: "marketplace", name: "Marketplace", icon: Store01Icon, Section: MarketplaceSection },
   {
     id: "workspaces",
     name: "Workspaces",
@@ -155,6 +159,9 @@ function SettingsWindow({ address }: { address: SettingsAddress }) {
   const counts = useResultCounts(scrollRef, isSearching ? query : "");
 
   useHotkey("Mod+F", () => searchRef.current?.focus(), { ignoreInputs: false });
+
+  // A result that opens a page of its own leaves the search for it.
+  React.useEffect(() => setQuery(""), [address]);
 
   // A new section starts at its top.
   React.useLayoutEffect(() => {
@@ -418,6 +425,9 @@ function Section({ address }: { address: SettingsAddress }) {
   if (app) return <app.Section />;
   if (kind === "refine" && id)
     return <RefinePresetSection key={id} presetId={id === "new" ? null : id} />;
+  if (kind === "tools" && id === "new") return <AddMcpServerSection />;
+  if (kind === "tools" && id) return <McpServerSection key={id} serverId={id} />;
+  if (kind === "marketplace" && id) return <MarketplacePluginSection key={id} pluginId={id} />;
   if (kind === "workspaces" && id === "new") return <NewWorkspaceSection />;
   if (kind === "workspaces" && id && rest === "appearance")
     return <WorkspaceAppearanceSection key={id} workspaceId={id} />;

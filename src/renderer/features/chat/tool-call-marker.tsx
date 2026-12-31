@@ -14,6 +14,7 @@ import {
   PencilEdit01Icon,
   FileEmpty02Icon,
   Image01Icon,
+  McpServerIcon,
   StickyNote03Icon,
   Folder01Icon,
   Comment02Icon,
@@ -70,7 +71,12 @@ import { useWorkspaceStore } from "@/features/workspace/store";
 import { getModelName } from "@shared/models/model-name";
 import { isItemType, type ChatTreeSnapshot } from "@shared/ipc";
 import { ITEM_TYPE_ICONS } from "@/features/items/item-type-icon";
-import { APPROVAL_TOOLS, isApprovalToolName } from "@shared/chat/tool-approval";
+import {
+  APPROVAL_TOOLS,
+  isAllowableToolName,
+  type AllowableToolName,
+} from "@shared/chat/tool-approval";
+import { getMcpToolLabel, isMcpToolName } from "@shared/mcp/tool-name";
 import {
   formatHanokiDeleteApproval,
   formatHanokiMoveApproval,
@@ -1002,11 +1008,36 @@ const GROUP_LABELS: Record<string, (inputs: unknown[]) => string> = {
   hanokiDeleteItems: (inputs) => `Deleted ${formatHanokiKindCounts(kindsFromItems(inputs))}`,
 };
 
-function getGroupLabel(toolName: string, inputs: unknown[]): string {
+function getGroupLabel(toolName: string, toolMetadata: unknown, inputs: unknown[]): string {
+  if (isMcpToolName(toolName)) {
+    return `Used “${getMcpToolLabel(toolName, toolMetadata).title}” ${inputs.length} times`;
+  }
   return GROUP_LABELS[toolName]?.(inputs) ?? `Used ${toolName} ${inputs.length} times`;
 }
 
-function getToolConfig(toolName: string): ToolMarkerConfig {
+/** The tool belongs to a server, so the row says which one, and the raw data is its details. */
+function getMcpToolConfig(toolName: string, toolMetadata: unknown): ToolMarkerConfig {
+  const { serverName, title } = getMcpToolLabel(toolName, toolMetadata);
+  return {
+    icon: McpServerIcon,
+    pendingLabel: () => `Using “${title}” from ${serverName}…`,
+    doneLabel: () => `Used “${title}” from ${serverName}`,
+    errorLabel: `“${title}” from ${serverName} failed`,
+    description: (output) =>
+      (output as { isError?: unknown } | null)?.isError === true ? "Finished with a problem" : null,
+    Details: GenericToolDetails,
+  };
+}
+
+/** Completes "Stop asking about … in this chat". */
+function getAllowanceLabel(toolName: AllowableToolName, toolMetadata: unknown): string {
+  if (!isMcpToolName(toolName)) return APPROVAL_TOOLS[toolName].label;
+  const { serverName, title } = getMcpToolLabel(toolName, toolMetadata);
+  return `“${title}” from ${serverName}`;
+}
+
+function getToolConfig(toolName: string, toolMetadata: unknown): ToolMarkerConfig {
+  if (isMcpToolName(toolName)) return getMcpToolConfig(toolName, toolMetadata);
   return (
     TOOL_CONFIGS[toolName] ?? {
       icon: Globe02Icon,
@@ -1021,6 +1052,7 @@ function getToolConfig(toolName: string): ToolMarkerConfig {
 /** Plain-language summary of what a pending tool call is asking permission to do. */
 function describeApprovalRequest(
   toolName: string,
+  toolMetadata: unknown,
   input: unknown,
   names: {
     destinationFolderName: string | null;
@@ -1028,6 +1060,14 @@ function describeApprovalRequest(
     targetChatTitle: string | null;
   },
 ): { title: string; body: React.ReactNode } {
+  if (isMcpToolName(toolName)) {
+    const { serverName, title } = getMcpToolLabel(toolName, toolMetadata);
+    return {
+      title: `Use “${title}” from ${serverName}?`,
+      body: hasDetailValue(input) ? <ToolCode value={JSON.stringify(input, null, 2)} /> : null,
+    };
+  }
+
   if (toolName === "terminalRun") {
     const command = getStringField(input, "command");
     return {
@@ -1199,10 +1239,12 @@ function approvalNamesFromInput(
 function ToolApprovalCard({
   approvalId,
   toolName,
+  toolMetadata,
   input,
 }: {
   approvalId: string;
   toolName: string;
+  toolMetadata: unknown;
   input: unknown;
 }) {
   const respondToToolApproval = useChatRespondToToolApproval();
@@ -1214,11 +1256,12 @@ function ToolApprovalCard({
   );
   const { title, body } = describeApprovalRequest(
     toolName,
+    toolMetadata,
     input,
     approvalNamesFromInput(input, snapshot),
   );
-  const allowableTool = isApprovalToolName(toolName) ? toolName : null;
-  const icon = getToolConfig(toolName).icon;
+  const allowableTool = isAllowableToolName(toolName) ? toolName : null;
+  const icon = getToolConfig(toolName, toolMetadata).icon;
 
   const respond = (approved: boolean, reason?: string) => {
     setHasResponded(true);
@@ -1262,7 +1305,7 @@ function ToolApprovalCard({
                 Allow for this chat
               </TooltipTrigger>
               <TooltipContent>
-                Stop asking about {APPROVAL_TOOLS[allowableTool].label} in this chat
+                Stop asking about {getAllowanceLabel(allowableTool, toolMetadata)} in this chat
               </TooltipContent>
             </Tooltip>
           ) : null}
@@ -1372,7 +1415,7 @@ function ToolCallRow({
   part: ToolUIPart | DynamicToolUIPart;
 }) {
   const toolName = getPartToolName(part);
-  const config = getToolConfig(toolName);
+  const config = getToolConfig(toolName, part.toolMetadata);
 
   if (part.state === "input-streaming" || part.state === "input-available") {
     // A call left here after the stream ended was cut off and will never finish.
@@ -1398,7 +1441,12 @@ function ToolCallRow({
     }
 
     return (
-      <ToolApprovalCard approvalId={part.approval.id} toolName={toolName} input={part.input} />
+      <ToolApprovalCard
+        approvalId={part.approval.id}
+        toolName={toolName}
+        toolMetadata={part.toolMetadata}
+        input={part.input}
+      />
     );
   }
 
@@ -1518,7 +1566,8 @@ function ToolCallGroup({
   parts: (ToolUIPart | DynamicToolUIPart)[];
   toolName: string;
 }) {
-  const config = getToolConfig(toolName);
+  const toolMetadata = parts[0]?.toolMetadata;
+  const config = getToolConfig(toolName, toolMetadata);
   const running = parts.filter((part) => isRunning(part, isAnimating));
   const failedCount = parts.filter((part) => part.state === "output-error").length;
   const finishedCount = parts.length - running.length;
@@ -1534,6 +1583,7 @@ function ToolCallGroup({
               ? config.pendingLabel(current.input)
               : getGroupLabel(
                   toolName,
+                  toolMetadata,
                   parts.map((part) => part.input),
                 )}
           </TraceTitle>

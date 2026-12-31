@@ -6,10 +6,11 @@ import {
 } from "@shared/chat/chat-export";
 import { parseChatId } from "@shared/chat/chat-id";
 import { parseChatTitle } from "@shared/chat/chat-title";
-import { isApprovalToolName, isToolApprovalMode } from "@shared/chat/tool-approval";
+import { isAllowableToolName, isToolApprovalMode } from "@shared/chat/tool-approval";
 import { parseFolderId } from "@shared/folder/folder-id";
 import { parseWorkspaceId } from "@shared/workspace/workspace-id";
 import { isReasoningEffort } from "@shared/models/reasoning";
+import { isUuidV7String } from "@shared/uuidv7";
 import { isTemperature, MAX_TEMPERATURE } from "@shared/models/temperature";
 import { parseWorkflowModelOverride } from "@shared/workflow/graph";
 import type { IpcHandlerContext } from "../core/context";
@@ -92,6 +93,7 @@ function parseChatSettingsUpdateInput(args: unknown[]): [string, ChatSettingsUpd
     "filesEnabled",
     "hanokiEnabled",
     "terminalEnabled",
+    "mcpServerIds",
     "toolApprovalMode",
     "allowedTools",
     "workflowId",
@@ -194,6 +196,17 @@ function parseChatSettingsUpdateInput(args: unknown[]): [string, ChatSettingsUpd
     parsedInput.terminalEnabled = inputRecord.terminalEnabled;
   }
 
+  if (inputRecord.mcpServerIds !== undefined) {
+    if (
+      !Array.isArray(inputRecord.mcpServerIds) ||
+      !inputRecord.mcpServerIds.every((id) => typeof id === "string" && isUuidV7String(id))
+    ) {
+      throw AppError.badRequest("mcpServerIds must be a list of MCP server IDs.");
+    }
+
+    parsedInput.mcpServerIds = inputRecord.mcpServerIds;
+  }
+
   if (inputRecord.toolApprovalMode !== undefined) {
     if (!isToolApprovalMode(inputRecord.toolApprovalMode)) {
       throw AppError.badRequest('toolApprovalMode must be "ask" or "allow-all".');
@@ -205,7 +218,7 @@ function parseChatSettingsUpdateInput(args: unknown[]): [string, ChatSettingsUpd
   if (inputRecord.allowedTools !== undefined) {
     if (
       !Array.isArray(inputRecord.allowedTools) ||
-      !inputRecord.allowedTools.every(isApprovalToolName)
+      !inputRecord.allowedTools.every(isAllowableToolName)
     ) {
       throw AppError.badRequest("allowedTools must be a list of tools that ask for approval.");
     }

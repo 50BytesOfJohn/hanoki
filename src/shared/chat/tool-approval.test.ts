@@ -46,3 +46,32 @@ describe("normalizeAllowedTools", () => {
     ]);
   });
 });
+
+describe("MCP tools", () => {
+  const tool = "mcp_notes_abc123_delete_note";
+
+  it("ask, unless the server says they only read", () => {
+    expect(decideToolApproval(tool, ask)).toEqual({ type: "user-approval" });
+    expect(decideToolApproval(tool, { ...ask, isReadOnlyMcpTool: true })).toEqual({
+      type: "not-applicable",
+    });
+  });
+
+  it("aren't covered by running commands without asking", () => {
+    expect(decideToolApproval(tool, { computerToolsAlwaysAllowed: true })).toEqual({
+      type: "user-approval",
+    });
+  });
+
+  it("run once this chat allows them", () => {
+    expect(decideToolApproval(tool, { ...ask, allowedTools: [tool] }).type).toBe("approved");
+    expect(decideToolApproval(tool, { ...ask, mode: "allow-all" }).type).toBe("approved");
+  });
+
+  it("are kept among a chat's allowed tools, unlike unknown names", () => {
+    expect(normalizeAllowedTools([tool, "nonsense", tool, "terminalRun"])).toEqual([
+      "terminalRun",
+      tool,
+    ]);
+  });
+});

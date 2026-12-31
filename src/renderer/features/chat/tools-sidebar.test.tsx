@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ChatInfo, ChatSettings } from "@shared/ipc";
+import type { ChatInfo, ChatSettings, McpServerInfo } from "@shared/ipc";
 import { DEFAULT_TOOL_DEFAULTS } from "@shared/chat/tool-groups";
 import { queryKeys } from "@/queries/keys";
 import { ToolsSidebar } from "./tools-sidebar";
@@ -11,7 +11,11 @@ import { ToolsSidebar } from "./tools-sidebar";
 const mocks = vi.hoisted(() => ({
   mutate: vi.fn(),
   forgetAllowedTools: vi.fn(),
+  openSettings: vi.fn(),
   isLocked: false,
+}));
+vi.mock("@/features/settings/settings-address", () => ({
+  useSettingsNavigation: () => ({ open: mocks.openSettings }),
 }));
 vi.mock("@/features/chat/chat-context", () => ({
   useChatId: () => "chat",
@@ -35,7 +39,7 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-function renderPanel(settings: Partial<ChatSettings> = {}) {
+function renderPanel(settings: Partial<ChatSettings> = {}, mcpServers: McpServerInfo[] = []) {
   const chat: ChatInfo = {
     type: "chat",
     id: "chat",
@@ -53,6 +57,7 @@ function renderPanel(settings: Partial<ChatSettings> = {}) {
   });
   client.setQueryData(queryKeys.chats.byId(chat.id), chat);
   client.setQueryData(queryKeys.settings.tools(), { defaults: DEFAULT_TOOL_DEFAULTS });
+  client.setQueryData(queryKeys.mcpServers.list(), mcpServers);
   return render(
     <QueryClientProvider client={client}>
       <ToolsSidebar />
@@ -94,6 +99,31 @@ describe("Tools and MCP", () => {
     renderPanel({ allowedTools: ["terminalRun"] });
     fireEvent.click(screen.getByRole("button", { name: "Ask again for everything" }));
     expect(mocks.forgetAllowedTools).toHaveBeenCalled();
+  });
+
+  it("turns MCP servers on for this chat only when asked to", () => {
+    const server = { url: "https://example.com/mcp", needsSignIn: false, tools: [] };
+    const servers = [
+      { ...server, id: "a", name: "Issues" },
+      { ...server, id: "b", name: "Documents" },
+    ];
+    renderPanel({ mcpServerIds: ["b"] }, servers);
+    expect(["Issues", "Documents"].map(isOn)).toEqual([false, true]);
+
+    fireEvent.click(screen.getByRole("switch", { name: "Issues" }));
+    expect(mocks.mutate).toHaveBeenLastCalledWith({
+      id: "chat",
+      input: { mcpServerIds: ["b", "a"] },
+    });
+    fireEvent.click(screen.getByRole("switch", { name: "Documents" }));
+    expect(mocks.mutate).toHaveBeenLastCalledWith({ id: "chat", input: { mcpServerIds: [] } });
+  });
+
+  it("leads to a server that has to be signed in to again", () => {
+    const server = { id: "a", name: "Issues", url: "https://example.com/mcp", tools: [] };
+    renderPanel({ mcpServerIds: ["a"] }, [{ ...server, needsSignIn: true }]);
+    fireEvent.click(screen.getByRole("button", { name: "Sign in to Issues…" }));
+    expect(mocks.openSettings).toHaveBeenCalledWith("tools/a");
   });
 
   it("says when every action runs without asking", () => {

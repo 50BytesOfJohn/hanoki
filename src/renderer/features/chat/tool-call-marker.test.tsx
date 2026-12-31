@@ -40,6 +40,21 @@ function renderPart(part: DynamicToolUIPart, isAnimating = true) {
 afterEach(cleanup);
 
 describe("ToolCallMarker", () => {
+  it("names an MCP tool and its server when it asks", () => {
+    renderPart({
+      type: "dynamic-tool",
+      toolName: "mcp_notes_abc123_delete_note",
+      toolCallId: "call-1",
+      toolMetadata: { serverName: "Field Notes", toolName: "delete_note", title: "Delete note" },
+      state: "approval-requested",
+      input: { id: "note-1" },
+      approval: { id: "approval-1" },
+    });
+    expect(screen.getByText("Use “Delete note” from Field Notes?")).toBeTruthy();
+    expect(screen.getByText(/note-1/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Allow for this chat" })).toBeTruthy();
+  });
+
   it("doesn't refresh the sidebar for a tree change already in the transcript", () => {
     // Rows mount on every chat open and their effects re-run on every tab switch, so
     // announcing from here blanked the sidebar each time. Main reports the change instead.

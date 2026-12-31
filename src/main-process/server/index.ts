@@ -16,6 +16,7 @@ interface CreateAiServerOptions {
   onChatMessagesChanged?: (event: Omit<ChatMessagesChangedEvent, "type">) => void;
   onChatCostUpdated?: (event: Omit<ChatCostUpdatedEvent, "type">) => void;
   onChatGenerationRequested?: (event: Omit<ChatGenerationRequestedEvent, "type">) => void;
+  onMcpServersChanged?: () => void;
   flushMarkdownContent?: (id: string) => {
     id: string;
     workspaceId: string;
@@ -44,6 +45,7 @@ export async function createAiServer(options?: CreateAiServerOptions): Promise<{
       onChatMessagesChanged: options?.onChatMessagesChanged,
       onChatCostUpdated: options?.onChatCostUpdated,
       onChatGenerationRequested: options?.onChatGenerationRequested,
+      onMcpServersChanged: options?.onMcpServersChanged,
       flushMarkdownContent: options?.flushMarkdownContent,
       terminals: options?.terminals,
     }),

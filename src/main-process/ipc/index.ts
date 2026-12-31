@@ -8,6 +8,8 @@ import { registerFoldersIpcModule } from "./modules/folders";
 import { registerMessagesIpcModule } from "./modules/messages";
 import { registerItemsIpcModule } from "./modules/items";
 import { registerMarkdownIpcModule } from "./modules/markdown";
+import { registerMarketplaceIpcModule } from "./modules/marketplace";
+import { registerMcpServersIpcModule } from "./modules/mcp-servers";
 import { registerModelsIpcModule } from "./modules/models";
 import { registerProvidersIpcModule } from "./modules/providers";
 import { registerSettingsIpcModule } from "./modules/settings";
@@ -33,5 +35,7 @@ export function registerIpcHandlers(context: IpcHandlerContext): void {
   registerTerminalsIpcModule(context, registeredChannels);
   registerModelsIpcModule(context, registeredChannels);
   registerProvidersIpcModule(context, registeredChannels);
+  registerMcpServersIpcModule(context, registeredChannels);
+  registerMarketplaceIpcModule(context, registeredChannels);
   registerUpdatesIpcModule(context, registeredChannels);
 }

@@ -7,6 +7,7 @@ import {
   Menu,
   MenuCheckboxItem,
   MenuContent,
+  MenuGroup,
   MenuGroupLabel,
   MenuItem,
   MenuRadioGroup,
@@ -20,10 +21,11 @@ import {
 import type { ChatSettings, ChatSettingsUpdateInput } from "@shared/ipc";
 import { resolveChatTools } from "@shared/chat/tool-groups";
 
+import { listMcpServersQueryOptions } from "@/queries/mcp-servers";
 import { toolSettingsQueryOptions } from "@/queries/settings";
 import { listWorkflowsQueryOptions } from "@/queries/workflows";
 import { useWorkspaceStore } from "../workspace/store";
-import { CHAT_TOOLS } from "./chat-tools";
+import { CHAT_TOOLS, toggleMcpServer, type ChatToolSettings } from "./chat-tools";
 import { MentionItemsMenu } from "./mention-context";
 import type { useSumiPromptActions } from "./sumi-prompt-action";
 
@@ -44,18 +46,7 @@ export function ComposerPlusMenu({
   onForgetAllowedTools,
 }: {
   sumi: ReturnType<typeof useSumiPromptActions>;
-  settings:
-    | Pick<
-        ChatSettings,
-        | "webEnabled"
-        | "filesEnabled"
-        | "hanokiEnabled"
-        | "terminalEnabled"
-        | "toolApprovalMode"
-        | "allowedTools"
-        | "workflowId"
-      >
-    | undefined;
+  settings: (ChatToolSettings & Pick<ChatSettings, "workflowId">) | undefined;
   disabled: boolean;
   /** Files can be added here now, and this is the focused pane. Also while a reply is written. */
   isActive: boolean;
@@ -80,6 +71,7 @@ export function ComposerPlusMenu({
     { enabled: isActive, ignoreInputs: false, requireReset: true },
   );
   const { data: toolSettings } = useQuery(toolSettingsQueryOptions);
+  const { data: mcpServers = [] } = useQuery(listMcpServersQueryOptions);
   // Shown as they apply: the chat's own choice, or the default from settings.
   const tools = toolSettings ? resolveChatTools(settings, toolSettings.defaults) : null;
   const approvalMode = settings?.toolApprovalMode ?? "ask";
@@ -122,6 +114,27 @@ export function ComposerPlusMenu({
                   {label}
                 </MenuCheckboxItem>
               ))}
+              {mcpServers.length > 0 ? (
+                <>
+                  <MenuSeparator />
+                  <MenuGroup>
+                    <MenuGroupLabel>MCP servers</MenuGroupLabel>
+                    {mcpServers.map((server) => (
+                      <MenuCheckboxItem
+                        key={server.id}
+                        value={server.id}
+                        checked={settings?.mcpServerIds?.includes(server.id) ?? false}
+                        disabled={isSaving}
+                        onCheckedChange={(checked) =>
+                          onChange(toggleMcpServer(settings, server.id, checked))
+                        }
+                      >
+                        {server.name}
+                      </MenuCheckboxItem>
+                    ))}
+                  </MenuGroup>
+                </>
+              ) : null}
               <MenuSeparator />
               <MenuRadioGroup
                 value={approvalMode}

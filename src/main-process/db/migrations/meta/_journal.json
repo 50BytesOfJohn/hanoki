@@ -57,6 +57,20 @@
       "when": 1798482127125,
       "tag": "0007_workspace_order",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1798632442271,
+      "tag": "0008_mcp_servers",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1798656296617,
+      "tag": "0009_marketplace_servers",
+      "breakpoints": true
     }
   ]
 }

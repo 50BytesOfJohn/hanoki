@@ -318,6 +318,11 @@ function normalizeChatSettings(value: unknown): ChatSettings {
     normalizedSettings.terminalEnabled = record.terminalEnabled;
   }
 
+  const mcpServerIds = normalizeMcpServerIds(record.mcpServerIds);
+  if (mcpServerIds.length > 0) {
+    normalizedSettings.mcpServerIds = mcpServerIds;
+  }
+
   if (isToolApprovalMode(record.toolApprovalMode)) {
     normalizedSettings.toolApprovalMode = record.toolApprovalMode;
   }
@@ -342,6 +347,11 @@ function normalizeChatSettings(value: unknown): ChatSettings {
   }
 
   return normalizedSettings;
+}
+
+function normalizeMcpServerIds(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return [...new Set(value.filter((id) => typeof id === "string" && id.length > 0))];
 }
 
 function normalizeWorkflowModelRef(value: unknown): WorkflowModelRef | null {
@@ -420,6 +430,15 @@ function mergeChatSettings(value: unknown, settingsPatch?: ChatSettingsPatch): C
 
   if ("terminalEnabled" in settingsPatch) {
     nextSettings.terminalEnabled = settingsPatch.terminalEnabled ?? false;
+  }
+
+  if ("mcpServerIds" in settingsPatch) {
+    const mcpServerIds = normalizeMcpServerIds(settingsPatch.mcpServerIds);
+    if (mcpServerIds.length > 0) {
+      nextSettings.mcpServerIds = mcpServerIds;
+    } else {
+      delete nextSettings.mcpServerIds;
+    }
   }
 
   if ("toolApprovalMode" in settingsPatch) {

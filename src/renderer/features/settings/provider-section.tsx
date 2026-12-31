@@ -19,6 +19,7 @@ import {
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogTitle,
+  AlertDialogTrigger,
 } from "@hanoki/ui/components/alert-dialog";
 import { Button } from "@hanoki/ui/components/button";
 import { Input } from "@hanoki/ui/components/input";
@@ -431,27 +432,37 @@ function ModelsGroup({ providerId, catalogId }: { providerId: string; catalogId:
 function RemoveGroup({ providerId, name }: { providerId: string; name: string }) {
   const { go } = useSettingsNavigation();
   const deleteProvider = useDeleteProvider();
-  const [asking, setAsking] = useState(false);
+
+  async function remove() {
+    try {
+      await deleteProvider.mutateAsync(providerId);
+      go("general");
+    } catch {
+      // Shown in the row.
+    }
+  }
 
   return (
     <SettingsGroup title="Remove">
-      <SettingsRow
-        title="Remove this provider"
-        description="Its key and models leave Hanoki. Chats that used them keep their messages."
-        keywords="delete"
-        control={
-          <Button variant="danger" onClick={() => setAsking(true)}>
-            Remove…
-          </Button>
-        }
+      <AlertDialog
+        onOpenChange={(open, { returnValue }) => {
+          if (!open && returnValue === "confirm") void remove();
+        }}
       >
-        {deleteProvider.isError ? (
-          <SettingsMessage tone="error" title="It wasn't removed">
-            {errorMessage(deleteProvider.error)}
-          </SettingsMessage>
-        ) : null}
-      </SettingsRow>
-      <AlertDialog open={asking} onOpenChange={setAsking}>
+        <SettingsRow
+          title="Remove this provider"
+          description="Its key and models leave Hanoki. Chats that used them keep their messages."
+          keywords="delete"
+          control={
+            <AlertDialogTrigger render={<Button variant="danger" />}>Remove…</AlertDialogTrigger>
+          }
+        >
+          {deleteProvider.isError ? (
+            <SettingsMessage tone="error" title="It wasn't removed">
+              {errorMessage(deleteProvider.error)}
+            </SettingsMessage>
+          ) : null}
+        </SettingsRow>
         <AlertDialogContent>
           <AlertDialogTitle>Remove “{name}”?</AlertDialogTitle>
           <AlertDialogDescription>
@@ -459,13 +470,7 @@ function RemoveGroup({ providerId, name }: { providerId: string; name: string })
           </AlertDialogDescription>
           <AlertDialogActions>
             <AlertDialogClose>Cancel</AlertDialogClose>
-            <AlertDialogClose
-              variant="confirm"
-              action={async () => {
-                await deleteProvider.mutateAsync(providerId);
-                go("general");
-              }}
-            >
+            <AlertDialogClose variant="confirm" value="confirm">
               Remove
             </AlertDialogClose>
           </AlertDialogActions>

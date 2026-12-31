@@ -66,6 +66,11 @@ export interface ChatCostUpdatedEvent {
   cost: ChatCost;
 }
 
+/** Emitted when a chat found that an MCP server's sign-in ended or its tools changed. */
+export interface McpServersChangedEvent {
+  type: "mcp-servers:changed";
+}
+
 /** Asks the renderer to start one reply in a chat. The tool does not run an agent. */
 export interface ChatGenerationRequestedEvent {
   type: "chat:generation-requested";
@@ -111,6 +116,7 @@ export type SystemEvent =
   | ChatMessagesChangedEvent
   | ChatCostUpdatedEvent
   | ChatGenerationRequestedEvent
+  | McpServersChangedEvent
   | UpdateStateChangedEvent;
 
 export interface AiServerStateSnapshot {
