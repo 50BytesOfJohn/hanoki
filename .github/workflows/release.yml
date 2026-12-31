@@ -14,7 +14,6 @@ concurrency:
 
 jobs:
   create-release:
-    environment: release
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -47,6 +46,9 @@ jobs:
 
   publish:
     needs: create-release
+    # The release's single approval: it guards the signing secrets, and one review
+    # covers the whole matrix. Keep `environment` off the other jobs, since each
+    # one that has it asks again. `finalize-release` can't run without this one.
     environment: release
     strategy:
       fail-fast: false
@@ -140,7 +142,6 @@ jobs:
 
   finalize-release:
     needs: publish
-    environment: release
     runs-on: ubuntu-24.04
     steps:
       - name: Publish the draft release

@@ -12,7 +12,7 @@ description: Release the Hanoki Electron app by creating the commit and tag sequ
 3. Detailed Conventional Commit message with a useful body (GitHub release notes).
 4. Keep the version bump out of that first commit.
 5. Bump, release commit, tag, push (see Commands).
-6. With `gh` CLI: approve the `create-release` environment, wait for it, then approve `publish`, wait for the **macOS** publish job.
+6. With `gh` CLI: wait for `create-release`, approve `publish` (the only approval), wait for the **macOS** publish job.
 7. After macOS publish finishes, propose tweets for approval, then publish (see Social).
 
 ## Release Rules
@@ -24,7 +24,7 @@ description: Release the Hanoki Electron app by creating the commit and tag sequ
 
 ## Pipeline (`gh`)
 
-Both `create-release` and `publish` use environment `release` and need approval.
+Only `publish` uses environment `release`. It needs one approval per release, which covers all three platforms. `create-release` (makes the draft) and `finalize-release` (makes it public) run on their own.
 
 ```bash
 # Find run
@@ -38,8 +38,8 @@ gh api -X POST repos/50BytesOfJohn/hanoki/actions/runs/<run-id>/pending_deployme
   -f state=approved -f comment='Approve v<version>' \
   -F environment_ids[]=<environment-id>
 
-# Approve create-release first. When it finishes, publish waits — approve again.
-# Then watch until the run completes:
+# The pending deployment appears once create-release finishes (under a minute).
+# After approving, watch until the run completes:
 gh run watch <run-id> --exit-status
 
 # Gate social on macOS even if the overall run fails (linux/windows often fail):
@@ -70,7 +70,7 @@ Org: `66a27a5d618c283aaf6e4a9f` (`50BytesOfJohn`).
 ## Repo Facts
 
 - `.github/workflows/release.yml` on tags `v*`; tag must equal `v${package.json version}`.
-- Environment-protected: approve `create-release`, then `publish` (matrix: linux/windows/macos).
+- Environment-protected: `publish` only (matrix: linux/windows/macos), one approval for the whole matrix.
 
 ## Commands
 
